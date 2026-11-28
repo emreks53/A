@@ -39,10 +39,11 @@ def main(name='final', procs=4, crf=14, total=None):
     open(lst, 'w').write(''.join(f"file '{x}'\n" for x in parts))
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy',
                     f'{OUT}/{name}_video.mp4'], check=True)
-    # audio = the original narration recording, copied bit for bit (no effects, no limiter, no level or speed change)
+    # audio = the original narration recording with no processing at all (no effects, limiter, level, speed or
+    # timing change); only the format becomes AAC, because many phone players do not play MP3 inside MP4.
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{OUT}/{name}_video.mp4', '-i', ROOT + '/audio/voice.mp3',
-                    '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'copy', '-movflags', '+faststart',
-                    f'{OUT}/{name}.mp4'], check=True)
+                    '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '320k', '-ar', '44100', '-ac', '2',
+                    '-movflags', '+faststart', f'{OUT}/{name}.mp4'], check=True)
     print('DONE', f'{OUT}/{name}.mp4', time.time() - t0)
 
 

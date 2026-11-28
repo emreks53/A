@@ -1,6 +1,6 @@
 # Video üretim sistemi
 
-Risale-i Nur ders videoları için dikey (9:16, 1080×1920) kısa video üreten sistem. Okunan metnin her cümlesine Shutterstock'tan seçilmiş bir sahne yerleştiriyor. Ekranda çizim yok denecek kadar az: yalnızca birkaç önemli yerde ince, beyaz, sade çizgiler var (motor/events.py içinde MINIMAL ve KEEP). Günümüz Türkçesinde kullanılmayan kelimelerin anlamı, kelime okunduğu anda ekranda beliriyor. Arka planda müzik ve ses efekti yok. Ses, okuyanın orijinal kaydı; hiçbir işlem yapılmadan (kesme, hızlandırma, seviye değişikliği yok) olduğu gibi videoya kopyalanıyor. Video, kaynağı gösteren kitap sahnesiyle bitiyor.
+Risale-i Nur ders videoları için dikey (9:16, 1080×1920) kısa video üreten sistem. Okunan metnin her cümlesine Shutterstock'tan seçilmiş bir sahne yerleştiriyor. Ekranda çizim yok denecek kadar az: yalnızca birkaç önemli yerde ince, beyaz, sade çizgiler var (motor/events.py içinde MINIMAL ve KEEP). Günümüz Türkçesinde kullanılmayan kelimelerin anlamı, kelime okunduğu anda ekranda beliriyor. Arka planda müzik ve ses efekti yok. Ses, okuyanın orijinal kaydı; hiçbir işlem yapılmadan (kesme, hızlandırma, seviye değişikliği yok) videoya konuyor; telefonlarda çalması için yalnızca biçimi AAC 320 kbps oluyor. Video, kaynağı gösteren kitap sahnesiyle bitiyor.
 
 ## Klasörler
 
