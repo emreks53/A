@@ -44,7 +44,7 @@ Lisanslı 4K klipler `$VIDEO_ROOT/licensed/` klasöründe durursa motor önizlem
 
 - Görüntülerde insan, insan vücudu ya da uzuv yok. Kadın figürü hiç yok. Cami, Kâbe, seccade ve Kur'an uygun yerlerde kullanılıyor.
 - Uzay teması yok; tema okunan metnin manasından seçiliyor.
-- Anlam altyazısı yalnızca anlamı gösteriyor: kutu yok, eski kelime yazılmıyor. Kelimenin ilk sesiyle aynı karede beliriyor.
+- Anlam altyazısı yalnızca anlamı gösteriyor: kutu yok, alt çizgi yok, eski kelime yazılmıyor. Kelimenin ilk sesiyle aynı karede beliriyor. Ekranda aynı anda tek bir anlam olur; bir sonraki gelmeden önceki tamamen kaybolur.
 - Arka planda müzik ve ses efekti yok; ses kaydı orijinal haliyle, işlem görmeden kullanılıyor.
 - Ekrandaki çizimler çok az ve beyaz: açılıştaki desen, "küçük insan" odak halkası, göz sahnesindeki vizör, kulak bölümündeki ses çizgisi.
 - Kapanış: masada üst üste soluk, asil kırmızı Risale-i Nur'lar ve üstünde Kur'an-ı Kerim; kaynak ve sayfa bilgisi ekranda.
