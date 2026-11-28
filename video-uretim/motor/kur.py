@@ -49,6 +49,8 @@ def clips():
         dst = os.path.join(ROOT, 'clips', r['path'])
         if r['path'] in done or os.path.exists(dst):
             continue
+        if not r.get('preview'):   # no public preview link known; the licensed 4K file is used instead
+            continue
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         subprocess.run(['curl', '-sS', '-L', '--fail', '-o', dst, r['preview']], check=True)
         done.add(r['path'])
