@@ -1,6 +1,6 @@
 # Video üretim sistemi
 
-Risale-i Nur ders videoları için dikey (9:16, 1080×1920) kısa video üreten sistem. Okunan metnin her cümlesine Shutterstock'tan seçilmiş bir sahne yerleştiriyor ve üzerine altın çizgili animasyonlar ekliyor. Günümüz Türkçesinde kullanılmayan kelimelerin anlamı, kelime okunduğu anda ekranda beliriyor. Arka planda müzik yok, yalnızca sesin altında kalan kısık efektler var. Video, kaynağı gösteren kitap sahnesiyle bitiyor.
+Risale-i Nur ders videoları için dikey (9:16, 1080×1920) kısa video üreten sistem. Okunan metnin her cümlesine Shutterstock'tan seçilmiş bir sahne yerleştiriyor. Ekranda çizim yok denecek kadar az: yalnızca birkaç önemli yerde ince, beyaz, sade çizgiler var (motor/events.py içinde MINIMAL ve KEEP). Günümüz Türkçesinde kullanılmayan kelimelerin anlamı, kelime okunduğu anda ekranda beliriyor. Arka planda müzik ve ses efekti yok. Ses, okuyanın orijinal kaydı; hiçbir işlem yapılmadan (kesme, hızlandırma, seviye değişikliği yok) olduğu gibi videoya kopyalanıyor. Video, kaynağı gösteren kitap sahnesiyle bitiyor.
 
 ## Klasörler
 
@@ -45,5 +45,6 @@ Lisanslı 4K klipler `$VIDEO_ROOT/licensed/` klasöründe durursa motor önizlem
 - Görüntülerde insan, insan vücudu ya da uzuv yok. Kadın figürü hiç yok. Cami, Kâbe, seccade ve Kur'an uygun yerlerde kullanılıyor.
 - Uzay teması yok; tema okunan metnin manasından seçiliyor.
 - Anlam altyazısı yalnızca anlamı gösteriyor: kutu yok, eski kelime yazılmıyor. Kelimenin ilk sesiyle aynı karede beliriyor.
-- Arka planda müzik yok. Efektler konuşma anlarında sesin en az ~14 dB altında tutuluyor.
+- Arka planda müzik ve ses efekti yok; ses kaydı orijinal haliyle, işlem görmeden kullanılıyor.
+- Ekrandaki çizimler çok az ve beyaz: açılıştaki desen, "küçük insan" odak halkası, göz sahnesindeki vizör, kulak bölümündeki ses çizgisi.
 - Kapanış: masada üst üste soluk, asil kırmızı Risale-i Nur'lar ve üstünde Kur'an-ı Kerim; kaynak ve sayfa bilgisi ekranda.

@@ -10,12 +10,20 @@ SCREEN = skia.BlendMode.kScreen
 PLUS = skia.BlendMode.kPlus
 STROKE_SCALE = 1.65
 UNDERLAY = 0.42
+MONO = None          # when set (e.g. white), every drawn element uses this colour, thinner and with less glow
+
+
+def set_minimal(color=(255, 255, 255)):
+    global MONO, STROKE_SCALE, UNDERLAY
+    MONO, STROKE_SCALE, UNDERLAY = color, 1.15, 0.28
 
 
 # ---------------------------------------------------------------- strokes
 def stroke(c, path, w=3.0, color=GOLD, a=1.0, trim=(0.0, 1.0), glow=0.8, blend=None, fill=None):
     if a <= 0.003:
         return
+    if MONO is not None:
+        color, glow = MONO, glow * 0.3
     t0, t1 = trim
     if t1 - t0 <= 0.0005:
         return
@@ -54,6 +62,8 @@ def stroke(c, path, w=3.0, color=GOLD, a=1.0, trim=(0.0, 1.0), glow=0.8, blend=N
 def fill_glow(c, path, color=GOLD, a=1.0, glow=0.8):
     if a <= 0.003:
         return
+    if MONO is not None:
+        color, glow = MONO, glow * 0.3
     if glow > 0:
         gp = skia.Paint(AntiAlias=True, Color4f=col(color, a * 0.5 * glow),
                         MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 9))
@@ -79,6 +89,8 @@ def circle(cx, cy, r):
 def glow_dot(c, x, y, r, color=GOLD_HI, a=1.0, halo=3.5):
     if a <= 0.003 or r <= 0.05:
         return
+    if MONO is not None:
+        color, halo = MONO, 1.5
     hp = skia.Paint(AntiAlias=True, Color4f=col(color, 0.35 * a),
                     MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, r * halo))
     hp.setBlendMode(SCREEN)
@@ -421,6 +433,8 @@ def rays(c, cx, cy, T, a=1.0, n=14, length=1900, spread=70, seed=5, color=(255, 
 
 
 def radial_glow(c, cx, cy, r, color=(255, 220, 160), a=1.0):
+    if MONO is not None:
+        return
     if a <= 0.003:
         return
     p = skia.Paint(AntiAlias=True)

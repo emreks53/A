@@ -2,7 +2,7 @@
 from common import W, H
 
 
-def events():
+def events_full():
     E = []
     # ---------------- A: attributes (0 - 11.8)
     E += [
@@ -109,3 +109,29 @@ def events():
         ]),
     ]
     return E
+
+
+# Minimal look (requested): almost all drawn graphics removed; the few that stay are thin and white.
+MINIMAL = True
+KEEP = {('rosette', 0.30), ('focus', 11.95), ('viewfinder', 63.19), ('waveform', 78.90), ('source_card', 133.45)}
+
+
+def events():
+    E = events_full()
+    if not MINIMAL:
+        return E
+    import gfx
+    gfx.set_minimal()
+    out = []
+    for e in E:
+        if (e['type'], round(e['t0'], 2)) in KEEP:
+            e = dict(e)
+            if e['type'] == 'rosette':
+                e.pop('inner', None)
+                e['spin'] = 3
+            if e['type'] == 'viewfinder':      # only over the eye itself (F01)
+                e['t1'], e['snaps'] = 65.35, [63.19]
+            if e['type'] == 'waveform':        # only the first two ear shots
+                e['t1'] = 82.70
+            out.append(e)
+    return out

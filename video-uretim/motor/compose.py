@@ -49,6 +49,9 @@ class PlateReader:
 class Compositor:
     def __init__(self, tl):
         self.tl = tl
+        if tl.get('minimal'):
+            import gfx
+            gfx.set_minimal()
         self.shots = tl['shots']
         for k, s in enumerate(self.shots):
             d_in = s.get('trans', {}).get('dur', 0) if k > 0 else 0

@@ -39,11 +39,10 @@ def main(name='final', procs=4, crf=14, total=None):
     open(lst, 'w').write(''.join(f"file '{x}'\n" for x in parts))
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy',
                     f'{OUT}/{name}_video.mp4'], check=True)
-    mix.make(total)
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{OUT}/{name}_video.mp4', '-i', ROOT + '/audio/mix.wav',
-                    '-filter_complex', f'[1:a]volume=-1.5dB,afade=t=out:st={total - 1.2:.2f}:d=1.2[a]', '-map', '0:v', '-map', '[a]',
-                    '-c:v', 'copy', '-c:a', 'aac', '-b:a', '320k', '-ar', '48000', '-movflags', '+faststart',
-                    '-t', f'{total:.3f}', f'{OUT}/{name}.mp4'], check=True)
+    # audio = the original narration recording, copied bit for bit (no effects, no limiter, no level or speed change)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{OUT}/{name}_video.mp4', '-i', ROOT + '/audio/voice.mp3',
+                    '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'copy', '-movflags', '+faststart',
+                    f'{OUT}/{name}.mp4'], check=True)
     print('DONE', f'{OUT}/{name}.mp4', time.time() - t0)
 
 
