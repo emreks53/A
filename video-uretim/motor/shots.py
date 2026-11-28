@@ -31,9 +31,9 @@ def shot_table():
     T = []
     # ---- A: Divine attributes
     T += [
-        S('A01', 'r/3899033861.mp4', 0.0, cut(1.30), t_in=0.5, cx=0.39, z0=1.0, z1=1.1),
+        S('A01', 'r/3899033861.mp4', 0.0, cut(1.30), t_in=0.5, cx=0.5, z0=1.0, z1=1.1),
         S('A02', 'r/4041056657.mp4', cut(1.30), cut(3.14), t_in=18.0, cx=0.2, z0=1.04, z1=1.12, trans=dict(type='zoom', dur=0.40)),
-        S('A03', 'r/1106131025.mp4', cut(3.14), cut(4.84), t_in=2.0, cx=0.38, z0=1.0, z1=1.07, trans=dict(type='blur', dur=0.32)),
+        S('A03', 'r/1106131025.mp4', cut(3.14), cut(4.84), t_in=2.0, cx=0.38, z0=1.0, z1=1.07, sharpen=0.45, trans=dict(type='blur', dur=0.32)),
         S('A04', 's04/1096301925.mp4', cut(4.84), cut(6.68), t_in=2.0, speed=1.6, cx=0.47, z0=1.0, z1=1.06, trans=dict(type='blur', dur=0.32), look=dict(exposure=0.15)),
         S('A05', 's05/3644393409.mp4', cut(6.68), cut(8.38), t_in=2.6, cx=0.42, z0=1.02, z1=1.08, trans=dict(type='blur', dur=0.32), look=dict(exposure=0.2)),
         S('A06', 'r/1099459663.mp4', cut(8.38), cut(10.06), t_in=12.5, cx=0.55, z0=1.0, z1=1.12, trans=dict(type='zoom', dur=0.32)),
@@ -80,7 +80,7 @@ def shot_table():
     ]
     # ---- F: the eye
     T += [
-        S('F01', 'r/9940154.mp4', cut(62.29), cut(65.39), t_in=0.3, cx=0.4, cy=0.55, z0=1.18, z1=1.32, trans=dict(type='iris', dur=0.7, cy=880)),
+        S('F01', 'r/9940154.mp4', cut(62.29), cut(65.39), t_in=0.3, cx=0.43, cy=0.575, z0=1.18, z1=1.32, trans=dict(type='iris', dur=0.7, cy=880)),
         S('F02', 's21/3987163217.mp4', cut(65.39), cut(66.89), t_in=12.0, cx=0.5, z0=1.0, z1=1.06, trans=dict(type='blur', dur=0.3)),
         S('F03', 's21/3828180025.mp4', cut(66.89), cut(68.45), t_in=0.5, cx=0.45, z0=1.0, z1=1.06, trans=dict(type='blur', dur=0.3)),
         S('F04', 's21/4064709237.mp4', cut(68.45), cut(70.05), t_in=3.2, cx=0.42, z0=1.0, z1=1.06, trans=dict(type='blur', dur=0.3)),

@@ -10,19 +10,19 @@ def events():
         dict(type='rosette', t0=0.30, t1=1.75, cx=540, cy=640, R=250, draw=1.15, spin=7, inner=12, grow=0.8, fout=0.9),
         dict(type='attr_dots', t0=1.05, t1=11.70, onsets=[1.30, 3.14, 4.84, 6.68, 8.38, 10.06], y=286, gap=118, fout=0.5),
         dict(type='pulses', t0=8.38, t1=9.9, times=[8.40], x=540, y=980, r=1000, n=3, dur=1.3, alpha=0.9, w=3.0),
-        dict(type='spiral', t0=10.10, t1=11.70, cx=680, cy=705, size=420, draw=1.3, rot0=0, spin=-6, alpha=0.95),
+        dict(type='spiral', t0=10.10, t1=11.70, cx=570, cy=880, size=420, draw=1.3, rot0=0, spin=-6, alpha=0.95),
     ]
     # ---------------- B: small human with senses and instruments (11.8 - 26.2)
     E += [
-        dict(type='focus', t0=11.95, t1=13.95, x=551, y=410, r0=640, r1=120, dur=1.1, shot='B01'),
+        dict(type='focus', t0=11.95, t1=13.95, x=910, y=710, r0=640, r1=120, dur=1.1, shot='B01'),
         dict(type='dim', t0=14.0, t1=15.9, amount=0.25),
         dict(type='callouts', t0=14.10, t1=15.95, shot='B01', r=72, items=[
-            (14.18, 551, 410, 840, 250, 'aperture'),
-            (14.40, 140, 560, 190, 810, 'sound'),
-            (14.66, 930, 950, 850, 720, 'scent'),
-            (14.90, 450, 900, 300, 1010, 'drop'),
+            (14.18, 910, 710, 780, 300, 'aperture'),
+            (14.40, 560, 420, 230, 700, 'sound'),
+            (14.66, 930, 1310, 870, 1000, 'scent'),
+            (14.90, 220, 1490, 420, 1720, 'drop'),
         ]),
-        dict(type='blueprint', t0=16.15, t1=18.5, x=540, y=886, shot='B02', pings=[16.60, 17.20],
+        dict(type='blueprint', t0=16.15, t1=18.5, x=610, y=890, shot='B02', pings=[16.60, 17.20],
              rings=[(230, 72, 14, 1.5), (300, 36, -9, 2.0), (380, 120, 5, 1.0)]),
         dict(type='dust', t0=18.6, t1=21.1, n=36, seed=4),
         dict(type='orbs', t0=21.25, t1=23.7, step=0.24, pts=[(300, 520, 34), (720, 430, 28), (540, 760, 40), (240, 980, 26), (820, 900, 30), (560, 1060, 22)]),
