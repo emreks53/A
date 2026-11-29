@@ -152,7 +152,7 @@ details.duzeltme summary { cursor: pointer; font-family: var(--font-baslik); fon
   const sohbetAdi = s => s.no + ' ' + s.ders;
   const istem = s => 'Chat title: "' + sohbetAdi(s) + '". Please name this conversation exactly "' + sohbetAdi(s) +
     '"; this is only the name of the conversation, never write it in the image.\n\nScene: ' + s.sahne + '\n\n' +
-    VERI.sabit.split('{ders}').join(s.ders);
+    (s.tur === 'yigin' ? VERI.sabit_yigin : VERI.sabit_dik).split('{ders}').join(s.ders);
   const tarihYaz = iso => { try { return new Date(iso).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } };
 
   async function kopyala(metin, bildirim, kutu) {

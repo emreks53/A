@@ -124,6 +124,16 @@ Her fotoğrafta SABİT kalanlar:
 - İstemde kamera açısı en başta yazar ve yalnız derece değil, sonuç görüntü de tarif edilir (ör. "sıra soldan derinliğe
   doğru kaçar, düz karşıdan çekim değil"); GPT derece söylenince önden çekmeye meyillidir.
 
+İstem yazım notları (GPT denemelerinden çıkan dersler):
+- Yasaklanan şeyi adıyla anmak onu çağırabilir; mümkün olduğunca olumlu tarif kullanılır (ör. "Kur'an'ın tek yazısı beyaz
+  Arapça hattır"). Kural metninde sahnede olmayan bir kitap adı örnek olarak geçmez (fazladan kitap olarak çizilebilir).
+- Kitap sayısı rakamla ve "son kitap X, sonrası boş ahşap" diye yazılır.
+- Kalınlık: bütün Risaleler (ders kitabı dahil) referans kadar ve birbirine eşit; uzaktakiler yalnız perspektif yüzünden
+  küçük görünür. Kur'an, Sözler'in üçte ikisi.
+- Diyafram başlıklar okunacak kadar kısık (yakın düzende f/8); ışık kitapları kamera tarafından yumuşakça da aydınlatır ki
+  renkler (#D68661, #144173) doğru çıksın.
+- Dik sıra ile yığının kuralları ayrıdır; istemde yalnız o sahneye uyan bölüm yer alır.
+
 Fotoğraftan fotoğrafa DEĞİŞENLER (çeşitlilik çok olsun; ardışık videolarda tekrar etmesin):
 - Mekân ve manzara: sınır yok (ev, pencere kenarı, medrese, kütüphane, kafe, bahçe, kıyı, dağ, cami avlusu; Mekke'de
   Kâbe'nin karşısı, Medine'de Mescid-i Nebevî; şehir, deniz, göl, dağ, kar, yağmur, sis...).
