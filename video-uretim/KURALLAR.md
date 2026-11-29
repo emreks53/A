@@ -89,8 +89,8 @@ Fotoğraftan fotoğrafa DEĞİŞENLER (çeşitlilik çok olsun; ardışık video
 - Mekân ve manzara: sınır yok (ev, pencere kenarı, medrese, kütüphane, kafe, bahçe, kıyı, dağ, cami avlusu; Mekke'de
   Kâbe'nin karşısı, Medine'de Mescid-i Nebevî; şehir, deniz, göl, dağ, kar, yağmur, sis...).
 - Saat ve ışık: sabah, gündüz, gün batımı, akşam/gece lamba ışığı.
-- Eşyalar: çay/kahve, tesbih, seccade, defter, kalem, gözlük, çiçek/bitki vb. (yasaklı eşya listesi yok; ama mistik,
-  İslamiyet'i temsil etmeyen öğeler yine yok).
-- Risale sayısı (az ya da bütün Külliyat), ders kitabının
-  yanındaki eşyalar, genel hava (sinematik ya da doğal), kamera açısı.
+- Eşyalar: çay/kahve, seccade, defter, kalem, gözlük, çiçek/bitki vb. (tesbih yok; mistik, İslamiyet'i temsil etmeyen
+  öğeler de yok).
+- Risale sayısı (az ya da bütün Külliyat), ders kitabının yanındaki eşyalar, genel hava (sinematik ya da doğal), objektif
+  ve kamera yüksekliği (açı hep soldan önden 3/4).
 - Senaryo videonun konusuna bağlı değildir; bağımsız ve çeşitli seçilir.
