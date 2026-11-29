@@ -1269,6 +1269,10 @@ const UI = (() => {
     for (let i = 0; i <= M; i++) { const t = i / M, u = 1 - t; X[i] = u * u * x0 + 2 * u * t * cx + t * t * x1; Y[i] = u * u * y0 + 2 * u * t * cy + t * t * y1; if (i) T[i] = T[i - 1] + Math.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]); }
     const Lt = T[M], Lv = Lt * p;
     const phase = (((-off) % gap) + gap) % gap;
+    // o.wave = {at, head, tail, swell, alpha, col}: yol boyunca (yay uzunluğu oranı `at`) ilerleyen boyalı boncuk;
+    // önünde/arkasında çizginin kendi noktaları `swell` boyuna şişer, arkasında `tail` küçülen nokta kuyruğu (ışık/hale yok)
+    const wv = o.wave && o.wave.alpha > 0.002 ? o.wave : null; const wS = wv ? clamp(wv.at) * Lt : 0;
+    const at = (s) => { let k = 0; while (k < M - 1 && T[k + 1] < s) k++; const sg = T[k + 1] - T[k]; const u = sg > 0 ? clamp((s - T[k]) / sg) : 0; return [lerp(X[k], X[k + 1], u), lerp(Y[k], Y[k + 1], u), Math.atan2(Y[k + 1] - Y[k], X[k + 1] - X[k])]; };
     let j = 0;
     for (let s = phase; s <= Lv + 0.01; s += gap) {
       const f = smooth(clamp(s / (gap * 0.9))) * smooth(clamp((Lv - s) / (gap * 0.9)));
@@ -1278,9 +1282,20 @@ const UI = (() => {
       const x = lerp(X[j], X[j + 1], t), y = lerp(Y[j], Y[j + 1], t);
       const id = Math.round((s + off) / gap);
       const r1 = hash1(id, 1), r2 = hash1(id, 2);
-      const sz = lerp(size, size1, s / Lt) * f * (0.86 + r1 * 0.28);
+      let sz = lerp(size, size1, s / Lt) * f * (0.86 + r1 * 0.28);
+      if (wv) { const d = s - wS; const k = Math.exp(-((d / (gap * (d > 0 ? 1.1 : 3.2))) ** 2)) * wv.alpha; sz = lerp(sz, (wv.swell ?? size * 1.6) * f * (0.92 + r1 * 0.16), k); }
       const ang = Math.atan2(Y[j + 1] - Y[j], X[j + 1] - X[j]) + (r2 - 0.5) * 0.6;
       dab(ctx, x, y, ang, sz, col, id & 7, o.shadow !== false);
+    }
+    if (wv) {
+      const n = wv.tail ?? 4, hd = wv.head ?? size * 2.6, wc = wv.col ?? col;
+      ctx.save(); ctx.globalAlpha *= wv.alpha;
+      for (let k = n; k >= 0; k--) { // kuyruk önce (baş üstte kalsın)
+        const s = wS - k * gap * 0.58; if (s < 0) continue;
+        const [x, y, a] = at(s); const sz = k ? hd * 0.62 * Math.pow(1 - k / (n + 1), 0.85) : hd;
+        dab(ctx, x, y, a + (k ? 0.3 : 0), sz, wc, (k * 3 + 1) & 7, true);
+      }
+      ctx.restore();
     }
   }
 

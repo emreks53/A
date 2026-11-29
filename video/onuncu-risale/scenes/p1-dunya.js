@@ -2,7 +2,7 @@
 // Bu fihristede âlem-i âhiretin mühim meselelerine olan işaretlerden biri,"
 'use strict';
 (() => {
-  const T0 = 0, T1 = 11.15;
+  const T0 = 0, T1 = 11.2;
   const ENTRIES = [
     { spot: 'nar', icon: 'ikon-nar' },
     { spot: 'bugday', icon: 'ikon-bugday' },
@@ -16,7 +16,7 @@
   const tF = () => WT(6);      // fihriste
   const tBu = () => WT(9);     // fihristede
   const tBiri = () => 9.37;    // işaretlerden biri
-  const tZoom = 10.38;         // nar madalyonuna dalış
+  const tZoom = 10.38, tZoomEnd = 11.05; // nar madalyonuna dalış (sofradaki nara eşleşen kesme)
 
   function cam(t) {
     let c;
@@ -24,9 +24,12 @@
     else c = camSmooth([
       [2.42, { x: 448, y: 1478, z: 1.79 }, { stop: true }],
       [4.08, { x: 610, y: 972, z: 1.0 }, { v: { x: 18, y: -3, z: 0.012 } }], // geri çekilme durmadan süzülmeye bağlanır
-      [6.1, { x: 648, y: 964, z: 1.03 }],
-      [9.3, { x: 700, y: 944, z: 1.1 }],   // "âlem-i âhiretin mühim meselelerine": ufka doğru yavaş yaklaşma
-      [10.4, { x: 708, y: 940, z: 1.11 }, { stop: true }],
+      [6.1, { x: 650, y: 968, z: 1.045 }],
+      // "fihristede … mühim meselelerine": göstergelerin ufukta birleştiği yere doğru belirgin yaklaşma
+      // (madalyonlar alt yazı satırının üstünde/sağında kalır; nar ve kovan satırın iki yanında)
+      [8.6, { x: 724, y: 1006, z: 1.235 }],
+      [9.9, { x: 738, y: 1100, z: 1.28 }],  // "işaretlerden biri": nar madalyonuna doğru aşağı süzülme
+      [11.2, { x: 790, y: 1170, z: 1.45 }], // dalış: dünya da yaklaşmayı sürdürür (donmuş arka plan yok)
     ], t);
     const b = breathe(t, 0.8); c.x += b.x; c.y += b.y; c.r = b.r;
     return c;
@@ -61,7 +64,8 @@
     const ox = M.man[0] - A.seat[0] * sc, oy = M.man[1] - A.seat[1] * sc;
     // baş: önce hafif öne eğik, "eyyühe'l-aziz" ile kalkar
     const lift = E.outBackSoft(inv(0.5, 1.45, t));
-    const rot = lerp(0.2, -0.06, lift) + dusk * 0.2 + Math.sin(t * 1.1) * 0.006; // + öne eğik, − kalkık; akşamda düşünceli eğik
+    const look = -0.12 * E.io2(inv(6.2, 7.15, t)) * (1 - dusk); // "Bu fihristede": başını sağ üstteki madalyonlara kaldırır
+    const rot = lerp(0.2, -0.06, lift) + look + dusk * 0.2 + Math.sin(t * 1.1) * 0.006; // + öne eğik, − kalkık; akşamda düşünceli eğik
     drawPart(ctx, spr('adam-oturan-govde'), ox, oy, sc);
     drawPart(ctx, spr('adam-oturan-bas'), ox, oy, sc, rot);
   }
