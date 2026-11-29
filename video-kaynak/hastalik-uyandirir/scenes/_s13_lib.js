@@ -201,12 +201,14 @@ const SAP = { stem: '#E6F29A', leaf: '#F2F4B4', leafD: '#C2D872', leafL: '#FFFFF
 function sapling(ctx, x, y, s, grow, t, seed = 1, o = {}) {
   grow = clamp(grow); if (grow <= 0.01) return;
   const r = rng(seed);
-  const glow = (o.glow ?? 1) * (0.85 + 0.15 * Math.sin(t * 3 + seed));
+  // o.real: gerçek yeşil fidan (ışıksız) — iyilik sahnelerinde
+  const C2 = o.real ? { stem: '#6B8A3A', leaf: '#4FAE4E', leafD: '#22703E', leafL: '#9ED64A', vein: '#1E5A34' } : SAP;
+  const glow = o.real ? 0 : (o.glow ?? 1) * (0.85 + 0.15 * Math.sin(t * 3 + seed));
   const sway = Math.sin(t * 1.8 + seed) * 0.05 + (o.lean ?? 0);
   const hgt = s * grow;
   if (glow > 0) { P.glow(ctx, x, y - hgt * 0.55, s * 1.4, '#FFD86A', 0.55 * glow * grow); P.glow(ctx, x, y - hgt * 0.6, s * 0.6, '#FFFFFF', 0.45 * glow * grow); }
   const line = []; for (let k = 0; k <= 6; k++) { const u = k / 6; line.push([x + Math.sin(sway) * hgt * u * u + Math.sin(u * 3 + seed) * s * 0.03, y - hgt * u]); }
-  P.curveStroke(ctx, line, (u) => s * 0.075 * (1 - u * 0.55), SAP.stem, seed, { bristles: 1 });
+  P.curveStroke(ctx, line, (u) => s * 0.075 * (1 - u * 0.55), C2.stem, seed, { bristles: 1 });
   const nl = o.leaves ?? 4;
   for (let i = 0; i < nl; i++) {
     const u = 0.38 + 0.55 * (i / Math.max(1, nl - 1));
@@ -215,10 +217,11 @@ function sapling(ctx, x, y, s, grow, t, seed = 1, o = {}) {
     const lg = clamp((grow - u * 0.55) / 0.45);
     if (lg <= 0) continue;
     const ang = -Math.PI / 2 + side * (0.85 + r.range(-0.15, 0.15)) + sway;
-    R.leaf(ctx, p[0], p[1], s * 0.42 * lg * (1 - u * 0.3), ang, seed * 7 + i, { base: SAP.leaf, dark: SAP.leafD, light: SAP.leafL, vein: SAP.vein, rim: false });
+    R.leaf(ctx, p[0], p[1], s * 0.42 * lg * (1 - u * 0.3), ang, seed * 7 + i, { base: C2.leaf, dark: C2.leafD, light: C2.leafL, vein: C2.vein, rim: false });
   }
   // tepe tomurcuğu
   const tip = line[6];
+  if (o.real) { R.leaf(ctx, tip[0], tip[1], s * 0.22 * grow, -Math.PI / 2 + sway, seed * 7 + 9, { base: C2.leafL, dark: C2.leaf, light: '#C9F07E', vein: C2.vein, rim: false }); return; }
   P.glow(ctx, tip[0], tip[1], s * 0.28 * grow, '#FFFFFF', 0.7 * glow);
   ctx.fillStyle = rgba(SAP.bud, 0.95); ctx.beginPath(); ctx.arc(tip[0], tip[1], s * 0.06 * grow, 0, TAU); ctx.fill();
 }

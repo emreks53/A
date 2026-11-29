@@ -5,8 +5,8 @@ cd "$(dirname "$0")"
 WORKERS=${WORKERS:-4}
 END=$(node -e "console.log(require('./scenes/index').END)")
 echo "Süre: $END sn"
-# kaynak sahnesi fotoğrafı ham RGBA olarak yüklenir (eşzamanlı)
-[ -f books/books_final.rgba ] || python3 -c "from PIL import Image; open('books/books_final.rgba','wb').write(Image.open('books/books_final_8bit.png').convert('RGBA').tobytes())"
+# son sahne katmanları ham dosyalara çevrilir (Blender çıktılarından; bir kez)
+[ -f books/nook_layers.json ] || (cd books && python3 prep_layers.py nook)
 if [ "${SKIP_VIDEO:-0}" != "1" ]; then
   node render.js video --from 0 --to "$END" --workers "$WORKERS" --out render/video_noaudio.mp4
 fi

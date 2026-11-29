@@ -25,22 +25,18 @@ const BUB = { x: 503, y: 514, r: 269 };
 // ---------- s13 ile eşleşen geçiş ----------
 // s13 açılışında adam aynı yerde durur; çözülmede iki adamın üst üste oturması için son kadrajı s13'ün
 // adamına (MAN) ve kamerasına göre kur. s13 yazarı değerleri değiştirirse kaynaktan okunur; okunamazsa varsayılan.
-const MATCH = (() => {
-  const m = { x: 338, y: 1318, h: 640, zoom: 1.055, cx: 540, cy: 980 };
-  try {
-    const src = require('fs').readFileSync(require('path').join(__dirname, 's13.js'), 'utf8');
-    const a = src.match(/const MAN = \{\s*x:\s*([\d.]+),\s*y:\s*([\d.]+),\s*h:\s*([\d.]+)/);
-    if (a) { m.x = +a[1]; m.y = +a[2]; m.h = +a[3]; }
-    const z = src.match(/const z0 = lerp\(([\d.]+),\s*([\d.]+),\s*seg\(t,\s*([\d.]+),\s*T_PUSH/);
-    const tp = src.match(/T_PUSH = ([\d.]+)/);
-    if (z) m.zoom = +z[1] + (+z[2] - +z[1]) * clamp((48.2 - +z[3]) / ((tp ? +tp[1] : 50) - +z[3]));
-    const cxm = src.match(/cx: lerp\(([\d.]+),\s*[\d.]+,\s*push\)/), cym = src.match(/cy: lerp\(([\d.]+),\s*[\d.]+,\s*push\)/);
-    if (cxm) m.cx = +cxm[1]; if (cym) m.cy = +cym[1];
-  } catch (e) { /* varsayılanlar */ }
-  const sx = 540 + (m.x - m.cx) * m.zoom, sy = 960 + (m.y - m.cy) * m.zoom;
-  const Z = clamp(m.h * m.zoom / MAN.h, 1.15, 1.6);
-  return { zoom: Z, cx: MAN.x - (sx - 540) / Z, cy: hillY(MAN.x) - (sy - 960) / Z };
-})();
+// s13 kendi açılış kadrajını module.exports.MATCH = { zoom, cx, cy, man:{x,y,h} } olarak dışa verir; döngüsel
+// yüklemeyi önlemek için çizim anında tembelce okunur. Yoksa s13'ün şimdiki değerleri (zoom≈1.285, cam 430/1110, adam 300/1318/560).
+const MATCH_FALLBACK = { zoom: 1.285, cx: 430, cy: 1110, man: { x: 300, y: 1318, h: 560 } };
+function matchCam() {
+  let m = null;
+  try { const mod = require('./s13.js'); m = mod && mod.MATCH; if (typeof m === 'function') m = m(48.2); } catch (e) { m = null; }
+  const ok = m && isFinite(m.zoom) && isFinite(m.cx) && isFinite(m.cy) && m.man && isFinite(m.man.x) && isFinite(m.man.y) && isFinite(m.man.h);
+  if (!ok) m = MATCH_FALLBACK;
+  const sx = 540 + (m.man.x - m.cx) * m.zoom, sy = 960 + (m.man.y - m.cy) * m.zoom;
+  const Z = clamp(m.man.h * m.zoom / MAN.h, 1.05, 1.95);
+  return { zoom: Z, cx: MAN.x - (sx - 540) / Z, cy: hillY(MAN.x) - (sy - 960) / Z, z13: m.zoom };
+}
 
 // ---------- kamera ----------
 // Kadraj anahtarları (dünya kamerası). A: açılış, adam kadrajın ~%43'ü; B: köpük + adam kadrajı doldurur;
@@ -53,9 +49,12 @@ function camAt(t) {
   c = mixCam(c, CAM_P, E.inOutSine(seg(t, 42.3, 46.45)));                  // rüyaya doğru tek, ağır itme
   c = mixCam(c, CAM_Q, E.inOutCubic(seg(t, 46.66, 47.3)));                 // patlama → adama yakın
   // ufka bakarken s13'ün açılış kadrajına (eşleşen geçiş) yumuşakça açıl
+  const MATCH = matchCam();
   c = mixCam(c, MATCH, E.inOutSine(seg(t, 47.28, 47.98)));
   const { zoom, cx, cy } = c;
-  const [bx, by] = R.breathe(t, 2.5, 121).map((v) => v * (1 - 0.6 * seg(t, 47.6, 48.2)));
+  const kb = E.inOutSine(seg(t, 47.5, 48.1));
+  const b0 = R.breathe(t, 2.5, 121), b13 = R.breathe(t, 3, 13);
+  const bx = lerp(b0[0], b13[0] * MATCH.z13 / zoom, kb), by = lerp(b0[1], b13[1] * MATCH.z13 / zoom, kb);
   return { zoom, cx: cx + bx, cy: cy + by };
 }
 
@@ -178,8 +177,8 @@ function manPose(t) {
   const p = M.pose({
     torso: d(2) + d(0.6) * br + d(4) * reach - d(1) * horizon + d(2.5) * muse,
     // ufka bakış: tepeden ufuk göz hizasının biraz altında (≈6° aşağı) — s13'ün açılış duruşuna da yakın
-    neck: d(4) + d(4) * (1 - lift) - d(11) * look + d(4) * think,
-    head: d(8) * (1 - lift) - d(22) * look + d(12) * think + d(2) * horizon + d(6) * muse * Math.sin(Math.PI * seg(t, 42.75, 43.95)),
+    neck: d(4) + d(4) * (1 - lift) - d(11) * look + d(4) * think - d(2) * horizon,
+    head: d(8) * (1 - lift) - d(22) * look + d(12) * think - d(2) * horizon + d(6) * muse * Math.sin(Math.PI * seg(t, 42.75, 43.95)),
     armN: d(4) + d(1.2) * br + d(22) * reach, elbowN: d(10) + d(34) * reach, handN: d(5) - d(18) * reach,
     armF: d(-4) - d(1) * br, elbowF: d(8),
     thighN: d(3), kneeN: d(3), thighF: d(-4), kneeF: d(4),
@@ -198,16 +197,11 @@ module.exports = {
     ctx.save(); L.camLayer(ctx, cam, REF, 0.15); ctx.drawImage(skyCv(), -160, -120, 1400, 1500);
     for (const c of CLOUDS) { const w = c.s * 2.6, h = c.s * 1.5; ctx.drawImage(cloudCv(c), c.x + (t - 39) * 7 - w / 2, c.y - h * 0.72, w, h); }
     ctx.restore();
-    // ufukta sıcak aydınlık (sonda büyür)
+    // ufukta doğal, sıcak gün ışığı tonu (ışın/parıltı yok — VIDEO-KURALLARI 2: "cevap" gibi duran ışık olmasın)
     const dawn = E.inOutSine(seg(t, 47.0, 48.4));
     ctx.save(); L.camLayer(ctx, cam, REF, 0.35);
-    P.glow(ctx, 930, 1070, 560, '#FFE2A0', 0.16 + 0.36 * dawn);
+    P.glow(ctx, 930, 1070, 560, '#FFE2A0', 0.16 + 0.1 * dawn);
     const F = farCv(); ctx.drawImage(F.cv, F.x, F.y, F.w, F.h);
-    if (dawn > 0.01) {
-      ctx.save(); ctx.globalCompositeOperation = 'screen';
-      for (let i = 0; i < 6; i++) { const a = -Math.PI * 0.62 - i * 0.16 + Math.sin(t * 0.5 + i) * 0.02; ctx.fillStyle = rgba('#FFE9B5', 0.07 * dawn); ctx.beginPath(); ctx.moveTo(930, 1075); ctx.lineTo(930 + Math.cos(a - 0.05) * 1300, 1075 + Math.sin(a - 0.05) * 1300); ctx.lineTo(930 + Math.cos(a + 0.05) * 1300, 1075 + Math.sin(a + 0.05) * 1300); ctx.closePath(); ctx.fill(); }
-      ctx.restore();
-    }
     ctx.restore();
     // dünya
     ctx.save(); R.camera(ctx, cam);
@@ -239,14 +233,14 @@ module.exports = {
       ctx.fillStyle = g; ctx.fillRect(0, 0, C.W, C.H); ctx.restore();
     }
     // sıcak ışık (sonda): hafif yumuşak sarı örtü
-    if (dawn > 0.01) { ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = rgba('#FFD08A', 0.25 * dawn); ctx.fillRect(0, 0, C.W, C.H); ctx.restore(); }
+    if (dawn > 0.01) { ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = rgba('#FFD08A', 0.08 * dawn); ctx.fillRect(0, 0, C.W, C.H); ctx.restore(); }
   },
   sfx: [
     { t: 39.9, type: 'wind', gain: 0.2 },
     { t: 41.14, type: 'bubble', gain: 0.35 },
     { t: 41.8, type: 'sparkle', gain: 0.2 },
     { t: 44.04, type: 'chime', gain: 0.22 },
-    { t: 46.56, type: 'pop', gain: 0.55 },
-    { t: 46.6, type: 'sparkle', gain: 0.3 },
+    { t: 46.56, type: 'pop', gain: 0.24 },
+    { t: 47.36, type: 'sparkle', gain: 0.14 },
   ],
 };

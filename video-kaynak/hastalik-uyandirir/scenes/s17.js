@@ -1,9 +1,8 @@
 // S17 — "Kabri ve ölümü hatırına getirmek istemiyor," (71.50–74.80)
-// Alacakaranlık yolu (s16'dan kesmeyle: aynı adam, aynı ölçek, sağa yürür; kamera onunla kayar). 72.14 "Kabri ve ölümü":
-// yol kenarında servilerin arasında sakin bir mezarlık (alçak taş duvar, sade mezar taşları) sağdan gelir; adam fark eder,
-// bakar. 72.92 "hatırına getirmek istemiyor": başını öne eğip gözlerini kapar, elini yüzüne siper eder, adımlarını
-// hızlandırır; başının üstünde mezar taşlı bir düşünce balonu belirir (73.08); adam onu eliyle iter (73.7), balon "puf"
-// diye söner (74.0). Saygılı, sakin; korkutucu hiçbir şey yok.
+// Alacakaranlık yolu (s16'dan kesmeyle: aynı adam, sağa yürür; kamera onunla kayar). 72.14 "Kabri ve ölümü": yol kenarında
+// servilerin arasında sakin bir mezarlık (alçak taş duvar, sade mezar taşları); adam fark eder, bakar. 72.92 "hatırına
+// getirmek istemiyor": yalnız gerçek davranış — yüzü gerilir, kaşlarını çatar, yüzünü mezarlardan çevirip başını öne eğer,
+// kollarını gövdesine yaklaştırır (omuzlar içe), adımlarını hızlandırır. Düşünce balonu vb. YOK. Saygılı, sakin.
 'use strict';
 const C = require('../engine/core');
 const P = require('../engine/paint');
@@ -25,10 +24,10 @@ function manX(t) { return 2 * MAN.S * uOf(t) * MAN.h; }
 function camOf(t) {
   t = clamp(t, TA, TB);
   const push = E.inOutSine(seg(t, 72.75, 73.7)) * (1 - 0.6 * E.inOutSine(seg(t, 74.2, 75.1)));
-  const z = 1 + 0.05 * push;
+  const z = 1.1 + 0.05 * push;
   const SX = lerp(560, 420, E.inOutSine(seg(t, 71.5, 72.5)));
   const [bx, by] = R.breathe(t, 3, 17);
-  return { x: manX(t) - (SX - W / 2) / z + bx, y: 960 - 70 * push + by, z };
+  return { x: manX(t) - (SX - W / 2) / z + bx, y: 1000 - 40 * push + by, z };
 }
 function layerBounds(f, y0, y1) {
   let x0 = Infinity, x1 = -Infinity;
@@ -198,46 +197,37 @@ function manState(t) {
   const u = uOf(t), S = MAN.S, D = 2 * S * u;
   const legs = Wk.steadyLegs(u, S, 0);
   const hurry = sm((t - 72.88) / 0.45);
-  const res = Wk.evalWalker({ D, legs, age: 0, armAmp: deg(18) + deg(10) * hurry, lean: deg(2) + deg(8) * hurry, legOpts: { lift: 0.055 } });
+  const res = Wk.evalWalker({ D, legs, age: 0, armAmp: deg(18), lean: deg(2) + deg(8) * hurry, legOpts: { lift: 0.055 } });
   let p = res.pose;
   const notice = sm((t - 72.12) / 0.35) * (1 - sm((t - 72.86) / 0.18));
   const avert = sm((t - 72.9) / 0.25);
-  const shield = sm((t - 72.95) / 0.3) * (1 - sm((t - 73.55) / 0.25));
-  const push = sm((t - 73.56) / 0.24) * (1 - sm((t - 74.05) / 0.26));
-  const relief = sm((t - 74.1) / 0.5);
-  p.head += -deg(5) * notice + deg(17) * avert * (1 - 0.55 * push) * (1 - 0.5 * relief);
-  p.neck += deg(5) * avert * (1 - 0.5 * relief);
-  p.brow = 0.55 * notice + 0.85 * avert * (1 - 0.5 * relief);
-  p.mouth = 0.08 - 0.25 * notice - 0.3 * avert * (1 - 0.4 * relief);
-  p.eye = notice > 0.5 ? 1 : 1;
-  const squeeze = avert * (1 - push) * (1 - relief);
-  p.eye = lerp(1, 0.05, squeeze) * (1 - 0.0) + 0;
-  if (push > 0.01) p.eye = Math.max(p.eye, 0.55 * push);
-  // siper el: yüzün önünde, parmaklar yukarı
-  const skel = M.skeleton(p, 1);
-  if (shield > 0.001) {
-    const hc = skel.headC;
-    p = Wk.reach(p, [hc[0] + 0.1, hc[1] + 0.05], 'N', shield, deg(170));
-    p.grip = 0.15;
-  }
-  // balonu itme: kol yukarı-ileri uzanır, avuç balona
-  if (push > 0.001) {
-    const shd = skel.armN.shoulder;
-    p = Wk.reach(p, [shd[0] + 0.15, shd[1] - 0.275], 'N', push, deg(172));
-    p.grip = 0.05;
-  }
+  const relief = sm((t - 74.15) / 0.5);
+  const shakeEnv = Math.sin(Math.PI * seg(t, 73.55, 74.1));
+  const shake = deg(7) * shakeEnv * Math.sin((t - 73.55) * TAU * 4.2);
+  const push = 0, shield = 0;
+  p.head += -deg(5) * notice + deg(18) * avert * (1 - 0.45 * relief) + shake;
+  p.neck += deg(6) * avert * (1 - 0.5 * relief);
+  p.brow = 0.55 * notice + 0.95 * avert * (1 - 0.45 * relief);
+  p.mouth = 0.08 - 0.25 * notice - 0.38 * avert * (1 - 0.4 * relief);
+  const squeeze = sm((t - 72.92) / 0.12) * (1 - sm((t - 73.35) / 0.2));
+  p.eye = lerp(lerp(1, 0.7, avert), 0.05, squeeze);
+  // kollar gövdeye yakın (omuzlar içe, eller karın hizasında), salınım çok kısa: uzak kol mezarlara uzanmaz
+  const tuck = avert * (1 - 0.6 * relief);
+  p.armN = lerp(p.armN, deg(-2) + 0.2 * p.armN, tuck); p.armF = lerp(p.armF, deg(-4) + 0.15 * p.armF, tuck);
+  p.elbowN = lerp(p.elbowN, deg(30), tuck); p.elbowF = lerp(p.elbowF, deg(26), tuck);
+  p.grip = 0.4 * tuck;
   return { p, x: D * MAN.h, y: MAN.gy, hurry, push, shield };
 }
 // balonun dünya konumu (başa bağlı)
 function balloonPos(t, ms, sk) {
   const sh = [ms.x + sk.armN.shoulder[0], ms.y + sk.armN.shoulder[1]];
   const bob = Math.sin(t * 2.4) * 6;
-  return [sh[0] + 168, sh[1] - 262 + bob];
+  return [sh[0] + 150, sh[1] - 250 + bob];
 }
 
 module.exports = {
   _dbg: { camOf, manX, cemetery },
-  init() { skyLayer(); farLayer(); midLayer(); groundLayer(); cemetery(); fgClumps(); sunSpr(); balloon(); },
+  init() { skyLayer(); farLayer(); midLayer(); groundLayer(); cemetery(); fgClumps(); sunSpr(); },
   draw(ctx, t) {
     const tc = clamp(t, TA, TB);
     const cam = camOf(tc);
@@ -271,26 +261,6 @@ module.exports = {
     M.drawMan(ctx, ms.p, { x: ms.x, y: ms.y, h: MAN.h, light: LIGHT });
     // düşünce balonu
     const hx = ms.x + sk.headC[0], hy = ms.y + sk.headC[1];
-    const bp = balloonPos(tc, ms, sk);
-    const dk = seg(tc, 72.98, 73.2);
-    const pk = C.pop(tc, 73.1, 0.5, 2.0);
-    const pushK = E.inOutCubic(seg(tc, 73.8, 74.0));
-    const popT = 74.0;
-    // el balona değer (73.8) → balon ele doğru ezilir (el temasını korur) → 74.0'da patlar; puf ile balon 2-3 kare üst üste
-    const bx = bp[0] + 12 * pushK, by = bp[1] - 8 * pushK;
-    if (tc < popT + 0.07) {
-      if (tc < popT) dots(ctx, hx + 50, hy - 60, bp[0] - 110, bp[1] + 80, dk * (1 - sm((tc - 73.55) / 0.2)));
-      const burst = seg(tc, popT - 0.035, popT + 0.07);
-      if (pk > 0 && burst < 1) {
-        const wob = Math.sin(pushK * Math.PI * 2.5) * 0.03 * pushK;
-        const sx = pk * (1 + 0.14 * pushK + wob + 0.12 * burst), sy = pk * (1 - 0.16 * pushK - wob + 0.1 * burst);
-        ctx.save(); ctx.globalAlpha = 1 - E.inQuad(burst);
-        ctx.translate(bx, by); ctx.rotate(0.06 * pushK); ctx.scale(sx, sy);
-        ctx.drawImage(balloon().cv, -balloon().ax, -balloon().ay);
-        ctx.restore();
-      }
-    }
-    if (tc >= popT - 0.035) L.poof(ctx, bp[0] + 12, bp[1] - 8, 140, seg(tc, popT - 0.045, popT + 0.45), 1811, { la: LIGHT, key: 's17' });
     ctx.restore();
     // ön plan öbekleri
     ctx.save(); L.view(ctx, cam, FG);
@@ -305,10 +275,10 @@ module.exports = {
     P.glow(ctx, 120, 900, 900, '#FF9A5A', 0.22);
   },
   sfx: [
-    { t: 71.6, type: 'wind', gain: 0.15 },
-    { t: 72.12, type: 'bell', gain: 0.16 },
+    { t: 71.6, type: 'birds', gain: 0.12 },
+    { t: 72.12, type: 'wind', gain: 0.07 },
     { t: 72.95, type: 'step', gain: 0.2 },
-    { t: 73.1, type: 'bubble', gain: 0.25 },
-    { t: 74.0, type: 'pop', gain: 0.3 },
+    { t: 73.3, type: 'step', gain: 0.18 },
+    { t: 73.65, type: 'step', gain: 0.18 },
   ],
 };

@@ -97,15 +97,18 @@ def bell(base, n, decay, partials=((1, 1), (2.76, 0.5), (5.4, 0.28), (8.93, 0.14
     return x
 
 def fx_chime(v):
-    n = int(2.2 * SR)
-    base = rng.choice([880, 987.8, 1174.7, 1318.5])
-    x = bell(base, n, 0.9) + 0.5 * bell(base * 1.5, n, 0.7)
-    return norm(x * adsr(n, 0.003, 0.4))
+    # perdesiz yumuşak "ışıltı": yüksek frekanslı süzülmüş gürültü taneleri (ton/akor yok — müzik gibi duyulmaz)
+    n = int(0.8 * SR)
+    x = np.zeros(n)
+    for _ in range(14):
+        c = rng.integers(0, int(0.45 * SR)); m = int(rng.uniform(0.03, 0.09) * SR)
+        g = bp(noise(m), rng.uniform(3500, 5500), rng.uniform(7000, 11000)) * env_exp(m, rng.uniform(0.01, 0.03))
+        x[c:c + m] += g[:n - c] * rng.uniform(0.3, 1)
+    return norm(x * adsr(n, 0.01, 0.3))
 
 def fx_bell(v):
-    n = int(3.2 * SR)
-    x = bell(rng.choice([392, 440, 523.3]), n, 1.4)
-    return norm(x * adsr(n, 0.004, 0.6))
+    # (artık kullanılmıyor) perdesiz yumuşak bir esinti: çan sesi yok
+    return fx_wind(v)
 
 def fx_glass(v):
     n = int(1.0 * SR)
@@ -113,13 +116,13 @@ def fx_glass(v):
     return norm(x)
 
 def fx_sparkle(v):
-    n = int(0.9 * SR)
+    # perdesiz pırıltı: kısa, yüksek süzülmüş gürültü taneleri (sinüs "çın" sesleri yok)
+    n = int(0.7 * SR)
     x = np.zeros(n)
-    for _ in range(9):
-        c = rng.integers(0, int(0.6 * SR)); m = int(0.25 * SR)
-        f = rng.uniform(3000, 7000)
-        s = sine(f, m) * env_exp(m, 0.04) * rng.uniform(0.3, 1)
-        x[c:c + m] += s[:n - c]
+    for _ in range(10):
+        c = rng.integers(0, int(0.5 * SR)); m = int(rng.uniform(0.02, 0.06) * SR)
+        g = bp(noise(m), rng.uniform(4000, 6000), rng.uniform(8000, 12000)) * env_exp(m, rng.uniform(0.008, 0.02))
+        x[c:c + m] += g[:n - c] * rng.uniform(0.3, 1)
     return norm(x)
 
 def fx_wind(v):
@@ -137,11 +140,34 @@ def fx_thud(v):
     return norm(x)
 
 def fx_swell(v):
+    # perdesiz, havadar yükseliş (süzgeç frekansı yükselen gürültü); akor/ton yok — müzik gibi duyulmaz
     n = int(1.4 * SR)
     t = np.linspace(0, 1, n)
-    pad = sum(sine(f, n) for f in (220, 277.2, 329.6, 440)) / 4
-    x = (pad * 0.6 + 0.4 * bp(noise(n), 400, 3000)) * (t ** 2) * (1 - np.clip((t - 0.9) / 0.1, 0, 1))
-    return norm(x)
+    x = noise(n); out = np.zeros(n); hop = 512
+    fc = 300 * (8 ** t)
+    for i in range(0, n, hop):
+        seg = x[max(0, i - 2048):i + hop]
+        f = float(fc[min(i, n - 1)])
+        y = bp(seg, max(80, f * 0.5), min(14000, f * 1.8))[-min(hop, n - i):]
+        out[i:i + len(y)] = y
+    return norm(out * (t ** 1.8) * (1 - np.clip((t - 0.88) / 0.12, 0, 1)))
+
+def fx_lake(v):
+    # göl kıyısı ortam sesi (son sahne): uzak, yumuşak dalga şıpırtısı + hafif esinti; ton yok
+    n = int(float(v.get('dur', 7.5)) * SR)
+    t = np.arange(n) / SR
+    base = lp(noise(n), 500) * 0.5
+    swell = np.zeros(n)
+    k = 0.0
+    while k < n / SR:
+        c = int(k * SR); m = int(rng.uniform(0.9, 1.6) * SR)
+        w = signal.windows.hann(m) ** 1.5
+        seg = bp(noise(m), 300, rng.uniform(1800, 3200)) * w * rng.uniform(0.5, 1)
+        e = min(n, c + m); swell[c:e] += seg[:e - c]
+        k += rng.uniform(0.8, 1.5)
+    air = bp(noise(n), 1500, 6000) * 0.08 * (0.6 + 0.4 * np.sin(2 * np.pi * 0.21 * t + 1))
+    fade = np.clip(t / 0.8, 0, 1) * np.clip((n / SR - t) / 0.6, 0, 1)
+    return norm((base * (0.7 + 0.3 * np.sin(2 * np.pi * 0.13 * t)) + swell + air) * fade)
 
 def fx_bubble(v):
     n = int(0.16 * SR)

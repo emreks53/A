@@ -393,8 +393,8 @@ function drawBubble(ctx, cx, cy, rad, t, o = {}) {
 const POPP = (() => {
   const r = rng(2401); const drops = [], flecks = [], sparks = [];
   const DREAMCOLS = ['#E5603E', '#F7946A', '#4DB458', '#B4E46A', '#F79AC2', '#FFD34E', '#5DB8E0', '#FBEFDC', '#B9A6F2', '#2E9AB8'];
-  for (let i = 0; i < 120; i++) { const a = r.range(0, TAU); drops.push({ a, rr: r.range(0.9, 1.04), v: r.range(280, 780), vy: r.range(-220, 40), sz: r.range(4, 11), life: r.range(0.45, 0.95), col: r.chance(0.3) ? '#FFFFFF' : r.pick(FILM) }); }
-  for (let i = 0; i < 60; i++) { const a = r.range(0, TAU), rr = Math.sqrt(r.next()) * 0.85; flecks.push({ a, rr, v: r.range(170, 400), sz: r.range(16, 30), rot: r.range(0, TAU), spin: r.range(-8, 8), life: r.range(0.28, 0.55), col: r.pick(DREAMCOLS) }); }
+  for (let i = 0; i < 120; i++) { const a = r.range(0, TAU); drops.push({ a, rr: r.range(0.9, 1.04), v: r.range(150, 420), vy: r.range(-120, 40), sz: r.range(4, 11), life: r.range(0.26, 0.42), col: r.chance(0.3) ? '#FFFFFF' : r.pick(FILM) }); }
+  for (let i = 0; i < 60; i++) { const a = r.range(0, TAU), rr = Math.sqrt(r.next()) * 0.85; flecks.push({ a, rr, v: r.range(90, 240), sz: r.range(16, 30), rot: r.range(0, TAU), spin: r.range(-8, 8), life: r.range(0.2, 0.38), col: r.pick(DREAMCOLS) }); }
   for (let i = 0; i < 36; i++) { sparks.push({ x: r.range(-1.3, 1.3), y: r.range(-1.25, 1.2), delay: r.range(0, 0.35), sz: r.range(10, 26), life: r.range(0.9, 1.9), drift: r.range(20, 60), col: r.pick(['#FFF6D6', '#FFFFFF', '#FFE8F4', '#E8FBFF']) }); }
   return { drops, flecks, sparks };
 })();
@@ -434,13 +434,7 @@ function drawPop(ctx, t, tp, cx, cy, rad, hole0) {
     ctx.fillStyle = rgba('#FFFFFF', 0.9); ctx.beginPath(); ctx.arc(X - sz * 0.32, Y - sz * 0.32, sz * 0.32, 0, TAU); ctx.fill();
     ctx.restore();
   }
-  // parıltılar
-  for (const s of POPP.sparks) {
-    const u = tt - s.delay; if (u < 0 || u > s.life) continue;
-    const k = u / s.life;
-    const tw = Math.sin(Math.PI * k) * (0.75 + 0.25 * Math.sin(u * 22 + s.x * 9));
-    R.sparkle(ctx, cx + s.x * rad, cy + s.y * rad + s.drift * u, s.sz * tw, tw, s.col);
-  }
+  // (yıldız biçimli parıltı yok: boş gökte "kutsal parıltı" etkisi vermesin)
 }
 
 module.exports = { R0, renderDream, drawBubble, drawPop, FILM };

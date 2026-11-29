@@ -1,11 +1,11 @@
 // S06 — "Hem insan, zîhayatın en mükemmeli en yükseği" (17.30–22.10)
-// Alacakaranlıkta, kobalt-turkuaz gök altında bir çayır sahnesi.
-// 17.78 "Hem": kamera gökten çayıra eğilir. 18.06 "insan": ortada adam belirir (pop).
-// 18.76 "zîhayatın": canlılar dıştan içe, sağlı sollu sırayla POP eder (uğur böceği, kelebek, arı, balık, kuş, tavşan,
-// ceylan, koyun) — hepsi adama dönük, kendi çimen öbeğinde. 19.50 "en mükemmeli": yukarıdan yumuşak altın bir sahne
-// ışığı hüzmesi adamın üstüne düşer (hale değil), adam başını ışığa kaldırır, canlılar ona bakar.
-// 20.88 "en yükseği": yerden basamak basamak toprak-çimen sekiler yükselir, canlıları taşır; adamın sütunu en yükseğe
-// çıkar (basamaklı piramit). Kamera yukarı eğilir.
+// Alacakaranlıkta kobalt-turkuaz gök altında bir çayır. Mecaz maddileştirilmez (VIDEO-KURALLARI): "en yükseği" bir
+// mertebedir; piramit/merdiven/yukarıdan ışık YOK. İnsanın üstünlüğü gerçek davranışla: canlılar ona yönelir, ona güvenir.
+// 17.78 "Hem": kamera gökten çayıra eğilir. 18.06 "insan": ortada adam belirir (sade bir açılma).
+// 18.76 "zîhayatın": canlılar iki sıra hâlinde içten dışa POP eder, önce kendi işinde, dışa dönük.
+// 19.50 "en mükemmeli": canlılar sırayla dönüp adama yönelir, başlarını kaldırıp ona bakar; adam sakin, hafif gülümser.
+// 20.88 "en yükseği": adam dimdik durur ve elini nazikçe uzatır; canlılar yanına sokulup ona bakar, kuş omzuna konar,
+// kelebek uzattığı parmağın ucuna konar.
 'use strict';
 const C = require('../engine/core');
 const P = require('../engine/paint');
@@ -13,31 +13,33 @@ const R = require('../engine/props');
 const M = require('../engine/man');
 const L = require('./_s05_lib');
 const K = require('./_s06_creatures');
+const { createCanvas } = require('@napi-rs/canvas');
+const Wk = require('./_s02_walk');   // yalnız kol IK (reach) için
 const { seg, E, lerp, clamp, rgba, mix, shade, TAU, rng } = C;
 const d = C.deg;
 
 const G = 1250;            // canlıların durduğu yer çizgisi (dünya)
 const HORIZ = 1050;
 const MANX = 540, MANH = 400;
-const D = 136;             // basamak yüksekliği
-const TIER_HW = [0, 336, 244, 152, 60];
-const CSC = 0.9;          // canlı ölçeği
+const CSC = 1.25;          // canlı ölçeği (ön sıra); arka sıra 0.9 katı
 const LA = -2.3;
 const SS = 1.25;
-// içten dışa açılır: kamera adamın yakın planından geri çekilirken canlılar sırayla belirir
+let LAYER = null;
+// içten dışa açılır; tx: "en yükseği"nde toplanacakları yer
 const SLOTS = [
-  { kind: 'gazelle', x: 432, tier: 3, dir: 1, pop: 18.68 },
-  { kind: 'sheep', x: 650, tier: 3, dir: -1, pop: 18.77 },
-  { kind: 'bird', x: 342, tier: 2, dir: 1, pop: 18.87 },
-  { kind: 'rabbit', x: 738, tier: 2, dir: -1, pop: 18.96 },
-  { kind: 'bee', x: 250, tier: 1, dir: 1, pop: 19.05 },
-  { kind: 'fish', x: 830, tier: 1, dir: -1, pop: 19.13 },
-  { kind: 'ladybug', x: 172, tier: 0, dir: 1, pop: 19.22 },
-  { kind: 'butterfly', x: 908, tier: 0, dir: -1, pop: 19.3 },
+  { kind: 'gazelle', x: 418, tx: 436, dir: 1, pop: 18.68, row: 0 },
+  { kind: 'sheep', x: 690, tx: 652, dir: -1, pop: 18.77, row: 0 },
+  { kind: 'bird', x: 304, tx: 304, dir: 1, pop: 18.87, row: 1 },
+  { kind: 'rabbit', x: 818, tx: 770, dir: -1, pop: 18.96, row: 0 },
+  { kind: 'bee', x: 222, tx: 222, dir: 1, pop: 19.05, row: 1 },
+  { kind: 'fish', x: 846, tx: 846, dir: -1, pop: 19.13, row: 1 },
+  { kind: 'ladybug', x: 252, tx: 300, dir: 1, pop: 19.22, row: 0 },
+  { kind: 'butterfly', x: 742, tx: 742, dir: -1, pop: 19.3, row: 1 },
 ];
-const BEAM_T = 19.42;
-// adamın sütunu önce ve en hızlı kalkar (21.08'den itibaren hep en yüksek nokta), sonra içten dışa basamaklar
-const RISE = [null, [21.04, 0.58], [20.98, 0.64], [20.92, 0.7], [20.84, 0.78]];
+const ROWY = [0, -64], ROWS = [1, 0.9];
+const TURN0 = 19.4, TURNDT = 0.05;      // "en mükemmeli": canlılar adama döner
+const REACH0 = 20.86, REACH1 = 21.3;   // "en yükseği": dik durur, elini nazikçe uzatır
+const GATHER0 = 20.98;                  // canlılar toplanır
 
 // ---------- önbellekli katmanlar ----------
 function skyCv() {
@@ -75,42 +77,6 @@ function groundCv() {
     for (let i = 0; i < 10; i++) { const gx = r.range(20, w - 20); R.grass(x, gx, r.range(1330, 1800), r.range(26, 40), r.int(1, 999), { c1: '#26554E', c2: '#4E9672' }); }
   });
 }
-// toprak-çimen seki (k. basamak): yuvarlak omuzlu toprak ön yüz + dalgalı çimen başlığı; yerin altına uzanır (kırpılır)
-function tierCv(k) {
-  const hw = TIER_HW[k], w = hw * 2 + 30, h = k * D + 100;
-  return L.hcache('s06tier' + k, w, h, SS, (x) => {
-    x.translate(w / 2, 16);
-    const r = rng(70 + k);
-    const face = P.roundRectPts(-hw, 4, hw * 2, h + 30, 22);
-    x.save(); x.strokeStyle = P.UNDERPAINT; x.lineWidth = 5; x.setLineDash([70, 40, 25, 60]); x.translate(1.5, 0); x.stroke(P.pathOf(face)); x.restore();
-    x.save(); x.clip(P.pathOf(face)); x.fillStyle = '#A9604A'; x.fillRect(-hw, 0, hw * 2, h);
-    // renk mutlak yüksekliğe bağlı: bütün sekilerin ön yüzü tek bir duvar gibi kesintisiz görünür
-    const FACE = ['#DA8C50', '#C2724C', '#A45E50', '#864C5A', '#6A4062', '#5A3862'];
-    P.bandFill(x, P.pathOf(face), { x0: -hw, y0: 4, x1: hw, y1: k * D + 40, w: hw * 2, h: k * D + 36 }, FACE.slice(4 - k), { seed: 71, wMin: 12, wMax: 22, lMin: 40, lMax: 140, mixJitter: 0.08 });
-    // katman çizgileri (hafif dalgalı)
-    for (let i = 1; i < k * 2; i++) { const yy = i * D / 2 + r.range(-8, 8); const ln = []; for (let q = 0; q <= 10; q++) ln.push([-hw + q * hw / 5, yy + Math.sin(q * 0.9 + i) * 3]); P.curveStroke(x, ln, 3, rgba('#5A3048', 0.35), r.int(1, 999), { bristles: 0, detail: 0 }); }
-    // taşlar ve kökler
-    for (let i = 0; i < Math.round(hw / 34); i++) { const sx = r.range(-hw + 16, hw - 16), sy = r.range(48, k * D - 6); P.toneShape(x, P.blobPts(sx, sy, r.range(7, 13), r.range(5, 8), r.int(1, 99), 0.2, 16), { base: r.chance(0.5) ? '#E2B898' : '#B4A2C8', dark: '#6E5480', light: '#FFE6CC', rim: false, shadowW: 0.32, dabs: 0, highlights: 1, texture: 0.2, seed: r.int(1, 999) }); }
-    for (let i = 0; i < Math.round(hw / 60); i++) { const sx = r.range(-hw + 24, hw - 24); const ln = []; const L0 = r.range(30, 60); for (let q = 0; q <= 6; q++) ln.push([sx + Math.sin(q * 1.2 + i) * 6, 26 + q * L0 / 6]); P.curveStroke(x, ln, (q) => 4.5 * (1 - q * 0.75), rgba('#4E2C3A', 0.65), r.int(1, 999), { bristles: 0, detail: 0 }); }
-    // gölge (sağ) ve ışık (sol) kenarları — darbeyle
-    for (let yy = 30; yy < D - 10; yy += 34) { P.stroke(x, hw - 6, yy, hw - 5, yy + 36, 9, rgba('#3B2A6A', 0.4), r.int(1, 1e9), { detail: 0.3 }); P.stroke(x, -hw + 4, yy + 8, -hw + 5, yy + 40, 7, rgba('#FFD2A0', 0.3), r.int(1, 1e9), { detail: 0.3 }); }
-    // bir alttaki sekinin çimen başlığının gölgesi (çıkıntı altında koyu şerit)
-    x.fillStyle = rgba('#3B2A5A', 0.3); x.fillRect(-hw, 24, hw * 2, 12);
-    P.texture(x, { x0: -hw, y0: 0, x1: hw, y1: h, w: hw * 2, h, cx: 0, cy: h / 2 }, 0, 0.42, 0.6);
-    x.restore();
-    // çimen başlığı: üstü hafif kubbeli, altı dalgalı (sarkan çimen)
-    const top = [], bot = [];
-    const n = Math.max(6, Math.round(hw / 22));
-    for (let i = 0; i <= n; i++) { const u = i / n, X = -hw - 8 + u * (hw * 2 + 16); top.push([X, (u < 0.08 || u > 0.92) ? 10 : -2 - Math.sin(u * Math.PI) * 3]); }
-    for (let i = 0; i <= n * 2; i++) { const u = 1 - i / (n * 2), X = -hw - 6 + u * (hw * 2 + 12); bot.push([X, 22 + (i % 2 ? r.range(8, 16) : r.range(0, 4))]); }
-    const cap = P.smoothPts(top.concat(bot), true, 3);
-    P.toneShape(x, cap, { base: '#4FA36A', dark: '#2A6A52', light: '#9AD06A', seed: 72 + k, shadowW: 0.32, lightW: 0.22, dabs: Math.round(hw / 24), strokeAng: 0, rimW: 3 });
-    for (let i = 0; i < Math.round(hw / 18); i++) { const gx = r.range(-hw - 2, hw + 2), ln = []; const len = r.range(8, 18); for (let q = 0; q <= 4; q++) ln.push([gx + q * r.range(-1, 1), 24 + q * len / 4]); P.curveStroke(x, ln, (q) => 4.5 * (1 - q * 0.8), r.chance(0.5) ? '#3E8A5E' : '#6AB46A', r.int(1, 999), { bristles: 0, detail: 0 }); }
-    for (let i = 0; i < Math.round(hw / 46); i++) R.grass(x, r.range(-hw + 10, hw - 10), 4, r.range(14, 22), r.int(1, 999), { c1: '#2E7A52', c2: '#8CC85A', n: 4 });
-    for (let i = 0; i < Math.round(hw / 70); i++) R.flower(x, r.range(-hw + 12, hw - 12), r.range(2, 10), r.range(5, 7), r.int(1, 999), { color: r.chance(0.5) ? '#FFFFFF' : '#FFD34E', dark: '#B8A9DA', inner: '#F6C83B' });
-  });
-}
-
 // ön plan çimenleri (ekran uzayında; uçları y≥1680)
 function fgCv() {
   return L.hcache('s06fg', C.W + 80, 420, 1, (x) => {
@@ -124,95 +90,21 @@ function fgCv() {
   });
 }
 
-// ---------- zaman eğrileri ----------
-function riseK(k, t) {
-  if (!k) return 0;
-  const [t0, dur] = RISE[k];
-  const u = seg(t, t0, t0 + dur);
-  return u <= 0 ? 0 : E.outBack(u, 1.25);
-}
-function tierTop(k, t) { return G - k * D * riseK(k, t); }
 
 // ---------- adam ----------
 const STANDP = M.pose({ torso: d(3), neck: d(4), head: d(7), armN: d(3), elbowN: d(12), handN: d(6), armF: d(-5), elbowF: d(10), eye: 1, mouth: 0.05 });
-const LITP = M.pose({ torso: d(-1), neck: d(2), head: d(-9), armN: d(10), elbowN: d(22), handN: d(-8), armF: d(-12), elbowF: d(20), handF: d(-6), eye: 1, mouth: 0.3, brow: -0.1 });
-const BALP = M.pose({ torso: d(2), neck: d(3), head: d(-2), armN: d(9), elbowN: d(22), handN: d(-4), armF: d(-10), elbowF: d(18), handF: d(-4), kneeN: d(6), thighN: d(3), kneeF: d(7), thighF: d(-1), eye: 1, mouth: 0.2 });
-// ışık altında yavaşça açılan sakin avuçlar (19.9–20.8 ikincil hareket)
-const OPENP = M.pose({ torso: d(-1.5), neck: d(2), head: d(-11), armN: d(15), elbowN: d(38), handN: d(-24), armF: d(-14), elbowF: d(30), handF: d(-18), eye: 1, mouth: 0.35, brow: -0.15 });
-const TOPP = M.pose({ torso: d(-1.5), neck: d(2), head: d(-5), armN: d(6), elbowN: d(16), handN: d(4), armF: d(-7), elbowF: d(14), eye: 1, mouth: 0.25 });
+const WARMP = M.pose({ torso: d(1), neck: d(3), head: d(10), armN: d(5), elbowN: d(16), handN: d(4), armF: d(-6), elbowF: d(14), eye: 0.95, mouth: 0.4, brow: -0.25 });
 function manPose(t) {
-  let p = M.lerpPose(STANDP, LITP, E.inOutCubic(seg(t, 19.42, 19.95)));
-  const op = E.inOutSine(seg(t, 19.9, 20.75));
-  if (op > 0) p = M.lerpPose(p, OPENP, op);
-  const bal = E.inOutSine(seg(t, 20.8, 21.15)) * (1 - E.inOutSine(seg(t, 21.5, 21.95)));
-  if (bal > 0) p = M.lerpPose(p, BALP, bal);
-  const top = E.inOutSine(seg(t, 21.55, 22.0));
-  if (top > 0) p = M.lerpPose(p, TOPP, top);
+  let p = M.lerpPose(STANDP, WARMP, E.inOutCubic(seg(t, 19.45, 19.95)));
+  // "en yükseği": dimdik (göğüs açık, baş dik), yakın el avuç yukarı öne uzanır
+  const up = E.inOutCubic(seg(t, REACH0, REACH1));
+  p.torso -= d(3) * up; p.head -= d(6) * up; p.neck -= d(1) * up;
   const brth = Math.sin(t * 2.3);
   p.torso += d(0.6) * brth; p.py += 0.002 * brth;
-  // yükselişin başında dizlerde hafif çökme (yük binişi), durunca toparlanma
-  const sq = Math.sin(Math.PI * seg(t, 20.84, 21.18)) * 0.6 - Math.sin(Math.PI * seg(t, 21.55, 21.8)) * 0.25;
-  p.kneeN += d(10) * sq; p.thighN += d(5) * sq; p.kneeF += d(10) * sq; p.thighF += d(5) * sq; p.py -= 0.012 * sq;
+  const rk = E.inOutSine(seg(t, REACH0, REACH1));
+  if (rk > 0) p = Wk.reach(p, [0.33, -0.62 + 0.004 * Math.sin(t * 1.7)], 'N', rk, d(100));
+  p.head += d(10) * E.inOutSine(seg(t, 21.45, 21.8));   // parmağındaki kelebeğe bakar
   return p;
-}
-
-// ---------- altın sahne ışığı ----------
-function beamK(t) {
-  const u = seg(t, BEAM_T, BEAM_T + 0.32);
-  if (u <= 0) return 0;
-  return clamp(E.outCubic(u) * (1 + 0.18 * Math.sin(Math.PI * u)) + 0.03 * Math.sin(t * 3.1) * u, 0, 1.15);
-}
-function drawBeam(ctx, t, k, footY, part) {
-  if (k <= 0) return;
-  const top = footY - 1500, x0 = MANX - 6;
-  if (part === 'back') {
-    // önce soğuk gökten maviyi al (sıcak çarpma), sonra altın ışıkla aç: hüzme altın görünsün
-    ctx.save(); ctx.globalCompositeOperation = 'multiply';
-    for (let i = 0; i < 4; i++) {
-      const s = 0.6 + i * 0.14, wt = 38 * s, wb = 165 * s;
-      ctx.fillStyle = rgba('#FFBE6A', 0.25 * clamp(k));
-      ctx.beginPath(); ctx.moveTo(x0 - wt, top); ctx.lineTo(x0 + wt, top); ctx.lineTo(x0 + wb, footY + 10); ctx.lineTo(x0 - wb, footY + 10); ctx.closePath(); ctx.fill();
-    }
-    ctx.restore();
-  }
-  ctx.save(); ctx.globalCompositeOperation = 'screen';
-  if (part === 'back') {
-    // yumuşak kenarlı koni: üst üste binen saydam yamuklar
-    for (let i = 0; i < 7; i++) {
-      const s = 0.5 + i * 0.11, a = 0.07 * k;
-      const wt = 38 * s, wb = 165 * s;
-      ctx.fillStyle = rgba(i < 3 ? '#FFDC90' : '#FFB850', a);
-      ctx.beginPath(); ctx.moveTo(x0 - wt, top); ctx.lineTo(x0 + wt, top); ctx.lineTo(x0 + wb, footY + 10); ctx.lineTo(x0 - wb, footY + 10); ctx.closePath(); ctx.fill();
-    }
-    // içte ince ışık şeritleri (yavaş kayar)
-    for (let i = 0; i < 5; i++) {
-      const u = ((i * 0.23 + t * 0.05) % 1) * 2 - 1;
-      const wt = 7, wb = 22, xt = x0 + u * 28, xb = x0 + u * 120;
-      ctx.fillStyle = rgba('#FFF0C0', 0.07 * k * (0.6 + 0.4 * Math.sin(t * 1.7 + i * 2)));
-      ctx.beginPath(); ctx.moveTo(xt - wt, top); ctx.lineTo(xt + wt, top); ctx.lineTo(xb + wb, footY); ctx.lineTo(xb - wb, footY); ctx.closePath(); ctx.fill();
-    }
-    // yerdeki ışık havuzu (sütunun üstüne çıkınca daralır)
-    const pr = lerp(150, 70, clamp(riseK(4, t)));
-    const pk = k * (1 - E.smooth(seg(t, 20.76, 20.9)) + E.smooth(seg(t, 21.62, 21.9)));
-    ctx.fillStyle = rgba('#FFD88A', 0.34 * pk);
-    ctx.beginPath(); ctx.ellipse(x0, footY + 3, pr, pr * 0.15, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = rgba('#FFF2C8', 0.34 * pk);
-    ctx.beginPath(); ctx.ellipse(x0, footY + 3, pr * 0.58, pr * 0.08, 0, 0, TAU); ctx.fill();
-  } else {
-    // önde: adamın üstüne sıcak ışık + süzülen toz zerreleri
-    P.glow(ctx, x0, footY - MANH * 0.55, MANH * 0.8, '#FFC870', 0.24 * k);
-    const r = rng(81);
-    for (let i = 0; i < 22; i++) {
-      const ph = r.next(), sp = r.range(0.05, 0.12), xx = r.range(-1, 1);
-      const v = (ph + t * sp) % 1;
-      const yy = lerp(footY - 900, footY - 20, v);
-      const half = lerp(50, 180, (yy - (footY - 900)) / 900);
-      const px = x0 + xx * half + Math.sin(t * 0.9 + i) * 10;
-      const a = k * Math.sin(v * Math.PI) * (0.5 + 0.5 * Math.sin(t * 3 + i * 1.7));
-      ctx.fillStyle = rgba('#FFF0C0', 0.75 * a); ctx.beginPath(); ctx.arc(px, yy, r.range(1.5, 3.2), 0, TAU); ctx.fill();
-    }
-  }
-  ctx.restore();
 }
 
 // ---------- ateş böcekleri ----------
@@ -230,119 +122,154 @@ function fireflies(ctx, t, a) {
 
 // pop anında küçük toz halkası ve parıltı
 function popBurst(ctx, x, y, t, t0, w) {
-  const u = seg(t, t0, t0 + 0.55);
+  // yalnız birkaç küçük parıltı (yerde halka yok)
+  const u = seg(t, t0, t0 + 0.5);
   if (u <= 0 || u >= 1) return;
   const a = 1 - u;
-  ctx.save();
-  ctx.strokeStyle = rgba('#FFF2D0', 0.55 * a); ctx.lineWidth = 3 * a + 1;
-  ctx.beginPath(); ctx.ellipse(x, y - 4, w * (0.45 + 0.5 * E.outCubic(u)), w * 0.1 * (0.6 + 0.6 * u), 0, 0, TAU); ctx.stroke();
-  ctx.restore();
   const r = rng(Math.round(x));
-  for (let i = 0; i < 5; i++) {
-    const ang = -Math.PI / 2 + r.range(-1.2, 1.2), dist = w * (0.3 + 0.7 * E.outCubic(u)) * r.range(0.6, 1);
-    R.sparkle(ctx, x + Math.cos(ang) * dist, y - w * 0.4 + Math.sin(ang) * dist * 0.8, r.range(5, 9) * a, a, '#FFF3C8');
+  for (let i = 0; i < 4; i++) {
+    const ang = -Math.PI / 2 + r.range(-1.1, 1.1), dist = w * (0.35 + 0.6 * E.outCubic(u)) * r.range(0.6, 1);
+    R.sparkle(ctx, x + Math.cos(ang) * dist, y - w * 0.45 + Math.sin(ang) * dist * 0.8, r.range(4, 8) * a, a * 0.9, '#FFF3C8');
   }
 }
 
+
 module.exports = {
   draw(ctx, t) {
-    // kamera: gökten çayıra eğiliş (Hem) → canlılar belirirken geri çekilme → "en yükseği"nde yukarı eğiliş
+    // kamera: gökten çayıra eğiliş → adamın yakın planı → canlılar belirirken geri çekilme → hafif yaklaşma
     const down = E.inOutSine(seg(t, 16.9, 18.3));
     const back = E.inOutSine(seg(t, 18.5, 19.42));
-    const up = E.inOutSine(seg(t, 20.86, 21.98));
-    const hold = E.inOutSine(seg(t, 19.4, 20.86));
-    const zoom = lerp(lerp(1.4, 1.6, down), 1.3, back) + 0.035 * hold - 0.015 * up;
-    const cy = lerp(lerp(760, 1104, down), 1039, back) - 12 * hold * (1 - up) - 244 * up;
+    const hold = E.inOutSine(seg(t, 19.4, 22.1));
+    const zoom = lerp(lerp(1.5, 1.75, down), 1.42, back) + 0.02 * hold;
+    const cy = lerp(lerp(780, 1079, down), 1060, back) - 6 * hold;
+    const cx = 540;
     const [bx, by] = R.breathe(t, 3, 61);
     ctx.save();
-    R.camera(ctx, { zoom, cx: 540 + bx, cy: cy + by });
+    R.camera(ctx, { zoom, cx: cx + bx, cy: cy + by });
     ctx.drawImage(skyCv(), -80, -80, C.W + 160, HORIZ + 80);
     const gy0 = HORIZ - 110; ctx.drawImage(groundCv(), -80, gy0, C.W + 160, C.H + 120 - gy0);
-    const bk = beamK(t);
-    // sekiler (yerden yükselir: zemin çizgisinin altı kırpılır)
-    const anyRise = t > Math.min(RISE[1][0], RISE[2][0], RISE[3][0], RISE[4][0]);
-    if (anyRise) {
-      ctx.save(); ctx.beginPath(); ctx.rect(-100, -400, C.W + 200, G + 400 + 3); ctx.clip();
-      for (let k = 1; k <= 4; k++) {
-        const top = tierTop(k, t); if (top > G - 2) continue;
-        const cv = tierCv(k), hw = TIER_HW[k];
-        ctx.drawImage(cv, MANX - (hw * 2 + 30) / 2, top - 16, hw * 2 + 30, k * D + 100);
-      }
-      ctx.restore();
-      // tabanda koyu temas çizgisi + kalkan toprak
-      for (let k = 1; k <= 4; k++) {
-        const rk = riseK(k, t); if (rk <= 0) continue;
-        const hw = TIER_HW[k], u = seg(t, RISE[k][0], RISE[k][0] + 0.9);
-        if (u < 1) {
-          const r = rng(100 + k);
-          for (let i = 0; i < 9; i++) {
-            const sx = MANX + (r.chance(0.5) ? -1 : 1) * (hw + r.range(-6, 18)), life = r.range(0.4, 1);
-            const v = u / life; if (v >= 1) continue;
-            const yy = G - 8 - Math.sin(v * Math.PI) * r.range(16, 42), xx = sx + (sx > MANX ? 1 : -1) * v * r.range(8, 30);
-            ctx.fillStyle = rgba(r.chance(0.5) ? '#6A4250' : '#9E6250', 1 - v); ctx.beginPath(); ctx.arc(xx, yy, r.range(2.5, 5), 0, TAU); ctx.fill();
-          }
-          // düşen toprak kırıntıları (basamak kenarından)
-          for (let i = 0; i < 6; i++) {
-            const sx = MANX + (i % 2 ? -1 : 1) * (hw - r.range(4, 20)), t0 = RISE[k][0] + r.range(0.05, 0.4);
-            const v = seg(t, t0, t0 + 0.5); if (v <= 0 || v >= 1) continue;
-            const yy = tierTop(k, t0) + 20 + v * v * 160;
-            ctx.fillStyle = rgba('#7E4A44', 1 - v * 0.6); ctx.beginPath(); ctx.arc(sx, Math.min(yy, G - 3), r.range(2, 4), 0, TAU); ctx.fill();
-          }
-        }
-        ctx.fillStyle = rgba('#1E1A40', 0.35 * clamp(rk * 3)); ctx.fillRect(MANX - hw - 4, G - 2, hw * 2 + 8, 6);
-      }
-    }
-    // ışık konisi (arka)
-    const mTop = tierTop(4, t);
-    drawBeam(ctx, t, bk, mTop, 'back');
-    // canlılar: başlangıçta merkeze, ışık yanınca adama (yukarı) bakarlar
-    for (let i = 0; i < SLOTS.length; i++) {
+    const p = manPose(t);
+    const sk = M.skeleton(p, MANH);
+    const W = (q) => M.toWorld(q, { x: MANX, y: G, dir: 1 }, sk, p);
+    const tip = W(sk.armN.tip);
+    const later = [];
+    const drawSlot = (i) => {
       const s = SLOTS[i];
       const k = C.pop(t, s.pop, 0.42, 2.0);
-      if (k <= 0.001) continue;
-      const y = tierTop(s.tier, t);
-      // yükselişte kısa sarsıntı (sekiye binme), sonra oturma
-      let bounce = 0;
-      if (s.tier) { const [t0, dur] = RISE[s.tier]; bounce = Math.sin(Math.PI * seg(t, t0 + dur * 0.55, t0 + dur + 0.15)) * 0.06; }
-      // ışık düşünce sırayla adama dönüp bakarlar; arada küçük baş hareketleri (ikincil hareket)
-      const look = 0.55 * E.inOutSine(seg(t, 19.62 + i * 0.09, 20.1 + i * 0.09)) + 0.25 * E.inOutSine(seg(t, 21.2 + i * 0.03, 21.7 + i * 0.03))
-        + 0.12 * Math.sin(t * 2.3 + i * 1.7) * C.win(t, 19.9, 20.85, 0.3, 0.2);
-      const fly = s.kind === 'butterfly' ? 0.35 * E.inOutSine(seg(t, 20.8, 21.3)) : 0;
-      const orbit = s.kind === 'bee' ? C.win(t, 19.7, 20.85, 0.35, 0.3) : 0;
-      K.drawBeing(ctx, s.kind, s.x, y, { t, dir: s.dir, look: clamp(look), pop: k * (1 - bounce), scale: CSC, la: LA, pal: 'dusk', fly, orbit });
-      popBurst(ctx, s.x, y, t, s.pop, K.BEINGS[s.kind].tw * CSC);
+      if (k <= 0.001) return;
+      const B = K.BEINGS[s.kind];
+      const sc = CSC * ROWS[s.row], gy = G + ROWY[s.row];
+      ctx.save(); ctx.translate(s.x, gy); ctx.scale(k * sc, k * sc); ctx.translate(-s.x, -gy); K.tuft(ctx, s.x, gy, B.tw, 'dusk', B.seed); ctx.restore();
+      popBurst(ctx, s.x, gy, t, s.pop, B.tw * sc);
+      // "en mükemmeli": dışa bakarken adama döner (yatay basılıp çevrilir; fanus çevrilmez, yalnız balık döner)
+      const tu = seg(t, TURN0 + i * TURNDT, TURN0 + i * TURNDT + 0.24);
+      const flip = s.kind !== 'fish';
+      const facing = tu < 0.5 ? -s.dir : s.dir;
+      const squash = flip ? Math.max(0.5, Math.abs(Math.cos(Math.PI * tu))) : 1;   // incelip çizgiye dönmesin; dönüş sıçramanın tepesinde
+      const hop = Math.sin(Math.PI * tu) * 16;
+      // "en yükseği": yanına sokulurlar
+      const gk = E.inOutSine(seg(t, GATHER0 + i * 0.06, GATHER0 + i * 0.06 + 0.7));
+      const x = lerp(s.x, s.tx, gk);
+      const moving = Math.abs(s.tx - s.x) > 5;
+      const off = moving ? E.smooth(seg(gk, 0, 0.35)) : 0;
+      let y = gy - B.tw * sc * 0.15 * (1 - off) * Math.max(0, k) - hop;   // pop anında ayaklar kaideyle birlikte büyür (havada durmaz)
+      const look = clamp(0.6 * E.inOutSine(seg(t, TURN0 + 0.15 + i * TURNDT, TURN0 + 0.55 + i * TURNDT)) + 0.35 * E.inOutSine(seg(t, 20.95 + i * 0.04, 21.4 + i * 0.04))
+        + 0.1 * Math.sin(t * 2.3 + i * 1.7) * C.win(t, 19.9, 20.9, 0.3, 0.2));
+      const o = { t, dir: facing, look, pop: k, scale: sc, la: LA, pal: 'dusk', tuft: false };
+      if (s.kind === 'rabbit' && moving && gk > 0 && gk < 1) y -= Math.abs(Math.sin(gk * Math.PI * 3)) * 30;
+      if ((s.kind === 'sheep' || s.kind === 'gazelle') && gk > 0 && gk < 1) { o.walk = (x - s.x) / (B.s * sc * 0.16); o.walkAmp = 0.38; }
+      if (s.kind === 'ladybug') o.t = t + gk * 2;
+      if (s.kind === 'bee') o.orbit = 0.35 * C.win(t, 19.7, 22.3, 0.35, 0.3);
+      if (s.kind === 'bird') {
+        // kuş adamın omzunun üstüne uçup konar
+        const fk = seg(t, 21.05, 21.5);
+        if (fk > 0) {
+          const fw = [Math.cos(p.torso), Math.sin(p.torso)];
+          const sh = W([sk.sh[0] - fw[0] * 0.075 * MANH, sk.sh[1] - fw[1] * 0.075 * MANH - 0.012 * MANH]);
+          const bs = B.s * sc;
+          const ex = lerp(s.x, sh[0], E.inOutSine(fk)), ey = lerp(y, sh[1], E.inOutSine(fk)) - Math.sin(Math.PI * fk) * 70;
+          later.push(() => {
+            if (fk < 1) L.bird(ctx, ex, ey - bs * 0.31, bs, { col: L.BIRD_A, dir: 1, flap: t * TAU * 6.5, seed: 70, la: LA });
+            else K.bird(ctx, ex, ey, bs * 0.85, { t, dir: 1, look: 0.15, la: LA, phase: 4 });
+          });
+          return;
+        }
+      }
+      if (s.kind === 'fish') {
+        // küçük gölet (fanus yok): balık su altında döner, "en mükemmeli"nde adama doğru sıçrar; "en yükseği"nde başını çıkarır
+        const pw = 64 * k * sc, ph = 20 * k * sc, cy0 = gy - 4;
+        const pond = P.ellipsePts(x, cy0, pw, ph, 40);
+        P.toneShape(ctx, P.ellipsePts(x, cy0 + 2, pw + 9, ph + 6, 40), { base: '#5E7A6A', dark: '#3A5A54', light: '#8AA886', seed: 640, rim: true, rimW: 2.5, shadowW: 0.2, dabs: 3, texture: 0.4 });
+        P.toneShape(ctx, pond, { base: '#2E78B0', dark: '#1D4E8A', light: '#5FB2D2', lightAng: 1.2, seed: 641, rim: false, shadowW: 0.25, lightW: 0.2, dabs: 3, texture: 0.4, strokeAng: 0 });
+        const jt = TURN0 + i * TURNDT, ju = seg(t, jt - 0.05, jt + 0.55);
+        const pk = E.inOutSine(seg(t, 21.0, 21.35));
+        ctx.save(); ctx.clip(P.pathOf(pond));
+        if ((ju <= 0 || ju >= 1) && pk <= 0) {
+          const a = t * 1.3;
+          K.fish(ctx, x + Math.cos(a) * pw * 0.45 * (1 - pk), cy0 + Math.sin(a) * ph * 0.35, 30 * sc * k, { sx: lerp(clamp(-Math.sin(a) * 3, -1, 1), -1, pk), rot: 0, wag: Math.sin(t * 9) });
+        }
+        ctx.restore();
+        // su halkaları
+        for (let j = 0; j < 2; j++) { const v = (t * 0.5 + j * 0.5) % 1; ctx.strokeStyle = rgba('#CFEFF6', 0.5 * (1 - v)); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(x - pw * 0.2, cy0, pw * 0.25 * (0.3 + v), ph * 0.25 * (0.3 + v), 0, 0, TAU); ctx.stroke(); }
+        // kenar taşları ve sazlar
+        for (const [u, rr] of [[-0.95, 9], [0.9, 8], [-0.4, 7], [0.55, 6]]) P.toneShape(ctx, P.ellipsePts(x + u * pw, cy0 + ph * (Math.abs(u) > 0.8 ? 0.3 : 0.9), rr * sc, rr * sc * 0.7, 12), { base: '#B4A2C8', dark: '#6E5480', light: '#E8DCF0', rim: false, shadowW: 0.3, dabs: 0, highlights: 1, texture: 0.2, seed: 650 + rr });
+        R.grass(ctx, x + pw * 0.85, cy0 - ph * 0.2, 30 * sc * k, 655, { c1: '#2E7A52', c2: '#8CC85A', n: 5 });
+        if (ju > 0 && ju < 1) {
+          // sıçrayış: adama doğru kısa yay, döner ve suya geri dalar
+          const jx = x - ju * 50 * sc, jy = cy0 - Math.sin(Math.PI * ju) * 70 * sc;
+          K.fish(ctx, jx, jy, 30 * sc, { sx: -1, rot: lerp(0.9, -0.9, ju), wag: Math.sin(t * 12) });
+          if (ju > 0.85) for (let q = 0; q < 5; q++) { const a = -Math.PI / 2 + (q - 2) * 0.5; ctx.fillStyle = rgba('#CFEFF6', 0.8); ctx.beginPath(); ctx.arc(x - 50 * sc + Math.cos(a) * 14 * (ju - 0.85) * 20, cy0 - 4 + Math.sin(a) * 10 * (ju - 0.85) * 20, 2.5, 0, TAU); ctx.fill(); }
+        }
+        if (pk > 0 && (ju <= 0 || ju >= 1)) {
+          // başını sudan çıkarıp adama bakar
+          ctx.save(); ctx.beginPath(); ctx.rect(x - pw * 2, cy0 - 200, pw * 4, 200 + ph * 0.1); ctx.clip();
+          K.fish(ctx, x - pw * 0.35, cy0 + 14 * sc - pk * 16 * sc, 30 * sc, { sx: -1, rot: -1.0, wag: 0.3 * Math.sin(t * 6) });
+          ctx.restore();
+        }
+        return;
+      }
+      if (s.kind === 'butterfly') {
+        // kelebek çiçeğinden kalkıp adamın uzattığı parmağın ucuna konar
+        K.stemFlower(ctx, s.x, y + 3, B.tw * sc * 0.5, 13, B.seed, { t });
+        const fk = E.inOutSine(seg(t, 21.0, 21.55));
+        const top = [s.x, y - B.tw * sc * 0.5 - 24];
+        const bxp = lerp(top[0], tip[0] - 4, fk) + Math.sin(Math.PI * fk) * 40, byp = lerp(top[1], tip[1] - 16, fk) - Math.sin(Math.PI * fk) * 80;
+        later.push(() => K.butterfly(ctx, bxp, byp, B.s * sc * k * (fk >= 1 ? 0.9 : 1), { t, fly: fk > 0.02 && fk < 1 ? 1 : 0, phase: 1.3, rot: fk >= 1 ? 0 : Math.sin(t * 2) * 0.2 }));
+        return;
+      }
+      const draw1 = () => { ctx.save(); ctx.translate(x, 0); ctx.scale(squash, 1); ctx.translate(-x, 0); K.drawBeing(ctx, s.kind, x, y, o); ctx.restore(); };
+      if (s.row === 0) later.push(draw1); else draw1();
+    };
+    // arka sıra → adam → ön sıra
+    for (let i = 0; i < SLOTS.length; i++) if (SLOTS[i].row === 1) drawSlot(i);
+    const front = [];
+    for (let i = 0; i < SLOTS.length; i++) if (SLOTS[i].row === 0) drawSlot(i);
+    front.push(...later.splice(0));
+    // adam: sade açılma (büyüme/halka yok)
+    const ma = E.smooth(seg(t, 17.9, 18.3));
+    if (ma > 0.001) {
+      ctx.fillStyle = rgba('#1E1A40', 0.28 * ma); ctx.beginPath(); ctx.ellipse(MANX + 10, G + 2, 54, 8, 0, 0, TAU); ctx.fill();
+      if (ma >= 0.999) M.drawMan(ctx, p, { x: MANX, y: G, h: MANH, dir: 1, light: LA });
+      else {
+        // saydam uzuvlar üst üste binmesin: önce ayrı katmana çiz, sonra bütün olarak aç
+        if (!LAYER) LAYER = createCanvas(C.W, C.H);
+        const lx = LAYER.getContext('2d');
+        lx.setTransform(1, 0, 0, 1, 0, 0); lx.clearRect(0, 0, C.W, C.H); lx.setTransform(ctx.getTransform());
+        M.drawMan(lx, p, { x: MANX, y: G + (1 - ma) * 6, h: MANH, dir: 1, light: LA });
+        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = ma; ctx.drawImage(LAYER, 0, 0); ctx.restore();
+      }
     }
-    // adam
-    const mk = C.pop(t, 17.98, 0.48, 1.7);
-    if (mk > 0.001) {
-      const p = manPose(t);
-      const la = lerp(LA, -Math.PI / 2 - 0.3, E.smooth(seg(t, BEAM_T, BEAM_T + 0.4)));
-      ctx.save(); ctx.translate(MANX, mTop); ctx.scale(mk, mk); ctx.translate(-MANX, -mTop);
-      ctx.fillStyle = rgba('#1E1A40', 0.28); ctx.beginPath(); ctx.ellipse(MANX + 6, mTop + 2, 42, 7, 0, 0, TAU); ctx.fill();
-      M.drawMan(ctx, p, { x: MANX, y: mTop, h: MANH, dir: 1, light: la });
-      ctx.restore();
-      popBurst(ctx, MANX, mTop, t, 17.98, 120);
-    }
-    drawBeam(ctx, t, bk, mTop, 'front');
-    fireflies(ctx, t, 1 - 0.5 * clamp(bk));
-    // ışık yanınca çevre hafifçe kararır (sahne ışığı etkisi)
-    if (bk > 0.01) {
-      ctx.save(); ctx.globalCompositeOperation = 'multiply';
-      const gx = MANX, gyy = mTop - MANH * 0.5;
-      const g = ctx.createRadialGradient(gx, gyy, 180, gx, gyy, 900);
-      g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, mix('#FFFFFF', '#8A86C0', 0.42 * clamp(bk)));
-      ctx.fillStyle = g; ctx.fillRect(-200, -600, C.W + 400, C.H + 1200); ctx.restore();
-    }
+    for (const f of front) f();
+    fireflies(ctx, t, 1);
     ctx.restore();
-    // ön plan: koyu çimen öbekleri (paralaksla kayar; anlam bandının altında kalır)
-    const fdy = (1039 - cy) * 1.8;
+    // ön plan: koyu çimen öbekleri (anlam bandının altında kalır)
+    const fdy = (1060 - cy) * 1.8 + 30;
     if (fdy < 420) { ctx.save(); ctx.translate(0, fdy); ctx.drawImage(fgCv(), -40, 1560, C.W + 80, 420); ctx.restore(); }
   },
   sfx: [
-    { t: 17.98, type: 'pop', gain: 0.22 },
-    { t: 18.68, type: 'sparkle', gain: 0.3 },
-    { t: 19.38, type: 'swell', gain: 0.3 },
-    { t: 19.48, type: 'chime', gain: 0.28 },
-    { t: 20.8, type: 'rumble', gain: 0.32 },
+    { t: 17.95, type: 'rustle', gain: 0.14 },
+    { t: 18.68, type: 'sparkle', gain: 0.24 },
+    { t: 19.42, type: 'rustle', gain: 0.24 },
+    { t: 21.0, type: 'birds', gain: 0.16 },
   ],
 };

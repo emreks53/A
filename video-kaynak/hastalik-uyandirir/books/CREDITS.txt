@@ -26,3 +26,34 @@ Suggested credit line:
 Fonts (local, SIL Open Font License): EB Garamond 600 (spine titles).
 All geometry, gold-foil artwork (spine ornaments, Qur'an şemse / köşebent / border)
 and the scene were generated procedurally by build_books.py + make_textures.py.
+
+
+=======================================================================
+Second source shot "nook" (sunset reading nook) - additional assets
+=======================================================================
+All from Poly Haven (https://polyhaven.com), CC0:
+
+HDRI (the view through the window + sky light; the sun was replaced by a matched sun lamp,
+and one thin dead tree standing in the water left of the sun was retouched out)
+  - Lakeside Sunrise (8k HDR)
+    https://polyhaven.com/a/lakeside_sunrise
+    file: https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/8k/lakeside_sunrise_8k.hdr
+
+Textures
+  - Oak Veneer 01  (desk, window sill, floor)
+    https://polyhaven.com/a/oak_veneer_01
+    files: oak_veneer_01_diff_4k.jpg, oak_veneer_01_nor_gl_2k.jpg, oak_veneer_01_rough_2k.jpg
+  - Rough Linen    (sheer curtain weave: mask + luminance, tinted off-white in-shader)
+    https://polyhaven.com/a/rough_linen
+    files: rough_linen_mask_2k.jpg, rough_linen_diff_2k.jpg
+  - Leather White  (leather grain for all book leathers; reused from the first shot)
+    https://polyhaven.com/a/leather_white
+
+Suggested credit line:
+  "HDRI and textures: Poly Haven (CC0) - Lakeside Sunrise, Oak Veneer 01, Rough Linen, Leather White"
+
+Fonts (local, SIL Open Font License): EB Garamond 400/500/600/700 (page text, spine titles),
+Cinzel 500/600 (cover lettering), Amiri Bold (Arabic calligraphy "القرآن الكريم", shaped with HarfBuzz/raqm).
+Page 240 text: the passage supplied by the user (Lem'alar, Yirmi Beşinci Lem'a, Üçüncü Deva), typeset
+by make_nook_textures.py (justified, Turkish hyphenation). All other geometry and artwork procedural
+(build_nook.py + make_nook_textures.py).

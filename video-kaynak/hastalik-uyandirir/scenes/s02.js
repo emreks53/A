@@ -69,13 +69,14 @@ function expression(p, t) {
   const up = E.inOutSine(seg(t, 5.95, 6.5));                                                // yukarı bakar
   const smile = 0.35 * E.inOutSine(seg(t, 4.0, 4.4)) * (1 - E.inOutSine(seg(t, 6.0, 6.5)));
   const o = Object.assign({}, p);
-  const idle = E.inOutSine(seg(t, MAN.tStop, MAN.tStop + 0.6));
-  const br = Math.sin((t - MAN.tStop) * 2.3) * idle;
+  // adam sahnenin başından beri tepede durur (yürüyerek gelmez): sakin nefes, "bu dünyaya"da manzaraya bakar
+  const br = Math.sin((t - 2.2) * 2.3);
+  const view = E.inOutSine(seg(t, 3.3, 3.75)) * (1 - E.inOutSine(seg(t, 3.9, 4.25)));
   o.torso = p.torso + deg(0.7) * br; o.armN = p.armN + deg(1.2) * br; o.armF = p.armF + deg(1.0) * br; o.neck = p.neck - deg(0.6) * br;
-  o.head = p.head + deg(4) * look + deg(9) * down - deg(20) * up;
+  o.head = p.head + deg(4) * look + deg(9) * down - deg(20) * up - deg(7) * view;
   o.neck = o.neck + deg(3) * down - deg(7) * up;
   o.mouth = smile;
-  o.eye = (t > 4.62 && t < 4.72) || (t > 6.9 && t < 6.98) ? 0.1 : 1; // göz kırpma
+  o.eye = (t > 3.05 && t < 3.13) || (t > 4.62 && t < 4.72) || (t > 6.9 && t < 6.98) ? 0.1 : 1; // göz kırpma
   // "gelmediğine": yakın el hafifçe açılır (bırakış)
   const lift = E.inOutSine(seg(t, 6.0, 6.45)) * (1 - E.inOutSine(seg(t, 6.75, 7.2)));
   o.armN = o.armN + deg(14) * lift; o.elbowN = p.elbowN + deg(26) * lift; o.handN = p.handN - deg(12) * lift;
@@ -204,7 +205,7 @@ function sunSprite() { return X.sprite('s02:sun', 640, 640, 320, 320, (x) => R.s
 function cloudSprite(k, s, seed) { return X.sprite('s02:cloud' + k, s * 2.6, s * 1.5, s * 1.3, s * 0.95, (x) => R.cloud(x, s * 1.3, s * 0.95, s, seed, { lightAng: -2.0 })); }
 
 // ---------- sahne nesneleri ----------
-const TREES = [{ x: 770, s: 236, seed: 11 }, { x: 1045, s: 216, seed: 17 }];
+const TREES = [{ x: 740, s: 230, seed: 11 }, { x: 985, s: 210, seed: 17 }];
 function treeInfo(i) {
   const T = TREES[i], s = arcOfX(T.x), [bx, by, a] = onArc(s, -6), lean = a * 0.4;
   const spr = X.tallTree('s02t' + i, T.s, { seed: T.seed, fruit: i === 0 ? '#F2A33A' : null });
@@ -221,10 +222,10 @@ function objects() {
   const list = [];
   const ground = (x, lift = 0) => { const [gx, gy, a] = onArc(arcOfX(x), lift); return { x: gx, y: gy, rot: a * 0.9 }; };
   // tFly: kalkış; tx,ty: açık gökteki varış (görsel merkez; ağaç tacının dışında, adamın baktığı yer)
-  list.push({ id: 'hammock', spr: ham, x: A[0], y: A[1], rot: 0, tPop: 3.86, tFly: 6.1, popDur: 0.55, bub: false, shadow: 0, tx: 640, ty: 420 });
-  const cu = ground(735, -3); list.push({ id: 'cushion', spr: X.cushion('s02', 190), x: cu.x, y: cu.y + 46, rot: cu.rot, tPop: 4.06, tFly: 6.04, bub: false, shadow: 70, tx: 470, ty: 540 });
-  const te = ground(858, -3); list.push({ id: 'tea', spr: X.teaGlass('s02', 96), x: te.x, y: te.y + 74, rot: te.rot, tPop: 4.27, tFly: 5.99, bub: true, shadow: 30, tx: 760, ty: 560 });
-  const tr = ground(548, -3); list.push({ id: 'tray', spr: X.tray('s02', 280), x: tr.x, y: tr.y + 8, rot: tr.rot * 0.5, tPop: 4.98, tFly: 6.07, bub: false, shadow: 110, tx: 540, ty: 690 });
+  list.push({ id: 'hammock', stay: true, spr: ham, x: A[0], y: A[1], rot: 0, tPop: 3.86, tFly: 6.06, popDur: 0.55, bub: false, shadow: 0, tx: 640, ty: 420 });
+  const cu = ground(712, -3); list.push({ id: 'cushion', stay: true, spr: X.cushion('s02', 190), x: cu.x, y: cu.y + 46, rot: cu.rot, tPop: 4.06, tFly: 5.98, bub: false, shadow: 70, tx: 470, ty: 540 });
+  const te = ground(826, -3); list.push({ id: 'tea', spr: X.teaGlass('s02', 40), x: te.x, y: te.y + 60, rot: te.rot, tPop: 4.27, tFly: 5.99, bub: true, shadow: 30, tx: 760, ty: 560 });
+  const tr = ground(548, -3); list.push({ id: 'tray', stay: true, spr: X.tray('s02', 280), x: tr.x, y: tr.y + 8, rot: tr.rot * 0.5, tPop: 4.98, tFly: 6.02, bub: false, shadow: 110, tx: 540, ty: 690 });
   const topY = tr.y - 280 * 0.36 * 0.66 + 2; // sini yüzeyi
   list.push({ id: 'pom', spr: X.pomegranate('s02', 30), x: tr.x - 86, y: topY + 2, rot: 0, tPop: 5.1, tFly: 5.96, bub: true, shadow: 0, tx: 420, ty: 575 });
   list.push({ id: 'grapes', spr: X.grapes('s02', 10), x: tr.x + 14, y: topY + 1, rot: 0, tPop: 5.24, tFly: 6.0, bub: true, shadow: 0, tx: 520, ty: 640 });
@@ -238,7 +239,8 @@ function objects() {
 const TRV = 0.5;
 function flyXf(o, t) {
   const k = t - o.tFly;
-  if (k <= 0) return { dx: 0, dy: 0, rot: 0, sc: 1 };
+  // eşyalar (hamak, minder, sehpa) yerinde kuma dönüşüp dağılır; yalnız lezzetler köpük içinde yükselir
+  if (k <= 0 || o.stay) return { dx: 0, dy: 0, rot: 0, sc: 1 };
   const cx0 = o.x + o.spr.w / 2 - o.spr.ax, cy0 = o.y + o.spr.h / 2 - o.spr.ay;
   const u = clamp(k / TRV), after = Math.max(0, k - TRV);
   const ey = E.outSine(u), ex = u * u * (3 - 2 * u) * u;     // önce yükselir, sonra yana süzülür
@@ -295,14 +297,32 @@ function drawParticles(ctx, o, t) {
 }
 
 // ---------- kamera ----------
+// duran adam: yürüyüş çözücüsünün oturmuş son duruşu (ayaklar yerde, sabit)
+let _stand = null;
+function standState() {
+  if (_stand) return _stand;
+  // dik, rahat duruş: iki ayak kavisli zemine tam basar (yürüyüşteki eğrilik bükmesi), gövde dik, kollar serbest
+  const D = manState(5.2).s / MAN.h, Rh = RD / MAN.h;
+  const beta = D * MAN.h / RD, cb = Math.cos(beta), sb = Math.sin(beta);
+  const warp = (x, y, fa) => {
+    const th = x / Rh;
+    const tx = Math.sin(th) * (Rh - y), ty = Rh * (1 - Math.cos(th)) + y * Math.cos(th);
+    return [tx * cb - ty * sb, tx * sb + ty * cb, fa + th + beta];
+  };
+  const r = Wk.evalWalker({ D, legs: [{ loc: 0.3, fpA: D + 0.014, fpB: D + 0.014 }, { loc: 0.3, fpA: D - 0.018, fpB: D - 0.018 }], age: 0, armAmp: 0, lean: deg(-3.5), warp, ext: 0.995 });
+  r.pose.armN = deg(3); r.pose.armF = deg(-2); r.pose.elbowN = deg(9); r.pose.elbowF = deg(7);
+  return (_stand = { p: r.pose, s: D * MAN.h });
+}
 function cam(t, manX) {
-  const pb = E.inOutCubic(seg(t, 3.32, 4.2));
+  // açılış: tepede zaten duran adama yakın plan + "İnsan"da yavaş itme; "bu dünyaya"da geri çekilip dünyayı gösterme
+  const pre = E.inOutSine(seg(t, 2.25, 3.45));
+  const pb = E.inOutCubic(seg(t, 3.4, 4.35));
   const push = E.inOutSine(seg(t, 3.9, 5.4));
   const tilt = E.inOutSine(seg(t, 5.95, 7.1));
-  // adam (dünya x≈320) duruşta ekranın x≈280–320'sinde kalır; nesneler sağda
-  const zoom = lerp(1.45, 1.08, pb) + 0.08 * push - 0.06 * tilt;
-  const follow = clamp(manX + 165, 100, 700);
-  const cx = lerp(follow, 560, pb) - 24 * push - 14 * tilt;
+  // adam (dünya x≈320) ekranın x≈280–320'sinde kalır; nesneler sağda
+  const zoom = lerp(1.42 + 0.1 * pre, 1.08, pb) + 0.05 * push - 0.05 * tilt;
+  const follow = lerp(492, 470, pre);
+  const cx = lerp(follow, 560, pb) - 30 * push - 14 * tilt;
   const cy = lerp(1000, 1040, pb) + 32 * push - 124 * tilt;
   const [bx, by] = R.breathe(t, 3, 2);
   return { zoom, cx: cx + bx, cy: cy + by };
@@ -312,7 +332,7 @@ module.exports = {
   _dbg: { manState, onArc, MAN },
   init() { skyLayer(); farHills(); midHills(); domeLayer(); sunSprite(); objects(); },
   draw(ctx, t) {
-    const ms = manState(Math.min(t, 7.2));
+    const ms = standState();
     const [mx, my, ma] = onArc(ms.s);
     const k = cam(t, mx);
     R.camera(ctx, k);
@@ -346,7 +366,7 @@ module.exports = {
     const tea = O.list.find((o) => o.id === 'tea'), trayO = O.list.find((o) => o.id === 'tray');
     const sa = C.win(t, 4.35, 6.05, 0.4, 0.15);
     if (sa > 0) {
-      const ft = flyXf(tea, t), top = [tea.x + ft.dx, tea.y + ft.dy - 84 * 1.12];
+      const ft = flyXf(tea, t), top = [tea.x + ft.dx, tea.y + ft.dy - 40 * 1.12];
       ctx.save(); ctx.globalAlpha = sa * 0.75;
       for (let i = 0; i < 3; i++) {
         const ph = ((t * 0.55 + i / 3) % 1), line = [];
@@ -396,7 +416,7 @@ module.exports = {
     { t: 2.95, type: 'birds', gain: 0.22 },
     { t: 3.9, type: 'pop', gain: 0.28 },
     { t: 4.28, type: 'pop', gain: 0.22 },
-    { t: 5.1, type: 'sparkle', gain: 0.3 },
+    { t: 5.1, type: 'sparkle', gain: 0.17 },
     { t: 6.0, type: 'bubble', gain: 0.3 },
     { t: 6.42, type: 'sand', gain: 0.32 },
     { t: 6.6, type: 'wind', gain: 0.22 },

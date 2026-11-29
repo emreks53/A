@@ -4,6 +4,7 @@
 const C = require('../engine/core');
 const P = require('../engine/paint');
 const R = require('../engine/props');
+const { Path2D } = require('@napi-rs/canvas');
 const { rng, clamp, lerp, mix, shade, rgba, TAU, E, noise1 } = C;
 
 const OX = 60, OY = 60;                 // önbellek tuvalinde dünya başlangıcı
@@ -54,7 +55,6 @@ function worldCanvas() {
       { seed: 1402, stops: [0, 0.18, 0.38, 0.6, 0.82, 1], wMin: 20, wMax: 40, lMin: 90, lMax: 300, mixJitter: 0.06 });
     x.drawImage(sky, -OX, -OY);
     // bahçenin göğe yaydığı sıcak ışık (statik kısmı)
-    P.glow(x, GATE.x, GATE.y - 60, 700, '#FFE3A0', 0.45);
     // ---- uzak sıradağlar (iki kat, serin lavanta) ----
     const range = (base, amp, seed, cols, lightC, shadowC) => {
       const top = []; for (let i = 0; i <= 80; i++) { const xx = -OX + (i / 80) * (WW + OX * 2), u = xx / WW; let yy = 0, a = 1, f = 2.6; for (let k = 0; k < 4; k++) { const n = noise1(u * f + seed, seed + k); yy += a * (1 - Math.abs(2 * n - 1)); a *= 0.5; f *= 2.1; } top.push([xx, base - yy * amp]); }
@@ -107,10 +107,15 @@ function worldCanvas() {
     }
     x.restore();
     // ---- zirvedeki bahçe: ışıyan ağaçlar ----
-    const garden = [[404, 640, 44], [736, 640, 44], [446, 604, 62], [690, 604, 62], [492, 572, 70], [640, 570, 72], [566, 540, 64], [526, 590, 40], [610, 590, 40]];
+    // bahçe: gündüz ışığında gerçek ağaçlar (meyveli), serviler, çiçekler — ışıma yok
+    for (const [cx0, cy0, ch] of [[470, 600, 120], [662, 598, 128], [430, 640, 80], [706, 640, 86]]) R.cypress(x, cx0, cy0, ch, cx0, { base: '#2F7A4C', dark: '#1A4E38', light: '#5FAE5A' });
+    const garden = [[404, 640, 44], [736, 640, 44], [446, 604, 62], [690, 604, 62], [512, 572, 66], [624, 570, 68], [566, 548, 60], [526, 590, 40], [610, 590, 40]];
     for (const [gx, gy, gs] of garden) {
       const list = [P.blobPts(gx, gy - gs * 0.4, gs * 0.62, gs * 0.55, gx, 0.14, 22), P.blobPts(gx - gs * 0.38, gy - gs * 0.1, gs * 0.42, gs * 0.38, gx + 1, 0.14, 18), P.blobPts(gx + gs * 0.4, gy - gs * 0.1, gs * 0.44, gs * 0.38, gx + 2, 0.14, 18)];
-      P.toneUnion(x, list, { base: '#A8DC56', dark: '#5FA84E', light: '#EAF8A8', seed: gx, shadowW: 0.14, lightW: 0.1, dabs: 4, texture: 0.35, rimW: 3 });
+      P.toneUnion(x, list, { base: '#5DB04E', dark: '#2E7A48', light: '#A8DC56', seed: gx, shadowW: 0.16, lightW: 0.1, dabs: 4, texture: 0.35, rimW: 3 });
+      // meyveler (nar, portakal)
+      const fr0 = rng(gx + 3);
+      for (let k = 0; k < 6; k++) { const fx = gx + fr0.range(-0.55, 0.55) * gs, fy = gy - gs * fr0.range(0.05, 0.75); x.fillStyle = fr0.pick(['#E8502E', '#F29A2E', '#D8283E']); x.beginPath(); x.arc(fx, fy, fr0.range(3, 4.5), 0, TAU); x.fill(); x.fillStyle = 'rgba(255,240,210,0.7)'; x.beginPath(); x.arc(fx - 1, fy - 1.2, 1.1, 0, TAU); x.fill(); }
       // çiçekli dallar: pembe-beyaz benekler
       const fr = rng(gx + 7);
       for (let k = 0; k < 7; k++) { x.fillStyle = fr.pick(['#FFFFFF', '#FBD3E4', '#FFE9A8']); x.beginPath(); x.arc(gx + fr.range(-0.6, 0.6) * gs, gy - gs * fr.range(0.1, 0.8), fr.range(2.5, 4.5), 0, TAU); x.fill(); }
@@ -118,8 +123,14 @@ function worldCanvas() {
     // bahçe duvarı (kapının iki yanı)
     for (const [x0, x1] of [[404, GATE.x - 56], [GATE.x + 56, 730]]) {
       const pts = P.roundRectPts(x0, GATE.y - 34, x1 - x0, 38, 8);
-      P.toneShape(x, pts, { base: '#F3E6CE', dark: '#C8A9C2', light: '#FFF8EA', seed: x0, shadowW: 0.25, lightW: 0.15, dabs: 3, rimW: 3, strokeAng: 0 });
-      for (let k = x0 + 10; k < x1 - 6; k += 22) P.toneShape(x, P.roundRectPts(k, GATE.y - 46, 12, 14, 4), { base: '#F3E6CE', dark: '#C8A9C2', light: '#FFF8EA', rim: false, seed: k, shadowW: 0.3, dabs: 0, highlights: 0, texture: 0.2 });
+      P.toneShape(x, pts, { base: '#D9BE96', dark: '#9A7E78', light: '#F2DDB8', seed: x0, shadowW: 0.25, lightW: 0.15, dabs: 3, rimW: 3, strokeAng: 0 });
+      // taş sıraları
+      x.strokeStyle = rgba('#8A6E62', 0.5); x.lineWidth = 1.5;
+      for (let k = 0; k < 2; k++) { x.beginPath(); x.moveTo(x0 + 4, GATE.y - 22 + k * 13); x.lineTo(x1 - 4, GATE.y - 22 + k * 13); x.stroke(); }
+      for (let k = x0 + 10; k < x1 - 6; k += 22) P.toneShape(x, P.roundRectPts(k, GATE.y - 44, 14, 12, 3), { base: '#D9BE96', dark: '#9A7E78', light: '#F2DDB8', rim: false, seed: k, shadowW: 0.3, dabs: 0, highlights: 0, texture: 0.2 });
+      // duvar dibinde çiçek tutamları
+      const fr1 = rng(x0 + 11);
+      for (let k = 0; k < 8; k++) { x.fillStyle = fr1.pick(['#F6A9C8', '#FFFFFF', '#FFE16A', '#E86A8E']); x.beginPath(); x.arc(fr1.range(x0, x1), GATE.y + fr1.range(-4, 6), fr1.range(2.5, 4), 0, TAU); x.fill(); }
     }
     // ---- çayır: yumuşak tepeler ----
     const hill = (yTop, amp, fr, ph, cols, seed) => {
@@ -145,12 +156,8 @@ function worldCanvas() {
     }
     // ---- yol ----
     drawRoad(x);
-    // ---- çarşı: arka planda iki küçük çadır ve bayrak dizisi ----
-    tent(x, 140, 2340, 0.62, '#3F8FA8', 1410);
-    tent(x, 990, 2280, 0.55, '#8E5A9E', 1411);
-    bunting(x, [[-60, 2110], [250, 2170], [560, 2120]], 1412);
-    // ---- ana tezgâh (statik kısımlar) ----
-    stallStatic(x);
+    // ---- yol kenarı: gölgelik ağaç, yaşlı yolcunun oturduğu taş, ön planda çimen ve çiçekler ----
+    roadside(x);
   });
 }
 
@@ -276,4 +283,75 @@ function jar(x, cx, gy, k, col, seed) {
   x.strokeStyle = rgba('#F2D08A', 0.8); x.lineWidth = 3 * k; x.beginPath(); x.ellipse(cx, gy - h * 0.55, w * 0.46, h * 0.05, 0, 0, Math.PI); x.stroke();
 }
 
-module.exports = { OX, OY, WW, WH, GATE, ROAD, roadAt, roadW, roadParamNear, worldCanvas, STALL, MT, ridgeX };
+// yaşlı yolcunun oturduğu taş (s14 tezgâh yerine iyilik sahnesi)
+const ROCK = { x: 790, y: STALL.ground, top: STALL.ground - 132 };
+function roadside(x) {
+  const S = STALL;
+  R.roundTree(x, 1060, S.ground - 20, 230, 1441, { base: '#3E9B4F', dark: '#17573A', light: '#9ED64A' });
+  R.cypress(x, 150, S.ground - 70, 300, 1442);
+  // taş
+  const rock = P.smoothPts([[ROCK.x - 92, ROCK.y + 4], [ROCK.x - 98, ROCK.top + 40], [ROCK.x - 60, ROCK.top + 4], [ROCK.x + 10, ROCK.top - 6], [ROCK.x + 76, ROCK.top + 14], [ROCK.x + 100, ROCK.top + 70], [ROCK.x + 96, ROCK.y + 4]], true, 6);
+  x.save(); x.fillStyle = rgba('#1E3A2A', 0.3); x.beginPath(); x.ellipse(ROCK.x + 10, ROCK.y + 6, 120, 16, 0, 0, TAU); x.fill(); x.restore();
+  P.toneShape(x, rock, { base: '#A8A2B8', dark: '#6A648E', light: '#E2DCE6', seed: 1443, shadowW: 0.18, lightW: 0.12, dabs: 6, rimW: 4 });
+  const r = rng(1436);
+  for (let i = 0; i < 9; i++) {
+    const fx = r.pick([r.range(-40, 220), r.range(800, 1120)]), fy = r.range(2690, 2830);
+    R.grass(x, fx, fy, r.range(70, 110), 1437 + i, { n: 8, c1: '#3E8E4A', c2: '#86C850' });
+    if (r.chance(0.6)) R.flower(x, fx + r.range(-20, 20), fy - r.range(60, 90), r.range(18, 26), 1450 + i, { color: r.pick(['#FBF6FF', '#FFE3EE', '#FFF4D6']) });
+  }
+}
+// ebedî bahçe kapısı: taş kemer + iki yana açılmış ahşap kanatlar; içeride gündüz ışığında bahçe (çimen, yol, havuz,
+// meyve ağacı). Işık yaymaz — kavram simgesi olarak gerçek bir bahçe girişi.
+function gateGarden(ctx, x, y, s) {
+  const S = Math.ceil(s * 2.2), ox = S / 2, oy = S * 0.82;
+  const spr = R.cached('s14:gateGarden', S, S, (c) => {
+    const w = s * 0.7, h = s;
+    const inner = P.smoothPts([[-w * 0.32, 0], [-w * 0.32, -h * 0.6], [-w * 0.2, -h * 0.82], [0, -h * 0.9], [w * 0.2, -h * 0.82], [w * 0.32, -h * 0.6], [w * 0.32, 0]], false, 6).concat([[w * 0.32, 0]]).map(([a, b]) => [a + ox, b + oy]);
+    const outer = P.smoothPts([[-w / 2, 0], [-w / 2, -h * 0.66], [-w * 0.32, -h * 0.98], [0, -h * 1.1], [w * 0.32, -h * 0.98], [w / 2, -h * 0.66], [w / 2, 0]], false, 6).concat([[w / 2, 0]]).map(([a, b]) => [a + ox, b + oy]);
+    // içerisi: bahçe manzarası
+    c.save(); c.clip(P.pathOf(inner));
+    c.fillStyle = '#8ECFE2'; c.fillRect(0, 0, S, S);
+    c.fillStyle = '#B8E2EA'; c.fillRect(0, oy - h * 0.62, S, h * 0.2);
+    const tr = rng(1450);
+    for (let k = 0; k < 7; k++) { const tx = ox + tr.range(-w * 0.45, w * 0.45), ty = oy - h * tr.range(0.38, 0.5), ts = s * tr.range(0.12, 0.2); c.fillStyle = tr.pick(['#3E9B4F', '#2F8A45', '#5DB04E']); c.beginPath(); c.ellipse(tx, ty, ts, ts * 0.9, 0, 0, TAU); c.fill(); }
+    c.fillStyle = '#7CC45A'; c.fillRect(0, oy - h * 0.4, S, h * 0.4);
+    c.fillStyle = '#6AB452'; c.fillRect(0, oy - h * 0.22, S, h * 0.22);
+    // havuz
+    c.fillStyle = '#E8DCC0'; c.beginPath(); c.ellipse(ox + w * 0.1, oy - h * 0.25, w * 0.3, h * 0.05, 0, 0, TAU); c.fill();
+    c.fillStyle = '#3FA8D0'; c.beginPath(); c.ellipse(ox + w * 0.1, oy - h * 0.25, w * 0.25, h * 0.035, 0, 0, TAU); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.6)'; c.fillRect(ox + w * 0.0, oy - h * 0.262, w * 0.14, 1.5);
+    // patika
+    c.fillStyle = '#E6C48C'; c.beginPath(); c.moveTo(ox - w * 0.18, oy); c.lineTo(ox + w * 0.18, oy); c.lineTo(ox + w * 0.03, oy - h * 0.2); c.lineTo(ox - w * 0.03, oy - h * 0.2); c.closePath(); c.fill();
+    // meyve ağacı ve çiçekler
+    c.fillStyle = '#7A4A2E'; c.fillRect(ox - w * 0.2 - 2, oy - h * 0.42, 4, h * 0.2);
+    c.fillStyle = '#4FA24E'; c.beginPath(); c.ellipse(ox - w * 0.2, oy - h * 0.48, w * 0.14, h * 0.1, 0, 0, TAU); c.fill();
+    for (let k = 0; k < 5; k++) { c.fillStyle = '#E8502E'; c.beginPath(); c.arc(ox - w * 0.2 + tr.range(-w * 0.1, w * 0.1), oy - h * 0.48 + tr.range(-h * 0.06, h * 0.06), 2.5, 0, TAU); c.fill(); }
+    for (let k = 0; k < 14; k++) { c.fillStyle = tr.pick(['#F6A9C8', '#FFFFFF', '#FFE16A']); c.beginPath(); c.arc(ox + tr.range(-w * 0.32, w * 0.32), oy - h * tr.range(0.02, 0.18), 2.2, 0, TAU); c.fill(); }
+    P.texture(c, P.bbox(inner), 0, 0.3, 0.4);
+    c.restore();
+    // açık ahşap kanatlar (kemerden dışarı, izleyiciye doğru açılmış)
+    for (const sg of [-1, 1]) {
+      const jx = ox + sg * w * 0.32;
+      const leaf = [[jx, oy - h * 0.62], [jx + sg * w * 0.3, oy - h * 0.7], [jx + sg * w * 0.3, oy + h * 0.04], [jx, oy]];
+      P.toneShape(c, leaf, { base: '#9A6038', dark: '#5A3020', light: '#C4864E', seed: 1451 + sg, shadowW: 0.2, lightW: 0.1, dabs: 2, rimW: 2, strokeAng: Math.PI / 2 });
+      c.strokeStyle = rgba('#4A2618', 0.6); c.lineWidth = 1.5;
+      for (const u of [0.33, 0.66]) { c.beginPath(); c.moveTo(lerp(jx, jx + sg * w * 0.3, u), oy - h * lerp(0.62, 0.7, u)); c.lineTo(lerp(jx, jx + sg * w * 0.3, u), oy + h * 0.02 * u); c.stroke(); }
+    }
+    // taş kemer
+    const ring = new Path2D(); ring.addPath(P.pathOf(outer)); ring.addPath(P.pathOf(inner));
+    c.save(); c.strokeStyle = P.UNDERPAINT; c.lineWidth = 3; c.setLineDash([40, 20, 15, 30]); c.stroke(P.pathOf(outer)); c.restore();
+    c.save(); c.fillStyle = '#D9BE96'; c.fill(ring, 'evenodd'); c.clip(ring, 'evenodd');
+    c.fillStyle = '#F2DDB8'; c.fillRect(ox - w * 0.5, 0, w * 0.18, S);
+    c.fillStyle = rgba('#9A7E78', 0.55); c.fillRect(ox + w * 0.2, 0, w * 0.35, S);
+    c.strokeStyle = rgba('#8A6E62', 0.55); c.lineWidth = 1.5;
+    for (let k = 1; k < 6; k++) { const yy = oy - h * k * 0.16; c.beginPath(); c.moveTo(ox - w * 0.55, yy); c.lineTo(ox + w * 0.55, yy); c.stroke(); }
+    P.texture(c, P.bbox(outer), Math.PI / 2, 0.45, 0.5);
+    c.restore();
+    // kemerin üstünde sarmaşık
+    for (let k = 0; k < 9; k++) { const a = Math.PI * (1.08 + k * 0.105); c.fillStyle = k % 3 ? '#3E9B4F' : '#5DB04E'; c.beginPath(); c.ellipse(ox + Math.cos(a) * w * 0.44, oy - h * 0.66 + Math.sin(a) * h * 0.42, 7, 5, a, 0, TAU); c.fill(); }
+  });
+  ctx.drawImage(spr, x - ox, y - oy);
+}
+const PAL_GOLD = P.PAL.gold;
+
+module.exports = { OX, OY, WW, WH, GATE, ROAD, roadAt, roadW, roadParamNear, worldCanvas, STALL, ROCK, MT, ridgeX, gateGarden };

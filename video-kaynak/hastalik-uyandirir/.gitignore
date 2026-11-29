@@ -1,0 +1,7 @@
+node_modules/
+render/
+books/*.rgba
+books/*.f32
+books/nook_layers.json
+books/tex_nook/
+books/ph/

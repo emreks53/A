@@ -1,4 +1,5 @@
-// s09 yardımcıları: düşünce bulutları (geçmiş: sepya ziyafet + bahar bahçesi; gelecek: fırtına, şimşek, dalgalar),
+// s09 yardımcıları: düşünce bulutları (geçmiş: sepya ziyafet + bahar bahçesi; gelecek: 'future' = ihtiyarlamış adam hasta
+// yatakta, ilaçlar; eski 'storm' türü (fırtına/şimşek) artık kullanılmıyor, yalnız geriye uyum için duruyor),
 // tozlaşarak ufalanma (parça parça dağılma), düşünce noktacıkları.
 'use strict';
 const C = require('../engine/core');
@@ -242,12 +243,102 @@ function drawStormContent(x, cx, cy, s, t, st) {
   x.restore();
 }
 
+// ---------- gelecek: gerçek musibetler (ihtiyarlık + hastalık) ----------
+// Geçmiş bulutuyla aynı sade, boyalı üslupta; soğuk gri-leylak, solgun bir oda: aynı adam ihtiyarlamış (ak saç/sakal),
+// hasta yatakta yatıyor, gözleri kapalı, kaşları acıyla çatık; başucundaki komodinde ilaç şişeleri, hap kutusu ve bir
+// bardak su; pencerede yapraksız bir kış ağacı. Fırtına/yağmur/şimşek yok (hava mecazı değil, gerçek hâl).
+function futureCv() {
+  const M = require('../engine/man');
+  const d = C.deg;
+  return L.hcache('s09future', VW, VH, SSV, (x) => {
+    const LA = -0.9;   // ışık pencereden (sağ üst)
+    // duvar
+    x.fillStyle = '#B9B3C9'; x.fillRect(0, 0, VW, VH);
+    P.bandFill(x, null, { x0: 0, y0: 0, x1: VW, y1: VH, w: VW, h: VH }, ['#C8C3D6', '#BAB4CB', '#A8A2BE'], { seed: 191, wMin: 9, wMax: 16, lMin: 30, lMax: 90, stops: [0, 0.55, 1] });
+    // pencere: soluk kış göğü, dışarıda yapraksız bir ağaç
+    const wx0 = 204, wy0 = 40, wx1 = 264, wy1 = 100;
+    P.glow(x, (wx0 + wx1) / 2, (wy0 + wy1) / 2 + 30, 110, '#EEEEF6', 0.22);
+    P.toneShape(x, [[wx0 - 6, wy0 - 6], [wx1 + 6, wy0 - 6], [wx1 + 6, wy1 + 7], [wx0 - 6, wy1 + 7]], { base: '#DAD6E4', dark: '#ABA5BE', light: '#F0EEF6', seed: 192, rim: false, shadowW: 0.06, lightW: 0.03, dabs: 0, highlights: 0, texture: 0.25 });
+    const sky = x.createLinearGradient(0, wy0, 0, wy1); sky.addColorStop(0, '#D6D9E6'); sky.addColorStop(1, '#C2C5D6');
+    x.fillStyle = sky; x.fillRect(wx0, wy0, wx1 - wx0, wy1 - wy0);
+    x.save(); x.beginPath(); x.rect(wx0, wy0, wx1 - wx0, wy1 - wy0); x.clip();
+    x.fillStyle = '#B0B0C4'; x.beginPath(); x.moveTo(wx0, wy1 - 12); x.quadraticCurveTo(wx0 + 30, wy1 - 20, wx1, wy1 - 10); x.lineTo(wx1, wy1); x.lineTo(wx0, wy1); x.closePath(); x.fill();
+    const tc = '#78728A';
+    P.stroke(x, wx0 + 38, wy1 + 2, wx0 + 35, wy0 + 40, 6, tc, 211, { detail: 0.3, taper1: 0.55 });
+    for (const [a, b, c, e, w] of [[wx0 + 36, wy0 + 52, wx0 + 16, wy0 + 30, 3.2], [wx0 + 35, wy0 + 44, wx0 + 52, wy0 + 18, 3.2], [wx0 + 35, wy0 + 42, wx0 + 34, wy0 + 12, 2.6], [wx0 + 24, wy0 + 38, wx0 + 12, wy0 + 40, 1.6], [wx0 + 45, wy0 + 30, wx0 + 58, wy0 + 32, 1.6], [wx0 + 20, wy0 + 33, wx0 + 18, wy0 + 20, 1.4], [wx0 + 48, wy0 + 24, wx0 + 46, wy0 + 12, 1.4]]) P.stroke(x, a, b, c, e, w, tc, 212 + a, { detail: 0.2, taper1: 0.85 });
+    x.restore();
+    x.fillStyle = '#E0DCE8'; x.fillRect((wx0 + wx1) / 2 - 2, wy0, 4, wy1 - wy0); x.fillRect(wx0, (wy0 + wy1) / 2 - 2, wx1 - wx0, 4);
+    P.toneShape(x, [[wx0 - 9, wy1 + 5], [wx1 + 9, wy1 + 5], [wx1 + 9, wy1 + 11], [wx0 - 9, wy1 + 11]], { base: '#E2DEEA', dark: '#B2ACC4', seed: 193, rim: false, shadowW: 0.2, lightW: 0.05, dabs: 0, highlights: 0, texture: 0.2 });
+    // zemin
+    P.toneShape(x, [[0, 204], [VW, 202], [VW, VH], [0, VH]], { base: '#978FA2', dark: '#7C7490', light: '#ACA4B8', seed: 194, rim: false, shadowW: 0.05, lightW: 0.02, dabs: 6, highlights: 0, texture: 0.3 });
+    const mTop = 166, mBot = 186, bedL = 30, bedR = VW + 20;
+    // komodin (yatağın arkasında, başucunda): ilaç şişeleri, hap kutusu, bir bardak su
+    const nx0 = 118, nx1 = 182, ny = 110;
+    P.toneShape(x, [[nx0, ny + 4], [nx1, ny + 4], [nx1, mTop], [nx0, mTop]], { base: '#85778A', dark: '#63566A', light: '#A0929F', seed: 195, rim: false, shadowW: 0.1, lightW: 0.04, dabs: 0, highlights: 0, texture: 0.25, lightAng: LA });
+    P.toneShape(x, [[nx0 - 4, ny - 1], [nx1 + 4, ny - 1], [nx1 + 4, ny + 5], [nx0 - 4, ny + 5]], { base: '#998B98', dark: '#73667A', light: '#B6A8B2', seed: 196, rim: false, shadowW: 0.2, lightW: 0.1, dabs: 0, highlights: 0, texture: 0.2 });
+    x.fillStyle = rgba('#4E4660', 0.25); x.fillRect(nx0 - 3, ny + 5, nx1 - nx0 + 6, 3);
+    for (const [bx, bw, bh] of [[132, 11, 22], [146, 8, 15]]) {
+      L.blob(x, [[bx - bw / 2, ny - 1], [bx - bw / 2, ny - bh + 2], [bx - bw / 2 + 1, ny - bh], [bx + bw / 2 - 1, ny - bh], [bx + bw / 2, ny - bh + 2], [bx + bw / 2, ny - 1]], '#AA7650', { dark: '#7A5036', light: '#D2A07A', la: LA, size: bw * 1.2 });
+      x.fillStyle = '#ECE8F0'; x.fillRect(bx - bw / 2 + 1, ny - bh * 0.62, bw - 2, bh * 0.3);
+      L.blob(x, [[bx - bw / 2 + 0.5, ny - bh], [bx - bw / 2 + 0.5, ny - bh - 5], [bx + bw / 2 - 0.5, ny - bh - 5], [bx + bw / 2 - 0.5, ny - bh]], '#F0EEF4', { dark: '#C2BECA', light: '#FFFFFF', la: LA, size: bw });
+    }
+    // hap kutusu
+    L.blob(x, [[154, ny - 1], [154, ny - 6], [166, ny - 7], [166, ny - 1]], '#E6E2EC', { dark: '#B4AEC4', light: '#FAFAFC', la: LA, size: 6 });
+    // su bardağı (yarı dolu) + kaşık
+    const gx = 173, gt = ny - 22;
+    x.fillStyle = rgba('#E6ECF4', 0.6); x.beginPath(); x.moveTo(gx - 6.5, gt); x.lineTo(gx + 6.5, gt); x.lineTo(gx + 5.5, ny - 1); x.lineTo(gx - 5.5, ny - 1); x.closePath(); x.fill();
+    x.fillStyle = rgba('#A8B8D0', 0.8); x.beginPath(); x.moveTo(gx - 6, gt + 9); x.lineTo(gx + 6, gt + 9); x.lineTo(gx + 5.5, ny - 1); x.lineTo(gx - 5.5, ny - 1); x.closePath(); x.fill();
+    x.strokeStyle = rgba('#FFFFFF', 0.85); x.lineWidth = 1.1; x.beginPath(); x.moveTo(gx - 6.5, gt); x.lineTo(gx - 5.5, ny - 1); x.moveTo(gx + 6.5, gt); x.lineTo(gx + 5.5, ny - 1); x.moveTo(gx - 6.5, gt); x.lineTo(gx + 6.5, gt); x.stroke();
+    x.strokeStyle = '#B0ACBA'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(gx + 2, gt + 13); x.lineTo(gx + 8, gt - 7); x.stroke();
+    // yatak: başlık, karyola, şilte (ayakucu resmin dışında)
+    x.fillStyle = rgba('#4E4660', 0.35); x.beginPath(); x.ellipse(190, 213, 170, 7, 0, 0, TAU); x.fill();
+    P.toneShape(x, P.smoothPts([[bedL - 2, 214], [bedL - 3, 98], [bedL + 2, 90], [bedL + 14, 90], [bedL + 18, 98], [bedL + 18, 214]], true, 4), { base: '#7E6A78', dark: '#5C4A58', light: '#9C8694', seed: 197, rim: false, shadowW: 0.08, lightW: 0.05, dabs: 1, highlights: 0, texture: 0.3, lightAng: LA });
+    P.toneShape(x, [[bedL + 12, mBot], [bedR, mBot], [bedR, mBot + 13], [bedL + 12, mBot + 13]], { base: '#725F6E', dark: '#544250', light: '#907A88', seed: 198, rim: false, shadowW: 0.2, lightW: 0.08, dabs: 0, highlights: 0, texture: 0.25 });
+    x.fillStyle = '#56464F'; x.fillRect(bedL + 16, mBot + 10, 7, 18);
+    P.toneShape(x, P.smoothPts([[bedL + 14, mTop + 2], [bedL + 18, mTop - 2], [bedR, mTop - 2], [bedR, mBot], [bedL + 14, mBot]], true, 3), { base: '#DAD6E2', dark: '#ADA7C0', light: '#ECEAF2', seed: 199, rim: false, shadowW: 0.06, lightW: 0.03, dabs: 2, highlights: 0, texture: 0.25 });
+    // yastık (soğuk leylak: ak saç ve sakal üstünde okunsun)
+    P.toneShape(x, P.smoothPts([[bedL + 20, mTop], [bedL + 17, 140], [bedL + 26, 122], [bedL + 58, 116], [bedL + 92, 124], [bedL + 98, 146], [bedL + 90, mTop]], true, 6), { base: '#BDBAD4', dark: '#9592B4', light: '#D4D2E6', seed: 200, rim: false, shadowW: 0.12, lightW: 0.05, dabs: 3, highlights: 0, texture: 0.25, lightAng: LA });
+    // ihtiyarlamış, hasta adam (aynı adam: ak saç ve sakal), yastığa yaslanmış; gövde yorganın altında
+    const hM = 290, rot = d(-80);
+    const pp = M.pose({ rot, torso: 0, spine: 0.3, neck: d(-4), head: d(-4), armN: d(2.5), elbowN: d(3), handN: d(8), eye: 0.06, brow: 0.95, mouth: -0.5, grip: 0.12 });
+    const s0 = M.skeleton(pp, hM);
+    const hw0 = M.toWorld(s0.headC, { x: 0, y: 0 }, s0, pp);
+    const mo = { x: 84 - hw0[0], y: 128 - hw0[1], h: hM, age: 1, light: LA - rot, shirt: '#CCCFDC', shirtDark: '#9694B0', skin: '#D4A68E', skinDark: '#A27464', skinLight: '#E8C4AE', rim: false };
+    M.drawMan(x, pp, Object.assign({}, mo, { parts: ['torso', 'head'] }));
+    const W = (pt) => M.toWorld(pt, mo, s0, pp);
+    const shW = W(s0.sh);
+    // yorgan: üst çizgi gövdenin ön yüzeyinin hemen üstünden (iskeletten) bacaklara iner; yan tarafı şiltenin önünden sarkar
+    const cx0 = shW[0] + 3, qt = mTop - 2;
+    const fr = (k, f) => W([s0.hip[0] + s0.td[0] * k * M.L.torso * hM + f * hM, s0.hip[1] + s0.td[1] * k * M.L.torso * hM]);
+    const f1 = fr(0.8, 0.072), f2 = fr(0.55, 0.072), f3 = fr(0.25, 0.068), f4 = fr(-0.05, 0.07), f5 = fr(-0.3, 0.068);
+    const legY = mTop - 0.085 * hM;
+    const top = [[cx0, f1[1] + 1], f1, f2, f3, f4, f5, [f5[0] + 30, legY - 2], [f5[0] + 70, legY + 1], [f5[0] + 100, legY - 3], [VW + 20, legY]];
+    const quilt = P.smoothPts(top.concat([[VW + 20, mBot + 8], [cx0 + 40, mBot + 7], [cx0 - 18, mBot + 5], [cx0 - 17, qt - 4], [cx0 - 10, qt - 32]]), true, 6);
+    P.toneShape(x, quilt, { base: '#8482B2', dark: '#5C5A88', light: '#A6A4CC', seed: 201, rim: false, shadowW: 0.08, lightW: 0.04, dabs: 5, highlights: 0, texture: 0.35, lightAng: LA });
+    x.strokeStyle = rgba('#565482', 0.5); x.lineWidth = 1.6; x.lineCap = 'round';
+    for (const [a, b, c, e] of [[f5[0] + 34, legY - 1, f5[0] + 24, mBot + 3], [f5[0] + 96, legY - 2, f5[0] + 84, mBot + 4]]) { x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo((a + c) / 2 + 6, (b + e) / 2, c, e); x.stroke(); }
+    // çarşafın göğüste dönen kenarı (ince bant)
+    P.toneShape(x, P.smoothPts([[cx0 - 19, mBot + 4], [cx0 - 18, qt - 4], [cx0 - 11, qt - 32], [cx0 - 1, f1[1] + 1], [cx0 + 4, f1[1] + 2], [cx0 - 5, qt - 30], [cx0 - 13, qt - 4], [cx0 - 14, mBot + 4]], true, 4), { base: '#B4B2D2', dark: '#9492BA', light: '#C8C6E0', seed: 202, rim: false, shadowW: 0.15, lightW: 0.06, dabs: 0, highlights: 0, texture: 0.2, lightAng: LA });
+    // yakın kol yorganın üstünde; eli yorganın üstünde dinlenir
+    M.drawMan(x, pp, Object.assign({}, mo, { parts: ['armN'] }));
+    // soğuk, solgun birlik + kenar kararması
+    x.save(); x.globalCompositeOperation = 'color'; x.fillStyle = rgba('#9A94B4', 0.28); x.fillRect(0, 0, VW, VH); x.restore();
+    const g = x.createRadialGradient(VW / 2, VH / 2, VH * 0.3, VW / 2, VH / 2, VW * 0.62);
+    g.addColorStop(0, 'rgba(70,64,96,0)'); g.addColorStop(1, 'rgba(70,64,96,0.3)'); x.fillStyle = g; x.fillRect(0, 0, VW, VH);
+  });
+}
+function drawFutureContent(x, cx, cy, s) {
+  const cv = futureCv();
+  const W = VW * s, H = VH * s;
+  x.drawImage(cv, cx - W / 2, cy - H / 2, W, H);
+}
+
 // ---------- bulut çerçevesi ----------
-// kind: 'past' | 'storm'. o: { scale, pop, crumble, t, storm{...}, heavy 0..1, dim }
+// kind: 'past' | 'storm' | 'future'. o: { scale, pop, crumble, t, storm{...}, heavy 0..1, dim, zoom (future: iç resmin yavaş yaklaşması) }
 function bubble(x, kind, cx, cy, o) {
   const s = o.scale ?? 1;
   if (s <= 0.01) return;
-  const seed = kind === 'past' ? 401 : 402;
+  const seed = kind === 'past' ? 401 : kind === 'future' ? (o.seed ?? 403) : 402;
   const pl = puffList(seed);
   const outer = circlesToPolys(pl, cx, cy, s, 0);
   const heavy = o.heavy ?? 0;
@@ -257,6 +348,8 @@ function bubble(x, kind, cx, cy, o) {
     base = mix(mix('#F6E8CC', '#BFB2A2', dusty), '#7C7488', heavy * 0.6);
     dark = mix(mix('#CDB08A', '#8E8294', dusty), '#4E4862', heavy * 0.6);
     light = mix('#FFF8E8', '#D8CEC4', dusty);
+  } else if (kind === 'future') {
+    base = '#CBC5D9'; dark = '#9A93B2'; light = '#EEEBF5';
   } else {
     base = mix('#3E3C62', '#2C2A4A', heavy); dark = mix('#201E3C', '#16142C', heavy); light = mix('#64628E', '#4A4870', heavy);
   }
@@ -270,6 +363,9 @@ function bubble(x, kind, cx, cy, o) {
     drawPastContent(x, cx, cy + 4 * s, s * 1.38, o.crumble ?? 0);
     dust(x, cx, cy, s, o.crumble ?? 0);
     if (heavy > 0) { x.fillStyle = rgba('#3A3450', heavy * 0.35); x.fill(ip); }
+  } else if (kind === 'future') {
+    x.fillStyle = '#BEB8CC'; x.fill(ip);
+    drawFutureContent(x, cx, cy + 4 * s, s * 1.38 * (o.zoom ?? 1));
   } else {
     drawStormContent(x, cx, cy + 10 * s, s * 1.34, o.t, o.storm);
     if (heavy > 0) { x.fillStyle = rgba('#14122A', heavy * 0.25); x.fill(ip); }
@@ -277,12 +373,12 @@ function bubble(x, kind, cx, cy, o) {
   // iç kenar gölgesi (pencere derinliği): pencerenin aşağı-sağa kaydırılmış kopyasının dışı
   const ring = P.pathOf(innerOl.map(([a, b]) => [a + 7 * s, b + 9 * s]));
   ring.rect(cx - 600 * s, cy - 600 * s, 1200 * s, 1200 * s);
-  x.fillStyle = rgba(kind === 'past' ? '#7A5A3A' : '#0A0818', 0.3); x.fill(ring, 'evenodd');
+  x.fillStyle = rgba(kind === 'past' ? '#7A5A3A' : kind === 'future' ? '#4E4868' : '#0A0818', 0.3); x.fill(ring, 'evenodd');
   x.restore();
 }
 // düşünce noktacıkları: baştan buluta doğru büyüyen 3 kabarcık
 function dots(x, hx, hy, bx, by, k, kind, s = 1) {
-  const cols = kind === 'past' ? ['#F6E8CC', '#CDB08A'] : ['#57557F', '#2E2C52'];
+  const cols = kind === 'past' ? ['#F6E8CC', '#CDB08A'] : kind === 'future' ? ['#CBC5D9', '#9A93B2'] : ['#57557F', '#2E2C52'];
   for (let i = 0; i < 3; i++) {
     const a = clamp(k * 3 - i);
     if (a <= 0) continue;

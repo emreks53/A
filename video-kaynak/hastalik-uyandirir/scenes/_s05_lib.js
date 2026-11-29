@@ -337,4 +337,35 @@ function rain(ctx, x0, x1, y0, y1, t, n, seed, o = {}) {
   ctx.restore();
 }
 
-module.exports = { sun2, unionPath, toneUnion2, cloud2, hcache, frame, mapPts, shadePath, ringPath, blob, leafPts, quickLeaf, bird, BIRD_A, BIRD_B, butterfly, sheep, SHEEP, rain, capsule: R_capsule };
+
+// ---------- oturan adam: gömlek eteği taşın/uyluğun üstünde kalsın (öne eğilince arkada "kabarık etek" oluşmasın) ----------
+// drawMan'i parça parça çizer; gövde, kalça hizasının altını ve arkasını kesen bir kırpma ile boyanır.
+function seatedMan(ctx, p, o) {
+  const Mn = require('../engine/man');
+  const h = o.h, dir = o.dir ?? 1, s = Mn.skeleton(p, h);
+  const W = (lx, ly) => [o.x + lx * dir, o.y + ly];
+  const hx = s.hip[0], hy = s.hip[1];
+  // astar kenarı (parçalı çizimde drawMan atlar)
+  if (o.rim !== false) {
+    const cap = Mn.capsule;
+    const sil = [cap(s.legF.hip, s.legF.knee, 0.085 * h, 0.06 * h), cap(s.legF.knee, s.legF.ankle, 0.06 * h, 0.045 * h),
+      cap(s.legN.hip, s.legN.knee, 0.085 * h, 0.06 * h), cap(s.legN.knee, s.legN.ankle, 0.06 * h, 0.045 * h),
+      cap(s.armN.shoulder, s.armN.elbow, 0.062 * h, 0.05 * h), cap(s.armN.elbow, s.armN.wrist, 0.05 * h, 0.042 * h)];
+    ctx.save(); ctx.translate(o.x, o.y); ctx.scale(dir, 1);
+    ctx.strokeStyle = P.UNDERPAINT; ctx.lineWidth = Math.max(1.4, h * 0.0052); ctx.lineJoin = 'round';
+    ctx.setLineDash([h * 0.04, h * 0.15, h * 0.02, h * 0.2, h * 0.06, h * 0.12]); ctx.translate(h * 0.003, h * 0.002);
+    for (const q of sil) ctx.stroke(P.pathOf(q));
+    ctx.restore();
+  }
+  const base = Object.assign({}, o, { rim: false });
+  Mn.drawMan(ctx, p, Object.assign({}, base, { parts: ['armF', 'legF', 'legN'], mid: null, front: null }));
+  // gövde kırpması (yerel): kalça çizgisinin biraz altı ve sırtın arkası dışarıda
+  const keep = [[-h, -2 * h], [2 * h, -2 * h], [2 * h, 0.012 * h], [-0.05 * h, 0.012 * h], [-0.088 * h, -0.045 * h], [-h, -0.045 * h]].map(([a, b]) => W(hx + a, hy + b));
+  ctx.save(); ctx.clip(P.pathOf(keep));
+  Mn.drawMan(ctx, p, Object.assign({}, base, { parts: ['torso'], mid: null, front: null }));
+  ctx.restore();
+  Mn.drawMan(ctx, p, Object.assign({}, base, { parts: ['head', 'armN'] }));
+  return s;
+}
+
+module.exports = { seatedMan, sun2, unionPath, toneUnion2, cloud2, hcache, frame, mapPts, shadePath, ringPath, blob, leafPts, quickLeaf, bird, BIRD_A, BIRD_B, butterfly, sheep, SHEEP, rain, capsule: R_capsule };

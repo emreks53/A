@@ -517,3 +517,48 @@ module.exports = {
   SKY, CANOPY, frontPath, clipScreen, skyCanvas, SKY_H, FAR, farCanvas, MID, midCanvas, bigTree, GR, groundCanvas, PATH_Y0, PATH_Y1,
   FG, fgCanvas, petals, leaves, snow, leafShape,
 };
+
+// ---------- yumuşak mevsim cephesi maskesi (yarım çözünürlük, ekran uzayı) ----------
+// Sağdan sola ilerleyen, hafif eğik, geniş yumuşak geçiş + cephenin önünde yarı saydam yatay fırça darbeleri.
+// Sert dikiş yok: adamın arkasından geçerken mevsimler birkaç yüz piksel boyunca darbe darbe karışır.
+const SMR = 0.5;
+let _smask = null, _sdabs = null;
+function softDabs() {
+  if (_sdabs) return _sdabs;
+  const r = rng(5151), out = [];
+  for (let y = -40; y < H + 60; y += 28) for (let x = -140 + r.range(0, 60); x < W + 200; x += r.range(70, 120)) {
+    const L = r.range(150, 280), w = r.range(32, 56);
+    out.push({ x: x + r.range(-20, 20), y: y + r.range(-8, 8), path: P.pathOf(P.brushPts(-L / 2, 0, L / 2, r.range(-5, 5), w, r.int(1, 1e9), { taper0: r.range(0.5, 0.9), taper1: r.range(0.5, 0.9), wob: 0.1 })), n: r.next() });
+  }
+  _sdabs = out; return out;
+}
+function softFrontMask(p) {
+  const { createCanvas } = require('@napi-rs/canvas');
+  if (!_smask) _smask = createCanvas(W * SMR, H * SMR);
+  const m = _smask.getContext('2d');
+  m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, W * SMR, H * SMR);
+  const F = 460, tilt = 0.22;                              // yumuşaklık genişliği, cephe eğimi (x / y)
+  const span = W + 2 * F + tilt * H;
+  const xf = W + F + tilt * H * 0.5 - span * E.inOutSine(p);   // cephe orta çizgisinin y=H/2'deki x'i
+  const frontX = (y) => xf + (y - H / 2) * tilt;
+  m.setTransform(SMR, 0, 0, SMR, 0, 0);
+  // yumuşak çekirdek: eğik doğrusal geçiş (cephenin sağı dolu)
+  const nx = 1 / Math.hypot(1, tilt), ny = -tilt * nx;      // cepheye dik birim vektör
+  const cx = xf, cy = H / 2;
+  const g = m.createLinearGradient(cx - nx * F * 0.1, cy - ny * F * 0.1, cx + nx * F * 0.9, cy + ny * F * 0.9);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)');
+  m.fillStyle = g; m.fillRect(-20, -20, W + 40, H + 40);
+  // öndeki fırça darbeleri
+  for (const d of softDabs()) {
+    const ahead = d.x - frontX(d.y);
+    const a = clamp((ahead + F * 0.55 + (d.n - 0.5) * F * 0.7) / (F * 0.5));
+    if (a <= 0.01) continue;
+    m.globalAlpha = a > 0.97 ? 1 : a;
+    m.setTransform(SMR, 0, 0, SMR, d.x * SMR, d.y * SMR);
+    m.fillStyle = '#000'; m.fill(d.path);
+  }
+  m.globalAlpha = 1;
+  _smask.x0 = Math.max(0, xf - tilt * H / 2 - 0.9 * F - 160);   // maskenin boş olmayan en sol x'i (ekran)
+  return _smask;
+}
+module.exports.softFrontMask = softFrontMask;

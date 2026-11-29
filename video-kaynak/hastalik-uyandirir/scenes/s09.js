@@ -1,8 +1,9 @@
 // S09 — "geçmiş lezzetleri ve gelecek belaları düşünmek vasıtasıyla," (27.30–32.00)
-// Adam bir taşın üstünde oturur; altında geçmiş ← • → gelecek zaman çizgisi.
-// 27.76 "geçmiş lezzetleri": solda sepya düşünce bulutu (ziyafet sofrası, bahar bahçesi), adam omzunun üstünden
-// geriye bakar; resim tozlaşıp ufalanır. 29.36 "gelecek belaları": sağda fırtına bulutu (şimşek, yaklaşan dalgalar),
-// adam endişeyle sağa döner. 30.40 "düşünmek": iki bulut başının çevresinde döner, ağırlaşır; adam başını ellerine alır.
+// Adam bir taşın üstünde oturur (çayırda zaman çizgisi/sembol yok).
+// 27.76 "geçmiş lezzetleri": solda sepya düşünce bulutu (ziyafet sofrası, bahar bahçesi), adam tatlı tatlı hatırlar;
+// resim tozlaşıp ufalanır. 29.36 "gelecek belaları": sağda soğuk gri-leylak düşünce bulutu, içinde GERÇEK musibetler:
+// aynı adam ihtiyarlamış, hasta yatakta; başucunda ilaçlar, pencerede çıplak kış ağacı (hava mecazı yok: fırtına/
+// şimşek/yağmur yok; süs parıltısı yok). Adam endişeyle o buluta bakar. 30.40 "düşünmek": bulutlar söner, adam başını ellerine alır.
 'use strict';
 const C = require('../engine/core');
 const P = require('../engine/paint');
@@ -17,46 +18,38 @@ const MAN = { x: 478, y: 1302, h: 600 };
 const LA = -2.3;
 const HORIZ = 1188;
 const SS = 1.25;
-const PAST_AT = [326, 566], STORM_AT = [754, 640];
+const PAST_AT = [326, 566], FUT_AT = [754, 640];
 
 // ---------- pozlar ----------
 // uzak ayak 34 px geride (iki ayakkabı üst üste binmesin)
 const SIT = M.pose({ py: -0.224, thighN: d(85), kneeN: d(85), thighF: d(84), kneeF: d(98), footF: d(14), torso: d(6), neck: d(6), head: d(10), armN: d(15), elbowN: d(38), handN: d(25), armF: d(10), elbowF: d(42), handF: d(25), eye: 0.9, brow: 0.25 });
 // geçmişe dönük (bütün beden sola döner): dik oturuş, baş kalkık, geçmiş bulutuna bakar
 const BACK = M.pose(Object.assign({}, SIT, { torso: d(2), neck: d(0), head: d(-18), brow: 0.5, eye: 0.85, armF: d(8), elbowF: d(44) }));
-// geleceğe (fırtınaya) dönük: dik/hafif öne, elleri dizlerini sıkıca kavrar, kaşlar endişeli
+// geleceğe dönük: dik/hafif öne, elleri dizlerini sıkıca kavrar, kaşlar endişeli
 const ANX = M.pose(Object.assign({}, SIT, { torso: d(5), neck: d(2), head: d(-14), armN: d(18), elbowN: d(36), handN: d(22), armF: d(13), elbowF: d(40), grip: 0.85, eye: 1, brow: 1, mouth: -0.5 }));
 // dönüş anı (taşın üstünde gövdeyle dönerken): öne eğilip elleriyle taşa dayanır, bacaklar toplanır
-const TUCK = M.pose(Object.assign({}, SIT, { py: -0.214, torso: d(12), neck: d(4), head: d(6), thighN: d(74), kneeN: d(96), thighF: d(72), kneeF: d(104), armN: d(-8), elbowN: d(20), handN: d(30), armF: d(-12), elbowF: d(18), eye: 0.6 }));
 // dirsekler dizlerde, yüz avuçlarda (klasik çaresizlik duruşu: siluet tek bakışta okunur)
-const HANDS = M.pose(Object.assign({}, SIT, { torso: d(44), neck: d(16), head: d(40), armN: d(2), elbowN: d(152), handN: d(-40), armF: d(4), elbowF: d(148), handF: d(-36), eye: 0.12, brow: 1, mouth: -0.6, grip: 0.3 }));
+const HANDS = M.pose(Object.assign({}, SIT, { torso: d(40), neck: d(14), head: d(36), armN: d(8), elbowN: d(152), handN: d(-45), armF: d(12), elbowF: d(150), handF: d(-45), eye: 0.1, brow: 1, mouth: -0.6, grip: 0.3 }));
 
-// bütün bedenle dönüş (baş tek başına dönmez): 27.90'da sola (geçmişe), 29.30'da sağa (geleceğe)
-const TURN_BACK = 27.9, TURN_FRONT = 29.3, PRE = 0.15, POST = 0.26;
-const X_R = MAN.x, X_L = MAN.x + 34;   // sola dönükken taşın öbür yanına kayar (bacaklar taşın sol kenarından sarkar)
-// dönüş penceresinde TUCK'a yaklaş / TUCK'tan hedefe aç
-function swivel(t, tc, from, to) {
-  if (t < tc - PRE || t > tc + POST) return null;
-  if (t < tc) return M.lerpPose(from, TUCK, E.inOutSine(seg(t, tc - PRE, tc)));
-  return M.lerpPose(TUCK, to, E.outBack(seg(t, tc, tc + POST), 1.3));
-}
+// beden hiç dönmez (ayna yok): geçmişte baş kalkık, gözler yarı kapalı, tatlı bir hatırlayış;
+// gelecekte gelecek bulutuna (önünde, sağ üstte) endişeyle bakar
+const X_R = MAN.x, X_L = MAN.x + 1;
+const DREAM = M.pose(Object.assign({}, SIT, { torso: d(1), neck: d(-2), head: d(-16), eye: 0.35, brow: 0.2, armF: d(8), elbowF: d(44) }));
 function expressBack(p, t) {
-  // geri bakarken ifade: önce tatlı bir anı (hafif gülümseme), ufalanırken hüzün
-  const fond = E.smooth(seg(t, 28.05, 28.4)) * (1 - E.smooth(seg(t, 28.75, 29.15)));
-  p.mouth = lerp(p.mouth, 0.35, fond) - 0.45 * E.smooth(seg(t, 28.85, 29.2));
-  p.brow += 0.35 * E.smooth(seg(t, 28.85, 29.2));
+  // önce tatlı bir anı (hafif gülümseme), ufalanırken hüzün
+  const fond = E.smooth(seg(t, 28.0, 28.35)) * (1 - E.smooth(seg(t, 28.75, 29.15)));
+  const sad = E.smooth(seg(t, 28.85, 29.2));
+  p.mouth = lerp(p.mouth, 0.35, fond) - 0.45 * sad;
+  p.brow += 0.6 * sad; p.eye = lerp(p.eye, 0.6, sad); p.head += d(6) * sad;
   return p;
 }
 function poseAt(t) {
-  let p, dir, x;
-  if (t < TURN_BACK) { dir = 1; p = swivel(t, TURN_BACK, SIT, BACK) || Object.assign({}, SIT); }
-  else if (t < TURN_FRONT) { dir = -1; p = expressBack(swivel(t, TURN_BACK, SIT, BACK) || swivel(t, TURN_FRONT, BACK, ANX) || Object.assign({}, BACK), t); }
-  else { dir = 1; p = swivel(t, TURN_FRONT, BACK, ANX) || Object.assign({}, ANX); }
+  const dir = 1, x = X_R;
+  let p = M.lerpPose(SIT, DREAM, E.inOutCubic(seg(t, 27.72, 28.1)));
+  p = expressBack(p, t);
+  const a = E.inOutCubic(seg(t, 29.22, 29.58));
+  if (a > 0) p = M.lerpPose(p, ANX, a);
   p = Object.assign({}, p);
-  x = lerp(X_R, X_L, E.inOutSine(seg(t, TURN_BACK - PRE, TURN_BACK + POST * 0.7))) + (X_R - X_L) * E.inOutSine(seg(t, TURN_FRONT - PRE, TURN_FRONT + POST * 0.7));
-  // şimşekte irkilme
-  const jolt = Math.exp(-Math.max(0, t - 29.88) * 7) * (t > 29.88 ? 1 : 0);
-  p.torso -= d(3) * jolt; p.head -= d(4) * jolt;
   const h = E.inOutCubic(seg(t, 30.32, 30.95));
   if (h > 0) p = M.lerpPose(p, HANDS, h);
   // ağırlık: sonra yavaşça daha da çöker
@@ -89,7 +82,7 @@ function armShadow(p, k) {
 function drawMan(ctx, t) {
   const { p, dir, x } = poseAt(t);
   const mid = armShadow(p, 0.55 + 0.45 * E.smooth(seg(t, 30.4, 30.9)));
-  M.drawMan(ctx, p, { x, y: MAN.y, h: MAN.h, dir, light: LA, mid });
+  L.seatedMan(ctx, p, { x, y: MAN.y, h: MAN.h, dir, light: LA, mid });
   return { s: M.skeleton(p, MAN.h), dir, x };
 }
 
@@ -138,68 +131,14 @@ function stoneCv() {
   });
 }
 
-// ---------- zaman çizgisi ----------
-function timeline(ctx, t, pastHi, futHi) {
-  const k = E.outCubic(seg(t, 27.5, 28.15));   // s08'in anlam satırı söndükten sonra, "geçmiş"le birlikte açılır
-  if (k <= 0) return;
-  const y = 1432, xc = 540, half = 372 * k;
-  const pc = mix('#C9A97A', '#F2D49A', pastHi), fc = mix('#8A9CC8', '#B8CCF4', futHi);
-  P.stroke(ctx, xc, y, xc - half, y + 1, 8, pc, 141, { detail: 0.5, taper1: 0.7, ridge: false });
-  P.stroke(ctx, xc, y, xc + half, y - 1, 8, fc, 142, { detail: 0.5, taper1: 0.7, ridge: false });
-  // çentikler
-  for (let i = 1; i <= 5; i++) {
-    for (const sg of [-1, 1]) {
-      const xx = xc + sg * i * 66; if (Math.abs(xx - xc) > half - 10) continue;
-      ctx.fillStyle = rgba(sg < 0 ? pc : fc, 0.8); ctx.fillRect(xx - 2, y - 9, 4, 18);
-    }
-  }
-  // ok uçları
-  const ah = E.outBack(seg(t, 27.98, 28.28), 2);
-  if (ah > 0) {
-    for (const sg of [-1, 1]) {
-      const ex = xc + sg * (half + 6), c = sg < 0 ? pc : fc, s = 20 * ah;
-      ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(ex + sg * s, y); ctx.lineTo(ex - sg * s * 0.4, y - s * 0.75); ctx.lineTo(ex - sg * s * 0.1, y); ctx.lineTo(ex - sg * s * 0.4, y + s * 0.75); ctx.closePath(); ctx.fill();
-    }
-  }
-  // "şimdi" noktası: altın, nabız atan
-  const pulse = 1 + 0.12 * Math.sin(t * 5);
-  P.glow(ctx, xc, y, 60 * pulse, '#FFD98A', 0.55 * k);
-  ctx.fillStyle = '#FFE7A6'; ctx.beginPath(); ctx.arc(xc, y, 12 * pulse * k, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#E8B23A'; ctx.beginPath(); ctx.arc(xc + 2, y + 2, 7 * k, 0, TAU); ctx.fill();
-}
-
 // ---------- bulutların durumu ----------
-function flashAt(t) {
-  let f = 0, seed = 1;
-  for (const [tf, amp, sd] of [[29.86, 1, 7], [30.3, 0.65, 11], [31.12, 0.5, 19]]) {
-    if (t < tf - 0.02) continue;
-    const u = t - tf;
-    const v = amp * (u < 0 ? 0.4 : Math.exp(-u * 7) * (u < 0.06 ? 1 : 0.85 + 0.15 * Math.sin(u * 80)));
-    if (v > f) { f = v; seed = sd; }
-  }
-  return { f, seed };
-}
 function bubbleState(t) {
-  const orbitK = E.inOutCubic(seg(t, 30.32, 31.0));
-  const ang = TAU * 0.36 * Math.pow(Math.max(0, t - 30.32), 1.25);
-  // yörünge başın çevresinde (eğilmiş baş ≈ 650, 975)
-  // yörünge: eğik başın üstünde (baş ≈ 674, 1019) yatay bir halka; bulutlar ağırlaştıkça biraz çöker
-  const ocx = 640 + 5 * Math.sin(t), ocy = lerp(826, 846, E.smooth(seg(t, 30.6, 32.2)));
-  const rx = 205, ry = 40;
-  const heavy = E.smooth(seg(t, 30.45, 31.6));
-  const pastPop = C.pop(t, 27.68, 0.55, 1.6), stormPop = C.pop(t, 29.28, 0.55, 1.6);
-  const aP = Math.PI + ang, aS = ang;
-  const posP = [lerp(PAST_AT[0], ocx + Math.cos(aP) * rx, orbitK), lerp(PAST_AT[1], ocy + Math.sin(aP) * ry, orbitK)];
-  const posS = [lerp(STORM_AT[0], ocx + Math.cos(aS) * rx, orbitK), lerp(STORM_AT[1], ocy + Math.sin(aS) * ry, orbitK)];
-  const sc = (a) => lerp(0.8, 0.42 * (1 + 0.16 * Math.sin(a)), orbitK);
-  // fırtına bulutu titrer (şimşekte)
-  const fl = flashAt(t);
-  const shake = fl.f * 6;
-  posS[0] += Math.sin(t * 61) * shake; posS[1] += Math.cos(t * 47) * shake;
+  const pastPop = C.pop(t, 27.68, 0.55, 1.6), futPop = C.pop(t, 29.28, 0.55, 1.6);
+  // bulutlar başın üstüne gelmez; yanlarda kalır ve adam başını ellerine alırken söner
   return {
-    orbitK, heavy,
-    past: { x: posP[0], y: posP[1] + Math.sin(t * 1.3) * 5 * (1 - orbitK), s: pastPop * sc(aP), front: orbitK > 0.5 && Math.sin(aP) > 0, crumble: Math.max(0, t - 28.75), dusty: E.smooth(seg(t, 28.9, 29.7)) },
-    storm: { x: posS[0], y: posS[1] + Math.sin(t * 1.1 + 1) * 5 * (1 - orbitK), s: stormPop * sc(aS), front: orbitK > 0.5 && Math.sin(aS) > 0, approach: E.smooth(seg(t, 29.4, 31.6)), flash: fl.f, boltSeed: fl.seed },
+    past: { x: PAST_AT[0], y: PAST_AT[1] + Math.sin(t * 1.3) * 5, s: pastPop * 0.8, crumble: Math.max(0, t - 28.75), dusty: E.smooth(seg(t, 28.9, 29.7)) },
+    // gelecek resmi çok yavaşça yaklaşır (ağırlaşan endişe); titreme/parlama yok
+    fut: { x: FUT_AT[0], y: FUT_AT[1] + Math.sin(t * 1.1 + 1) * 5, s: futPop * 0.8, zoom: lerp(1, 1.06, E.inOutSine(seg(t, 29.4, 31.0))) },
   };
 }
 
@@ -210,65 +149,50 @@ module.exports = {
     const zoom = lerp(1.2, 1.26, E.inOutSine(seg(t, 26.95, 30.3))) + 0.1 * push;
     const [bx, by] = R.breathe(t, 2.5, 91);
     R.camera(ctx, { zoom, cx: lerp(540, 572, push) + bx, cy: lerp(950, 985, push) + by });
-    const dim = 0.32 * E.smooth(seg(t, 30.4, 31.4));
+    const dim = 0.2 * E.smooth(seg(t, 30.4, 31.4));
     ctx.drawImage(skyCv(), -40, -40, C.W + 80, HORIZ + 60);
     const g0 = HORIZ - 70; ctx.drawImage(groundCv(), -40, g0, C.W + 80, C.H + 60 - g0);
     const bs = bubbleState(t);
-    // renk sıcaklığı: geçmiş solda sıcak ışık, gelecek sağda soğuk gölge
-    const pastVis = clamp(bs.past.s) * (1 - 0.6 * bs.past.dusty), stormVis = clamp(bs.storm.s);
-    if (pastVis > 0.01) P.glow(ctx, bs.past.x, bs.past.y + 250, 640, '#FFC878', 0.22 * pastVis * (1 - bs.orbitK));
-    if (stormVis > 0.01) {
+    // renk sıcaklığı: geçmiş solda sıcak ışık, gelecek sağda soğuk, solgun gölge (yumuşak)
+    const pastVis = clamp(bs.past.s) * (1 - 0.6 * bs.past.dusty), futVis = clamp(bs.fut.s);
+    if (pastVis > 0.01) P.glow(ctx, bs.past.x, bs.past.y + 250, 640, '#FFC878', 0.14 * pastVis);
+    if (futVis > 0.01) {
       ctx.save(); ctx.globalCompositeOperation = 'multiply';
-      const g = ctx.createRadialGradient(bs.storm.x, bs.storm.y + 200, 80, bs.storm.x, bs.storm.y + 200, 760);
-      g.addColorStop(0, rgba('#6A72B0', 0.55 * stormVis)); g.addColorStop(1, rgba('#6A72B0', 0));
+      const g = ctx.createRadialGradient(bs.fut.x, bs.fut.y + 200, 80, bs.fut.x, bs.fut.y + 200, 760);
+      g.addColorStop(0, rgba('#8A8CB4', 0.4 * futVis)); g.addColorStop(1, rgba('#8A8CB4', 0));
       ctx.fillStyle = g; ctx.fillRect(-60, -60, C.W + 120, C.H + 120); ctx.restore();
     }
     ctx.drawImage(stoneCv(), 350, 1140, 300, 190);
-    const pastHi = clamp(bs.past.s) * (1 - bs.past.dusty * 0.7) * (1 - bs.orbitK), futHi = clamp(bs.storm.s) * (1 - bs.orbitK);
-    timeline(ctx, t, pastHi, futHi);
-    // arkadaki bulutlar (yörüngede adamın arkasında kalanlar)
-    const st = { t, storm: bs.storm };
+    const out = E.smooth(seg(t, 30.45, 31.0));   // "düşünmek": başını ellerine alırken düşünce bulutları söner
     const drawB = (which) => {
       const b = bs[which];
-      if (b.s <= 0.01) return;
-      TH.bubble(ctx, which === 'past' ? 'past' : 'storm', b.x, b.y, { scale: b.s, crumble: b.crumble, dusty: b.dusty, t, storm: b, heavy: bs.heavy });
+      if (b.s <= 0.01 || out >= 0.99) return;
+      ctx.save(); ctx.globalAlpha *= 1 - out;
+      TH.bubble(ctx, which === 'past' ? 'past' : 'future', b.x, b.y - 30 * out, { scale: b.s * (1 - 0.15 * out), crumble: b.crumble, dusty: b.dusty, t, zoom: b.zoom, heavy: 0 });
+      ctx.restore();
     };
-    if (!bs.past.front) drawB('past');
-    if (!bs.storm.front) drawB('storm');
+    drawB('past');
+    drawB('fut');
     // ortamı karart (ağırlık)
     if (dim > 0.005) { ctx.save(); ctx.fillStyle = rgba('#1A1634', dim); ctx.fillRect(-60, -60, C.W + 120, C.H + 120); ctx.restore(); }
-    const man = drawMan(ctx, t), s = man.s;
-    // şimşek çakınca adamın üstüne soğuk ışık
-    if (bs.storm.flash > 0.02) { P.glow(ctx, bs.storm.x - 80, bs.storm.y + 220, 700, '#C8D4FF', 0.32 * bs.storm.flash); }
+    const man = drawMan(ctx, t);
     // düşünce noktacıkları: baştan buluta
     // noktacıkların kökü: başın dinlenme konumu (dönüş anındaki ayna sıçramasını izlemesin)
     const bk = (man.x - X_R) / (X_L - X_R);
     const hw = [man.x + 35 * (1 - 2 * bk), MAN.y - 403];
-    const dotFade = 1 - E.smooth(seg(t, 30.3, 30.6));
+    const dotFade = 1 - E.smooth(seg(t, 30.45, 30.9));
     if (dotFade > 0) {
       ctx.save(); ctx.globalAlpha *= dotFade;
       TH.dots(ctx, hw[0] - 10, hw[1] - 70, bs.past.x + 60, bs.past.y + 120, seg(t, 27.45, 27.75), 'past');
-      TH.dots(ctx, hw[0] + 20, hw[1] - 70, bs.storm.x - 70, bs.storm.y + 120, seg(t, 29.05, 29.35), 'storm');
+      TH.dots(ctx, hw[0] + 20, hw[1] - 70, bs.fut.x - 70, bs.fut.y + 120, seg(t, 29.05, 29.35), 'future');
       ctx.restore();
     }
-    // yörüngede fırtına bulutu adamın üstüne yağmur damlatır (ağırlık)
-    const rk = bs.orbitK * (1 - 0.0);
-    if (rk > 0.05) {
-      ctx.save(); ctx.globalAlpha *= rk;
-      L.rain(ctx, bs.storm.x - 70, bs.storm.x + 70, bs.storm.y + 50, bs.storm.y + 330, t, 16, 233, { speed: 700, len: 24, ang: -0.12, color: '#AFC2E4', alpha: 0.55 });
-      ctx.restore();
-    }
-    if (bs.past.front) drawB('past');
-    if (bs.storm.front) drawB('storm');
-    // "lezzetleri": sofranın üstünde kısa parıltılar
-    const sp = C.win(t, 28.2, 28.95, 0.15, 0.3);
-    if (sp > 0) R.sparkles(ctx, bs.past.x + 30, bs.past.y + 40, 110, 8, t, 151, { alpha: sp, scale: 1.1, color: '#FFF4D0' });
   },
   sfx: [
     { t: 27.68, type: 'bubble', gain: 0.22 },
     { t: 28.8, type: 'sand', gain: 0.3 },
-    { t: 29.3, type: 'rumble', gain: 0.3 },
-    { t: 29.86, type: 'crack', gain: 0.28 },
+    { t: 29.28, type: 'bubble', gain: 0.2 },
+    { t: 29.75, type: 'heartbeat', gain: 0.2 },
     { t: 30.4, type: 'wind', gain: 0.25 },
   ],
 };

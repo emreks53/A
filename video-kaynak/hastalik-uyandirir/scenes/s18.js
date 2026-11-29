@@ -1,9 +1,9 @@
 // S18 — "sermaye-i ömrünü bâd-i heva boş yere sarf ettiriyor." (74.80–79.70)
-// Ortada büyük kum saati (R.hourglass, s15'teki ile aynı) bir çayır tümseğinde. 75.28 "sermaye-i ömrünü": kum saati
-// parlar, altın kum akar. 76.86 "bâd-i heva": üst haznenin camında bir çatlak açılır; soldan esen rüzgâr altın kumu
-// çatlaktan dışarı savurur; kum taneleri ve altın sikkeler sağa doğru uçuşup parıltıya dönüşerek kaybolur. 77.74–79.04
-// "boş yere sarf ettiriyor": kum seviyesi hızla düşer. Aşağıda küçük adam bir kelebeğin peşinde koşar, farkında değil.
-// İki anlam üst üste çıkar (75.28, 76.86): alt bant (y 1290–1560) sakin çayır.
+// Sol üstte kum saati (ömür kavramının simgesi; R.hourglass görünümü) bir çayır tümseğinde; kum akar ve 77.74–79.04
+// "boş yere sarf ettiriyor" boyunca daha hızlı akar. "bâd-i heva" (boşuna) mecazdır: rüzgâr/çatlak/savrulan kum YOK.
+// Gerçek mana: önde, büyük ölçekte adam bir kelebeğin peşinde oyalanır — parmak uçlarında sokulur, elleriyle yakalamaya
+// çalışır (77.74'te ellerini çırpar, kelebek kaçar), gülümser; arkasındaki kum saatine hiç bakmaz. Parıltı/ışıma yok.
+// İki anlam (75.28, 76.86) alt bantta sakin çayırın üstünde okunur.
 'use strict';
 const C = require('../engine/core');
 const P = require('../engine/paint');
@@ -14,7 +14,7 @@ const L = require('./_s16_lib');
 const { rng, clamp, lerp, mix, shade, rgba, TAU, E, seg, deg } = C;
 const { W, H } = C;
 
-const HG = { x: 540, y: 1052, s: 860 };      // kum saati tabanı ve boyu
+const HG = { x: 290, y: 1030, s: 660 };      // kum saati tabanı ve boyu
 const T = { serm: 75.28, omr: 76.02, bad: 76.86, bos: 77.74, sarf: 78.28 };
 const TCRACK = 76.84;
 const sm = L.sm;
@@ -42,9 +42,9 @@ const CRACK = [HG.x + CRACK_L[0], HG.y + CRACK_L[1]]; // dünya
 // kum oranı: çatlağın seviyesi (üst kum yüzeyi çatlağa inince sızıntı durur)
 const TOP_AT_CRACK = (0.64 - 0.56) / 0.32;
 function topOf(t) {
-  return 0.76 - 0.014 * (t - 74.5) - 0.6 * E.inOutSine(seg(t, 76.95, 79.25));
+  return 0.74 - 0.035 * (t - 74.5) - 0.36 * E.inOutSine(seg(t, 77.6, 79.3));
 }
-function botOf(t) { return 0.24 + 0.014 * (t - 74.5) + 0.07 * E.inOutSine(seg(t, 76.95, 79.25)); }
+function botOf(t) { return 1 - topOf(t); }
 function leakOf(t) {
   const on = sm((t - 76.88) / 0.12);
   const off = 1 - sm((TOP_AT_CRACK + 0.06 - topOf(t)) / 0.08);
@@ -58,8 +58,6 @@ function camOf(t) {
   const z = 1 + 0.06 * push * (1 - back);
   const [bx, by] = R.breathe(t, 3, 18);
   let sx = 0, sy = 0;
-  const sh = seg(t, TCRACK, TCRACK + 0.35);
-  if (sh > 0 && sh < 1) { const a = (1 - sh) * 7; sx = Math.sin(t * 90) * a; sy = Math.cos(t * 77) * a * 0.6; }
   return { x: W / 2 + 10 * push * (1 - back) + bx + sx, y: 960 + 22 * push * (1 - back) + by + sy, z };
 }
 
@@ -84,7 +82,6 @@ function bgLayer() {
     const mt = (u) => oy + 1040 + 8 * Math.sin(u * 0.008 + 1);
     const ml = []; for (let i = 0; i <= 120; i++) { const u = w * i / 120; ml.push([u, mt(u)]); }
     const mp = ml.concat([[w, h], [0, h]]);
-    x.save(); x.strokeStyle = P.UNDERPAINT; x.lineWidth = 5; x.setLineDash([140, 60, 50, 120]); x.stroke(P.pathOf(ml, false)); x.restore();
     x.fillStyle = '#7AA85E'; x.fill(P.pathOf(mp));
     P.bandFill(x, mp, { x0: 0, y0: oy + 1060, x1: w, y1: h, w, h: h - oy - 1060 }, ['#D2C866', '#A8BE5E', '#7AA85E', '#5E965A', '#4A8254', '#3A6E50'], { seed: 1804, wMin: 18, wMax: 34, lMin: 80, lMax: 260, stops: [0, 0.08, 0.25, 0.48, 0.72, 1], angle: 0.015 });
     // koşu yolu (ince açık patika)
@@ -244,26 +241,37 @@ function drawWind(ctx, t) {
 }
 
 // ---------- küçük adam ve kelebek ----------
-const MAN = { h: 190, gy: 1280, S: 0.42, cad: 1.06, x0: 60, T0: 74.4 };
+const MAN = { h: 440, gy: 1300, S: 0.26, cad: 0.4, x0: 300, T0: 74.4 };
+const T_CLAP = 77.74;
 function manX(t) { return MAN.x0 + 2 * MAN.S * MAN.cad * (t - MAN.T0) * MAN.h; }
+function butterflyPos(t, mx) {
+  const dart = Math.sin(Math.PI * seg(t, T_CLAP - 0.05, T_CLAP + 0.7));
+  return [mx + MAN.h * 0.36 + 34 * Math.sin(t * 1.9) + 12 * Math.sin(t * 4.7) + 60 * dart,
+    MAN.gy - MAN.h * 0.98 + 34 * Math.sin(t * 2.7 + 1) - 10 * Math.abs(Math.sin(t * 6.3)) - 150 * dart];
+}
 function manState(t) {
   const u = MAN.cad * (t - MAN.T0), S = MAN.S, D = MAN.x0 / MAN.h + 2 * S * u;
   const legs = Wk.steadyLegs(u, S, MAN.x0 / MAN.h);
-  const res = Wk.evalWalker({ D, legs, age: 0, armAmp: deg(38), lean: deg(15), legOpts: { lift: 0.12, st: 0.42, heelRise: 1.25 } });
+  const res = Wk.evalWalker({ D, legs, age: 0, armAmp: deg(6), lean: deg(9), legOpts: { lift: 0.07, heelRise: 1.4 } });
   let p = res.pose;
-  p.elbowN = deg(62) + Math.max(0, p.armN) * 0.6; p.elbowF = deg(62) + Math.max(0, p.armF) * 0.6;
-  p.head -= deg(16); p.neck -= deg(6);
-  p.mouth = 0.55; p.eye = 1; p.brow = -0.1;
-  // kelebeğe uzanma (yakın kol)
-  const reachK = 0.75 * Math.pow(Math.max(0, Math.sin((t - 74.4) * 1.9)), 2);
-  if (reachK > 0.01) {
-    const sk = M.skeleton(p, 1), sh = sk.armN.shoulder;
-    p = Wk.reach(p, [sh[0] + 0.27, sh[1] - 0.17], 'N', reachK, deg(130));
-  }
-  return { p, x: D * MAN.h, y: MAN.gy };
-}
-function butterflyPos(t, mx) {
-  return [mx + 95 + 26 * Math.sin(t * 2.3) + 10 * Math.sin(t * 5.1), MAN.gy - MAN.h * 1.08 + 26 * Math.sin(t * 3.4 + 1) - 12 * Math.abs(Math.sin(t * 7))];
+  const mxw = D * MAN.h;
+  const [bx, by] = butterflyPos(t, mxw);
+  const look = Math.atan2(-(by - (MAN.gy - MAN.h * 0.9)), bx - mxw);
+  p.head -= clamp(look, -0.1, 0.6) * 0.7; p.neck -= clamp(look, -0.1, 0.6) * 0.3;
+  p.mouth = 0.55; p.eye = 1; p.brow = -0.15;
+  // iki el kelebeğe doğru (yakalamaya çalışır); 77.74'te elleri çırpar
+  const clap = Math.sin(Math.PI * seg(t, T_CLAP - 0.12, T_CLAP + 0.22));
+  const bl = [(bx - mxw) / MAN.h, (by - MAN.gy) / MAN.h];
+  const sk = M.skeleton(p, 1), sh = sk.armN.shoulder;
+  const lim = (q) => { const dx = q[0] - sh[0], dy = q[1] - sh[1], d = Math.hypot(dx, dy), m = 0.3; return d > m ? [sh[0] + dx / d * m, sh[1] + dy / d * m] : q; };
+  const reachIn = sm((t - 74.6) / 0.4);
+  const nT = lim([lerp(bl[0] - 0.06, bl[0] - 0.03, clap), lerp(bl[1] - 0.05, bl[1], clap) + 0.04]);
+  const fT = lim([lerp(bl[0] - 0.1, bl[0] - 0.03, clap), lerp(bl[1] + 0.07, bl[1] + 0.01, clap) + 0.04]);
+  p = Wk.reach(p, nT, 'N', 0.85 * reachIn, deg(115));
+  p = Wk.reach(p, fT, 'F', 0.75 * reachIn, deg(105));
+  p.grip = 0.1;
+  if (clap > 0.3) { p.mouth = 0.7; p.eye = 0.6; }
+  return { p, x: mxw, y: MAN.gy };
 }
 function butterfly(ctx, x, y, s, phase) {
   const f = Math.abs(Math.cos(phase)) * 0.85 + 0.15;
@@ -293,36 +301,28 @@ module.exports = {
     ctx.save(); L.view(ctx, cam, 1);
     ctx.drawImage(bgLayer(), -120, -130);
     // kum saati
-    L.put(ctx, moundSpr(), HG.x, HG.y + 20);
-    ctx.fillStyle = rgba('#2E4A3A', 0.25); ctx.beginPath(); ctx.ellipse(HG.x + 30, HG.y + 4, 380, 26, 0, 0, TAU); ctx.fill();
+    L.put(ctx, moundSpr(), HG.x, HG.y + 16, 0.78);
+    ctx.fillStyle = rgba('#2E4A3A', 0.25); ctx.beginPath(); ctx.ellipse(HG.x + 24, HG.y + 4, 290, 20, 0, 0, TAU); ctx.fill();
     const glow = sm((tc - 75.12) / 0.4) * (0.85 + 0.15 * Math.sin(tc * 4)) * (1 - 0.4 * sm((tc - 77.3) / 1.0));
-    if (glow > 0) { P.glow(ctx, HG.x, HG.y - Hh * 0.55, Hh * 1.0, '#FFD27A', 0.55 * glow); P.glow(ctx, HG.x, HG.y - Hh * 0.7, Hh * 0.4, '#FFF0C0', 0.4 * glow); }
     const top = topOf(tc);
-    L.hourglass2(ctx, HG.x, HG.y, Hh, top, tc, { glow: 0, seed: 3, bot: botOf(tc) });
-    if (glow > 0.01) R.sparkles(ctx, HG.x, HG.y - Hh * 0.62, Hh * 0.42, 12, tc * 0.9, 1861, { alpha: glow, scale: 1.4, rise: 30 });
-    drawCrack(ctx, seg(tc, TCRACK, TCRACK + 0.32));
-    drawJet(ctx, tc);
-    drawCoins(ctx, tc);
-    drawGrains(ctx, tc);
+    L.hourglass2(ctx, HG.x, HG.y, Hh, top, tc, { glow: 0, seed: 3, bot: botOf(tc), rim: false });
     // küçük adam
     const ms = manState(tc);
     ctx.fillStyle = rgba('#3A4A2A', 0.25); ctx.beginPath(); ctx.ellipse(ms.x + 4, ms.y + 2, MAN.h * 0.16, 5, 0, 0, TAU); ctx.fill();
     M.drawMan(ctx, ms.p, { x: ms.x, y: ms.y, h: MAN.h, light: LIGHT });
     const [bx, by] = butterflyPos(tc, ms.x);
-    butterfly(ctx, bx, by, 23, tc * 24);
+    butterfly(ctx, bx, by, 38, tc * 19);
     // alt kenarda çerçeveleyen çimen-çiçek öbekleri (hafif paralaks)
     ctx.restore();
     ctx.save(); L.view(ctx, cam, 1.25);
-    for (const [x, y, sz, v, fl] of [[40, 1995, 360, 0, 1], [330, 2030, 300, 1, -1], [760, 2010, 320, 2, 1], [1060, 1990, 370, 0, -1]]) L.put(ctx, L.clumpSpr('s18fg' + v, sz, 1870 + v, { greens: ['#3A6E50', '#4A8254', '#5E965A', '#2E5E46'] }), x, y, 1, Math.sin(tc * 1.5 + x) * 0.025 + 0.04 * sm((tc - 76.8) / 0.5), 1, fl);
+    for (const [x, y, sz, v, fl] of [[40, 1995, 360, 0, 1], [330, 2030, 300, 1, -1], [760, 2010, 320, 2, 1], [1060, 1990, 370, 0, -1]]) L.put(ctx, L.clumpSpr('s18fg' + v, sz, 1870 + v, { greens: ['#3A6E50', '#4A8254', '#5E965A', '#2E5E46'] }), x, y, 1, Math.sin(tc * 1.5 + x) * 0.025, 1, fl);
     ctx.restore();
-    drawWind(ctx, tc);
   },
   sfx: [
-    { t: 75.25, type: 'chime', gain: 0.26 },
-    { t: 75.4, type: 'sand', gain: 0.2 },
-    { t: 76.84, type: 'crack', gain: 0.35 },
-    { t: 76.95, type: 'wind', gain: 0.3 },
-    { t: 77.3, type: 'coin', gain: 0.22 },
-    { t: 78.0, type: 'sand', gain: 0.25 },
+    { t: 75.3, type: 'sand', gain: 0.16 },
+    { t: 76.3, type: 'tick', gain: 0.12 },
+    { t: 77.74, type: 'rustle', gain: 0.2 },
+    { t: 77.8, type: 'sand', gain: 0.22 },
+    { t: 78.6, type: 'tick', gain: 0.12 },
   ],
 };

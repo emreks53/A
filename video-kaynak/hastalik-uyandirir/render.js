@@ -47,14 +47,31 @@ function paintMask(mctx, p, dir = 1, seed = 3) {
   const rows = 17, rh = (H + 300) / rows, ang = -0.1 * dir;
   for (let i = 0; i < rows; i++) {
     for (let k = 0; k < 2; k++) {
+      // Her fırçanın bütün rastgele değerleri, fırça henüz başlamamış olsa da HER KAREDE aynı sırayla çekilir;
+      // yoksa bir fırça başladığında sonrakilerin konumu kayar ve geçişte tek karelik geri sıçramalar olur.
       const delay = r.range(0, 0.3) + k * 0.12 + (i % 3) * 0.03;
+      const yj = r.range(-rh * 0.25, rh * 0.25), lf = r.range(0.95, 1.1), wf = r.range(1.15, 1.6), sd = r.int(1, 1e9), tp = r.range(0.7, 1);
+      const jag = []; for (let j = 0; j <= 24; j++) jag.push(r.range(0, 1));   // fırça ucunun kıl pürüzü (fırçaya özgü, sabit)
       const q = C.E.inOutCubic(C.clamp((p - delay) / (1 - 0.46)));
       if (q <= 0) continue;
-      const y0 = -150 + (i + 0.5) * rh + r.range(-rh * 0.25, rh * 0.25) + k * rh * 0.45;
-      const len = q * (W + 700) * r.range(0.95, 1.1);
-      const x0 = dir > 0 ? -350 : W + 350, x1 = x0 + dir * len;
-      const y1 = y0 + Math.tan(ang) * len * dir;
-      P.stroke(rx, x0, y0, x1, y1, rh * r.range(1.15, 1.6), '#ffffff', r.int(1, 1e9), { detail: 0, dry: true, taper1: r.range(0.7, 1), wob: 0.12 });
+      // Fırça TAM boyunda ve sabit dokuyla çizilir; yalnız pürüzlü ön kenarı ilerleyen bir kırpma ile açılır →
+      // maske her karede yalnız büyür (fırçanın içi kare kare yeniden dağılmaz, geri sıçrama olmaz).
+      const y0 = -150 + (i + 0.5) * rh + yj + k * rh * 0.45;
+      const full = (W + 700) * lf, len = q * full;
+      const x0 = dir > 0 ? -350 : W + 350, x1 = x0 + dir * full;
+      const y1 = y0 + Math.tan(ang) * full * dir;
+      const wd = rh * wf, dl = Math.hypot(x1 - x0, y1 - y0), dx = (x1 - x0) / dl, dy = (y1 - y0) / dl, nx = -dy, ny = dx;
+      const hw = wd * 0.8, front = len + 140;
+      rx.save(); rx.beginPath();
+      rx.moveTo(x0 - dx * 60 - nx * hw, y0 - dy * 60 - ny * hw);
+      for (let j = 0; j <= 24; j++) {
+        const v = -hw + (2 * hw * j) / 24, a = Math.abs(v) / hw;
+        const u = front - (150 * Math.pow(a, 1.6) + 45 * jag[j]);
+        rx.lineTo(x0 + dx * u + nx * v, y0 + dy * u + ny * v);
+      }
+      rx.lineTo(x0 - dx * 60 + nx * hw, y0 - dy * 60 + ny * hw); rx.closePath(); rx.clip();
+      P.stroke(rx, x0, y0, x1, y1, wd, '#ffffff', sd, { detail: 0, dry: true, taper1: tp, wob: 0.12 });
+      rx.restore();
     }
   }
   mctx.save(); mctx.filter = 'blur(5px)'; mctx.drawImage(_maskRaw, 0, 0); mctx.restore();
@@ -73,6 +90,11 @@ function renderFrame(ctx, t) {
       bx.setTransform(1, 0, 0, 1, 0, 0); bx.clearRect(0, 0, W, H);
       drawScene(bx, b.sc, t);
       ctx.save(); ctx.globalAlpha = C.E.inOutSine(b.p); ctx.drawImage(B, 0, 0); ctx.restore();
+    } else if (tr.type === 'dip') {
+      // koyuya inip açılma: iki sahne üst üste binmez (ör. dua sahnesinden kaynak fotoğrafına geçiş)
+      const p = b.p, dk = p < 0.5 ? C.E.inOutSine(p / 0.5) : 1 - C.E.inOutSine((p - 0.5) / 0.5);
+      drawScene(ctx, p < 0.5 ? a.sc : b.sc, t);
+      ctx.save(); ctx.globalAlpha = 0.94 * dk; ctx.fillStyle = '#0C0806'; ctx.fillRect(0, 0, W, H); ctx.restore();
     } else if (tr.type === 'paint') {
       drawScene(ctx, a.sc, t);
       const B = tmp('B'), bx = B.getContext('2d');
@@ -198,4 +220,4 @@ if (require.main === module) (async () => {
   }
 })().catch((e) => { console.error(e); process.exit(1); });
 
-module.exports = { renderFrame, frameCanvas };
+module.exports = { renderFrame, frameCanvas, paintMask };

@@ -13,14 +13,14 @@ module.exports = {
     // kamera: geniş plandan hastaya doğru yavaş itme
     const k = E.inOutSine(seg(t, 0, 2.8));
     const [bx, by] = R.breathe(t, 3, 4);
-    R.camera(ctx, { zoom: lerp(1.04, 1.42, k), cx: lerp(530, 450, k) + bx, cy: lerp(1010, 1130, k) + by });
+    R.camera(ctx, { zoom: lerp(1.22, 1.5, k), cx: lerp(500, 445, k) + bx, cy: lerp(1060, 1140, k) + by });
     Room.drawRoom(ctx, t, { clockSpeed: 1.25 });
     // huzursuzluk: 0.45'te dönüp diz kaldırır, 1.3'te ("hasta") el alna
     const toss = E.inOutCubic(seg(t, 0.35, 0.95));
     const settle = E.inOutCubic(seg(t, 1.6, 2.4));
     const kneeUp = toss * (1 - 0.45 * settle);
     const head = deg(-14) * Math.sin(seg(t, 0.3, 1.2) * Math.PI) + deg(6) * settle;
-    const arm = E.inOutCubic(seg(t, 1.2, 1.75));
+    const arm = 0; // el yorganın altında (yalnız el görünmesin)
     const info = Room.drawPatient(ctx, { kneeUp, headTurn: head, armToHead: arm, eye: t > 1.25 && t < 1.55 ? 0 : 1, brow: 0.9, mouth: -0.6, t });
     // huzursuzluk çizgileri (başın üstünde kısa, titrek darbeler)
     const hx = info.head[0], hy = info.head[1] - 90;

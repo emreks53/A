@@ -1,7 +1,7 @@
 // S04 — "ve gençlerin ihtiyarlaşması" (9.90–12.50 sn; s03'ten çözülme 9.65'te başlar, s05'e boya geçişi 12.2–12.8)
 // Yandan yakın plan: adam yerinde yürür (dünya kayar, ayak izleri yere sabit: kayma yok). "gençlerin" (10.36): genç, dik,
 // dinç adımlar; bahar yaprakları rüzgârla savrulur. "ihtiyarlaşması" (11.00–11.86): saç-sakal ağarır (age 0→1), sırtı
-// kamburlaşır, adımları kısalır ve yavaşlar, ~11.45'te eline baston gelir ve yere basar. Arkada mevsimler, yürüdüğü yönden
+// kamburlaşır, adımları kısalır ve yavaşlar; eli öne gelip kavrar, baston tam boyuyla elinde belirir (≈5 kare) ve bir adımla yere basar. Arkada mevsimler, yürüdüğü yönden
 // gelen yırtık kenarlı boya cepheleriyle döner: bahar → yaz (10.44) → güz (10.98, yapraklar uçuşur) → kış (11.50, kar).
 // Katmanlar paralaksla kayar: gök 0, dağlar 0.08, tepeler 0.3, büyük ağaçlar 0.62, yol 1, ön otlar 1.35.
 'use strict';
@@ -74,11 +74,13 @@ function legsAt(t) {
     legs: [{ loc: lN, fpA: DofU(kN + 0.3), fpB: DofU(kN + 1.3) }, { loc: lF, fpA: DofU(kF - 0.2), fpB: DofU(kF + 0.8) }],
   };
 }
-// baston: uzak bacağın bir basma başlangıcına denk gelecek biçimde uzar (ucu tam o anda yere değer)
+// baston: uzak bacağın bir basma başlangıcına denk gelecek biçimde ileri savrulup yere değer. Hiçbir zaman yumruktan
+// uzamaz: önce el kavrama konumuna gelir (arm0→arm1), sonra baston TAM BOYUYLA elde ≈5 karede belirir (f0→f1) ve
+// parmaklar onunla birlikte kapanır; ucu tam basma anında (land) yere değer.
 const CANE = (() => {
   let tl = 11.42;
   for (let t = 11.38; t < 11.9; t += 0.002) { const a = uAt(t) + 0.5, b = uAt(t + 0.002) + 0.5; if (Math.floor(b) > Math.floor(a)) { tl = t + 0.002; break; } }
-  return { land: tl, t0: tl - 0.3, arm0: tl - 0.42, arm1: tl - 0.12 };
+  return { land: tl, arm0: tl - 0.48, arm1: tl - 0.19, f0: tl - 0.19, f1: tl - 0.013 };
 })();
 
 function manState(t) {
@@ -90,9 +92,13 @@ function manState(t) {
   const armK = E.inOutSine(seg(t, CANE.arm0, CANE.arm1));
   if (armK > 0) {
     const tip = Wk.stickTip(legs[1], 0.2, 0.032);
+    const g0 = p.grip ?? 0;
     const hs = Wk.holdStick(p, [tip[0] - D, tip[1]], 0.43, 'N', armK);
     p = hs.pose;
-    stick = { tip: hs.tip, grip: hs.grip, dir: hs.dir, k: (t - CANE.t0) / (CANE.land - CANE.t0) };
+    const fade = E.smooth(seg(t, CANE.f0, CANE.f1));
+    // el boşken açık kalır; parmaklar baston belirirken onu sarar
+    p.grip = lerp(g0, Math.max(g0, 0.7), fade);
+    stick = { tip: hs.tip, grip: hs.grip, dir: hs.dir, fade };
   }
   // yaşlıda serbest (uzak) kol hafifçe geride sarkar
   p.armF -= deg(9) * a; p.elbowF += deg(8) * a;
@@ -129,17 +135,41 @@ function seasonal(ctx, st, front, fn) {
   fn(st.s);
   if (st.p > 0) { ctx.save(); S.clipScreen(ctx, front); fn(st.n); ctx.restore(); }
 }
+// fn'in çizdiklerini geçici tuvalde maskeyle (destination-in: maskede kalan; destination-out: maske dışı) süzüp bas
+function maskedLayer(ctx, mask, fn, op) {
+  const T = tmpCanvas(), tx = T.getContext('2d');
+  tx.setTransform(1, 0, 0, 1, 0, 0); tx.globalCompositeOperation = 'source-over'; tx.globalAlpha = 1; tx.clearRect(0, 0, C.W, C.H);
+  const x0 = op === 'destination-in' ? (mask.x0 || 0) : 0;
+  if (x0 >= C.W) return;
+  tx.save(); tx.beginPath(); tx.rect(x0, 0, C.W - x0, C.H); tx.clip();      // yeni katmanı yalnız maskenin dolu olabileceği yerde çiz
+  tx.setTransform(ctx.getTransform());
+  fn(tx);
+  tx.restore();
+  tx.setTransform(1, 0, 0, 1, 0, 0); tx.globalCompositeOperation = op; tx.drawImage(mask, 0, 0, C.W, C.H); tx.globalCompositeOperation = 'source-over';
+  const mm = ctx.getTransform(); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(T, 0, 0); ctx.restore(); ctx.setTransform(mm);
+}
 let _tmp = null;
 function tmpCanvas() { if (!_tmp) _tmp = require('@napi-rs/canvas').createCanvas(C.W, C.H); return _tmp; }
 function cloudSprite(k, s, seed) { return X.sprite('s04:cloud' + k, s * 2.6, s * 1.5, s * 1.3, s * 0.95, (x) => R.cloud(x, s * 1.3, s * 0.95, s, seed, { lightAng: -2.0 })); }
 
+let _caneTmp = null;
 function drawCane(ctx, st, h) {
   const sk = st.stick;
-  if (!sk || sk.k <= 0) return;
+  if (!sk || sk.fade <= 0.004) return;
+  if (sk.fade >= 0.996) { caneShape(ctx, sk, h); return; }
+  // belirirken: tam boy baston ayrı katmanda çizilip tek parça saydamlıkla basılır (sap ile gövde üst üste binmesin)
+  if (!_caneTmp) _caneTmp = require('@napi-rs/canvas').createCanvas(C.W, C.H);
+  const tx = _caneTmp.getContext('2d');
+  tx.setTransform(1, 0, 0, 1, 0, 0); tx.globalAlpha = 1; tx.globalCompositeOperation = 'source-over'; tx.clearRect(0, 0, C.W, C.H);
+  tx.setTransform(ctx.getTransform());
+  caneShape(tx, sk, h);
+  const m = ctx.getTransform();
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha *= sk.fade; ctx.drawImage(_caneTmp, 0, 0); ctx.restore(); ctx.setTransform(m);
+}
+function caneShape(ctx, sk, h) {
   const tip = [sk.tip[0] * h, sk.tip[1] * h], g = [sk.grip[0] * h, sk.grip[1] * h];
   const top = [g[0] + sk.dir[0] * 0.035 * h, g[1] + sk.dir[1] * 0.035 * h];
-  const k = E.outCubic(clamp(sk.k));
-  const end = [lerp(top[0], tip[0], k), Math.min(0, lerp(top[1], tip[1], k))];
+  const end = [tip[0], Math.min(0, tip[1])];   // her zaman tam boy: kavrama noktasından yere kadar
   const cap = M.capsule(end, top, 0.014 * h, 0.017 * h, 4);
   M.partShade(ctx, cap, '#7A4A2A', '#4E2C18', '#B07A48', LIGHT, 0.4);
   // sap (öne kıvrık)
@@ -149,11 +179,6 @@ function drawCane(ctx, st, h) {
   ctx.beginPath(); ctx.arc(c[0], c[1], 0.028 * h, ang + Math.PI * 0.5 + Math.PI, ang + Math.PI * 0.5 + Math.PI * 1.9); ctx.stroke();
   ctx.strokeStyle = rgba('#C08A56', 0.8); ctx.lineWidth = 0.005 * h;
   ctx.beginPath(); ctx.arc(c[0], c[1], 0.031 * h, ang + Math.PI * 1.6, ang + Math.PI * 2.1); ctx.stroke();
-  // belirme parıltısı (uç yere değerken)
-  if (sk.k < 1.45 && sk.k > 0.8) {
-    const q = (sk.k - 0.8) / 0.65;
-    for (let i = 0; i < 4; i++) { const a = -Math.PI / 2 + (i - 1.5) * 0.7; R.sparkle(ctx, end[0] + Math.cos(a) * 0.05 * h * (0.6 + q), end[1] - 0.01 * h + Math.sin(a) * 0.04 * h * (0.6 + q), 0.016 * h * Math.sin(Math.PI * q), Math.sin(Math.PI * q), '#FFF6D6'); }
-  }
 }
 
 function drawSky(ctx, i, t, sf) {
@@ -183,7 +208,7 @@ module.exports = {
   draw(ctx, t) {
     const xm = Xm(t);
     const st = seasonAt(t), sf = seasonF(t);
-    const front = st.p > 0 ? S.frontPath(st.p, st.seed) : null;
+    const mask = st.p > 0 ? S.softFrontMask(st.p) : null;
     // kamera: göğüs hizası sabit kalacak biçimde yavaş itme
     const z = 1 + 0.03 * E.inOutSine(seg(t, 9.65, 10.6)) + 0.045 * E.inOutSine(seg(t, 10.95, 12.5));
     const qx = MAN_SX + 40, qy = 930;
@@ -191,21 +216,22 @@ module.exports = {
     R.camera(ctx, { zoom: z, cx: qx - (qx - 540) / z + bx, cy: qy - (qy - 960) / z + by });
 
     // mevsime bağlı bütün dünya: önce eski mevsim tam, sonra yeni mevsim cephe içinde (saydam katmanlar da doğru örtülür)
-    const world = (i) => {
-      drawSky(ctx, i, t, sf);
-      layer(ctx, 0.08, xm, () => ctx.drawImage(S.farCanvas(i), S.FAR.x0, S.FAR.y0));
-      layer(ctx, 0.3, xm, () => ctx.drawImage(S.midCanvas(i), S.MID.x0, S.MID.y0));
-      layer(ctx, 0.62, xm, () => {
+    const world = (c, i) => {
+      drawSky(c, i, t, sf);
+      layer(c, 0.08, xm, () => c.drawImage(S.farCanvas(i), S.FAR.x0, S.FAR.y0));
+      layer(c, 0.3, xm, () => c.drawImage(S.midCanvas(i), S.MID.x0, S.MID.y0));
+      layer(c, 0.62, xm, () => {
         const sway = Math.sin(t * 1.4) * 0.006 * (i === 3 ? 0.4 : 1);
         for (const T of TREES) {
           const sx = T.wx - 0.62 * xm;
           if (sx < -420 || sx > C.W + 420) continue;
-          X.put(ctx, S.bigTree(i, T.kind), T.wx, 1282, 1, sway);
+          X.put(c, S.bigTree(i, T.kind), T.wx, 1282, 1, sway);
         }
       });
-      layer(ctx, 1, xm, () => { ctx.drawImage(S.groundCanvas(i), S.GR.x0, S.GR.y0); if (i === 3) drawPrints(ctx, t); });
+      layer(c, 1, xm, () => { c.drawImage(S.groundCanvas(i), S.GR.x0, S.GR.y0); if (i === 3) drawPrints(c, t); });
     };
-    seasonal(ctx, st, front, world);
+    world(ctx, st.s);
+    if (mask) maskedLayer(ctx, mask, (c) => world(c, st.n), 'destination-in');
 
     // arka parçacıklar (adamın arkasında)
     const m = ctx.getTransform();
@@ -243,14 +269,10 @@ module.exports = {
     }
     // ön otlar (f=1.35)
     const fg = (c, i) => { c.save(); c.translate(-1.35 * xm, 0); c.drawImage(S.fgCanvas(i), S.FG.x0, S.FG.y0); c.restore(); };
-    if (st.p > 0) {
-      // eski ön otları geçici tuvale çiz, cephe bölgesini sil, bas; yeniyi cephe içinde çiz
-      const T = tmpCanvas(), tx = T.getContext('2d');
-      tx.setTransform(1, 0, 0, 1, 0, 0); tx.globalCompositeOperation = 'source-over'; tx.clearRect(0, 0, C.W, C.H);
-      tx.setTransform(ctx.getTransform()); fg(tx, st.s);
-      tx.setTransform(1, 0, 0, 1, 0, 0); tx.globalCompositeOperation = 'destination-out'; tx.fillStyle = '#000'; tx.fill(front); tx.globalCompositeOperation = 'source-over';
-      const mm = ctx.getTransform(); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(T, 0, 0); ctx.restore(); ctx.setTransform(mm);
-      ctx.save(); S.clipScreen(ctx, front); fg(ctx, st.n); ctx.restore();
+    if (mask) {
+      // eski ön otlar maskenin tersinde, yenisi maskede (yumuşak geçiş)
+      maskedLayer(ctx, mask, (c) => fg(c, st.s), 'destination-out');
+      maskedLayer(ctx, mask, (c) => fg(c, st.n), 'destination-in');
     } else fg(ctx, st.s);
     // ön parçacıklar + "gençlerin" rüzgârı (bahar yaprakları önden savrulur)
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);

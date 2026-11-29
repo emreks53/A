@@ -77,13 +77,13 @@ function lampLive(ctx, t, lit) {
   ctx.fillStyle = rgba('#FFB547', fl); ctx.fill(P.pathOf(flame));
   ctx.fillStyle = rgba('#FFF4C8', fl); ctx.fill(P.pathOf(flame.map(([a, b]) => [fx + (a - fx) * 0.5, fy + (b - fy) * 0.6])));
 }
-function roomStatic(k, pillow) {
-  return R.cached(`s19room${k}${pillow ? 'p' : ''}`, RC.w * RC.ss, RC.h * RC.ss, (x) => {
+function roomStatic(k, pillow, noClock) {
+  return R.cached(`s19room${k}${pillow ? 'p' : ''}${noClock ? 'n' : ''}`, RC.w * RC.ss, RC.h * RC.ss, (x) => {
     const mood = k / 10;
     x.scale(RC.ss, RC.ss); x.translate(-RC.x0, -RC.y0);
     // duvar (_room.wallCanvas ile aynı darbeler, keskin)
     x.fillStyle = P.UNDERPAINT; x.fillRect(0, 0, C.W, 1500);
-    const night = ['#1E2160', '#262B78', '#2E3A8A', '#3A3F86'], dawn = ['#6A4E9A', '#9C6FA8', '#D79A9A', '#F2C49A'];
+    const night = ['#1E2160', '#262B78', '#2E3A8A', '#3A3F86'], dawn = ['#6A4E9A', '#9C6FA8', '#C98EA6', '#C894A2'];   // alt bant yumuşatıldı (yatak arkasında parlak lekeler olmasın)
     P.bandFill(x, null, { x0: 0, y0: 0, x1: C.W, y1: 1500, w: C.W, h: 1500 }, night.map((c, i) => mix(c, dawn[i], mood)), { seed: 31, axis: Math.PI / 2, angle: Math.PI / 2 + 0.03, wMin: 22, wMax: 42, lMin: 90, lMax: 260, mixJitter: 0.1 });
     const lamp = lampOf(mood);
     if (lamp > 0) P.glow(x, ROOM.lamp.x + 40, ROOM.lamp.y - 120, 760, '#FF8A3D', 0.28 * lamp, 'screen');
@@ -96,23 +96,34 @@ function roomStatic(k, pillow) {
     for (let i = 0; i < 6; i++) { const yy = 30 + i * 85 + i * i * 4; x.beginPath(); x.moveTo(0, yy); x.lineTo(C.W, yy + 6); x.stroke(); }
     x.restore();
     Room.drawWindow(x, 0, mood);            // çerçeve (iç kısım karede yeniden çizilir)
-    clockStatic(x, mood);
+    if (!noClock) clockStatic(x, mood);
     const { x: wx, y: wy, w: ww, h: wh } = ROOM.win;
     if (mood < 0.8) {
       x.save(); x.globalCompositeOperation = 'screen'; x.fillStyle = rgba('#7C8CE0', 0.16 * (1 - mood) * clamp((0.8 - mood) * 4));
       x.beginPath(); x.moveTo(wx, wy + wh); x.lineTo(wx + ww, wy + wh); x.lineTo(wx + ww - 120, ROOM.floorY + 300); x.lineTo(wx - 300, ROOM.floorY + 300); x.closePath(); x.fill(); x.restore();
     }
     Room.drawLampTable(x, 0, 0, mood);      // ışıksız masa + kandil kabı
-    Room.drawBedBack(x, mood);
+    bedBack(x, mood);
     if (pillow) proppedPillow(x, mood);
   });
 }
 
-// o: { mood, lamp (alev), clockSpeed, sun (0..1 doğuş), pillow, beforeSill(ctx) }
+// _room.drawBedBack ile aynı yatak (aynı tohumlar); yalnız şiltenin beyaz vurgu darbeleri sakinleştirildi
+function bedBack(ctx, mood = 0) {
+  const { bedX0: x0, bedX1: x1, mattressY: my, floorY } = ROOM;
+  P.toneShape(ctx, P.roundRectPts(x0 - 20, my - 300, 44, floorY - my + 300, 18), { base: mix('#6A3A2C', '#9A6040', mood), dark: '#34180F', light: '#A0603E', seed: 71, shadowW: 0.3, dabs: 4, strokeAng: Math.PI / 2 });
+  P.toneShape(ctx, P.roundRectPts(x1 - 26, my - 120, 40, floorY - my + 120, 16), { base: mix('#6A3A2C', '#9A6040', mood), dark: '#34180F', light: '#A0603E', seed: 72, shadowW: 0.3, dabs: 3, strokeAng: Math.PI / 2 });
+  P.toneShape(ctx, P.rectPts(x0, my + 40, x1 - x0, 70), { base: mix('#5A3024', '#8A5638', mood), dark: '#2E140C', light: '#8A5638', seed: 73, shadowW: 0.3, dabs: 6 });
+  P.toneShape(ctx, P.roundRectPts(x0 + 10, my - 6, x1 - x0 - 30, 56, 20), { base: mix('#E2DAEC', '#F8ECE0', mood), dark: '#A69FCB', light: mix('#EEE8F6', '#FFF6EC', mood), hi: mix('#E8E2F2', '#FFF4EA', mood), seed: 74, shadowW: 0.3, dabs: 4, highlights: 1, rim: false });
+  const pil = P.smoothPts([[x0 + 30, my - 6], [x0 + 26, my - 70], [x0 + 90, my - 98], [x0 + 200, my - 92], [x0 + 236, my - 40], [x0 + 210, my - 4]], true, 6);
+  P.toneShape(ctx, pil, { base: mix('#F2EEF8', '#FFF6EA', mood), dark: '#A9A3CC', light: '#FFFFFF', seed: 75, shadowW: 0.2, lightW: 0.08, dabs: 4, highlights: 1 });
+}
+
+// o: { mood, lamp (alev), clockSpeed, sun (0..1 doğuş), pillow, noClock, beforeSill(ctx) }
 function drawRoom(ctx, t, o = {}) {
   const mood = clamp(o.mood ?? 0), lamp = o.lamp ?? lampOf(mood);
   const ga = ctx.globalAlpha;
-  xfade(ctx, mood, (k, a) => { ctx.globalAlpha = ga * a; ctx.drawImage(roomStatic(k, !!o.pillow), RC.x0, RC.y0, RC.w, RC.h); });
+  xfade(ctx, mood, (k, a) => { ctx.globalAlpha = ga * a; ctx.drawImage(roomStatic(k, !!o.pillow, !!o.noClock), RC.x0, RC.y0, RC.w, RC.h); });
   ctx.globalAlpha = ga;
   const { x, y, w, h } = ROOM.win;
   ctx.save(); ctx.clip(P.pathOf(ARCH));
@@ -122,8 +133,7 @@ function drawRoom(ctx, t, o = {}) {
   if (mood < 0.95) { ctx.globalAlpha = ga * (1 - mood) * (1 - mood * 0.3); R.stars(ctx, w, h, 36, 9, t); ctx.globalAlpha = ga * clamp(1 - mood * 2.2); if (ctx.globalAlpha > 0.01) R.moon(ctx, w * 0.68, h * 0.28, 46, { crescent: true, sky: mix('#1B2370', '#F7C68E', mood) }); ctx.globalAlpha = ga; }
   ctx.translate(-x, -y);
   // şafak: güneşin doğacağı yerde sıcak aydınlık
-  const dg = clamp((mood - 0.3) / 0.6);
-  if (dg > 0) { P.glow(ctx, SUN_X, y + h - 40, 520, '#FFB070', 0.5 * dg, 'screen'); P.glow(ctx, SUN_X, y + h - 50, 240, '#FFE2B0', 0.4 * dg, 'screen'); }
+  // pencere göğü düz bir şafak degradesi (güneş diski/parıltı yok)
   if ((o.sun ?? 0) > 0) drawSun(ctx, t, o.sun);
   xfade(ctx, mood, (k, a) => { ctx.globalAlpha = ga * a; ctx.drawImage(hillsCanvas(k), x, y + h - HILLS_H); });
   ctx.globalAlpha = ga;
@@ -134,7 +144,7 @@ function drawRoom(ctx, t, o = {}) {
   ctx.beginPath(); ctx.moveTo(x, y + h * 0.55); ctx.lineTo(x + w, y + h * 0.55); ctx.stroke();
   if (o.beforeSill) o.beforeSill(ctx);
   P.toneShape(ctx, P.rectPts(x - 36, y + h - 6, w + 72, 34), { base: mix('#6B4446', '#B07A58', mood), dark: '#2E1B2A', light: '#A06A5A', seed: 42, shadowW: 0.3, dabs: 3, rim: false });
-  clockLive(ctx, t, o.clockSpeed ?? 1);
+  if (!o.noClock) clockLive(ctx, t, o.clockSpeed ?? 1);
   lampLive(ctx, t, lamp);
 }
 
@@ -151,20 +161,12 @@ function hillsCanvas(k) {
   });
 }
 // pencerede doğan güneş (tepelerin arkasından; pencere kırpması içinde çağrılır). k: 0 ufkun altında → 1 yükselmiş
-const SUN_X = 716;
+const SUN_X = 900;
 function drawSun(ctx, t, k) {
   const { x, y, w, h } = ROOM.win;
-  const sx = SUN_X, sy = lerp(y + h + 30, y + h * 0.62, E.outSine(clamp(k))), R0 = 92;
+  const sx = SUN_X, sy = lerp(y + h + 10, y + h * 0.7, E.outSine(clamp(k))), R0 = 52;
   const a = clamp(k * 2);
-  P.glow(ctx, sx, sy, 640, '#FFB45A', 0.6 * a, 'screen');
-  // ışınlar
-  ctx.save(); ctx.globalCompositeOperation = 'screen';
-  for (let i = 0; i < 14; i++) {
-    const an = (i / 14) * TAU + t * 0.06, wd = 0.07 + 0.03 * Math.sin(i * 2.3), len = 420;
-    ctx.fillStyle = rgba('#FFE6B0', 0.16 * a);
-    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(an - wd) * len, sy + Math.sin(an - wd) * len); ctx.lineTo(sx + Math.cos(an + wd) * len, sy + Math.sin(an + wd) * len); ctx.closePath(); ctx.fill();
-  }
-  ctx.restore();
+  P.glow(ctx, sx, sy, 260, '#FFB45A', 0.32 * a, 'screen');
   // yumuşak kenarlı büyük disk
   const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, R0 * 1.25);
   g.addColorStop(0, rgba('#FFF8DC', a)); g.addColorStop(0.55, rgba('#FFE08A', a)); g.addColorStop(0.8, rgba('#FFC060', 0.85 * a)); g.addColorStop(1, rgba('#FFB050', 0));
@@ -186,7 +188,7 @@ function dawnBeam(ctx, t, k, o = {}) {
   const spread = E.outCubic(clamp(k));
   ctx.save(); ctx.globalCompositeOperation = 'screen';
   const g = ctx.createLinearGradient(x + w * 0.6, y + h * 0.6, 380, ROOM.mattressY + 40);
-  g.addColorStop(0, rgba('#FFD9A0', 0.42 * k)); g.addColorStop(0.55, rgba('#FFC27A', 0.26 * k)); g.addColorStop(1, rgba('#FFB070', 0.0));
+  g.addColorStop(0, rgba('#FFD9A0', 0.24 * k)); g.addColorStop(0.55, rgba('#FFC27A', 0.13 * k)); g.addColorStop(1, rgba('#FFB070', 0.0));
   ctx.fillStyle = g;
   // hüzme: pencerenin iki bölmesinden yatağa doğru iki şerit
   for (const [u0, u1] of [[0.04, 0.47], [0.53, 0.96]]) {
@@ -195,22 +197,13 @@ function dawnBeam(ctx, t, k, o = {}) {
     ctx.beginPath(); ctx.moveTo(ax, top); ctx.lineTo(bx, top); ctx.lineTo(bx + dx + 40, top + dy); ctx.lineTo(ax + dx - 60, top + dy); ctx.closePath(); ctx.fill();
   }
   ctx.restore();
-  // hüzmede süzülen toz zerreleri
-  const r = rng(o.seed ?? 401);
-  for (let i = 0; i < 26; i++) {
-    const u = r.next(), v = r.next(), sp = r.range(0.04, 0.1);
-    const ph = (v + t * sp) % 1;
-    const px = lerp(x + w * 0.2, 420, u) + Math.sin(t * 0.7 + i) * 12 + ph * 30, py = lerp(y + h * 0.7, ROOM.mattressY - 40, u) - ph * 60;
-    const a = k * Math.sin(ph * Math.PI) * 0.8;
-    ctx.fillStyle = rgba('#FFF1C8', a); ctx.beginPath(); ctx.arc(px, py, r.range(1.5, 3.4), 0, TAU); ctx.fill();
-  }
 }
 
 
 // ---------------------------------------------------------------- pencere önü: saksı + çiçekler, taş + fidan
 const SILL_Y = ROOM.win.y + ROOM.win.h - 6;      // pervazın üst yüzü
 const POT = { x: 624, y: SILL_Y + 2 };
-const ROCK = { x: 716, y: SILL_Y + 3, s: 0.78 };
+const ROCK = { x: 776, y: SILL_Y + 3, s: 1.15 };
 // bloom: [0..1] her çiçek için açılma; sway: salınım genliği
 function flowerPot(ctx, t, o = {}) {
   const mood = o.mood ?? 0.6, { x, y } = POT;
@@ -286,25 +279,25 @@ function sapling(ctx, t, g, o = {}) {
   if (g <= 0.001) return;
   const { x, y } = ROCK;
   const base = [x, y - 70 * ROCK.s];
-  const hh = 225 * E.outSine(clamp(g));
+  const hh = 320 * E.outSine(clamp(g));
   const sway = Math.sin(t * 1.1) * 0.03 * clamp(g * 2);
   const line = [];
   for (let k = 0; k <= 10; k++) { const u = k / 10; line.push([base[0] + Math.sin(u * 2.4) * 10 * clamp(g * 1.5) + Math.sin(sway) * hh * u * u, base[1] - hh * u]); }
-  P.curveStroke(ctx, line, (u) => (4 + 7 * clamp(g)) * (1 - u * 0.6), '#5E8A3A', 671, { bristles: 2 });
+  P.curveStroke(ctx, line, (u) => (5 + 9 * clamp(g)) * (1 - u * 0.6), '#5E8A3A', 671, { bristles: 2 });
   // yaprak çiftleri: sırayla açılır
   const pairs = [[0.32, 0.18], [0.55, 0.36], [0.75, 0.55], [0.9, 0.72]];
   pairs.forEach(([u, gk], i) => {
     const k = E.outBack(clamp((g - gk) / 0.22), 1.6);
     if (k <= 0) return;
     const pt = line[Math.round(u * 10)];
-    const len = (42 - i * 4) * k;
+    const len = (58 - i * 6) * k;
     R.leaf(ctx, pt[0], pt[1], len, -0.5 - sway * 2, 681 + i * 2, { base: '#4FAE4E', dark: '#1F6A3A', light: '#B6E05A', lightAng: -2.3 });
     R.leaf(ctx, pt[0], pt[1], len * 0.92, Math.PI + 0.5 - sway * 2, 682 + i * 2, { base: '#46A04A', dark: '#1F6A3A', light: '#A6D852', lightAng: -2.3 });
   });
   // tepe tomurcuğu
   const tip = line[10];
   const kb = clamp((g - 0.2) / 0.3);
-  if (kb > 0) R.leaf(ctx, tip[0], tip[1] + 2, 28 * kb, -Math.PI / 2 + sway * 3, 691, { base: '#8ED050', dark: '#3E8A3A', light: '#D6F07A' });
+  if (kb > 0) R.leaf(ctx, tip[0], tip[1] + 2, 38 * kb, -Math.PI / 2 + sway * 3, 691, { base: '#8ED050', dark: '#3E8A3A', light: '#D6F07A' });
   return tip;
 }
 
@@ -316,7 +309,7 @@ const SIT = { torso: d(-7), neck: d(6), head: d(4), armN: d(14), elbowN: d(64), 
 // s19: yataktan hızla doğrulmuş (gövde dikeyden ~29° geride), yakın el kalçanın gerisinde döşeğe dayalı
 const SITUP = { up: 0.68, torso: 0, neck: d(8), head: d(6), armN: d(-30), elbowN: d(10), handN: d(-86), armF: d(-24), elbowF: d(12), handF: d(-80), armFollow: 0, eye: 1, brow: 0.55, mouth: -0.12, grip: 0 };
 // eli kalbinde
-const HEART = Object.assign({}, SIT, { torso: d(-3), armN: d(-13), elbowN: d(147), handN: d(-112), grip: 0.0 });
+const HEART = Object.assign({}, SIT, { torso: d(-3), armN: d(-13), elbowN: d(147), handN: d(-112), grip: 0.0, armF: d(-4), elbowF: d(58), handF: d(18) });
 // dua: iki el göğüs hizasında, avuçlar yukarı
 const DUA = Object.assign({}, SIT, { torso: d(-3), neck: d(2), head: d(-10), armN: d(6), elbowN: d(150), handN: d(-34), armF: d(16), elbowF: d(148), handF: d(-44), grip: 0.05 });
 // taşın altında eğilmiş
@@ -405,16 +398,26 @@ function drawBlanket(ctx, bl, o = {}) {
   const my = ROOM.mattressY;
   const bc = o.blanketColor || '#A8455E';
   const mood = o.mood ?? 0;
-  P.toneShape(ctx, bl.pts, { base: bc, dark: mix(bc, '#2A1A55', 0.5), light: mix(bc, '#FFB27A', 0.4 + 0.15 * mood), seed: 81, lightAng: -1.0, shadowW: 0.05, lightW: 0.025, coreScale: 0.98, strokeAng: 0.08, dabs: 18, rim: true, rimW: 4 });
+  P.toneShape(ctx, bl.pts, { base: bc, dark: mix(bc, '#2A1A55', 0.5), light: mix(bc, '#FFB27A', 0.3 + 0.1 * mood), hi: mix(bc, '#FFB27A', 0.22), seed: 81, lightAng: -1.0, shadowW: 0.05, lightW: 0.025, coreScale: 0.98, strokeAng: 0.08, dabs: 10, highlights: 2, rim: true, rimW: 4 });
   ctx.save(); ctx.clip(P.pathOf(bl.pts));
-  ctx.strokeStyle = rgba('#F4D7A8', 0.6); ctx.lineWidth = 8;
-  if ((o.stripes ?? ((bl.up ?? 0) < 0.5 ? 'chest' : 'foot')) === 'chest') {
+  // kenar şeridi yalnız yatarken (s01 ile aynı); oturuşta yok
+  const sa = (o.stripes ?? ((bl.up ?? 0) < 0.5 ? 'chest' : 'none')) === 'chest' ? (o.stripeA ?? 1) : 0;
+  if (sa > 0.01) {
+    ctx.strokeStyle = rgba('#F4D7A8', 0.6 * sa); ctx.lineWidth = 8;
     const sx = bl.Af[0] + 34;
     for (let i = 0; i < 2; i++) { ctx.beginPath(); ctx.moveTo(sx + i * 22, my - 260); ctx.lineTo(sx + 4 + i * 22, my + 220); ctx.stroke(); }
-  } else {
-    // oturuşta: şerit ayak ucunda, yorganın kıvrımını izleyerek (ellerden ve anlam bandından uzak)
-    const sx = ROOM.bedX1 - 128;
-    for (let i = 0; i < 2; i++) { ctx.beginPath(); ctx.moveTo(sx + i * 20 - 40, my - 140); ctx.quadraticCurveTo(sx + i * 20 + 6, my - 30, sx + i * 20 + 30, my + 220); ctx.stroke(); }
+  }
+  // oturuşta kucaktan sarkan kıvrımlar (yorgan katı bir levha gibi durmasın)
+  const upk = clamp(((bl.up ?? 0) - 0.4) / 0.5);
+  if (upk > 0.01) {
+    const fr = rng(85), lapX = bl.hip[0], top = bl.hip[1] - 0.04 * H;
+    for (let i = 0; i < 6; i++) {
+      const fx = lapX + 10 + i * 46 + fr.range(-12, 12);
+      const line = []; for (let k = 0; k <= 8; k++) { const u = k / 8; line.push([fx + Math.sin(u * 2.6 + i) * 10 - u * 8, top + 30 + u * (my + 110 - top - 30)]); }
+      P.curveStroke(ctx, line, (u) => (9 + fr.range(0, 5)) * Math.sin(Math.PI * clamp(u * 0.95 + 0.03)), rgba(mix(bc, '#2A1A55', 0.5), 0.45 * upk), 860 + i, { bristles: 1, detail: 0 });
+      const hl = line.map(([a, b]) => [a + 12, b]);
+      P.curveStroke(ctx, hl, (u) => 5 * Math.sin(Math.PI * clamp(u * 0.9 + 0.05)), rgba(mix(bc, '#FFB27A', 0.35), 0.4 * upk), 870 + i, { bristles: 1, detail: 0 });
+    }
   }
   const rr = rng(83);
   for (let i = 0; i < 5; i++) {
@@ -427,8 +430,13 @@ function drawBlanket(ctx, bl, o = {}) {
 // başucuna dayalı kabarık yastık (oturuşta sırt desteği)
 function proppedPillow(ctx, mood = 0) {
   const x0 = ROOM.bedX0, my = ROOM.mattressY;
-  const pts = P.smoothPts([[x0 + 26, my - 4], [x0 + 22, my - 130], [x0 + 38, my - 226], [x0 + 92, my - 246], [x0 + 142, my - 208], [x0 + 158, my - 110], [x0 + 168, my - 10]], true, 7);
-  P.toneShape(ctx, pts, { base: mix('#A9A1D2', '#F6E8E2', mood), dark: mix('#655D9C', '#BC9EC2', mood), light: mix('#C8C0E8', '#FFFAF4', mood), seed: 76, shadowW: 0.2, lightW: 0.07, dabs: 6, strokeAng: Math.PI / 2 - 0.2, rimW: 3.5 });
+  // başucuna yaslanmış dikdörtgen yastık: köşeleri hafif sivri, dikiş kenarı görünür
+  const pts = P.smoothPts([[x0 + 30, my - 6], [x0 + 22, my - 100], [x0 + 26, my - 196], [x0 + 60, my - 212], [x0 + 128, my - 200], [x0 + 150, my - 186], [x0 + 154, my - 96], [x0 + 166, my - 8]], true, 6);
+  P.toneShape(ctx, pts, { base: mix('#D8D0EA', '#F4E6DE', mood), dark: mix('#8E86BC', '#C2A6C2', mood), light: mix('#E8E2F4', '#FFF6EE', mood), hi: mix('#E2DCF0', '#FFF2EA', mood), seed: 76, shadowW: 0.2, lightW: 0.06, dabs: 4, highlights: 0, strokeAng: Math.PI / 2 - 0.2, rimW: 3.5, texture: 0.4 });
+  ctx.save(); ctx.clip(P.pathOf(pts));
+  ctx.strokeStyle = rgba(mix('#7E76AE', '#B4949E', mood), 0.55); ctx.lineWidth = 3; ctx.setLineDash([9, 7]);
+  ctx.beginPath(); ctx.moveTo(x0 + 40, my - 190); ctx.quadraticCurveTo(x0 + 92, my - 202, x0 + 142, my - 180); ctx.stroke();
+  ctx.restore();
 }
 
 // Yataktaki adam. q: poz parametreleri + up, hip, armOver (yakın kol yorganın üstünde), mood, blanketColor
@@ -443,7 +451,11 @@ function bedMan(ctx, q = {}, o = {}) {
   if (o.behind) o.behind(ctx, s, W_);
   manRim(ctx, s, mo, p);
   const armOver = o.armOver ?? (up > 0.6);
-  M.drawMan(ctx, p, Object.assign({}, mo, { parts: armOver ? ['armF', 'torso', 'head'] : ['armF', 'torso', 'armN', 'head'] }));
+  // armSplit: yakın kol yorganın altındayken de ayrı çizilir (doku gövdeninkinden bağımsız olur; böylece kol yorgana
+  // değmediği bir karede altta/üstte geçişi piksel piksel aynı kalır)
+  const split = armOver || o.armSplit;
+  M.drawMan(ctx, p, Object.assign({}, mo, { parts: split ? ['armF', 'torso', 'head'] : ['armF', 'torso', 'armN', 'head'] }));
+  if (!armOver && o.armSplit) M.drawMan(ctx, p, Object.assign({}, mo, { parts: ['armN'] }));
   if (o.mid) o.mid(ctx, s, W_);
   const bl = blanketPts(W_, s, up, o.cover);
   drawBlanket(ctx, bl, o);
@@ -466,21 +478,151 @@ function manFull(ctx, q, o = {}) {
 }
 
 
+// ---------------------------------------------------------------- s19–s20: yatağın önündeki komodin, kum saati, kilim, terlikler
+const STAND = { x: 850, top: 1150, foot: 1556 };
+const HG = { x: 850, y: 1150, s: 112 };          // kum saati (R.hourglass, s15/s18 ile aynı görünüm)
+function stand(ctx, mood = 0) {
+  const { x, top, foot } = STAND;
+  const wood = mix('#6A3E2E', '#A06A44', mood), dark = '#34180F', light = '#A86A44';
+  for (const dx of [-54, 46]) P.toneShape(ctx, P.rectPts(x + dx, top + 20, 16, foot - top - 20), { base: mix('#5A3324', '#8A5A3A', mood), dark, light, seed: 1931 + (dx > 0 ? 1 : 0), shadowW: 0.3, dabs: 2, rim: false, strokeAng: Math.PI / 2 });
+  P.toneShape(ctx, P.rectPts(x - 60, top + 230, 120, 16), { base: wood, dark, light, seed: 1933, shadowW: 0.3, dabs: 2, rim: false });
+  P.toneShape(ctx, P.roundRectPts(x - 66, top + 12, 132, 46, 6), { base: mix('#6A3E2E', '#9A6A44', mood), dark, light, seed: 1934, shadowW: 0.22, dabs: 3 });
+  ctx.fillStyle = rgba('#2A160E', 0.6); ctx.beginPath(); ctx.arc(x, top + 36, 5, 0, TAU); ctx.fill();
+  P.toneShape(ctx, P.roundRectPts(x - 82, top - 4, 164, 18, 6), { base: mix('#7A4A32', '#B07A50', mood), dark, light: '#B07A50', seed: 1935, shadowW: 0.25, dabs: 3 });
+  // zemindeki gölge
+  ctx.fillStyle = rgba('#1A0E22', 0.35); ctx.beginPath(); ctx.ellipse(x, foot + 4, 92, 10, 0, 0, TAU); ctx.fill();
+}
+// yer kilimi (ön planda, yatağın önünde) — sade çizgili, yazısız
+function rug(ctx) {
+  const pts = [[150, 1500], [900, 1500], [930, 1640], [120, 1640]];
+  P.toneShape(ctx, pts, { base: '#7A3A4E', dark: '#4A2240', light: '#A85A60', seed: 1961, shadowW: 0.06, lightW: 0.04, dabs: 8, strokeAng: 0.02, rimW: 4 });
+  ctx.save(); ctx.clip(P.pathOf(pts));
+  const bands = [[1512, 10, '#D8A062'], [1532, 6, '#2E4A7A'], [1606, 6, '#2E4A7A'], [1622, 10, '#D8A062']];
+  bands.forEach(([y, w, c], i) => P.stroke(ctx, 100, y, 960, y + 2, w, c, 1962 + i, { detail: 0.4 }));
+  const r = rng(1966);
+  for (let i = 0; i < 9; i++) { const x = 200 + i * 80; ctx.fillStyle = rgba(i % 2 ? '#D8A062' : '#C8604E', 0.85); ctx.beginPath(); ctx.moveTo(x, 1552); ctx.lineTo(x + 22, 1569); ctx.lineTo(x, 1586); ctx.lineTo(x - 22, 1569); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+}
+function slippers(ctx) {
+  const y = 1534;
+  for (const [x, sd] of [[402, 1951], [470, 1952]]) {
+    const pts = P.smoothPts([[x - 44, y], [x - 42, y - 14], [x - 10, y - 22], [x + 30, y - 18], [x + 46, y - 6], [x + 40, y + 2]], true, 6);
+    P.toneShape(ctx, pts, { base: '#7A3E46', dark: '#3E1E2A', light: '#B0646A', seed: sd, shadowW: 0.3, dabs: 2, rimW: 2.5 });
+    ctx.fillStyle = rgba('#1A0E22', 0.3); ctx.beginPath(); ctx.ellipse(x, y + 4, 46, 6, 0, 0, TAU); ctx.fill();
+  }
+}
+function hourglass(ctx, t) {
+  // kum yavaşça azalır; akış sürekli (s19–s20 boyunca)
+  const top = lerp(0.56, 0.48, seg(t, 79.5, 85.9));
+  R.hourglass(ctx, HG.x, HG.y, HG.s, top, t, { seed: 3 });
+}
+
+
+
+// s19 sonu = s20 başı: yatağın ortasında oturmuş, hafif öne eğik, bakışı komodindeki kum saatinde, eller kucakta
+const SIT_END = { up: 1, torso: d(12), spine: 0.12, neck: d(14), head: d(24), armN: d(-12), elbowN: d(54), handN: d(22), armF: d(-6), elbowF: d(58), handF: d(20), armFollow: 0, eye: 0.82, brow: 0.5, mouth: -0.18, grip: 0.2 };
+function endCam() {
+  const pr = probe(SIT_END, { hip: LIE_HIP });
+  return { zoom: 1.9, cx: pr.head[0] - 36, cy: pr.head[1] + 190 };   // adam ortada, komodin sağda (bacakları anlam yazısının dışında)
+}
+// Kolu IK ile bir dünya noktasına yerleştir (2 kemik; dirsek doğal yönde). Pozu yerinde değiştirir.
+// wristW: bilek hedefi (dünya), handDirW: elin dünya yönü (birim), side: 'N' | 'F', w: karışım ağırlığı
+function armIK(q, wristW, handDirW, side, w, o = {}) {
+  if (w <= 0.001) return q;
+  const hip = o.hip || LIE_HIP;
+  const p = fullPose(q);
+  const s = M.skeleton(p, H);
+  const mo = { x: hip[0], y: hip[1] + 0.5 * H };
+  // dünya → beden çerçevesi (yerel, dönüşsüz)
+  const toBody = (pt) => {
+    let x = pt[0] - mo.x, y = pt[1] - mo.y;
+    const c = Math.cos(-p.rot), sn = Math.sin(-p.rot);
+    x -= s.hip[0]; y -= s.hip[1];
+    return [s.hip[0] + x * c - y * sn, s.hip[1] + x * sn + y * c];
+  };
+  const dirBody = (v) => { const c = Math.cos(-p.rot), sn = Math.sin(-p.rot); return [v[0] * c - v[1] * sn, v[0] * sn + v[1] * c]; };
+  const S = s['arm' + side].shoulder, T = toBody(wristW);
+  const a = M.L.upper * H, b = M.L.fore * H;
+  let dx = T[0] - S[0], dy = T[1] - S[1], dd = Math.hypot(dx, dy);
+  dd = clamp(dd, Math.abs(a - b) + 1, a + b - 0.5);
+  const phi = Math.atan2(dx, dy);
+  const alpha = Math.acos(clamp((a * a + dd * dd - b * b) / (2 * a * dd), -1, 1));
+  const beta = Math.acos(clamp((a * a + b * b - dd * dd) / (2 * a * b), -1, 1));
+  const ua = phi - alpha, e = Math.PI - beta;
+  const hb = dirBody(handDirW), handA = Math.atan2(hb[0], hb[1]);
+  const follow = (q.torso ?? 0) * (q.armFollow ?? 0.3);
+  const k = 'arm' + side, ek = 'elbow' + side, hk = 'hand' + side;
+  const wrap = (v) => Math.atan2(Math.sin(v), Math.cos(v));
+  q[k] = lerp(q[k] ?? 0, ua - follow, w);
+  q[ek] = lerp(q[ek] ?? 0, e, w);
+  q[hk] = lerp(q[hk] ?? 0, wrap(handA - (ua + e)), w);
+  return q;
+}
+
+
+// dua elleri: yan görünüşte avuçları yukarı, hafif aralı iki çukur avuç; parmak ayrımları sade çizgilerle (ışık YOK)
+function cupHand(ctx, wr, dir, len, far, a) {
+  const LK = M.LOOK, k = far ? (c) => mix(c, '#2A2350', 0.22) : (c) => c;
+  const ux = dir[0], uy = dir[1], nx = uy, ny = -ux;      // n: yukarı (avuç içi tarafı)
+  const P_ = (u, v) => [wr[0] + ux * u * len + nx * v * len, wr[1] + uy * u * len + ny * v * len];
+  const outer = P.smoothPts([P_(-0.08, 0.2), P_(0.2, -0.22), P_(0.55, -0.3), P_(0.88, -0.18), P_(1.05, 0.12), P_(1.02, 0.32), P_(0.9, 0.3), P_(0.82, 0.08), P_(0.55, 0.0), P_(0.28, 0.06), P_(0.06, 0.3)], true, 5);
+  ctx.save(); ctx.globalAlpha *= a;
+  M.partShade(ctx, outer, k(LK.skin), k(LK.skinDark), k(LK.skinLight), -2.3, 0.25);
+  // avuç içi (biraz koyu, çukur)
+  const palm = P.smoothPts([P_(0.18, 0.04), P_(0.5, -0.08), P_(0.8, 0.04), P_(0.55, 0.06)], true, 4);
+  ctx.fillStyle = rgba(k(LK.skinDark), 0.45); ctx.fill(P.pathOf(palm));
+  // parmak ayrımları (uçta) ve başparmak
+  ctx.strokeStyle = rgba(k('#8E4E3E'), 0.8); ctx.lineWidth = Math.max(1.2, len * 0.035); ctx.lineCap = 'round';
+  for (const v of [0.1, 0.18, 0.25]) { const p0 = P_(0.84, v - 0.12), p1 = P_(1.0, v + 0.02); ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke(); }
+  const th0 = P_(0.18, 0.12), th1 = P_(0.42, 0.24);
+  ctx.beginPath(); ctx.moveTo(th0[0], th0[1]); ctx.quadraticCurveTo((th0[0] + th1[0]) / 2 + nx * len * 0.06, (th0[1] + th1[1]) / 2 + ny * len * 0.06, th1[0], th1[1]); ctx.stroke();
+  ctx.restore();
+}
+function duaHands(ctx, info, a) {
+  if (a <= 0.01) return;
+  const len = M.L.hand * H * 1.12;
+  // yön: ileri ve hafif yukarı (avuçlar göğe dönük, çukur)
+  const dir = [Math.cos(-0.12), Math.sin(-0.12)];
+  cupHand(ctx, [info.wristF[0] + 8, info.wristF[1] - 6], dir, len, true, a);
+  cupHand(ctx, info.wrist, dir, len, false, a);
+}
+
+
+// kalbin üstünde düz duran el (parmaklar okunur); mitten elin üstüne çizilir
+function heartHand(ctx, info, a) {
+  if (a <= 0.01) return;
+  const LK = M.LOOK, wr = info.wrist, tp = info.tip;
+  let ux = tp[0] - wr[0], uy = tp[1] - wr[1]; const L = Math.hypot(ux, uy) || 1; ux /= L; uy /= L;
+  const nx = -uy, ny = ux, len = M.L.hand * H * 1.08, wd = 0.036 * H;
+  const P_ = (u, v) => [wr[0] + ux * u * len + nx * v * wd, wr[1] + uy * u * len + ny * v * wd];
+  const outer = P.smoothPts([P_(-0.05, -0.55), P_(0.4, -0.62), P_(0.86, -0.5), P_(1.02, -0.18), P_(1.0, 0.25), P_(0.82, 0.5), P_(0.5, 0.56), P_(0.32, 0.9), P_(0.16, 0.92), P_(0.1, 0.55), P_(-0.05, 0.5)], true, 5);
+  ctx.save(); ctx.globalAlpha *= a;
+  M.partShade(ctx, outer, LK.skin, LK.skinDark, LK.skinLight, -2.3, 0.22);
+  ctx.strokeStyle = rgba('#8E4E3E', 0.8); ctx.lineWidth = Math.max(1.2, len * 0.03); ctx.lineCap = 'round';
+  for (const v of [-0.3, 0.0, 0.26]) { const p0 = P_(0.6, v), p1 = P_(0.97, v * 0.9); ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke(); }
+  const t0 = P_(0.18, 0.62), t1 = P_(0.3, 0.86); ctx.beginPath(); ctx.moveTo(t0[0], t0[1]); ctx.lineTo(t1[0], t1[1]); ctx.stroke();
+  ctx.restore();
+}
+
 // ---------------------------------------------------------------- s25–s26 ortak: mood ve kamera (geçişte birebir aynı)
 function dawnMood(t) {
-  if (t < 110.5) return lerp(0.5, 0.8, E.inOutSine(seg(t, 105.4, 110.5)));
-  return lerp(0.8, 1.0, E.inOutSine(seg(t, 110.5, 114.4)));
+  if (t < 110.5) return lerp(0.5, 0.8, E.inOutSine(seg(t, 105.4, 107.9)));   // 108'den sonra sabit
+  return 0.8;   // s26: dua boyunca oda aydınlığı sabit (ışık duaya 'cevap' gibi artmasın)
 }
 function dawnCam(t) {
   // s25: hafif itme; s26: taş inince küçük itme, "sabır"dan sonra pencereyi açan yavaş geri çekilme
   const a = E.inOutSine(seg(t, 105.1, 110.6));
   let zoom = lerp(1.68, 1.8, a), cx = lerp(520, 500, a), cy = lerp(968, 984, a);
+  // s25 "Ondan şekva değil": davranış okunsun diye yüze ve ele yaklaşır, sonra pencereyi açar
+  // s25 bu yakın kadrajla açılır (s24'ün son kadrajına denk; geçişte ani itme/sıçrama olmasın), sonra pencereyi açar
+  const cu = E.inOutSine(seg(t, 104.9, 105.4)) * (1 - E.inOutSine(seg(t, 107.35, 108.15)));
+  zoom = lerp(zoom, 2.4, cu); cx = lerp(cx, 468, cu); cy = lerp(cy, 1004, cu);
   const st = E.inOutSine(seg(t, 111.5, 112.3)) * (1 - E.inOutSine(seg(t, 112.5, 113.2)));
-  zoom += 0.02 * st; cy -= 14 * st;
-  const back = E.inOutSine(seg(t, 112.55, 114.6));
-  zoom = lerp(zoom, 1.36, back); cx = lerp(cx, 622, back); cy = lerp(cy, 918, back);
+  zoom += 0.04 * st; cy += 10 * st;
+  const back = E.inOutSine(seg(t, 113.0, 114.8));
+  zoom = lerp(zoom, 1.52, back); cx = lerp(cx, 596, back); cy = lerp(cy, 944, back);
   const fin = E.inOutSine(seg(t, 114.3, 115.4));
-  zoom -= 0.02 * fin; cy -= 6 * fin;
+  zoom -= 0.01 * fin;
   return { zoom, cx, cy };
 }
 function applyDawnCam(ctx, t, shake = 0) {
@@ -490,6 +632,7 @@ function applyDawnCam(ctx, t, shake = 0) {
 }
 
 module.exports = {
+  heartHand, duaHands, SIT_END, endCam, armIK, STAND, HG, stand, hourglass, rug, slippers,
   lampOf, SITUP, H, LIE_HIP, SIT_HIP, ROOM, ARCH, LIE, SIT, HEART, DUA, BOWED, mixPose, fullPose,
   drawRoom, drawSun, dawnBeam, proppedPillow, bedMan, manFull, blanketPts, xfade,
   SILL_Y, POT, ROCK, SUN_X, flowerPot, rock, rockShape, sapling, probe, dawnMood, dawnCam, applyDawnCam,

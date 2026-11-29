@@ -29,10 +29,10 @@ const LIST = [
   { id: 's21', start: 85.7, end: 90.5, title: '"Lâyemut değilsin, başıboş değilsin, bir vazifen var.', trans: { type: 'cut' } },
   { id: 's22', start: 90.5, end: 93.8, title: 'Gururu bırak, seni yaratanı düşün,', trans: { type: 'cut' } },
   { id: 's23', start: 93.8, end: 97.6, title: 'kabre gideceğini bil, öyle hazırlan."', trans: { type: 'paint', dur: 0.5, dir: -1, seed: 25 } },
-  { id: 's24', start: 97.6, end: 105.6, title: 'İşte hastalık bu nokta-i nazardan hiç aldatmaz bir nâsih ve ikaz edici bir mürşiddir.', trans: { type: 'paint', dur: 0.9, dir: 1, seed: 23 } },
-  { id: 's25', start: 105.6, end: 110.5, title: 'Ondan şekva değil belki bu cihette ona teşekkür etmek,', trans: { type: 'paint', dur: 0.7, dir: -1, seed: 29 } },
+  { id: 's24', start: 97.6, end: 106.0, title: 'İşte hastalık bu nokta-i nazardan hiç aldatmaz bir nâsih ve ikaz edici bir mürşiddir.', trans: { type: 'paint', dur: 0.9, dir: 1, seed: 23 } },
+  { id: 's25', start: 106.0, end: 110.5, title: 'Ondan şekva değil belki bu cihette ona teşekkür etmek,', trans: { type: 'paint', dur: 0.7, dir: 1, seed: 29 } },
   { id: 's26', start: 110.5, end: 114.7, title: 'eğer fazla ağır gelse sabır istemek gerektir.', trans: { type: 'dissolve', dur: 0.5 } },
-  { id: 's27', start: 114.7, end: 122.0, title: 'Kaynak: Risale-i Nur · Lem’alar · Yirmi Beşinci Lem’a · 240. Sayfa', trans: { type: 'dissolve', dur: 1.0 } },
+  { id: 's27', start: 114.7, end: 122.0, title: 'Kaynak: Risale-i Nur · Lem’alar · Yirmi Beşinci Lem’a · 240. Sayfa', trans: { type: 'dip', dur: 1.0 } },
 ];
 const END = LIST[LIST.length - 1].end;
 

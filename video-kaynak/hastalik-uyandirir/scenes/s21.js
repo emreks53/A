@@ -1,30 +1,31 @@
 // S21 — "Lâyemut değilsin, başıboş değilsin, bir vazifen var." (85.70–90.50)
-// İç dünya: durgun suya yansıyan yıldızlı gece (uzay değil). Adam suyun üstünde ayakta; ayaklarından halkalar yayılır
-// (s20'deki ses dalgalarının devamı). 86.10 "Lâyemut değilsin": yanında dev kum saati, üst hazne boşalmış, son taneler
-// tek tek düşer. 87.80 "başıboş değilsin": kum altın zerrelere dönüşüp bir pusulanın halkasını örer; ibre çılgınca döner,
-// sonra yukarıdaki parlak yıldıza kilitlenir. 89.26 "bir vazifen var": yıldızdan inen kıvılcım adamın ellerinde yanan bir
-// fenere dönüşür; ışık etrafı aydınlatır, suyun üstünde ileriye uzanan basamak taşları tek tek parlar.
+// İç dünya: durgun suya yansıyan yıldızlı gece (uzay değil). Adam suyun üstünde ayakta. Kavram simgeleri (VIDEO-KURALLARI):
+// 86.10 "Lâyemut değilsin" (ömür) → yanında dev kum saati, üst hazne boşalmış, son taneler tek tek düşer.
+// 87.80 "başıboş değilsin" (bir yönü olmak) → kum zerreleri bir pusulanın halkasını örer; ibre döner, sonra tek bir yönde
+// (kuzey) durur. Yukarıdan ışık/yıldız motifi YOK.
+// 89.26 "bir vazifen var" (vazife) → ayağının önündeki taşta titrek alevli bir fener; eğilip alır, kaldırınca alevi
+// durulup sabit yanar; ışığı suya yayılır, ileriye uzanan basamak taşları tek tek görünür. Fener gökten inmez.
 'use strict';
 const C = require('../engine/core');
 const P = require('../engine/paint');
 const R = require('../engine/props');
 const M = require('../engine/man');
 const L = require('./_s21_lib');
+const Wk = require('./_s21_walk');
 const { seg, E, lerp, clamp, rgba, mix, TAU, rng } = C;
 const d = C.deg;
 
 const HY = 1000;                                  // ufuk (gök ile su)
 const MAN = { x: 330, y: 1172, h: 540 };
 const HG = { x: 752, y: 1136, s: 640 };          // kum saati
-const CP = { x: 648, y: 690, R: 232 };           // pusula
-const STAR = { x: 660, y: 212 };
+const CP = { x: 752, y: 1136 - 34 - 178, R: 178 }; // pusula: kum saatinin durduğu kayanın üstünde, ahşap kaidede
 const LAN_S = 84;                                 // fener ölçeği
 const BG = { x0: -140, y0: -170, x1: 1220, y1: 2080 };
 
 // ---------- zaman çizelgesi ----------
 const T = {
   hgPop: 85.8, lastGrain: 87.06, dis0: 87.34, cpPop: 87.68, spin0: 87.78, lock: 88.6,
-  cpOut: 88.86, spark0: 88.9, lan: 89.24, var: 89.92,
+  cpOut: 88.78, lanApp: 0, bend0: 88.8, grab: 89.04, lift1: 89.66, lan: 89.24, var: 89.92,
 };
 const GRAINS = [85.9, 86.0, 86.1, 86.21, 86.33, 86.46, 86.6, 86.76, 86.92, 87.06];
 const FALL = 0.17;
@@ -98,36 +99,62 @@ const IDLE = pose({ torso: d(2), neck: d(3), head: d(-2), armN: d(3), elbowN: d(
 const WATCH = pose(Object.assign({}, IDLE, { torso: d(5), neck: d(5), head: d(3), brow: 0.45, mouth: -0.1 }));
 const SOBER = pose(Object.assign({}, WATCH, { head: d(10), neck: d(7), eye: 0.72, brow: 0.55, mouth: -0.25, armN: d(1), armF: d(-2) }));
 const LOOKC = pose(Object.assign({}, IDLE, { torso: d(3), neck: d(2), head: d(-3), eye: 1, brow: 0.15, armN: d(6), elbowN: d(14) }));
-const LOOKUP = pose(Object.assign({}, IDLE, { torso: d(-3), neck: d(-12), head: d(-30), eye: 1, brow: -0.25, mouth: 0.12, armN: d(7), elbowN: d(16), armF: d(-1) }));
-const CATCH = pose({ torso: d(6), neck: d(6), head: d(18), armN: d(46), elbowN: d(60), handN: d(-12), armF: d(40), elbowF: d(64), handF: d(-12), grip: 0.2, eye: 0.9, brow: 0, mouth: 0.2 });
+const NOD = pose(Object.assign({}, IDLE, { torso: d(1), neck: d(1), head: d(-6), eye: 1, brow: -0.15, mouth: 0.12, armN: d(5), elbowN: d(12) }));
+const LOOKL = pose(Object.assign({}, IDLE, { torso: d(4), neck: d(8), head: d(16), eye: 0.9, brow: 0, mouth: 0.1 }));
 const HOLD = pose({ torso: d(3), neck: d(6), head: d(15), armN: d(30), elbowN: d(68), handN: d(-6), grip: 0.78, armF: d(4), elbowF: d(14), eye: 0.88, brow: -0.05, mouth: 0.32 });
 const RESOLVE = pose({ torso: d(1), neck: d(2), head: d(-6), armN: d(42), elbowN: d(58), handN: d(-6), grip: 0.78, armF: d(-3), elbowF: d(12), eye: 1, mouth: 0.15, brow: -0.12 });
 
+// fenerin durduğu yassı taş (adamın ayağının hemen önünde)
+// adamın üstünde durduğu alçak, yassı kaya (sığlık): suyun üstünde yürüme/durma izlenimi olmasın
+const SHOAL = { x: MAN.x + 20, y: MAN.y, rx: 160, ry: 27, th: 16 };
+const ROCK = { x: MAN.x + 0.215 * 540, y: MAN.y };
+const lanBase = () => [ROCK.x, ROCK.y - 2];
+const HROCK = { x: 752, y: 1138, rx: 262, ry: 30, th: 16 };
+function drawShoal(ctx, lit, R0 = SHOAL) {
+  const { x, y, rx, ry, th } = R0;
+  ctx.fillStyle = rgba('#0A0D2A', 0.45); ctx.beginPath(); ctx.ellipse(x + 8, y + th + 4, rx * 1.06, ry * 0.7, 0, 0, TAU); ctx.fill();
+  const side = P.blobPts(x, y + th * 0.6, rx * 0.99, ry * 1.05, 2611, 0.22, 36);
+  P.toneShape(ctx, side, { base: mix('#262650', '#5A4452', lit), dark: '#181A3E', light: mix('#3A3C6A', '#8A6466', lit), lightAng: -1.9, rim: false, shadowW: 0.25, lightW: 0.08, dabs: 4, texture: 0.4, seed: 2612 });
+  P.toneShape(ctx, P.blobPts(x, y, rx, ry, 2611, 0.22, 36), { base: mix('#3A3C68', '#A88A80', lit), dark: mix('#2A2C54', '#6E5462', lit), light: mix('#555888', '#E8C4A0', lit), lightAng: lerp(-1.9, -0.4, lit), rim: false, shadowW: 0.18, lightW: 0.14, dabs: 8, texture: 0.5, seed: 2614 });
+  // kenarda birkaç küçük taş
+  for (const [dx, dy, r0, sd] of [[-rx * 0.92, ry * 0.5, 16, 1], [rx * 0.8, ry * 0.7, 12, 2], [-rx * 0.6, ry * 1.0, 10, 3]]) P.toneShape(ctx, P.blobPts(x + dx, y + dy + th * 0.5, r0, r0 * 0.5, 2620 + sd, 0.15, 20), { base: mix('#30325E', '#8A6E6E', lit), dark: '#1C1E44', light: mix('#4C4E80', '#D8B49A', lit), lightAng: -1.9, rim: false, shadowW: 0.3, lightW: 0.2, dabs: 1, texture: 0.3, seed: 2625 + sd });
+  // su kenarında ince köpük çizgisi
+  ctx.strokeStyle = rgba('#AEB6EE', 0.35); ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(x, y + th, rx * 1.02, ry * 0.95, 0, 0.1, Math.PI - 0.1); ctx.stroke();
+}
+const ringPt = () => { const b = lanBase(); return [b[0], b[1] - 1.12 * LAN_S]; };
 function poseAt(t) {
   let p = IDLE;
-  const steps = [[86.0, 86.38, WATCH], [87.18, 87.5, SOBER], [87.7, 88.0, LOOKC], [88.58, 88.86, LOOKUP], [88.96, 89.2, CATCH], [89.22, 89.44, HOLD], [89.84, 90.16, RESOLVE]];
+  const steps = [[86.0, 86.38, WATCH], [87.18, 87.5, SOBER], [87.7, 88.0, LOOKC], [88.58, 88.8, NOD], [88.78, 88.98, LOOKL], [89.2, 89.66, HOLD], [89.84, 90.16, RESOLVE]];
   for (const [a, b, q] of steps) { const k = E.inOutCubic(seg(t, a, b)); if (k > 0) p = M.lerpPose(p, q, k); }
-  const o = Object.assign({}, p);
+  // "başıboş değilsin": ibre durunca anlayışla hafif bir baş onayı
+  const nod = Math.sin(Math.PI * seg(t, T.lock - 0.02, T.lock + 0.4));
+  p = Object.assign({}, p, { head: p.head + d(9) * nod });
+  // eğilip feneri alma (ayaklar yerde: bacaklar IK ile)
+  const bend = E.inOutSine(seg(t, T.bend0, T.grab)) * (1 - E.inOutSine(seg(t, T.grab + 0.02, T.lift1)));
   const br = Math.sin(t * 2.3);
-  o.torso += d(0.8) * br; o.neck -= d(0.5) * br; o.armN += d(1) * br; o.armF += d(0.8) * br;
+  const r = Wk.evalWalker({ D: 0, legs: [{ loc: 0.12, fpA: 0.05, fpB: 0.6 }, { loc: 0.55, fpA: -0.05, fpB: 0.4, opts: { heelRise: 0 } }], age: 0, armAmp: 0,
+    lean: (p.torso - d(4)) + d(54) * bend + d(0.8) * br, ext: lerp(0.992, 0.78, bend) });
+  let o = Object.assign({}, r.pose);
+  for (const k of ['neck', 'head', 'armN', 'elbowN', 'handN', 'armF', 'elbowF', 'handF', 'eye', 'brow', 'mouth', 'grip']) o[k] = p[k];
+  o.neck -= d(0.5) * br; o.armN += d(1) * br; o.armF += d(0.8) * br;
+  o.neck += d(4) * bend; o.head += d(6) * bend;
+  // yakın el fenerin halkasına uzanır, sonra kaldırır (HOLD kol açılarına döner)
+  const kIn = E.inOutSine(seg(t, T.bend0 + 0.02, T.grab)), kOut = E.inOutSine(seg(t, T.grab + 0.04, T.lift1));
+  const kr = kIn * (1 - kOut);
+  if (kr > 0.001) {
+    const rp = ringPt();
+    const tgt = [(rp[0] - MAN.x) / MAN.h - 0.004, (rp[1] - MAN.y) / MAN.h - M.L.hand * 0.5];
+    o = Wk.reach(o, tgt, 'N', kr, d(2));
+    o.grip = lerp(o.grip, t > T.grab - 0.05 ? 0.8 : 0.25, kr);
+  }
+  if (t > T.grab - 0.05) o.grip = Math.max(o.grip, 0.78);
   if ((t > 86.84 && t < 86.92) || (t > 89.62 && t < 89.69)) o.eye = 0.1;
-  // kilit anında hafif irkilme
-  const j = t > T.lock ? Math.exp(-(t - T.lock) * 8) : 0; o.torso -= d(2) * j;
   return o;
-}
-// kıvılcımın varacağı nokta (CATCH pozunda iki elin arası)
-let _catchPt = null;
-function catchPoint() {
-  if (_catchPt) return _catchPt;
-  const s = M.skeleton(CATCH, MAN.h);
-  const a = s.armN, b = s.armF;
-  const x = (a.tip[0] + b.tip[0]) / 2, y = (a.tip[1] + b.tip[1]) / 2 - 0.02 * MAN.h;
-  _catchPt = [MAN.x + x, MAN.y + y];
-  return _catchPt;
 }
 
 // ---------- pusula ibresi ----------
-const TARGET = Math.atan2(STAR.x - CP.x, CP.y - STAR.y);
+const TARGET = 0; // kuzey (kadrandaki kırmızı üçgen)
 function needleAt(t) {
   const k = seg(t, T.spin0, T.lock);
   const spin = -(2.6 * TAU + 2.0) * (1 - E.outCubic(k));
@@ -137,7 +164,7 @@ function needleAt(t) {
 }
 
 // ---------- basamak taşları ----------
-const STONES = [[486, 1196, 56], [618, 1160, 46], [722, 1131, 38], [804, 1107, 31], [866, 1088, 25], [915, 1072, 20], [955, 1059, 16], [988, 1048, 13], [1016, 1039, 10]];
+const STONES = [[618, 1160, 46], [722, 1131, 38], [804, 1107, 31], [866, 1088, 25], [915, 1072, 20], [955, 1059, 16], [988, 1048, 13], [1016, 1039, 10]];
 function stone(ctx, x, y, rx, lit, seed) {
   const ry = rx * 0.32;
   ctx.fillStyle = rgba('#0A0D2A', 0.4); ctx.beginPath(); ctx.ellipse(x + rx * 0.08, y + ry * 0.8, rx * 1.1, ry * 0.8, 0, 0, TAU); ctx.fill();
@@ -149,10 +176,10 @@ function stone(ctx, x, y, rx, lit, seed) {
 // ---------- çizim ----------
 function drawHourglassLayer(ctx, t) {
   const pop = C.pop(t, T.hgPop, 0.5, 1.6);
-  const out = 1 - E.inOutSine(seg(t, T.dis0 + 0.06, T.dis0 + 0.3));
+  const out = 1 - E.inOutSine(seg(t, T.dis0 + 0.06, T.dis0 + 0.4));
   if (pop <= 0.001 || out <= 0.001) return null;
   const sc = pop * lerp(0.94, 1, out);
-  const drain = E.inQuad(seg(t, T.dis0, T.dis0 + 0.26));
+  const drain = 0;
   const prog = E.inOutSine(seg(t, 85.86, T.lastGrain));
   const top = 0.055 * (1 - prog);
   const grains = GRAINS.map((g, i) => ({ k: (t - g) / FALL, dx: ((i * 37) % 7 - 3) * 0.5, s: 1 }));
@@ -196,13 +223,20 @@ function drawSandSwirl(ctx, t) {
 function win01(t, a, b) { return Math.sin(Math.PI * seg(t, a, b)); }
 
 function compassState(t) {
-  const app = seg(t, T.cpPop - 0.06, T.cpPop + 0.08);
-  const sc = (0.86 + 0.14 * C.pop(t, T.cpPop, 0.42, 1.8)) * lerp(1, 0.72, E.inCubic(seg(t, T.cpOut, T.cpOut + 0.26)));
-  const a = app * (1 - E.inCubic(seg(t, T.cpOut, T.cpOut + 0.26)));
+  const a = E.inOutSine(seg(t, T.cpPop - 0.18, T.cpPop + 0.12)) * (1 - E.inOutSine(seg(t, T.cpOut, T.cpOut + 0.3)));
+  const sc = lerp(0.95, 1, E.outCubic(seg(t, T.cpPop - 0.18, T.cpPop + 0.2)));
   const sp = seg(t, T.spin0, T.lock);
-  const shake = (t > T.spin0 && t < T.lock + 0.2) ? (0.045 * Math.sin(t * 23) + 0.02 * Math.sin(t * 41)) * (1 - E.outCubic(seg(t, T.spin0, T.lock + 0.2))) : 0;
-  const lift = -30 * E.inCubic(seg(t, T.cpOut, T.cpOut + 0.26));
-  return { a, sc, rot: shake, y: CP.y + lift, sp };
+  const shake = (t > T.spin0 && t < T.lock + 0.2) ? (0.012 * Math.sin(t * 23)) * (1 - E.outCubic(seg(t, T.spin0, T.lock + 0.2))) : 0;
+  return { a, sc, rot: shake, y: CP.y, sp };
+}
+// ahşap kaide (kayanın üstünde)
+function compassStand(ctx, a) {
+  if (a <= 0.003) return;
+  ctx.save(); ctx.globalAlpha *= a;
+  const by = HROCK.y - 2, w = 170;
+  P.toneShape(ctx, P.roundRectPts(CP.x - w / 2, by - 24, w, 24, 6), { base: '#7A4A2E', dark: '#4A2A1C', light: '#A86E44', lightAng: -1.9, rim: false, shadowW: 0.3, lightW: 0.15, dabs: 2, texture: 0.4, seed: 2631 });
+  P.toneShape(ctx, P.roundRectPts(CP.x - w * 0.3, by - 38, w * 0.6, 16, 5), { base: '#8A5634', dark: '#5A321E', light: '#B87A4C', lightAng: -1.9, rim: false, shadowW: 0.3, lightW: 0.15, dabs: 1, texture: 0.4, seed: 2632 });
+  ctx.restore();
 }
 function drawCompass(ctx, t, cs, reflect = false) {
   if (cs.a <= 0.003) return;
@@ -218,12 +252,6 @@ function drawCompass(ctx, t, cs, reflect = false) {
   }
   L.compassNeedle(ctx, CP.R, th, 1);
   L.compassGlass(ctx, CP.R, 1);
-  // kilit anında kadranda ışık halkası
-  const fl = seg(t, T.lock - 0.02, T.lock + 0.45);
-  if (fl > 0 && fl < 1) {
-    ctx.strokeStyle = rgba('#FFF6D8', 0.7 * (1 - fl)); ctx.lineWidth = 10 * (1 - fl) + 2;
-    ctx.beginPath(); ctx.arc(0, 0, CP.R * (0.84 + 0.5 * E.outCubic(fl)), 0, TAU); ctx.stroke();
-  }
   ctx.restore();
 }
 
@@ -235,12 +263,12 @@ function lanternPhi(t) {
 }
 
 module.exports = {
-  init() { bgCache(); rippleCache(); L.compassSprite(CP.R); catchPoint(); },
+  init() { bgCache(); rippleCache(); L.compassSprite(CP.R); },
   draw(ctx, t) {
     // ---- kamera ----
     const k1 = E.inOutSine(seg(t, 85.4, 87.4)), k2 = E.inOutSine(seg(t, 87.45, 88.7)), k3 = E.inOutCubic(seg(t, 88.95, 90.1));
     let zoom = lerp(1.0, 1.05, k1), cx = lerp(540, 585, k1), cy = lerp(965, 935, k1);
-    zoom = lerp(zoom, 1.035, k2); cx = lerp(cx, 595, k2); cy = lerp(cy, 880, k2);
+    zoom = lerp(zoom, 1.04, k2); cx = lerp(cx, 600, k2); cy = lerp(cy, 925, k2);
     zoom = lerp(zoom, 1.16, k3); cx = lerp(cx, 478, k3); cy = lerp(cy, 925, k3);
     zoom += 0.012 * Math.max(0, t - 90.1);
     const [bx, by] = R.breathe(t, 3, 21);
@@ -248,39 +276,16 @@ module.exports = {
 
     // ---- gök ve su ----
     L.putCache(ctx, bgCache());
-    const lit = E.outCubic(seg(t, T.lan, T.lan + 0.32));
+    const app = 1; // fener sahne başından beri taşın üstünde
+    const steady = E.outCubic(seg(t, T.lan, T.lan + 0.32));
+    const lit = steady; // ışığın yayılması
+    const flame = app * lerp(0.32 + 0.14 * Math.sin(t * 23) * Math.sin(t * 9.1), 1, steady);
     L.drawStars(ctx, STARS, t, 1);
     L.drawStars(ctx, STARS, t, 0.32, { reflect: HY, fadeBy: (s) => clamp(1 - (HY - s.y) / 900) });
-    // parlak yıldız: baştan sönük, kilitte parlar
-    const flare = Math.exp(-Math.max(0, t - T.lock) * 3.2) * (t > T.lock - 0.03 ? 1 : 0) * seg(t, T.lock - 0.03, T.lock + 0.05);
-    const starA = 0.45 + 0.25 * seg(t, T.spin0, T.lock) + 0.3 * seg(t, T.lock - 0.05, T.lock + 0.1);
-    const starS = 7 + 3 * Math.sin(t * 3) * 0.3 + 18 * flare + 4 * seg(t, T.lock, T.lock + 0.3);
-    L.brightStar(ctx, STAR.x, STAR.y, starS, starA, 0.08 * Math.sin(t * 0.8));
-    // yıldızın suya yansıması (ince ışık sütunu)
-    {
-      const ry = 2 * HY - STAR.y;
-      ctx.save(); ctx.globalAlpha = 0.18 + 0.25 * flare;
-      for (let i = 0; i < 9; i++) { const yy = HY + 40 + i * 26, w = 18 + i * 4; ctx.fillStyle = rgba('#DDE4FF', 0.5 * (1 - i / 9)); ctx.fillRect(STAR.x - w / 2 + Math.sin(t * 2 + i) * 4, yy, w, 3); }
-      ctx.restore(); void ry;
-    }
     L.motes(ctx, t, 34, { x0: -60, y0: 260, x1: 1140, y1: 1500 }, 2181, { alpha: 0.45, speed: 0.8 });
 
-    // ---- s20'nin devamı: göğüsteki köz söner, ondan halkalar yayılır ----
-    const ember = 1 - E.inOutSine(seg(t, 85.6, 86.3));
-    let chestW = null;
-    if (ember > 0.01) {
-      const s0 = M.skeleton(IDLE, MAN.h);
-      chestW = [MAN.x + s0.sh[0] + 0.035 * MAN.h, MAN.y + (s0.sh[1] + s0.hip[1]) * 0.5 - 0.06 * MAN.h];
-      for (const [t0, sd] of [[85.25, 1], [85.5, 2], [85.75, 3]]) {
-        const k = seg(t, t0, t0 + 1.1);
-        if (k <= 0 || k >= 1) continue;
-        ctx.save(); ctx.strokeStyle = rgba('#FFE6C0', 0.42 * (1 - k) * (1 - k)); ctx.lineWidth = 12 * (1 - k) + 2; ctx.lineCap = 'round';
-        const a0 = sd * 2.1 + t * 0.4;
-        ctx.beginPath(); ctx.arc(chestW[0], chestW[1], 40 + 320 * E.outCubic(k), a0, a0 + 4.4); ctx.stroke(); ctx.restore();
-      }
-    }
-    // ---- halkalar (s20'deki ses dalgalarının devamı) ----
-    for (const [t0, x, y, maxR, sd] of [[85.3, MAN.x, MAN.y, 360, 1], [85.62, MAN.x, MAN.y, 360, 2], [85.94, MAN.x, MAN.y, 360, 3], [T.hgPop + 0.05, HG.x, HG.y, 300, 4], [T.lastGrain + FALL, HG.x, HG.y, 220, 5], [T.lan, MAN.x + 60, MAN.y, 420, 6], [T.lan + 0.25, MAN.x + 60, MAN.y, 420, 7]]) {
+    // ---- suda halkalar ----
+    for (const [t0, x, y, maxR, sd] of [[T.hgPop + 0.05, HG.x, HG.y, 300, 4], [T.lastGrain + FALL, HG.x, HG.y, 220, 5], [T.lan, SHOAL.x, MAN.y + SHOAL.th, 380, 6], [T.lan + 0.25, SHOAL.x, MAN.y + SHOAL.th, 380, 7]]) {
       const k = seg(t, t0, t0 + 1.9);
       if (k <= 0 || k >= 1) continue;
       L.ripple(ctx, x, y + 2, 24 + maxR * E.outCubic(k), 0.55 * (1 - k), sd >= 6 ? '#FFD49A' : '#C9D2FF', 3.2 * (1 - k * 0.6), 2190 + sd);
@@ -289,7 +294,7 @@ module.exports = {
     // ---- katmanlar (yansıma için önce hazırlanır) ----
     const hgL = drawHourglassLayer(ctx, t);
     const cs = compassState(t);
-    const cpL = cs.a > 0.003 ? L.renderLayer(ctx, 'cp', { x0: CP.x - CP.R - 60, y0: CP.y - CP.R - 90, x1: CP.x + CP.R + 60, y1: CP.y + CP.R + 40 }, (x) => drawCompass(x, t, cs, true)) : null;
+    const cpL = cs.a > 0.003 ? L.renderLayer(ctx, 'cp', { x0: CP.x - CP.R - 60, y0: CP.y - CP.R - 90, x1: CP.x + CP.R + 60, y1: HROCK.y }, (x) => { compassStand(x, cs.a); drawCompass(x, t, cs, true); }) : null;
     const p = poseAt(t);
     const la = lerp(-1.95, -0.3, lit);
     const mo = { x: MAN.x, y: MAN.y, h: MAN.h, light: la, rimAlpha: lerp(0.45, 0.7, lit) };
@@ -299,16 +304,20 @@ module.exports = {
     const gl = clamp(1 - seg(t, 85.9, 86.1) + seg(t, 88.5, 88.75)); // "ölümsüz" anlamı varken yansımalar daha sönük
     const refA = lerp(0.26, 0.4, gl);
     if (hgL) L.reflectLayer(ctx, hgL, HG.y, t, { alpha: refA * 0.9 * hgL.alpha, fade: 330, ph: 1, slot: 'hg' });
-    if (cpL) L.reflectLayer(ctx, cpL, 1150, t, { alpha: refA * 0.55 * cs.a, fade: 300, ph: 2, slot: 'cp' });
+    if (cpL) L.reflectLayer(ctx, cpL, HROCK.y, t, { alpha: refA * 0.55 * cs.a, fade: 300, ph: 2, slot: 'cp' });
     L.reflectLayer(ctx, pm.body, MAN.y, t, { alpha: refA + 0.08 * lit, fade: 330, slot: 'mb' });
     L.reflectLayer(ctx, pm.arm, MAN.y, t, { alpha: refA + 0.08 * lit, fade: 330, slot: 'ma' });
-    // dalgacık örtüsü
+    // dalgacık örtüsü (sonra sığlık kayası)
     L.putCache(ctx, rippleCache(), -100 + Math.sin(t * 0.6) * 30 - (t - 85) * 10, 0);
+    // kum saatinin/pusulanın kayası simgeyle birlikte gelir ve gider (sonra basamak taşları açık suda)
+    const hra = E.inOutSine(seg(t, T.hgPop - 0.12, T.hgPop + 0.15)) * (1 - E.inOutSine(seg(t, T.cpOut, T.cpOut + 0.3)));
+    if (hra > 0.003) { ctx.save(); ctx.globalAlpha *= hra; drawShoal(ctx, 0, HROCK); ctx.restore(); }
+    drawShoal(ctx, E.outCubic(seg(t, T.lan, T.lan + 0.5)));
 
     // ---- fener ışığı suyun üstünde ----
     const grip = L.gripPoint(pm, 'N', 0.5);
     const phi = lanternPhi(t);
-    const core = L.lanternCore(grip, LAN_S, phi);
+    const core = t >= T.grab ? L.lanternCore(grip, LAN_S, phi) : [lanBase()[0], lanBase()[1] - 0.47 * LAN_S];
     if (lit > 0) {
       const pr = E.outCubic(seg(t, T.lan, T.lan + 0.9));
       ctx.save(); ctx.globalCompositeOperation = 'screen';
@@ -335,8 +344,6 @@ module.exports = {
       ctx.save(); ctx.translate(sx, sy); ctx.scale(pop, pop); ctx.translate(-sx, -sy);
       stone(ctx, sx, sy, rx, lt * (1 - i * 0.05), 2300 + i);
       ctx.restore();
-      const gk = seg(t, t0, t0 + 0.5);
-      if (gk > 0 && gk < 1) { R.sparkle(ctx, sx - rx * 0.3, sy - rx * 0.32, rx * 0.5 * Math.sin(gk * Math.PI), Math.sin(gk * Math.PI)); }
       const rk = seg(t, t0, t0 + 1.2);
       if (rk > 0 && rk < 1) L.ripple(ctx, sx, sy + rx * 0.12, rx * (1.1 + 1.4 * E.outCubic(rk)), 0.45 * (1 - rk), '#FFD49A', 2, 2400 + i);
     });
@@ -352,71 +359,37 @@ module.exports = {
         for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + (i - 2.5) * 0.45; const rr2 = 26 * E.outCubic(pk); ctx.fillStyle = rgba('#FFE7A0', 1 - pk); ctx.beginPath(); ctx.arc(HG.x + Math.cos(a) * rr2, peakY + Math.sin(a) * rr2 * 0.6 + pk * pk * 18, 2.6, 0, TAU); ctx.fill(); }
       }
     }
-    drawSandSwirl(ctx, t);
     if (cs.a > 0.003) {
-      P.glow(ctx, CP.x, cs.y, CP.R * 1.7, '#FFD9A0', 0.16 * cs.a);
+      compassStand(ctx, cs.a);
       drawCompass(ctx, t, cs);
     }
-    // kilit: ibre ucundan yıldıza ışık çizgisi
-    const beam = win01(t, T.lock - 0.04, T.lock + 0.5) * cs.a;
-    if (beam > 0.01) {
-      const tipY = cs.y - CP.R * 0.84 * 0.8 * cs.sc;
-      const g = ctx.createLinearGradient(0, tipY, 0, STAR.y);
-      g.addColorStop(0, rgba('#FFF2C8', 0.0)); g.addColorStop(0.3, rgba('#FFF2C8', 0.7 * beam)); g.addColorStop(1, rgba('#FFFFFF', 0.9 * beam));
-      ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = g;
-      ctx.beginPath(); ctx.moveTo(CP.x + Math.sin(TARGET) * 0 - 3, tipY); ctx.lineTo(STAR.x - 1.5, STAR.y); ctx.lineTo(STAR.x + 1.5, STAR.y); ctx.lineTo(CP.x + 3, tipY); ctx.closePath(); ctx.fill();
-      ctx.restore();
-    }
-    // yıldızdan inen kıvılcım
-    {
-      const cp = catchPoint();
-      const sp = (tt) => {
-        const k = E.inOutSine(seg(tt, T.spark0, T.lan));
-        const a = [STAR.x, STAR.y], b = [STAR.x + 210, (STAR.y + cp[1]) * 0.5 - 40], c = cp;
-        const u = 1 - k;
-        return [u * u * a[0] + 2 * u * k * b[0] + k * k * c[0], u * u * a[1] + 2 * u * k * b[1] + k * k * c[1]];
-      };
-      if (t > T.spark0 && t < T.lan + 0.05) {
-        for (let i = 9; i >= 0; i--) {
-          const tt = t - i * 0.018; if (tt < T.spark0) continue;
-          const q = sp(tt);
-          ctx.fillStyle = rgba(i ? '#FFE2A0' : '#FFFFFF', (1 - i / 10) * 0.9);
-          ctx.beginPath(); ctx.arc(q[0], q[1], 7 * (1 - i / 11), 0, TAU); ctx.fill();
-        }
-        const q = sp(t);
-        P.glow(ctx, q[0], q[1], 70, '#FFE0A0', 0.6);
-        R.sparkle(ctx, q[0], q[1], 18 + 4 * Math.sin(t * 40), 0.95);
-      }
-    }
-
     // ---- adam + fener ----
-    const lanPop = C.pop(t, T.lan - 0.02, 0.42, 2);
-    L.blitMan(ctx, pm, (c) => {
-      if (chestW) { P.glow(c, chestW[0], chestW[1], 70, '#FF8A40', 0.7 * ember); P.glow(c, chestW[0], chestW[1], 22, '#FFE6A0', 0.9 * ember); }
-      if (lanPop <= 0.001) return;
-      c.save(); c.translate(grip[0], grip[1]); c.scale(lanPop, lanPop); c.translate(-grip[0], -grip[1]);
-      L.lanternHang(c, grip, LAN_S, phi, lit, t);
+    const held = t >= T.grab;
+    const lanAt = (c) => {
+      if (app <= 0.001) return;
+      c.save(); c.globalAlpha *= app;
+      if (!held) { const b = lanBase(); R.lantern(c, b[0], b[1], LAN_S, flame, t, { rot: 0 }); }
+      else {
+        // tutma anında taştaki konumdan ele yumuşak geçiş
+        const k = E.smooth(seg(t, T.grab, T.grab + 0.06)), rp = ringPt();
+        const g = [lerp(rp[0], grip[0], k), lerp(rp[1], grip[1], k)];
+        L.lanternHang(c, g, LAN_S, phi * k, flame, t);
+      }
       c.restore();
-    });
+    };
+    L.blitMan(ctx, pm, (c) => lanAt(c));
     if (lit > 0) {
       const fl = lit * (0.92 + 0.08 * Math.sin(t * 11) * Math.sin(t * 6.3));
       P.glow(ctx, core[0], core[1], 520 + 140 * E.outCubic(seg(t, T.lan, T.lan + 1)), '#FFA448', 0.3 * fl);
       P.glow(ctx, core[0], core[1], 110, '#FFF0C0', 0.45 * fl);
-      // açılış parlaması
-      const fk = seg(t, T.lan, T.lan + 0.36);
-      if (fk < 1) {
-        ctx.save(); ctx.strokeStyle = rgba('#FFE6B0', 0.6 * (1 - fk) * (1 - fk)); ctx.lineWidth = 14 * (1 - fk) + 1;
-        ctx.beginPath(); ctx.arc(core[0], core[1], 24 + 150 * E.outCubic(fk), 0, TAU); ctx.stroke(); ctx.restore();
-        R.sparkles(ctx, core[0], core[1], 90, 8, t * 1.4, 2501, { scale: 1.1, rise: 30 });
-      }
     }
   },
   sfx: [
-    { t: 85.85, type: 'water', gain: 0.2 },
+    { t: 85.85, type: 'water', gain: 0.18 },
     { t: 86.05, type: 'sand', gain: 0.22 },
-    { t: 87.36, type: 'sparkle', gain: 0.24 },
-    { t: 87.8, type: 'whoosh', gain: 0.22 },
-    { t: 88.6, type: 'chime', gain: 0.3 },
-    { t: 89.24, type: 'flame', gain: 0.3 },
+    { t: 87.36, type: 'sparkle', gain: 0.2 },
+    { t: 87.8, type: 'whoosh', gain: 0.2 },
+    { t: 88.6, type: 'tick', gain: 0.28 },
+    { t: 89.24, type: 'flame', gain: 0.28 },
   ],
 };

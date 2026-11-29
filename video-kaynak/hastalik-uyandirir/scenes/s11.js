@@ -1,9 +1,10 @@
 // S11 — "ancak kederli, meşakkatli bir hayat geçiriyor." (35.50–39.60)
 // Adam sırtında kocaman bir çuvalla dik, uzun bir yokuşu ağır ağır tırmanır; kamera yanından onunla kayar
-// (ayak izi tabanlı yürüyüş: ayaklar yere sabit, kaymaz). 36.24 "kederli": başının üstünde onu izleyen küçük
-// yağmur bulutu belirir, ortam soğur. 37.08 "meşakkatli": tökezler (gövde öne savrulur, çakıllar yokuştan yuvarlanır),
-// durur, soluklanıp alnını siler (ter damlası savrulur). 37.9–38.7 "bir hayat": başını kaldırıp yola bakar;
-// kamera geri çekilip yukarı eğilir: yol uzak dağın yamacında zikzak çizerek zirveye doğru "uzar".
+// (ayak izi tabanlı yürüyüş: ayaklar yere sabit, kaymaz). Yük gerçek bir emek yükü: buğday çuvalı (ağzından başaklar).
+// 36.24 "kederli": mecaz maddileşmez (VIDEO-KURALLARI): kederi gerçek hâli gösterir — derin bir iç çekiş (nefes alır,
+// omuzlar ve baş çöker), hüzünlü yüz, adımlar yavaşlar ve ağırlaşır. 37.08 "meşakkatli": tökezler (gövde öne savrulur,
+// çakıllar yokuştan yuvarlanır), durur, soluklanıp alnını siler. 37.9–38.7 "bir hayat": başını kaldırıp yola bakar;
+// kamera geri çekilip yukarı eğilir: önündeki yolun uzak dağın yamacında zirveye dek kıvrıldığı görülür.
 'use strict';
 const C = require('../engine/core');
 const P = require('../engine/paint');
@@ -22,7 +23,8 @@ const HM = 520;            // adamın boyu
 const S = 0.2, D0 = 2.0, C0 = 0.62; // adım (boy oranı), başlangıç, kadans (döngü/sn)
 const LA = -2.3;
 // yürüyüş fazı: düzenli → tökezleme (hızlı adım, 37.08'de basar) → duruş → yeniden yürüyüş
-const UK = [[34.2, 1.7 - C0 * 2.65, C0], [36.85, 1.7, C0], [37.08, 2.0, 1.15], [37.25, 2.085, 0], [37.86, 2.085, 0], [38.5, 2.285, C0], [41.0, 2.285 + C0 * 2.5, C0]];
+// 36.2'den sonra (kederli) adımlar yavaşlar; 37.08'de yakın ayak yine tam basar
+const UK = [[34.2, 1.375 - C0 * 2.0, C0], [36.2, 1.375, C0], [36.85, 1.7, 0.42], [37.08, 2.0, 1.15], [37.25, 2.085, 0], [37.86, 2.085, 0], [38.5, 2.255, 0.5], [41.0, 2.255 + 0.5 * 2.5, 0.5]];
 const uAt = (t) => L.hermite(UK, t);
 // kamera izleme fazı: düz ortalama hız (adam duruşta kadrajda hafifçe geride kalır, sonra yetişir)
 const UC0 = [34.2, uAt(34.2)], UC1 = [41.0, uAt(41.0)];
@@ -51,6 +53,8 @@ function farLayer(ctx, cam, f, fn) {
 }
 
 // ---------- adam durumu ----------
+const sighInAt = (t) => Math.sin(Math.PI * seg(t, 36.2, 36.62));
+const sighOutAt = (t) => E.inOutSine(seg(t, 36.5, 36.95)) * (1 - E.inOutSine(seg(t, 37.0, 37.5)));
 const pulseAt = (t) => E.outQuad(seg(t, 36.98, 37.1)) * (1 - E.inOutSine(seg(t, 37.1, 37.8)));
 function manState(t) {
   const u = uAt(t);
@@ -61,18 +65,20 @@ function manState(t) {
   const breath = Math.sin((t - 37.2) * TAU * 1.3) * stop;
   const r = L.evalWalker({
     D, legs: L.steadyLegs(u, S, D0), warp,
-    lean: d(19) + d(13) * pulse + d(3) * stop + d(1.5) * breath + d(1.2) * Math.sin(u * TAU * 2),
+    lean: d(19) + d(13) * pulse + d(3) * stop + d(1.5) * breath + d(1.2) * Math.sin(u * TAU * 2) - d(3.5) * sighInAt(t) + d(3) * sighOutAt(t) + d(2) * E.inOutSine(seg(t, 36.2, 36.9)),
     ext: 0.972 - 0.02 * stop,
     cap: L.FLAT_DROP + 0.48 * 0.972 - 0.05 * pulse - 0.012 * stop,
     legOpts: { lift: 0.042, heelRise: 1 - 0.7 * stop, toeOff: d(26) },
   });
   const p = r.pose;
   // baş: yorgun, yola bakan; "kederli"de biraz daha düşer; tökezlemede sarsılır; 37.7'de yola bakar
-  const sad = E.inOutSine(seg(t, 36.2, 36.7));
+  const sad = E.inOutSine(seg(t, 36.2, 36.9));
+  // iç çekiş: 36.24'te derin nefes (gövde biraz doğrulur, baş kalkar), 36.6–37.0 bırakış (omuzlar, baş çöker)
+  const sighIn = Math.sin(Math.PI * seg(t, 36.2, 36.62)), sighOut = E.inOutSine(seg(t, 36.5, 36.95)) * (1 - E.inOutSine(seg(t, 37.0, 37.5)));
   const look = E.inOutSine(seg(t, 37.62, 38.0)) * (1 - E.inOutSine(seg(t, 38.45, 38.9)));
-  p.neck = d(-8) + d(3) * sad - d(10) * look;
-  p.head = d(-4) + d(5) * sad + d(12) * pulse - d(14) * look - d(1.5) * breath;
-  p.brow = 0.75 + 0.25 * pulse; p.mouth = -0.35 - 0.2 * sad; p.eye = 0.82 + 0.18 * look;
+  p.neck = d(-8) + d(4) * sad - d(10) * look - d(4) * sighIn + d(3) * sighOut;
+  p.head = d(-4) + d(7) * sad + d(12) * pulse - d(14) * look - d(1.5) * breath - d(5) * sighIn + d(6) * sighOut;
+  p.brow = 0.75 + 0.25 * Math.max(pulse, sad); p.mouth = -0.35 - 0.4 * sad; p.eye = 0.82 + 0.18 * look - 0.3 * sighOut;
   if ((t > 37.1 && t < 37.17) || (t > 38.92 && t < 38.99)) p.eye = 0.1;
   // kollar: ipi göğüs önünde tutar; tökezlemede yakın el öne savrulur, sonra alnını siler
   const sk = M.skeleton(p, 1);
@@ -99,9 +105,10 @@ function manState(t) {
 }
 
 // ---------- çuval (önbellekli sprite) ----------
-const SACK = { w: 320, h: 380, A: [262, 214], N: [180, 66] };
+const SACK = { w: 320, h: 430, A: [262, 264], N: [180, 116] };
 function sackCv() {
-  return L.hcache('sack', SACK.w, SACK.h, 1.6, (x) => {
+  return L.hcache('sack2', SACK.w, SACK.h, 1.6, (x) => {
+    x.translate(0, 50);
     const body = P.smoothPts([[64, 300], [44, 222], [62, 146], [112, 100], [168, 92], [226, 104], [262, 150], [276, 226], [264, 304], [218, 352], [150, 366], [92, 344]], true, 8);
     P.toneShape(x, body, { base: '#C99A55', dark: '#7C5A55', light: '#EAC583', hi: '#F4D69A', lightAng: LA, seed: 1101, shadowW: 0.16, lightW: 0.1, coreScale: 0.9, dabs: 18, highlights: 5, strokeAng: 0.6, texture: 0.0, rimW: 6 });
     // çuval bezi dokusu: iki yönde kıl izi
@@ -129,8 +136,29 @@ function sackCv() {
     // boyun (büzülmüş ağız) ve püskül
     const neck = P.smoothPts([[146, 104], [154, 76], [172, 62], [196, 66], [206, 84], [202, 106]], true, 6);
     P.toneShape(x, neck, { base: '#BE8E4C', dark: '#7A5545', light: '#E2B977', lightAng: LA, seed: 1104, shadowW: 0.25, lightW: 0.12, dabs: 4, rimW: 4, texture: 0.4 });
-    const tuft = P.smoothPts([[154, 66], [140, 34], [160, 44], [168, 16], [182, 38], [198, 20], [200, 46], [216, 38], [206, 66]], true, 4);
-    P.toneShape(x, tuft, { base: '#D7A962', dark: '#8A6248', light: '#F0CC8A', lightAng: LA, seed: 1105, shadowW: 0.22, lightW: 0.14, dabs: 3, rimW: 3, texture: 0.4 });
+    // büzülmüş çuval ağzından taşan buğday başakları (geriye/yukarı yelpaze; adamın başından uzak)
+    const ears = [[-2.5, 70, 1105], [-2.25, 82, 1106], [-2.0, 88, 1107], [-1.78, 80, 1108], [-1.58, 70, 1109], [-2.1, 62, 1110]];
+    for (const [a, len, sd] of ears) {
+      const b = [176 + Math.cos(a) * 8, 66 + Math.sin(a) * 8], tip = [176 + Math.cos(a) * len, 66 + Math.sin(a) * len];
+      x.strokeStyle = '#B88A3A'; x.lineWidth = 3; x.lineCap = 'round';
+      x.beginPath(); x.moveTo(b[0], b[1]); x.quadraticCurveTo((b[0] + tip[0]) / 2 - 4, (b[1] + tip[1]) / 2, tip[0], tip[1]); x.stroke();
+      // başak: sap ucunda iki sıra tane + kılçıklar
+      const ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux;
+      for (let k = 0; k < 6; k++) {
+        const d0 = len - 34 + k * 6;
+        for (const sg of [-1, 1]) {
+          const cx = 176 + ux * d0 + nx * sg * 4, cy = 66 + uy * d0 + ny * sg * 4;
+          x.fillStyle = (k + (sg > 0 ? 1 : 0)) % 2 ? '#E9C468' : '#CFA142';
+          x.beginPath(); x.ellipse(cx, cy, 5.2, 3.2, a + sg * 0.5, 0, TAU); x.fill();
+          x.strokeStyle = rgba('#E9CF8A', 0.85); x.lineWidth = 1.1;
+          x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + ux * 10 + nx * sg * 6, cy + uy * 10 + ny * sg * 6); x.stroke();
+        }
+      }
+      x.fillStyle = '#F2D888'; x.beginPath(); x.ellipse(tip[0], tip[1], 4.2, 2.8, a, 0, TAU); x.fill();
+    }
+    // ağzın kenarında büzülmüş çuval bezi
+    const frill = P.smoothPts([[154, 70], [150, 52], [164, 58], [176, 48], [190, 58], [204, 52], [204, 70]], true, 4);
+    P.toneShape(x, frill, { base: '#C99A55', dark: '#7C5A55', light: '#EAC583', lightAng: LA, seed: 1111, shadowW: 0.22, lightW: 0.14, dabs: 2, rimW: 3, texture: 0.4 });
     // bağ ipi
     const tie = P.smoothPts([[150, 72], [176, 62], [206, 70], [208, 82], [176, 76], [148, 86]], true, 4);
     P.toneShape(x, tie, { base: '#8A5A34', dark: '#4E2E20', light: '#B9804E', lightAng: LA, seed: 1106, shadowW: 0.3, lightW: 0.15, dabs: 1, rim: false, texture: 0.3 });
@@ -438,14 +466,13 @@ module.exports = {
     // uzak dağ + zikzak yol (37.85–38.75 yol yukarı doğru "uzar")
     farLayer(ctx, cam, 0.3, (x) => {
       x.drawImage(farCv(), MT.x0, MT.y0, MT.w, MT.h);
-      const prog = lerp(0.4, 1, E.inOutSine(seg(t, 37.9, 38.75)));
+      const prog = 1; // gerçek yol: hep orada; uzunluğunu kameranın geri çekilmesi gösterir
       const tot = ZZL[ZZL.length - 1];
       const line = zzPartial(prog * tot);
       if (line.length > 1) {
         P.curveStroke(x, line.map(([a, b]) => [a, b + 2]), () => 7, rgba('#464A80', 0.4), 1220, { bristles: 0, detail: 0 });
         P.curveStroke(x, line, () => 4.2, rgba('#EAD2A2', 0.9), 1240, { bristles: 0, detail: 0 });
         const e = line[line.length - 1];
-        if (prog < 0.999 && t > 37.9) R.sparkle(x, e[0], e[1] - 2, 10, 0.9, '#FFF1C8');
       }
     });
     // orta tepeler
@@ -506,18 +533,6 @@ module.exports = {
     // tökezleme: yakın ayağın burnundan toz ve yokuş aşağı yuvarlanan çakıllar (adamın önünde)
     pebbles(ctx, t, landS + 0.1 * HM);
     { const g = ground(landS + 0.12 * HM); dust(ctx, t, g[0], g[1], 37.05); }
-    // yağmur bulutu: "kederli"de belirir, adamı gecikmeyle izler
-    const kc = C.pop(t, 36.2, 0.5, 1.8);
-    if (kc > 0.001) {
-      const lagU = uAt(t - 0.3);
-      const rl = rootAt(lagU);
-      const cx = rl[0] + 30 + Math.sin(t * 1.3) * 8, cy = rl[1] - HM * 1.2 + Math.sin(t * 1.9) * 6;
-      const rainA = clamp((t - 36.3) / 0.3);
-      if (rainA > 0) L.rain(ctx, cx - 85, cx + 75, cy + 20, rt[1] - 10, t, 26, 1261, { speed: 760, len: 30, ang: -0.14, color: '#D6E2F4', alpha: 0.9 * rainA, w: 1.3 });
-      ctx.save(); ctx.translate(cx, cy); ctx.scale(kc, kc); ctx.translate(-cx, -cy);
-      L.cloud2(ctx, cx, cy, 98, 31, { base: '#6F7198', dark: '#44466C', light: '#9C9EBE', lightAng: LA, curl: '#B4B5D0', curlA: 0.5 });
-      ctx.restore();
-    }
     ctx.restore();
     // ön plan otları (dünya katmanından biraz hızlı)
     ctx.save();
@@ -525,14 +540,13 @@ module.exports = {
     foreTufts(ctx, t);
     ctx.restore();
     windLeaves(ctx, t);
-    // "kederli": sahne soğur, ışık biraz çekilir
+    // bulutlu, rüzgârlı havanın serin ışığı (sabit; "kederli"de ışık oyunu yok)
     ctx.save(); ctx.globalCompositeOperation = 'multiply';
-    ctx.fillStyle = rgba('#9AA0C8', 0.10 + 0.16 * sad); ctx.fillRect(0, 0, C.W, C.H);
+    ctx.fillStyle = rgba('#9AA0C8', 0.16); ctx.fillRect(0, 0, C.W, C.H);
     ctx.restore();
   },
   sfx: [
     { t: 35.6, type: 'wind', gain: 0.3 },
-    { t: 36.22, type: 'water', gain: 0.18 },
     { t: 37.06, type: 'thud', gain: 0.35 },
     { t: 37.1, type: 'sand', gain: 0.22 },
     { t: 37.9, type: 'whoosh', gain: 0.2 },

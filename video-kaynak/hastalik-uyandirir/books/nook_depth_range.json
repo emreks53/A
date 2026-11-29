@@ -1,0 +1,5 @@
+{
+ "mapping": "linear camera depth, white = near; outside view (beyond the glass) = 0; all nook_*depth.png files share this range",
+ "near_m": 0.36543716519474984,
+ "far_m": 1.0305227041244507
+}

@@ -402,7 +402,7 @@ function hourglass2(ctx, x, y, s, top = 0.6, t = 0, o = {}) {
   if (top > 0.01) {
     const surf = []; for (let k = 0; k <= 10; k++) { const u = k / 10 * 2 - 1; surf.push([u * Wd * 0.5, topLevel + Math.abs(u) * -H * 0.03 + H * 0.02 * (1 - Math.abs(u))]); }
     const pts = surf.concat([[Wd * 0.5, neck + 4], [-Wd * 0.5, neck + 4]]);
-    P.toneShape(ctx, pts, { base: sand, dark: sandD, light: sandL, rim: false, shadowW: 0.2, texture: 0.35, dabs: 3, seed: 2 });
+    P.toneShape(ctx, pts, { base: sand, dark: sandD, light: sandL, rim: false, shadowW: 0.2, texture: 0.35, dabs: 1, highlights: 0, seed: 2 });
   }
   ctx.restore();
   ctx.save(); ctx.clip(P.pathOf(dn));
@@ -410,7 +410,7 @@ function hourglass2(ctx, x, y, s, top = 0.6, t = 0, o = {}) {
   if (bot > 0.01) {
     const peak = base - bot * H * 0.36;
     const pts = [[-Wd * 0.5, base + 4], [-Wd * 0.5, base - bot * H * 0.12], [0, peak], [Wd * 0.5, base - bot * H * 0.12], [Wd * 0.5, base + 4]];
-    P.toneShape(ctx, P.smoothPts(pts, true, 6), { base: sand, dark: sandD, light: sandL, rim: false, shadowW: 0.22, texture: 0.35, dabs: 3, seed: 5 });
+    P.toneShape(ctx, P.smoothPts(pts, true, 6), { base: sand, dark: sandD, light: sandL, rim: false, shadowW: 0.22, texture: 0.35, dabs: 1, highlights: 0, seed: 5 });
   }
   ctx.restore();
   // akan kum

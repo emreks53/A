@@ -274,9 +274,15 @@ function gazelle(ctx, x, y, s, o = {}) {
   const T = F(x, y, s, dir, 0);
   const br = Math.sin(t * 2.2 + ph) * 0.004;
   // bacak: kalça→diz→bilek→toynak (yerel), far: uzak bacak
+  const wk = o.walk, wa = o.walkAmp ?? 0;
   const leg = (u, front, far, k) => {
     const col = far ? shade(GAZ.tan, -0.1) : GAZ.tan;
-    const top = T(u, -0.5 + br), knee = front ? T(u + 0.01, -0.27) : T(u - 0.05, -0.3), ank = front ? T(u, -0.07) : T(u + 0.02, -0.08), hoof = T(u + (front ? 0.01 : 0.025), -0.005);
+    // yürüyüş: bacak üst eklem çevresinde salınır; öne giderken toynak kalkar (çapraz çiftler aynı fazda)
+    const lph = wk == null ? 0 : wk + ((front ? 0 : Math.PI) + (far ? Math.PI : 0));
+    const ang = wk == null ? 0 : wa * Math.sin(lph), lift = wk == null ? 0 : Math.max(0, Math.cos(lph)) * 0.05 * (wa / 0.4);
+    const top0 = [u, -0.5 + br];
+    const rot = (q, lf) => { const dx = q[0] - top0[0], dy = q[1] - top0[1], c = Math.cos(ang), sn = Math.sin(ang); return T(top0[0] + dx * c - dy * sn, top0[1] + dx * sn + dy * c - lf); };
+    const top = T(top0[0], top0[1]), knee = rot(front ? [u + 0.01, -0.27] : [u - 0.05, -0.3], lift * 0.5), ank = rot(front ? [u, -0.07] : [u + 0.02, -0.08], lift), hoof = rot([u + (front ? 0.01 : 0.025), -0.005], lift);
     L.blob(ctx, L.capsule(top, knee, s * (front ? 0.07 : 0.1), s * 0.04), col, { dark: GAZ.tanD, light: GAZ.tanL, la, size: s * 0.05, ks: 0.32 });
     L.blob(ctx, L.capsule(knee, ank, s * 0.042, s * 0.032), far ? shade(GAZ.white, -0.1) : GAZ.white, { dark: GAZ.whiteD, light: '#FFFFFF', la, size: s * 0.035, ks: 0.32 });
     L.blob(ctx, L.capsule(ank, hoof, s * 0.034, s * 0.036), GAZ.hoof, { dark: '#120C10', light: '#4A3A40', la, size: s * 0.03, ks: 0.3 });
@@ -326,13 +332,62 @@ function gazelle(ctx, x, y, s, o = {}) {
   return { head: hb(0.05, -0.02) };
 }
 
-// ---------- koyun (s10 ile aynı: _s05_lib) ----------
+// ---------- koyun (s10'daki _s05_lib koyununun aynısı; yalnız yürürken bacak salınımı eklendi) ----------
+const SH = L.SHEEP;
+function sheep2(ctx, x, y, s, o = {}) {
+  const dir = o.dir ?? 1, la = o.la ?? -2.3, seed = o.seed ?? 3;
+  const T = L.frame(x, y, s, dir, 0);
+  const g = clamp(o.graze ?? 0), bob = o.bob ?? 0;
+  const legH = 0.21;
+  const by = -legH - 0.19 + bob * 0.008;
+  const wk = o.walk, wa = o.walkAmp ?? 0;
+  const legs = [[0.25, true, 0], [-0.27, true, 1], [0.3, false, 1], [-0.21, false, 0]];
+  for (const [lx, far, pp] of legs) {
+    const fx0 = lx + (far ? 0.025 : 0);
+    const ph = wk == null ? 0 : wk + pp * Math.PI;
+    const ang = wk == null ? 0 : wa * Math.sin(ph), lift = wk == null ? 0 : Math.max(0, Math.cos(ph)) * 0.035 * (wa / 0.4);
+    const topY = by + 0.1, len = topY + 0.02;
+    const fx = lx + Math.sin(ang) * len + (fx0 - lx), fy = topY + Math.cos(ang) * len * -1 * -1 - lift;
+    const a = T(lx, topY), b = T(fx, Math.min(-0.02, fy - len * 0 ) );
+    const bb = T(fx, -0.02 - lift);
+    const cap = L.capsule(a, bb, s * 0.08, s * 0.062);
+    L.blob(ctx, cap, far ? shade(SH.leg, -0.07) : SH.leg, { dark: SH.faceD, light: SH.faceL, la, size: s * 0.07, ks: 0.35 });
+    const hf = L.mapPts(T, [[fx - 0.045, -0.035 - lift], [fx + 0.05, -0.035 - lift], [fx + 0.056, 0.004 - lift], [fx - 0.05, 0.004 - lift]]);
+    ctx.fillStyle = '#1D1B2E'; ctx.fill(P.pathOf(hf));
+  }
+  const piv = [0.3, by - 0.04];
+  const ha = lerp(deg(-38), deg(70), g) + Math.sin(o.chew ?? 0) * deg(2.2) * g;
+  const NL = 0.15, cu = Math.cos(ha), su = Math.sin(ha);
+  const hb = [piv[0] + cu * NL, piv[1] + su * NL];
+  const HT = (u, v) => T(hb[0] + u * cu - v * su, hb[1] + u * su + v * cu);
+  L.blob(ctx, P.smoothPts([HT(0.03, -0.07), HT(-0.06, -0.15), HT(-0.13, -0.14), HT(-0.05, -0.05)], true, 4), shade(SH.face, -0.06), { dark: SH.faceD, light: SH.faceL, la, size: s * 0.05 });
+  const r = rng(seed); const list = [];
+  for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; const c = T(Math.cos(a) * 0.35, by + Math.sin(a) * 0.15); const rr = r.range(0.135, 0.17); list.push(P.ellipsePts(c[0], c[1], rr * s, rr * s * 0.95, 20)); }
+  const cc = T(0, by); list.push(P.ellipsePts(cc[0], cc[1], s * 0.39, s * 0.2, 28));
+  list.push(L.capsule(T(piv[0] - 0.05, piv[1] + 0.02), T(hb[0] - cu * 0.02, hb[1] - su * 0.02), s * 0.2, s * 0.15));
+  L.toneUnion2(ctx, list, { base: SH.wool, dark: SH.woolD, light: SH.woolL, seed, lightAng: la, shadowW: 0.14, lightW: 0.06, dabs: 10, highlights: 6, texture: 0.4, size: s * 0.9, rimW: Math.max(2, s * 0.012) });
+  const r2 = rng(seed + 5);
+  for (let i = 0; i < 9; i++) { const cx = r2.range(-0.33, 0.27), cy = by + r2.range(-0.1, 0.09); const arc = []; const a0 = r2.range(0, TAU); for (let k = 0; k <= 6; k++) { const aa = a0 + k * 0.5; arc.push(T(cx + Math.cos(aa) * 0.045, cy + Math.sin(aa) * 0.04)); } P.curveStroke(ctx, arc, s * 0.018, rgba(r2.chance(0.5) ? '#FFFFFF' : SH.woolD, 0.7), r2.int(1, 1e9), { taper: true, bristles: 0, detail: 0 }); }
+  const tc = T(-0.46, by - 0.03); L.blob(ctx, P.ellipsePts(tc[0], tc[1], s * 0.07, s * 0.065, 14), SH.wool, { dark: SH.woolD, light: '#FFFFFF', la, size: s * 0.1 });
+  const headP = P.smoothPts([HT(0.0, -0.085), HT(0.13, -0.1), HT(0.25, -0.055), HT(0.29, 0.02), HT(0.25, 0.065), HT(0.11, 0.075), HT(0.0, 0.06), HT(-0.04, -0.015)], true, 6);
+  L.blob(ctx, headP, SH.face, { dark: SH.faceD, light: SH.faceL, la, size: s * 0.15, ks: 0.3, kl: 0.16, rim: true, rimW: Math.max(1.5, s * 0.01) });
+  L.blob(ctx, P.smoothPts([HT(0.06, -0.055), HT(-0.01, -0.015), HT(-0.13, 0.02), HT(-0.03, -0.075)], true, 4), SH.face, { dark: SH.faceD, light: '#8A6474', la, size: s * 0.05 });
+  const t1 = HT(0.01, -0.09), t2 = HT(0.08, -0.105);
+  L.toneUnion2(ctx, [P.ellipsePts(t1[0], t1[1], s * 0.06, s * 0.055, 14), P.ellipsePts(t2[0], t2[1], s * 0.048, s * 0.044, 14)], { base: SH.wool, dark: SH.woolD, light: '#FFFFFF', seed: seed + 2, lightAng: la, shadowW: 0.2, rim: false, dabs: 1, highlights: 1, texture: 0.2 });
+  const eyeA = []; for (let k = 0; k <= 6; k++) { const aa = 0.3 + (k / 6) * (Math.PI - 0.6); eyeA.push(HT(0.14 + Math.cos(aa) * 0.024, -0.035 + Math.sin(aa) * 0.02)); }
+  ctx.strokeStyle = '#F6EADF'; ctx.lineWidth = Math.max(1.3, s * 0.014); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(eyeA[0][0], eyeA[0][1]); for (const q of eyeA) ctx.lineTo(q[0], q[1]); ctx.stroke();
+  const nz = HT(0.265, 0.0); ctx.fillStyle = rgba('#8A6474', 0.8); ctx.beginPath(); ctx.arc(nz[0], nz[1], s * 0.012, 0, TAU); ctx.fill();
+  return { mouth: HT(0.28, 0.04), head: HT(0.14, -0.02) };
+}
+// ---------- koyun sarmalayıcı ----------
 function sheep(ctx, x, y, s, o = {}) {
   // look 1: baş kalkık (graze 0); look 0: yarı otlar (graze o.graze ?? 0.45)
   const look = clamp(o.look ?? 0), t = o.t ?? 0, ph = o.phase ?? 0;
   const g0 = o.graze ?? 0.42;
   const graze = clamp(lerp(g0 + Math.sin(t * 1.7 + ph) * 0.04, -0.0, look));
-  return L.sheep(ctx, x, y, s, { dir: o.dir ?? 1, graze, chew: t * 9 + ph, seed: o.seed ?? 3, la: o.la ?? -2.3, bob: Math.sin(t * 9 + ph) * (1 - graze) * 0.6 });
+  const g2 = o.grazeOverride != null ? o.grazeOverride : graze;
+  return sheep2(ctx, x, y, s, { dir: o.dir ?? 1, graze: g2, chew: t * 9 + ph, seed: o.seed ?? 3, la: o.la ?? -2.3, bob: o.walk != null ? Math.abs(Math.sin(o.walk)) * 1.2 : Math.sin(t * 9 + ph) * (1 - g2) * 0.6, walk: o.walk, walkAmp: o.walkAmp });
 }
 
 // ---------- kuş (s05 ile aynı) ----------
@@ -411,7 +466,7 @@ function drawBeing(ctx, kind, x, y, o = {}) {
   if (o.tuft !== false) tuft(ctx, x, y, B.tw, o.pal || 'dusk', B.seed);
   const gy = o.tuft === false ? y : y - B.tw * 0.15; // kaidenin üst yüzü
   const s = B.s;
-  const oo = { dir, t, look: o.look ?? 0, la, phase: ph, seed: B.seed };
+  const oo = { dir, t, look: o.look ?? 0, la, phase: ph, seed: B.seed, walk: o.walk, walkAmp: o.walkAmp, grazeOverride: o.graze };
   // temas gölgesi
   const shw = { ladybug: 0.5, bee: 0.3, fish: 0, bird: 0.45, rabbit: 0.55, gazelle: 0.4, sheep: 0.55, butterfly: 0 }[kind] * s;
   if (shw > 0) { ctx.fillStyle = rgba('#1E1A40', 0.22); ctx.beginPath(); ctx.ellipse(x + dir * s * 0.04, gy + 2, shw, Math.max(3, s * 0.05), 0, 0, TAU); ctx.fill(); }
@@ -435,4 +490,4 @@ function drawBeing(ctx, kind, x, y, o = {}) {
   return { head, top: gy };
 }
 
-module.exports = { ladybug, bee, fish, fishBubble, rabbit, gazelle, sheep, bird, butterfly, stemFlower, tuft, tuftCv, drawBeing, BEINGS, F, sub, eye, line, dot };
+module.exports = { sheep2, ladybug, bee, fish, fishBubble, rabbit, gazelle, sheep, bird, butterfly, stemFlower, tuft, tuftCv, drawBeing, BEINGS, F, sub, eye, line, dot };
