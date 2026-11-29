@@ -795,132 +795,234 @@ const ZIYAFET = (() => {
     return { canvas: S.finish({ emboss: 0.5 }), px: (cxW - ox) * k, py: (1180 - oy) * k, k: k / SET };
   }
 
-  // ---------------------------------------------------------------- 6) z-platform: inci-krem köşk zemini, ince direkli yükseltilmiş teras, altından akan berrak ırmak
-  // Kemer / kanal / set yok: zemin levhası az sayıda ince altın direğe oturur; su levhanın altında gölgede geriye uzanır,
-  // önde yüzeyde akar ve yakın kıyıda düzensiz çimen + inci çakılla biter.
-  const PLAT = { top: 1100, y: 1260, frontY: 1572, edgeY: 1589, slabY: 1605, waterY: 1700, bottom: 2040,
-    posts: [60, 410, 690, 1024], notch: [[-10, 78], [1002, 1090]], notchY: 1160 };
+  // ---------------------------------------------------------------- 6) z-platform: köşkün önündeki doğal çimen zemin (döşeme / kiriş / direk / iskele YOK)
+  // Tahtlar, yolluklar ve halı yer seviyesindeki çimene serili. Arka bahçeden gelen dere YÜZEYDE akar: tahtların arasından iner,
+  // sağ tahtın ön ayaklarının yanından kıvrılır, halının sağından geçerek öndeki ırmağa çimenin üstünde katılır (oyuksuz, setsiz).
+  // Irmak sağdan sola akar; kıyıları yumuşak, düzensiz, zeminle aynı seviyede: çimen saçağı, inci çakıl, çiçek.
+  const PLAT = { top: 896, y: 1260, bottom: 2040, notch: [[-12, 80], [1000, 1092]], notchY: 1163 };
+  const lawnTop = (wx) => 917 + 6 * Math.sin(wx * 0.023 + 0.4) + 4 * Math.sin(wx * 0.061 + 1.9) + 6 * (NOISE(wx * 0.02, 3.3) - 0.5);
+  const farBank = (wx) => 1570 + 8 * Math.sin(wx * 0.012 + 1.1) + 6 * Math.sin(wx * 0.033 + 2.6) + 8 * (NOISE(wx * 0.011, 8.2) - 0.5);
   const bankTop = (wx) => { const l = clamp((250 - wx) / 360), rr = clamp((wx - 840) / 360); return 1846 - 80 * Math.pow(l, 1.3) - 70 * Math.pow(rr, 1.2) + 9 * Math.sin(wx * 0.021 + 0.7) + 5 * Math.sin(wx * 0.047 + 2.0) + 8 * (NOISE(wx * 0.008, 6.1) - 0.5); };
+  // dere orta çizgisi: uzak kısım (arka bahçe) dünya koordinatında, yakın kısım zemin düzleminde (X, Z) —
+  // halının (|X| ≤ 0.60, Z 1.70–2.76) ve sağ tahtın ön ayaklarının (X ≈ 0.93, Z ≈ 2.94) açığından geçer
+  const BROOK_G = [[0.17, 9.5], [0.13, 6.6], [0.15, 4.9], [0.27, 3.95], [0.49, 3.32], [0.72, 2.93], [0.815, 2.5], [0.805, 2.16], [0.78, 1.9], [0.735, 1.7], [0.625, 1.555], [0.48, 1.445], [0.34, 1.37]];
+  const BROOK_W = [[452, 762], [457, 771], [474, 784], [503, 800], [532, 818], [551, 845], ...BROOK_G.map(([X, Z]) => gP(X, Z))];
+  const brookHW = (Z) => lerp(0.078, 0.05, clamp((Z - 2) / 6)) + 0.075 * smooth(clamp((1.6 - Z) / 0.24)); // ağızda genişler
+  // su tonları (koyu teal → köpük), dere ve ırmakta ortak
+  const WR = ['#2A666A', '#367D84', '#46939E', '#5FABB5', '#82C2C6', '#ABD9D4', '#D6F1EA'];
+  const brookV = (u, wy) => clamp(0.66 - 0.5 * Math.pow(u, 1.6) + 0.14 * clamp((1320 - wy) / 420));
+  let BROOK = null;
+  function brookGeom() {
+    if (BROOK) return BROOK;
+    const c = crPts(BROOK_W, 4); const g = c.map(([x, y]) => w2g(x, y));
+    const L = [], R = [], ang = [], hw = [];
+    for (let i = 0; i < c.length; i++) {
+      const a = g[Math.max(0, i - 1)], b = g[Math.min(g.length - 1, i + 1)];
+      let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
+      const h = brookHW(g[i][1]);
+      const side = (sg, s) => {
+        const wob = 1 + 0.16 * (NOISE(i * 0.07 + s, s) - 0.5) + 0.05 * Math.sin(i * 0.23 + s);
+        const p = gP(g[i][0] - tz * h * wob * sg, g[i][1] + tx * h * wob * sg);
+        let dx = p[0] - c[i][0], dy = p[1] - c[i][1]; const d = Math.hypot(dx, dy) || 1; const mn = (1.3 + (c[i][1] - CAM.hz) * 0.045) * wob;
+        if (d < mn) { dx *= mn / d; dy *= mn / d; }
+        return [c[i][0] + dx, c[i][1] + dy];
+      };
+      L.push(side(1, 1.7)); R.push(side(-1, 5.3));
+      const p0 = c[Math.max(0, i - 1)], p1 = c[Math.min(c.length - 1, i + 1)];
+      ang.push(Math.atan2(p1[1] - p0[1], p1[0] - p0[0]));
+      hw.push(Math.hypot(L[i][0] - R[i][0], L[i][1] - R[i][1]) / 2);
+    }
+    return (BROOK = { c, L, R, ang, hw });
+  }
+  const signedArea = (pts) => { let a = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };
+  const polyO = (pts) => poly(signedArea(pts) < 0 ? pts.slice().reverse() : pts); // hep aynı dönüş yönü (nonzero birleşim)
+  function riverPts(ox = 0, oy = 0) { // üst: uzak kıyı (soldan sağa), alt: yakın kıyı (sağdan sola)
+    const pts = []; for (let x = -130; x <= 1210; x += 10) pts.push([x + ox, farBank(x) + oy]);
+    for (let x = 1210; x >= -130; x -= 10) pts.push([x + ox, bankTop(x) + 4 + oy]);
+    return pts;
+  }
+  function brookPts(yMin, ox = 0, oy = 0) {
+    const B = brookGeom(); const idx = []; for (let i = 0; i < B.c.length; i++) if (B.c[i][1] >= yMin) idx.push(i);
+    return [...idx.map((i) => B.L[i]), ...idx.slice().reverse().map((i) => B.R[i])].map(([x, y]) => [x + ox, y + oy]);
+  }
+  // su yolu (dünya): öndeki ırmak + zemin katmanında görünen dere (çimen kenarından ağza kadar); ikisi de yüzeyde
   function streamPath() {
-    const p = new Path2D(); p.moveTo(-120, PLAT.slabY + 2); p.lineTo(1200, PLAT.slabY + 2);
-    for (let x = 1200; x >= -120; x -= 20) p.lineTo(x, bankTop(x) + 2);
-    p.closePath();
-    // direkler sudan çıkarılır (ters yönlü dikdörtgen: nonzero dolguda delik)
-    for (const px of PLAT.posts) { const x0 = px - 8, x1 = px + 8, y0 = PLAT.slabY, y1 = PLAT.waterY + 4; p.moveTo(x0, y0); p.lineTo(x0, y1); p.lineTo(x1, y1); p.lineTo(x1, y0); p.closePath(); }
-    return p;
+    const p = new Path2D(); p.addPath(polyO(riverPts())); p.addPath(polyO(brookPts(lawnTop(560) - 2))); return p;
+  }
+  // inci (az yakut) çakıl: basamaklı, yumuşak inci buğulu
+  function pebble(S, x, y, rr, kind = 'p', tint = null, tt = 0) {
+    const r = S.r;
+    const pal0 = kind === 'r' ? ['#6A1A30', '#8F2A44', '#B6475C', '#D9808A'] : kind === 'g' ? ['#8E7032', '#B4944A', '#D2B970', '#E9DAA4'] : r() < 0.5 ? ['#8F92AC', '#B9BBD0', '#DDDEE8', '#F8F8FB'] : ['#A49CA8', '#C9C1C9', '#E8E1E3', '#FCF8F5'];
+    const pal = tint ? pal0.map((c) => mix(c, tint, tt)) : pal0;
+    const rot = (r() - 0.5) * 0.5, ry = rr * (0.56 + r() * 0.12);
+    if (!tint) fillP(S, ellipsePath(x + rr * 0.1, y + ry * 0.6, rr * 1.05, ry * 0.5, rot), '#15302A', { alpha: 0.38, height: false });
+    const ep = ellipsePath(x, y, rr, ry, rot);
+    fillP(S, ep, pal[1], { h: 158 });
+    S.x.save(); S.hx.save(); S.x.clip(ep); S.hx.clip(ep);
+    stroke(S, x + rr * 0.15, y + ry * 0.45, rot, rr * 1.5, Math.max(1.4, ry * 0.7), pal[0], { alpha: 0.62 });
+    stroke(S, x - rr * 0.1, y - ry * 0.18, rot, rr * 1.25, Math.max(1.4, ry * 0.7), pal[2], { alpha: 0.9 });
+    stroke(S, x - rr * 0.28, y - ry * 0.38, rot - 0.2, rr * 0.6, Math.max(1.1, ry * 0.34), pal[3], { alpha: 0.9 });
+    S.x.restore(); S.hx.restore();
+  }
+  // küçük çiçek kümesi (gül, beyaz, yakut-pembe), dikensiz; s ölçek
+  function flowers(S, x, y, s, seed) {
+    const R = rng(seed);
+    for (let i = 0; i < 5; i++) { const a = -Math.PI * (0.1 + R() * 0.8); leaf(S, x + Math.cos(a) * 7 * s, y + 2 * s + Math.sin(a) * 4 * s, a + (R() - 0.5) * 0.6, 11 * s, 5 * s, PAL.leaf[1 + Math.floor(R() * 3)], { height: false }); }
+    const n = 2 + Math.floor(R() * 3);
+    for (let i = 0; i < n; i++) {
+      const fx = x + (R() - 0.5) * 16 * s, fy = y - R() * 6 * s; const rr = (2.6 + R() * 1.8) * s; const t = R();
+      const pal = t < 0.45 ? PAL.rose.slice(1) : t < 0.75 ? ['#E9DDE4', '#F5ECF0', '#FFFFFF', '#FFFFFF', '#FFF8F0', '#FFFFFF'] : ['#7A1230', '#A3193A', '#CC304A', '#E85E6E', '#FAA3A4', '#FFD0D0'];
+      fillP(S, circ(fx, fy, rr), pal[1], { h: 172 });
+      stroke(S, fx - rr * 0.2, fy - rr * 0.2, R() * 3, rr * 1.2, rr * 0.75, pal[2]);
+      stroke(S, fx + rr * 0.18, fy + rr * 0.15, R() * 3, rr * 0.8, rr * 0.45, pal[0], { alpha: 0.65 });
+      fillP(S, circ(fx - rr * 0.05, fy - rr * 0.05, rr * 0.28), t < 0.75 && t >= 0.45 ? '#E8C25A' : pal[3], { height: false, alpha: 0.9 });
+    }
+  }
+  // gül çalısı (lob kenarları açık, kaynaksız) + güller
+  function roseBush(S, cx, cy, rx, ry, seed, dens = 300) {
+    const R = rng(seed); const pts = blobPts(cx, cy, rx, ry, 20, 0.15, seed); const p = smoothPath(pts);
+    S.region(p, { ramp: ['#164C36', '#1F5E46', '#2A724F', '#3A875B', '#509D69'], shade: (x, y) => clamp(0.3 + 0.42 * Math.hypot((x - cx) / rx, (y - cy) / ry) + 0.14 * (NOISE(x * 0.03, y * 0.03) - 0.5)), dir: (x, y) => (NOISE(x * 0.02, y * 0.02) - 0.5) * 4, len: [10, 20], wid: [6, 10], cover: 2.4, jitter: 4, bbox: bboxOf(pts), rim: { w: 1.1, alpha: 0.55 }, broken: 0.03, noise: 0.02 });
+    for (let i = 0; i < Math.round((rx * ry) / 40); i++) { const a = R() * TAU; const x = cx + Math.cos(a) * rx * 0.95, y = cy + Math.sin(a) * ry * 0.95; leaf(S, x, y, a + (R() - 0.5) * 0.6, 12, 5.5, ['#2A724F', '#3A875B', '#509D69'][Math.floor(R() * 3)], { height: false }); }
+    const n = Math.round((rx * ry) / dens);
+    for (let i = 0; i < n; i++) {
+      const a = R() * TAU, u = Math.sqrt(R()); const x = cx + Math.cos(a) * u * rx * 0.8, y = cy + Math.sin(a) * u * ry * 0.7 - ry * 0.1; const rr = 4 + R() * 3.5; const t = R();
+      const pal = t < 0.45 ? PAL.rose : t < 0.75 ? ['#6E0F2C', '#981A3A', '#C02C48', '#DC5466', '#EE8590'] : ['#B9A1AE', '#D6C0CA', '#EADCE2', '#F7EEF1', '#FFFFFF'];
+      fillP(S, circ(x, y, rr), pal[2], { h: 170 }); stroke(S, x - rr * 0.2, y - rr * 0.25, R() * 3, rr * 1.1, rr * 0.7, pal[3]); stroke(S, x + rr * 0.15, y + rr * 0.15, R() * 3, rr * 0.7, rr * 0.4, pal[1], { alpha: 0.7 });
+    }
   }
   function paintPlatform() {
     const w = 1320, h = PLAT.bottom - PLAT.top, k = 1; const S = Paint.sprite(w, h, { seed: 7701, k }); const r = S.r;
-    const X = (x) => x + 120, Y = (y) => y - PLAT.top;
-    const yFront = Y(PLAT.frontY);
-    // --- zemin (çentikli: sütun ayakları önde kalsın)
+    const OX = 120, OY = -PLAT.top; const X = (x) => x + OX, Y = (y) => y + OY; const T = ([x, y]) => [x + OX, y + OY];
+    const B = brookGeom();
+    // --- çimen sınırı: üst kenar düzensiz (arka bahçenin çimenine eklenir); köşk sütunlarının ayakları için çentik
     const [n1, n2] = PLAT.notch; const nY = Y(PLAT.notchY);
-    const floor = poly([[0, 0], [X(n1[0]), 0], [X(n1[0]), nY], [X(n1[1]), nY], [X(n1[1]), 0], [X(n2[0]), 0], [X(n2[0]), nY], [X(n2[1]), nY], [X(n2[1]), 0], [w, 0], [w, yFront], [0, yFront]]);
-    // sıcak inci-krem; ziyafetin çevresi açık, kenarlar ve ön serin-koyu; tacın uzayan gölgesi lekeler halinde (yalnız gölge)
-    const fShade = (x, y) => { const wy = y + PLAT.top, wx = x - 120;
-      let v = 0.8 - 0.36 * Math.pow(Math.min(1, Math.abs(wx - 540) / 620), 1.5) - 0.34 * clamp((wy - 1240) / 320);
-      v -= 0.12 * clamp((1180 - wy) / 80);
-      const d = NOISE.fbm(wx * 0.006 + 2, wy * 0.013, 3); v -= 0.2 * smooth(clamp((d - 0.5) / 0.1));
-      for (const tx of [215, 865]) v -= 0.2 * Math.exp(-Math.pow((wx - tx) / 230, 2) - Math.pow((wy - 1190) / 46, 2));
-      return clamp(v); };
-    const FL = ['#6A5660', '#846C70', '#9E8580', '#B69E92', '#CAB4A4', '#DDC8B6', '#EEDAC8'];
-    S.region(floor, { ramp: FL, shade: fShade, dir: 0, dirJit: 0.22, len: [30, 110], wid: [9, 15], cover: 2.6, jitter: 10, noise: 0.04, broken: 0.07, bbox: [0, 0, w, yFront], rim: false, max: 9000 });
-    // sedef basamakları: şeftali, nane, lavanta (seyrek, uzun, yakına doğru büyür)
-    field(S, { bbox: [0, 4, w, yFront - 4], path: floor, ramp: ['#E2C2AE', '#C2DACB', '#D2C6DA'], shade: () => S.r(), dir: 0, dirJit: 0.15, len: [40, 90], wid: [6, 10], cover: 0.3, alpha: 0.34, size: (x, y) => 0.6 + 0.8 * (y / yFront), height: false });
-    // döşeme: perspektif ızgara, ince altın kakma derzler (düşük kontrast)
-    const depth = (y) => CAM.f / (y + PLAT.top - CAM.hz);
-    S.x.save(); S.hx.save(); S.x.clip(floor); S.hx.clip(floor);
-    const Zf = depth(yFront), Zb = depth(0);
-    const rowsZ = []; for (let Z = Zf; Z < Zb + 0.5; Z += 0.48) rowsZ.push(Z);
-    const colsX = []; for (let Xu = -3.36; Xu <= 3.4; Xu += 0.56) colsX.push(Xu);
-    for (const Z of rowsZ) { const y = CAM.hz + CAM.f / Z - PLAT.top; const wd = clamp((CAM.f / Z) / 280, 0.45, 2.2);
-      for (let x = 0; x < w; x += 70) stroke(S, x + 35, y, (r() - 0.5) * 0.01, 72, 2 * wd, '#8E6A2C', { alpha: 0.42, dry: 0.3 });
-      for (let x = 0; x < w; x += 90) stroke(S, x + 45, y - 1.1 * wd, 0, 70, 0.8 * wd, '#E2BC62', { alpha: 0.35, dry: 0.3 }); }
-    for (const Xu of colsX) { const a = [X(540 + Xu * (PLAT.top - CAM.hz)), 0], b = [X(540 + Xu * (PLAT.frontY - CAM.hz)), yFront]; const n = 12;
-      for (let i = 0; i < n; i++) { const p = lerp2(a, b, (i + 0.5) / n); const wd = clamp(((p[1] + PLAT.top - CAM.hz) / 280), 0.45, 2.2); stroke(S, p[0], p[1], Math.atan2(b[1] - a[1], b[0] - a[0]), Math.hypot(b[0] - a[0], b[1] - a[1]) / n + 6, 1.8 * wd, '#8E6A2C', { alpha: 0.38, dry: 0.3 }); } }
-    S.x.restore(); S.hx.restore();
-    // tahtların altına serili yolluklar (zerâbiyy mebsûse): zümrüt zemin, altın kenar, yakut şerit
+    const topEdge = [];
+    const seg = (x0, x1) => { for (let x = x0; x < x1; x += 8) topEdge.push([X(x), Y(lawnTop(x))]); topEdge.push([X(x1), Y(lawnTop(x1))]); };
+    seg(-130, n1[0]); topEdge.push([X(n1[0]), nY], [X(n1[1]), nY]); seg(n1[1], n2[0]); topEdge.push([X(n2[0]), nY], [X(n2[1]), nY]); seg(n2[1], 1210);
+    const ground = poly([...topEdge, [X(1210), h + 4], [X(-130), h + 4]]);
+    const lawnB = []; for (let x = 1210; x >= -130; x -= 10) lawnB.push([X(x), Y(farBank(x)) + 12]);
+    const lawnP = poly([...topEdge, ...lawnB]);
+    const riverP = polyO(riverPts(OX, OY)), brookP = polyO(brookPts(PLAT.top + 2, OX, OY));
+    const water = new Path2D(); water.addPath(riverP); water.addPath(brookP);
+    const inBrook = (x, y) => S.x.isPointInPath(brookP, x, y), inRiver = (x, y) => S.x.isPointInPath(riverP, x, y);
+
+    // --- çimen: derinlikle basamaklanan düz yeşil katlar (ufka doğru açık, öne doğru orta-koyu; altyazı ardı sakin)
+    const LAWN = ['#397444', '#3F7D49', '#46864F', '#4E8F55', '#56985B', '#5FA163'];
+    const LB = [-1e9, 975, 1052, 1150, 1278, 1420].map((v, i) => (i ? Y(v) : v));
+    const lawnI = (x, y) => { const yy = y + 12 * (NOISE(x * 0.011, y * 0.017) - 0.5); let i = 0; for (let j = 1; j < LB.length; j++) if (yy >= LB[j]) i = j; return i; };
+    const lawnV = (x, y) => 1 - (lawnI(x, y) + 0.5) / LB.length;
+    const lawnCol = (x, y) => LAWN[clamp(5 - lawnI(x, y), 0, 5)];
+    S.region(lawnP, { ramp: LAWN, shade: lawnV, dir: 0, dirJit: 0.22, len: [24, 62], wid: [7, 12], cover: 2.2, jitter: 6, noise: 0.03, broken: 0.05, bbox: [0, 0, w, Y(1600)], rim: false, max: 6500 });
+    // çimen tutamları (dikine kısa darbeler)
+    for (let i = 0; i < 560; i++) {
+      const x = r() * w, y = r() * Y(1590); if (!S.x.isPointInPath(lawnP, x, y) || inBrook(x, y)) continue;
+      const ki = clamp(5 - lawnI(x, y) + (r() < 0.5 ? 1 : -1), 0, 5); const sc = 0.45 + 0.75 * clamp((y - OY - 900) / 650);
+      stroke(S, x, y, -Math.PI / 2 + (r() - 0.5) * 0.6, (8 + r() * 10) * sc, (2.4 + r() * 1.6) * sc, LAWN[ki], { alpha: 0.85, dry: 0.4 });
+    }
+    // uzayan serin gölge lekeleri (yalnız gölge)
+    dapple(S, [0, Y(990), w, Y(1555)], { n: 12, r: [70, 160], flat: 0.3, alpha: 0.11, color: '#18303A', mask: (x, y) => !inBrook(x, y) });
+    // seyrek küçük çiçekler (yalnız yanlarda; ortadaki altyazı ardı sakin kalır)
+    for (let i = 0; i < 260; i++) {
+      const wx = -60 + r() * 1200, wy = 1140 + r() * 420; if (wx > 200 && wx < 880) continue;
+      const x = X(wx), y = Y(wy); if (!S.x.isPointInPath(lawnP, x, y) || inBrook(x, y) || wy > farBank(wx) - 10) continue;
+      const sc = 0.6 + 0.6 * clamp((wy - 1140) / 420); const t = r(); const col = t < 0.4 ? '#F3ECEF' : t < 0.75 ? '#E2668C' : '#F7D7DF';
+      fillP(S, circ(x, y, (1.6 + r() * 1.4) * sc), col, { h: 168 }); fillP(S, circ(x, y, 0.7 * sc), '#E8C25A', { height: false });
+    }
+    roseBush(S, X(70), Y(1508), 92, 34, 61, 260);
+
+    // --- halının ve yollukların altındaki serin temas gölgesi
+    { const hf = (HALI.nearW * (HALI.yF + 420)) / (HALI.yN + 420) / 2, hn = HALI.nearW / 2;
+      const c = [[540 - hf, 1180 + HALI.yF], [540 + hf, 1180 + HALI.yF], [540 + hn, 1180 + HALI.yN], [540 - hn, 1180 + HALI.yN]].map(([x, y]) => T(setP(x, y)));
+      const g = (d, dy) => poly([[c[0][0] - d, c[0][1] + dy - 2], [c[1][0] + d, c[1][1] + dy - 2], [c[2][0] + d * 1.6, c[2][1] + dy + d * 0.5], [c[3][0] - d * 1.6, c[3][1] + dy + d * 0.5]]);
+      fillP(S, g(12, 4), '#16322A', { alpha: 0.22, height: false }); fillP(S, g(5, 3), '#122A22', { alpha: 0.28, height: false }); }
+    // tahtların altına serili yolluklar (zerâbiyy mebsûse): zümrüt zemin, altın kenar, yakut şerit; sağdaki derenin önüne taşmaz
     const P0 = throneProj();
     for (const sd of [-1, 1]) {
-      const Wq = (u, v) => { const p = P0(u, v, 0); const x = sd > 0 ? 1080 - p[0] : p[0]; return [X(x), Y(p[1])]; };
-      const q = [Wq(-0.14, -0.1), Wq(TH.L + 0.14, -0.1), Wq(TH.L + 0.14, TH.D + 0.34), Wq(-0.14, TH.D + 0.34)];
+      const Wq = (u, v) => { const p = P0(u, v, 0); return T(setP(sd > 0 ? 1080 - p[0] : p[0], p[1])); };
+      const vF = sd > 0 ? TH.D + 0.05 : TH.D + 0.3;
+      const q = [Wq(-0.12, -0.1), Wq(TH.L + 0.12, -0.1), Wq(TH.L + 0.12, vF), Wq(-0.12, vF)];
       const ua = Math.atan2(q[1][1] - q[0][1], q[1][0] - q[0][0]);
+      fillP(S, poly(q.map(([x, y]) => [x + 3, y + 4])), '#122A22', { alpha: 0.3, height: false });
       S.rim(poly(q), { w: 1.6, alpha: 0.7 });
       S.region(poly(q), { ramp: ['#073E2D', '#0B553C', '#10694A', '#178056'], shade: (x, y) => clamp(0.45 + 0.3 * (NOISE(x * 0.02, y * 0.02) - 0.5)), dir: ua, dirJit: 0.05, len: [30, 60], wid: [10, 16], cover: 2.4, bbox: bboxOf(q), rim: false });
       for (const [ins, col, wd] of [[0.035, '#DDA636', 4], [0.1, '#A3193A', 3], [0.14, '#C99A34', 2]]) {
         const iq = [bil(q, ins, ins * 1.6), bil(q, 1 - ins, ins * 1.6), bil(q, 1 - ins, 1 - ins * 1.6), bil(q, ins, 1 - ins * 1.6)];
-        S.x.save(); S.x.strokeStyle = col; S.x.globalAlpha = 0.9; S.x.lineWidth = wd; S.x.lineJoin = 'round'; S.x.stroke(poly(iq)); S.x.restore();
+        S.x.save(); S.x.strokeStyle = col; S.x.globalAlpha = 0.9; S.x.lineWidth = wd * SET; S.x.lineJoin = 'round'; S.x.stroke(poly(iq)); S.x.restore();
       }
-      for (let i = 1; i < 9; i++) { const p = bil(q, i / 9, 0.82); fillP(S, lozenge(p[0], p[1], 6, 4), '#DDA636', { h: 170 }); }
-      for (let i = 0; i < 40; i++) { const p = bil(q, (i + 0.5) / 40, 1); stroke(S, p[0], p[1] + 4, Math.PI / 2, 8, 2.2, i % 2 ? '#C4B48E' : '#A99A76', { dry: 0.5 }); }
+      for (let i = 1; i < 9; i++) { const p = bil(q, i / 9, 0.82); fillP(S, lozenge(p[0], p[1], 5.5, 3.6), '#DDA636', { h: 170 }); }
+      for (let i = 0; i < 38; i++) { const p = bil(q, (i + 0.5) / 38, 1); stroke(S, p[0], p[1] + 3.6, Math.PI / 2, 7.4, 2.1, i % 2 ? '#C4B48E' : '#A99A76', { dry: 0.5 }); }
     }
-    // arka kenar: ince altın çizgi
-    S.line([[0, 2], [X(n1[0]), 2]], 4, PAL.goldC[3], { edge: false }); S.line([[X(n1[1]), 2], [X(n2[0]), 2]], 4, PAL.goldC[3], { edge: false }); S.line([[X(n2[1]), 2], [w, 2]], 4, PAL.goldC[3], { edge: false });
-    // --- ön kenar: altın şerit (seyrek inci)
-    const eY0 = yFront, eY1 = Y(PLAT.edgeY);
-    S.rim(rectPath(0, eY0, w, eY1 - eY0), { w: 1.4, alpha: 0.75 });
-    S.region(rectPath(0, eY0, w, eY1 - eY0), { ramp: PAL.gold.slice(1), shade: (x, y) => 0.72 - 0.42 * ((y - eY0) / (eY1 - eY0)) + 0.1 * (NOISE(x * 0.02, 1) - 0.5), dir: 0, dirJit: 0.03, len: [40, 70], wid: [7, 10], cover: 3, bbox: [0, eY0, w, eY1], rim: false });
-    for (let x = 40; x < w; x += 92) bead(S, x, (eY0 + eY1) / 2, 4.2);
-    // levha alnı (inci krem) + altında ince altın lento çizgisi
-    const sY0 = eY1, sY1 = Y(PLAT.slabY);
-    S.region(rectPath(0, sY0, w, sY1 - sY0), { ramp: ['#9A8C98', '#B4A5AC', '#CBBAB8', '#DCCBC2'], shade: (x, y) => clamp(0.55 + 0.25 * (NOISE(x * 0.01, 3) - 0.5) - 0.25 * ((y - sY0) / (sY1 - sY0))), dir: 0, dirJit: 0.04, len: [40, 80], wid: [7, 10], cover: 2.6, bbox: [0, sY0, w, sY1], rim: false });
-    S.line([[0, sY1 - 1], [w, sY1 - 1]], 3.4, PAL.goldC[2], { edge: false });
-    // --- levhanın altı: gölgede geriye uzanan su (lacivert değil, orta teal), altın yansımalar, direkler arası pırıltı
-    const gY0 = sY1, gY1 = Y(PLAT.waterY);
-    S.region(rectPath(0, gY0, w, gY1 - gY0 + 3), { ramp: ['#2A6670', '#34747D', '#41848B', '#52969A', '#67A9AA', '#7EBAB6'], shade: (x, y) => clamp(0.06 + 0.9 * Math.pow(clamp((y - gY0) / (gY1 - gY0)), 1.3) + 0.1 * (NOISE(x * 0.01, y * 0.05) - 0.5)), dir: 0, dirJit: 0.03, len: [50, 110], wid: [6, 10], cover: 2.6, bbox: [0, gY0, w, gY1 + 3], rim: false });
-    for (let i = 0; i < 70; i++) { const y = gY0 + 6 + Math.pow(r(), 0.8) * (gY1 - gY0 - 8); stroke(S, r() * w, y, 0, 30 + r() * 50, 2 + r() * 1.5, r() < 0.5 ? '#86B9B6' : '#9C8F7C', { alpha: 0.28 }); }
-    for (let i = 0; i < 46; i++) { const y = gY1 - 4 - r() * 18; const x = r() * w; if (PLAT.posts.some((p) => Math.abs(X(p) - x) < 22)) continue; stroke(S, x, y, 0, 14 + r() * 18, 2.2, '#D9F3EE', { alpha: 0.55 }); }
-    // ince altın direkler (inci tabanlı); yansımaları önde
-    for (const pw of PLAT.posts) {
-      const x = X(pw), wd = 14;
-      S.rim(rectPath(x - wd / 2, gY0, wd, gY1 - gY0), { w: 1.2, alpha: 0.75 });
-      limb(S, [[x, gY0], [x, gY1 + 2]], wd, wd * 0.9, { rim: false, top: false });
-      fillP(S, rectPath(x - wd, gY0, wd * 2, 5), PAL.gold[3], { h: 180 });
-      fillP(S, ellipsePath(x, gY1, wd * 0.95, 4), PAL.pearl[3], { h: 185 }); fillP(S, ellipsePath(x - 2, gY1 - 1.4, wd * 0.4, 1.6), '#FFFFFF', { height: false, alpha: 0.7 });
+    // köşk sütunlarının ayakları çimende: serin temas gölgesi + önlerinde çimen tutamları
+    for (const cxw of COLS.cx) {
+      fillP(S, ellipsePath(X(cxw), nY + 1, COLS.R + 22, 7), '#14302A', { alpha: 0.42, height: false });
+      for (let j = 0; j < 14; j++) { const x = X(cxw) + (r() - 0.5) * (COLS.R * 2 + 40); stroke(S, x, nY + 1 + r() * 4, -Math.PI / 2 + (r() - 0.5) * 0.7, 8 + r() * 8, 2.6 + r() * 1.2, LAWN[2 + Math.floor(r() * 3)], { dry: 0.4 }); }
     }
-    // --- ön ırmak: berrak turkuaz-beyaz, sakin; dipte inci (çok), yakut (az, küçük) ve altın çakıllar
-    const wY = gY1; const water = rectPath(0, wY, w, h - wY);
-    const bankY = (x) => Y(bankTop(x - 120));
-    const wT = (x, y) => clamp((y - wY) / Math.max(40, bankY(x) - wY));
-    S.region(water, { ramp: ['#3B8F9F', '#4FA2AF', '#68B6BE', '#86C8CA', '#A6D9D5', '#C4E7E0'], shade: (x, y) => clamp(0.16 + 0.72 * Math.pow(wT(x, y), 0.8) + 0.08 * (NOISE(x * 0.01, y * 0.03) - 0.5)), dir: 0, dirJit: 0.03, len: [70, 140], wid: [8, 13], cover: 2.4, jitter: 6, bbox: [0, wY, w, h], rim: false });
-    S.x.save(); S.hx.save(); S.x.clip(water); S.hx.clip(water);
-    field(S, { bbox: [0, wY + 40, w, h], ramp: ['#A5D2C2', '#BBDCC6', '#CDE4CC'], shade: (x, y) => NOISE(x * 0.01, y * 0.02), dir: 0, dirJit: 0.3, len: [30, 60], wid: [12, 20], cover: 0.5, alpha: 0.3, mask: (x, y) => NOISE(x * 0.006 + 5, y * 0.01) > 0.52 });
-    // levha kenarının ve direklerin kırık yansıması
-    for (let i = 0; i < 60; i++) { const x = r() * w; const y = wY + 3 + Math.pow(r(), 1.5) * 26; stroke(S, x, y, 0, 24 + r() * 30, 3 + r() * 2, r() < 0.6 ? '#C9A24A' : '#B9C3C6', { alpha: 0.32 * (1 - (y - wY) / 32) }); }
-    for (const pw of PLAT.posts) { const x = X(pw); for (let j = 0; j < 7; j++) { const y = wY + 6 + j * 9; stroke(S, x + Math.sin(j * 1.7) * 4, y, 0, 18 - j * 1.5, 4, '#C9A24A', { alpha: 0.42 - j * 0.05 }); } }
-    // dip çakılları: kümeler halinde, yakına doğru büyür
+
+    // --- su (dere + ırmak, ikisi de yüzeyde; çimen sınırının içinde)
+    const nearB = (x, y) => { let bi = 0, bd = 1e12; for (let i = 0; i < B.c.length; i += 2) { const dx = B.c[i][0] + OX - x, dy = B.c[i][1] + OY - y; const d = dx * dx + dy * dy; if (d < bd) { bd = d; bi = i; } } return [bi, Math.sqrt(bd)]; };
+    const riverT = (x, y) => { const wx = x - OX, a = farBank(wx), b = bankTop(wx); return clamp((y - OY - a) / Math.max(30, b - a)); };
+    const openBank = (x) => inBrook(x, Y(farBank(x - OX)) - 8); // ırmağın uzak kıyısı derenin ağzına açılıyor mu
+    const rShade = (x, y) => { const t = riverT(x, y); const nz = 0.1 * (NOISE(x * 0.006, y * 0.02) - 0.5); const refl = !openBank(x); return clamp((refl && t < 0.09 ? 0.06 : refl && t < 0.2 ? 0.24 : 0.3 + 0.6 * Math.pow(t, 0.85)) + nz); };
+    const bShade = (x, y) => { const [i, d] = nearB(x, y); return clamp(brookV(clamp(d / (B.hw[i] || 1)), B.c[i][1]) + 0.08 * (NOISE(x * 0.02, y * 0.02) - 0.5)); };
+    S.x.save(); S.hx.save(); S.x.clip(ground); S.hx.clip(ground);
+    fillP(S, water, WR[3], { h: 132 });
+    // ırmak: yatay yassı darbeler, basamaklı tonlar (uzak kıyı altında koyu yansıma, ortada açık, sığ yakın kıyıda nane)
+    field(S, { bbox: [0, Y(1535), w, h], path: riverP, ramp: WR, shade: rShade, dir: 0, dirJit: 0.05, len: [60, 150], wid: [7, 12], size: (x, y) => 0.75 + 0.45 * riverT(x, y), cover: 2.6, noise: 0.02, broken: 0.04, max: 4000 });
+    // dere: akış yönünde darbeler (kıyılarda koyu yansıma, ortada açık); uzakta küçük
+    { const bb = bboxOf(brookPts(PLAT.top, OX, OY)); field(S, { bbox: [Math.max(0, bb[0]), Math.max(0, bb[1]), Math.min(w, bb[2]), Math.min(h, bb[3])], path: brookP, ramp: WR, shade: bShade, dir: (x, y) => B.ang[nearB(x, y)[0]] + (r() - 0.5) * 0.14, len: [30, 80], wid: [4, 8], size: (x, y) => 0.35 + 0.75 * clamp((y - OY - 900) / 620), cover: 3.0, noise: 0.02, broken: 0.04, max: 3500 }); }
+    // ırmak: uzak kıyının kırık koyu yansıması
+    for (let i = 0; i < 170; i++) { const wx = -120 + r() * 1320; const x = X(wx); if (openBank(x)) continue; const y0 = Y(farBank(wx)); const y = y0 + 3 + Math.pow(r(), 1.6) * 30; stroke(S, x, y, (r() - 0.5) * 0.05, 18 + r() * 40, 3 + r() * 3, r() < 0.7 ? '#28594A' : '#3A7150', { alpha: 0.5 * (1 - (y - y0) / 40) }); }
+    // dere: iki kıyıda koyu yansıma şeridi
+    for (let i = 0; i < B.c.length; i += 2) {
+      const sc = 0.4 + 0.75 * clamp((B.c[i][1] - 900) / 620);
+      for (const P of [B.L, B.R]) { const p = lerp2(B.c[i], P[i], 0.78); stroke(S, X(p[0]), Y(p[1]), B.ang[i] + (r() - 0.5) * 0.1, (14 + r() * 16) * sc, (2.6 + r() * 2) * sc, r() < 0.6 ? '#2D6458' : '#367D84', { alpha: 0.55 }); }
+    }
+    // pürüzsüz değil, boyanmış su: açık akış çizgileri (ırmakta yatay, derede akış yönünde)
+    for (let i = 0; i < 160; i++) { const wx = -120 + r() * 1320; const t = 0.16 + r() * 0.74; const y = Y(lerp(farBank(wx), bankTop(wx), t)); const sc = 0.6 + 0.7 * t; stroke(S, X(wx), y, (r() - 0.5) * 0.03, (40 + r() * 80) * sc, (1.8 + r() * 1.6) * sc, r() < 0.55 ? '#E4F7F1' : '#BFE8E2', { alpha: 0.62, height: false }); }
+    for (let i = 0; i < B.c.length; i += 3) { if (r() < 0.25) continue; const sc = 0.4 + 0.75 * clamp((B.c[i][1] - 900) / 620); const off = (r() - 0.5) * 0.9; const p = lerp2(B.c[i], B.L[i], off); stroke(S, X(p[0]), Y(p[1]), B.ang[i] + (r() - 0.5) * 0.08, (16 + r() * 22) * sc, (1.6 + r() * 1.3) * sc, r() < 0.6 ? '#E6F8F2' : '#C2EAE3', { alpha: 0.65, height: false }); }
+    for (let i = 0; i < 70; i++) { const wx = -120 + r() * 1320; const t = 0.05 + r() * 0.5; const y = Y(lerp(farBank(wx), bankTop(wx), t)); stroke(S, X(wx), y, (r() - 0.5) * 0.04, 10 + r() * 16, 2.2, '#2F7378', { alpha: 0.4, height: false }); }
+    // sığ yakın kıyıda dip çakılları (suyun altında: çoğu inci, az yakut ve altın)
     const peb = [];
-    for (let i = 0; i < 700 && peb.length < 54; i++) { const x = r() * w; const y = wY + 40 + Math.pow(r(), 0.8) * (bankY(x) - wY - 50); if (NOISE(x * 0.009 + 11, y * 0.02 + 3) < 0.53) continue; peb.push([x, y]); }
+    for (let i = 0; i < 700 && peb.length < 46; i++) { const wx = -120 + r() * 1320; const t = 0.42 + r() * 0.5; const wy = lerp(farBank(wx), bankTop(wx), t); if (NOISE(wx * 0.009 + 11, wy * 0.02 + 3) < 0.53) continue; peb.push([X(wx), Y(wy), t]); }
     peb.sort((a, b) => a[1] - b[1]);
-    for (const [x, y] of peb) {
-      const t = r(); const ruby = t > 0.9, gold = t > 0.8 && !ruby; const sc = (0.55 + 1.0 * wT(x, y)) * (ruby ? 0.7 : 1); const rx = (8 + r() * 8) * sc, ry = rx * (0.5 + r() * 0.14); const rot = (r() - 0.5) * 0.5;
-      const pal = (ruby ? ['#6A2A3C', '#8F3F52', '#B05A68', '#C9858A'] : gold ? ['#8E7032', '#B4944A', '#D2B970', '#E9DAA4'] : (r() < 0.5 ? ['#9FA2B8', '#C4C6D6', '#E2E3EA', '#F8F8FA'] : ['#ABA6B0', '#CEC8CE', '#EAE4E6', '#FBF7F6'])).map((c) => mix(c, '#7CC3C6', ruby ? 0.4 : 0.32));
-      fillP(S, ellipsePath(x, y, rx, ry, rot), pal[1], { h: 150 });
-      S.x.save(); S.hx.save(); const ep = ellipsePath(x, y, rx, ry, rot); S.x.clip(ep); S.hx.clip(ep);
-      stroke(S, x + rx * 0.2, y + ry * 0.45, rot, rx * 1.4, Math.max(1.5, ry * 0.7), pal[0], { alpha: 0.6 });
-      stroke(S, x - rx * 0.15, y - ry * 0.25, rot, rx * 1.2, Math.max(1.5, ry * 0.7), pal[2], { alpha: 0.85 });
-      stroke(S, x - rx * 0.35, y - ry * 0.45, rot - 0.2, rx * 0.6, Math.max(1.2, ry * 0.35), pal[3], { alpha: 0.85 });
-      S.x.restore(); S.hx.restore();
-    }
-    // su örtüsü: çakılları suyun ALTINA alır (yarı saydam akış darbeleri çakılların üstünden geçer)
-    field(S, { bbox: [-40, wY, w + 40, h], ramp: ['#3E9BB0', '#5FB6C2', '#87CDD1', '#B3E3DF', '#DDF6F1'], shade: (x, y) => clamp(0.25 + 0.6 * wT(x, y) + 0.15 * (NOISE(x * 0.008, y * 0.02) - 0.5)), dir: 0, dirJit: 0.04, len: [70, 150], wid: [7, 12], cover: 2.2, alpha: 0.46, size: (x, y) => 0.7 + 0.6 * wT(x, y), height: false });
-    for (let i = 0; i < 90; i++) { const x = r() * w; const y = wY + 12 + r() * (bankY(x) - wY - 12); const sc = 0.6 + 0.8 * wT(x, y); stroke(S, x, y, (r() - 0.5) * 0.04, (30 + r() * 50) * sc, (2 + r() * 1.4) * sc, r() < 0.6 ? '#EAFBF6' : '#C4EEE9', { alpha: 0.55, height: false }); }
+    for (const [x, y, t] of peb) { const q = r(); pebble(S, x, y, (7 + r() * 7) * (0.6 + 0.8 * t) * (q > 0.9 ? 0.7 : 1), q > 0.9 ? 'r' : q > 0.8 ? 'g' : 'p', '#78C0C4', q > 0.9 ? 0.38 : 0.32); }
+    // su örtüsü: çakılları suyun altına alır
+    field(S, { bbox: [0, Y(1620), w, h], path: riverP, ramp: ['#4FA2B2', '#6CB9C3', '#91D0D1', '#B8E4DF', '#DDF6F1'], shade: (x, y) => clamp(0.2 + 0.65 * riverT(x, y) + 0.15 * (NOISE(x * 0.008, y * 0.02) - 0.5)), dir: 0, dirJit: 0.04, len: [70, 150], wid: [7, 12], cover: 1.6, alpha: 0.42, size: (x, y) => 0.7 + 0.5 * riverT(x, y), height: false, max: 2200 });
     S.x.restore(); S.hx.restore();
-    // --- yakın kıyı: düzensiz çimen kenarı, kıyıda inci çakıl kümeleri, birkaç yakut taş (set / duvar yok)
+
+    // --- yumuşak kıyılar: su çizgisi, suya sarkan çimen saçağı, inci çakıl, çiçek (set / duvar / kaldırım yok)
+    for (let i = 0; i < B.c.length; i++) {
+      const cyw = B.c[i][1]; if (cyw < lawnTop(B.c[i][0]) + 5) continue;
+      const sc = 0.42 + 0.75 * clamp((cyw - 900) / 620);
+      for (const P of [B.L, B.R]) {
+        const [x, y] = T(P[i]); if (inRiver(x, y + 2)) continue;
+        const hw0 = B.hw[i] || 1; const nx = (B.c[i][0] + OX - x) / hw0, ny = (B.c[i][1] + OY - y) / hw0; // suya bakan birim
+        if (i % 2 === 0) stroke(S, x + nx * 2.2, y + ny * 2.2, B.ang[i] + (r() - 0.5) * 0.1, (9 + r() * 8) * sc, 2.1 * sc + 0.4, '#D3EFE6', { alpha: 0.6, height: false });
+        if (r() < 0.6) stroke(S, x + nx * 1.2, y + ny * 1.2, Math.atan2(ny, nx) + (r() - 0.5) * 0.8, (6 + r() * 7) * sc, (2.2 + r() * 1.2) * sc, lawnCol(x - nx * 6, y - ny * 6), { dry: 0.4 });
+        if (i % 9 === (P === B.L ? 3 : 7) && r() < 0.85) { const n = 1 + Math.floor(r() * 3); for (let j = 0; j < n; j++) pebble(S, x + nx * (1 + r() * 3) + (r() - 0.5) * 10 * sc, y + ny * (1 + r() * 3) + (r() - 0.5) * 4 * sc, (2.6 + r() * 4) * sc, r() < 0.12 ? 'r' : 'p'); }
+        if (x > X(B.c[i][0]) && i % 13 === 5 && cyw > 1170 && cyw < 1520) flowers(S, x - nx * 12 * sc, y - ny * 8 * sc, 0.6 + 0.6 * sc, 900 + i);
+      }
+    }
+    for (let wx = -126; wx <= 1206; wx += 5) {
+      const x = X(wx), y = Y(farBank(wx)); if (inBrook(x, y - 7) || inBrook(x, y + 7)) continue;
+      if ((wx + 126) % 10 === 0) stroke(S, x, y + 2.5, (r() - 0.5) * 0.06, 11 + r() * 10, 2.3, '#CDEBE2', { alpha: 0.55, height: false });
+      if (r() < 0.7) stroke(S, x, y + 1, Math.PI / 2 + (r() - 0.5) * 0.8, 6 + r() * 8, 2.4 + r() * 1.4, lawnCol(x, y - 6), { dry: 0.4 });
+    }
+    for (const [gx, n] of [[-80, 4], [40, 5], [150, 3], [262, 4], [388, 2], [520, 3], [640, 3]]) {
+      for (let j = 0; j < n; j++) { const wx = gx + (r() - 0.5) * 60; const x = X(wx); if (inBrook(x, Y(farBank(wx)) - 6)) continue; pebble(S, x, Y(farBank(wx)) + (r() - 0.3) * 8, 4 + r() * 5, r() < 0.15 ? 'r' : 'p'); }
+    }
+    for (const [fx, s] of [[-30, 1.1], [92, 1.15], [205, 0.95], [300, 0.85], [700, 0.85]]) { const x = X(fx); if (inBrook(x, Y(farBank(fx)) - 6)) continue; flowers(S, x, Y(farBank(fx)) - 7, s, 700 + fx); }
+
+    // --- yakın kıyı: düzensiz çimen kenarı, inci çakıl kümeleri, birkaç yakut taş
+    const bankY = (x) => Y(bankTop(x - OX));
     const bpts = []; for (let x = 0; x <= w; x += 10) bpts.push([x, bankY(x)]);
     const bank = poly([...bpts, [w, h], [0, h]]);
     for (const [x, y] of bpts) if (r() < 0.5) stroke(S, x, y - 2, (r() - 0.5) * 0.1, 16 + r() * 16, 2.2, '#D6F1EA', { alpha: 0.6, height: false });
     S.region(bank, { ramp: ['#0C4230', '#12563A', '#1A6A43', '#26804E', '#3C955A', '#5AAA68'], shade: (x, y) => clamp(0.72 - 0.9 * ((y - bankY(x)) / 140) + 0.18 * (NOISE(x * 0.02, y * 0.03) - 0.5)), dir: (x, y) => (NOISE(x * 0.03, y * 0.03) - 0.5) * 1.2, len: [18, 34], wid: [7, 11], cover: 2.6, bbox: [0, Y(1740), w, h], rim: { w: 1.4, alpha: 0.6 } });
-    for (let i = 0; i < 60; i++) { const x = r() * w; const y = bankY(x) + 10 + r() * 14; stroke(S, x, y, (r() - 0.5) * 0.5, 16 + r() * 14, 4, r() < 0.5 ? '#5AAA68' : '#3C955A'); }
-    const groups = [[300, 0.8], [470, 0.6], [640, 0.75], [760, 0.6], [930, 0.8], [1110, 0.6]];
-    for (const [gx, gs] of groups) {
+    for (let i = 0; i < 70; i++) { const x = r() * w; const y = bankY(x) + 2 + r() * 14; stroke(S, x, y, -Math.PI / 2 + (r() - 0.5) * 0.9, 10 + r() * 12, 3.4, r() < 0.5 ? '#5AAA68' : '#3C955A', { dry: 0.4 }); }
+    for (const [gx, gs] of [[300, 0.8], [470, 0.6], [640, 0.75], [760, 0.6], [930, 0.8], [1110, 0.6]]) {
       const n = 3 + Math.floor(r() * 3);
-      for (let j = 0; j < n; j++) {
-        const x = gx + (r() - 0.5) * 70 * gs, y = bankY(x) + 3 + r() * 12; const rr = (6 + r() * 7) * gs; const rub = r() < 0.15;
-        fillP(S, ellipsePath(x + 2, y + 3, rr * 1.05, rr * 0.5), '#0C3324', { alpha: 0.45, height: false });
-        S.region(ellipsePath(x, y, rr, rr * 0.72), { ramp: rub ? PAL.ruby.slice(1, 5) : PAL.pearl.slice(1), shade: sph(x - rr * 0.3, y - rr * 0.4, rr * 1.2, 0.18), dir: (px, py) => Math.atan2(py - y, px - x) + Math.PI / 2, len: [rr * 0.6, rr * 1.1], wid: [Math.max(2, rr * 0.3), Math.max(3, rr * 0.5)], cover: 3, bbox: [x - rr - 1, y - rr - 1, x + rr + 1, y + rr + 1], rim: false });
-        stroke(S, x - rr * 0.3, y - rr * 0.3, -0.6, rr * 0.7, Math.max(1.5, rr * 0.25), rub ? PAL.ruby[5] : '#FFFFFF', { alpha: 0.8 });
-      }
+      for (let j = 0; j < n; j++) { const x = gx + (r() - 0.5) * 70 * gs; pebble(S, x, bankY(x) + 3 + r() * 12, (6 + r() * 7) * gs, r() < 0.15 ? 'r' : 'p'); }
     }
     return { canvas: S.finish({ emboss: 0.5 }), px: 0, py: PLAT.y - PLAT.top, k: 1 };
   }
@@ -1108,100 +1210,145 @@ const ZIYAFET = (() => {
     return { canvas: S.finish({ emboss: 0.5 }), px: 0, py: 0, k: 1 };
   }
 
-  // ---------------------------------------------------------------- 9) z-arka: köşkün ötesindeki bahçe — uçsuz tacın altında geriye uzanan altın gövde sıraları (hava perspektifiyle
-  // keskin basamaklar), ufukta inci-şeftali-nane pus (kaynak değil), uzak inci kubbeler, güller, bahçe içinden doğan dere, orta planda kalın altın gövde
-  function paintArka() {
-    const w = 1320, h = 1920, k = 1; const S = Paint.sprite(w, h, { seed: 8001, k }); const r = S.r;
-    const HZ = 880; const WX = (x) => x + 120, WY = (y) => y + 120; // ufuk (sprite) = dünya 760
-    S.x.fillStyle = '#123B32'; S.x.fillRect(0, 0, w, HZ);
-    // ufuk pusu: basamaklı yatay katlar (inci-şeftali / nane / lavanta), parlak nokta yok
-    const hazeB = [[770, '#B5CBBF'], [804, '#C8D7CB'], [832, '#D8DFD3'], [854, '#E2E0D4'], [870, '#E8DCCF']];
-    for (let i = 0; i < hazeB.length; i++) { const y0 = hazeB[i][0], y1 = i < hazeB.length - 1 ? hazeB[i + 1][0] : HZ; S.x.fillStyle = hazeB[i][1]; S.x.fillRect(0, y0, w, y1 - y0); }
-    field(S, { bbox: [-40, 766, w + 40, HZ], ramp: hazeB.map((b) => b[1]), shade: (x, y) => clamp((y - 766) / (HZ - 766)), dir: 0, dirJit: 0.03, len: [90, 200], wid: [8, 14], cover: 1.4, noise: 0.08, broken: 0.1 });
-    field(S, { bbox: [-40, 784, w + 40, HZ - 4], ramp: ['#E1D0C2', '#D0E1D2', '#D9D5E0'], shade: () => r(), dir: 0, dirJit: 0.02, len: [80, 180], wid: [6, 10], cover: 0.5, alpha: 0.45, height: false });
-    // çimen: basamaklı zümrüt bantlar (ufukta açık, öne doğru derin)
-    const lawn = [[HZ, '#92C68A'], [904, '#82BD7E'], [940, '#72B272'], [990, '#62A667'], [1056, '#53995D'], [1140, '#468C54'], [1250, '#3D804C']];
-    for (let i = 0; i < lawn.length; i++) { const y0 = lawn[i][0], y1 = i < lawn.length - 1 ? lawn[i + 1][0] : h; S.x.fillStyle = lawn[i][1]; S.x.fillRect(0, y0, w, y1 - y0); }
-    const lawnI = (x, y) => { let i = 0; for (let j = 0; j < lawn.length; j++) if (y + 5 * Math.sin(x * 0.02 + y * 0.01) >= lawn[j][0]) i = j; return (i + 0.5) / lawn.length; };
-    field(S, { bbox: [-40, HZ, w + 40, 1380], ramp: lawn.map((b) => b[1]), shade: lawnI, dir: 0, dirJit: 0.06, len: [60, 140], wid: [12, 20], cover: 1.6, noise: 0, broken: 0.04, max: 3000 });
-    // altın gövde (pus oranı = uzaklık); yakın gövdelerde pus ≤ 0.12
-    const trunk = (x, yTop, yBot, wd, haze = 0) => {
-      const pal = PAL.gold.map((c) => mix(c, '#A9C9B4', haze));
-      const pts = crPts([[x - wd * 0.1, yBot], [x + wd * 0.12, lerp(yBot, yTop, 0.35)], [x - wd * 0.08, lerp(yBot, yTop, 0.7)], [x + wd * 0.05, yTop]], 6);
-      if (haze < 0.3) arcRim(S, x, yBot, wd * 0.9, wd * 0.25, { w: 1, span: 1.2, ang: 0.4 });
-      limb(S, pts.slice().reverse(), wd * 0.78, wd * 1.12, { pal, rim: false, crest: mix('#F1CB60', '#A9C9B4', haze), top2: mix('#FCE9A8', '#A9C9B4', haze), top: wd > 14 });
-      if (wd > 6) { const sg = r() < 0.5 ? 1 : -1; const fy = yTop + (yBot - yTop) * 0.12; limb(S, crPts([[x, fy], [x - sg * wd * 1.1, yTop - wd * 0.6], [x - sg * wd * 2.2, yTop - wd * 1.8]], 5), wd * 0.55, wd * 0.25, { pal, rim: false, crest: mix('#F1CB60', '#A9C9B4', haze), top: false }); limb(S, crPts([[x, fy + wd], [x + sg * wd * 0.9, yTop - wd * 0.2], [x + sg * wd * 1.6, yTop - wd * 1.4]], 5), wd * 0.45, wd * 0.2, { pal, rim: false, crest: mix('#F1CB60', '#A9C9B4', haze), top: false }); }
-      fillP(S, ellipsePath(x - wd * 0.1, yBot + 1, wd * 0.9, Math.max(1.5, wd * 0.14)), mix('#2E5E46', '#A9C9B4', haze), { alpha: 0.7, height: false });
-    };
-    // tacın alt yüzü: her derinlik basamağının sarkan loblu kenarı bir öncekinin önüne düşer
-    const canopyLevel = (y0, amp, pal, seed, lobeR) => {
-      const R = rng(seed); const edge = (x) => y0 + amp * (Math.sin(x * 0.013 + seed) * 0.6 + Math.sin(x * 0.037 + seed * 2) * 0.4);
-      const p = new Path2D(); p.moveTo(-20, -20); p.lineTo(w + 20, -20); for (let x = w + 20; x >= -20; x -= 10) p.lineTo(x, edge(x)); p.closePath();
-      for (let x = -20; x < w + 30; x += lobeR * (1.1 + R() * 0.9)) { const rr = lobeR * (0.6 + R() * 0.6); p.addPath(ellipsePath(x, edge(x) + rr * 0.12, rr * 1.25, rr * 0.72)); }
-      S.region(p, { ramp: pal, shade: (x, y) => clamp(0.12 + 0.8 * clamp((y - (y0 - 120)) / 150) + 0.14 * (NOISE(x * 0.012, y * 0.02 + seed) - 0.5)), dir: (x, y) => (NOISE(x * 0.02, y * 0.02) - 0.5) * 3, len: [16 + lobeR * 0.2, 28 + lobeR * 0.3], wid: [8, 13], cover: 2.2, bbox: [0, Math.max(0, y0 - 200), w, y0 + amp + lobeR + 4], rim: false, noise: 0.03, broken: 0.04, max: 3500 });
-      // sarkan yaprak uçları: kütlenin alt kenarı aşağıdaki aydınlık pustan hafif ışık alır
-      const lw = Math.max(8, lobeR * 0.55);
-      for (let x = -10; x < w + 10; x += lobeR * 0.7 * (0.7 + R() * 0.6)) { const ey = edge(x) + lobeR * 0.35 * (0.4 + R() * 0.6); leaf(S, x, ey, Math.PI / 2 + (R() - 0.5) * 0.9, lw * (0.9 + R() * 0.4), lw * 0.42, pal[pal.length - 1 - (R() < 0.4 ? 1 : 0)], { height: false }); }
-    };
-    const DOME = [[626, 40, 66], [850, 28, 44], [372, 24, 30], [1012, 8, 24], [200, 6, 15]]; // [dünya x, ufuk altı, R]
-    const nearDome = (sx, pad) => DOME.some(([dx, , R]) => R > 28 && Math.abs(sx - WX(dx)) < R + pad);
-    const row = (n, seed, wMin, wMax, haze, top, base, avoid) => { const R = rng(seed); const xs = []; for (let i = 0; i < n; i++) xs.push(lerp(-30, w + 30, (i + 0.2 + R() * 0.6) / n)); for (const x of xs) { if (avoid && nearDome(x, avoid)) continue; trunk(x, top + R() * 8, base + R() * 4, lerp(wMin, wMax, R()), haze); } };
-    row(18, 71, 4, 6, 0.6, 806, HZ + 1, 0);
-    canopyLevel(814, 5, ['#93B3A2', '#A3C0B0', '#B3CCBE', '#C6D8CB'], 3, 16);
-    row(12, 72, 7, 10, 0.42, 750, HZ + 7, 0);
-    canopyLevel(758, 9, ['#5F8D7B', '#6F9B89', '#80A997', '#97BAA9'], 5, 24);
-    // uzak inci kubbeler (içi boş tek inci): yarımküreden biraz uzun, basamaklı küre (sol üst krem, sağ alt lavanta),
-    // eğriliği izleyen düşük kontrastlı sedef, içten ılık hafif buğu, tabanda koyu temas kuşağı; tepe süsü / hilal yok
-    const dome = (wx, dy, R, haze) => {
-      const cx = WX(wx), base = HZ + dy; const ry = R * 1.12, cy = base - R * 0.08;
-      const pal = ['#766C94', '#8D84A9', '#A69DBD', '#BFB5CD', '#D6CCD8', '#E9DEDC', '#F6EDE2'].map((c) => mix(c, '#BCD3C4', haze));
-      const clipR = new Path2D(); clipR.rect(cx - R - 6, cy - ry - 6, 2 * R + 12, base - (cy - ry) + 6);
-      const p = ellipsePath(cx, cy, R, ry);
-      const shf = Paint.sphere(cx - R * 0.12, cy - R * 0.1, R * 1.08, [-0.55, -0.62], 0.1);
-      S.x.save(); S.hx.save(); S.x.clip(clipR); S.hx.clip(clipR);
-      S.region(p, { ramp: pal, shade: (x, y) => clamp(0.18 + (shf(x, cy + (y - cy) / 1.12) - 0.36) * 1.35), dir: (x, y) => Math.atan2((y - cy) / 1.12, x - cx) + Math.PI / 2, len: [R * 0.4, R * 0.7], wid: [Math.max(5, R * 0.14), Math.max(7, R * 0.2)], cover: 2.6, noise: 0.01, bbox: [cx - R - 2, cy - ry - 2, cx + R + 2, base + 2], rim: false, broken: 0.03 });
-      for (let i = 0; i < 12; i++) { const lat = -1.2 + r() * 1.05, lon = (r() - 0.5) * 2.2; const x = cx + Math.sin(lon) * Math.cos(lat) * R * 0.9, y = cy + Math.sin(lat) * ry * 0.9; if (y > base - 4) continue; const ta = Math.atan2(-Math.sin(lon) * Math.sin(lat) * 0.35, Math.cos(lon)); stroke(S, x, y, ta, R * 0.5, Math.max(4, R * 0.1), mix(PAL.nacre[i % 3], '#CFE2D6', haze * 0.5), { alpha: 0.36, height: false }); }
-      stroke(S, cx - R * 0.36, cy - ry * 0.46, -0.62, R * 0.36, Math.max(3, R * 0.07), mix('#FFF9F0', '#E3EEE6', haze), { alpha: 0.55 });
-      field(S, { bbox: [cx - R * 0.55, base - R * 0.6, cx + R * 0.6, base - 4], clip: p, ramp: ['#E7C2AC', '#EFD0BA'], shade: () => r(), dir: (x, y) => Math.atan2((y - cy) / 1.12, x - cx) + Math.PI / 2, len: [R * 0.2, R * 0.36], wid: [Math.max(3, R * 0.07), Math.max(5, R * 0.1)], cover: 1.6, alpha: 0.42, height: false });
-      S.x.restore(); S.hx.restore();
-      S.x.save(); S.x.beginPath(); S.x.rect(cx - R - 4, base - R * 0.2, 2 * R + 8, R * 0.2); S.x.clip(); S.x.globalAlpha = 0.35; S.x.fillStyle = mix('#5E5878', '#9DBBAA', haze); S.x.fill(p); S.x.restore();
-      fillP(S, ellipsePath(cx, base + 1, R * 1.05, Math.max(3, R * 0.08)), mix('#2A5A44', '#93C2A2', haze), { alpha: 0.8, height: false });
-    };
-    dome(200, 6, 15, 0.55); dome(1012, 8, 24, 0.42);
-    row(8, 73, 12, 16, 0.24, 684, HZ + 20, 30);
-    canopyLevel(688, 13, ['#2F6151', '#3C705F', '#4C806E', '#649683'], 7, 34);
-    dome(850, 28, 44, 0.16); dome(372, 24, 30, 0.24); dome(626, 40, 66, 0.06);
-    for (const [x, wd] of [[866, 22], [520, 19], [1160, 24]]) trunk(x, 600, HZ + 46, wd, 0.12);
-    canopyLevel(598, 17, ['#163F32', '#204D3E', '#2C5C4B', '#41735F'], 9, 44);
-    // orta zemin: bahçenin içinden doğan dere — set / kaldırım yok, çimen üstünde düzensiz kıyı, kıyıda serpili inci ve yakut taşlar
-    const brook = crPts([[WX(668), WY(822)], [WX(650), WY(848)], [WX(614), WY(892)], [WX(582), WY(952)], [WX(560), WY(1022)], [WX(540), WY(1110)]], 6);
-    const bw = (i) => lerp(6, 92, Math.pow(i / (brook.length - 1), 1.25));
-    const sideP = (sg) => brook.map((p, i) => { const a = brook[Math.max(0, i - 1)], b = brook[Math.min(brook.length - 1, i + 1)]; const dx = b[0] - a[0], dy = b[1] - a[1]; const l = Math.hypot(dx, dy) || 1; const wob = 1 + 0.09 * Math.sin(i * 0.45 + sg * 2) + 0.06 * (NOISE(i * 0.15, sg * 5) - 0.5); return [p[0] - (dy / l) * bw(i) * sg * wob, p[1] + (dx / l) * bw(i) * sg * wob]; });
-    const wl = sideP(1), wr = sideP(-1);
-    S.region(poly([...sideP(1.22), ...sideP(-1.22).reverse()]), { ramp: ['#3E8A52', '#4A985B', '#56A363'], shade: () => r(), dir: 0, len: [14, 26], wid: [6, 9], cover: 2.2, bbox: bboxOf([...sideP(1.3), ...sideP(-1.3)]), rim: false });
-    S.region(smoothPath([...wl, ...wr.slice().reverse()]), { ramp: ['#5AAEB9', '#7EC4C8', '#A3D8D4', '#C8ECE5'], shade: (x, y) => clamp(0.3 + (y - HZ) / 480 + 0.25 * (NOISE(x * 0.02, y * 0.04) - 0.5)), dir: 0, dirJit: 0.15, len: [20, 40], wid: [5, 9], cover: 2.6, bbox: bboxOf([...wl, ...wr]), rim: false });
-    for (let i = 3; i < brook.length; i += 2) for (const s2 of [1.1, -1.1]) { if (r() < 0.45) continue; const p = sideP(s2)[i]; const rr = 1.6 + (i / brook.length) * 3 + r(); const ruby = s2 < 0 ? r() < 0.55 : r() < 0.08; fillP(S, circ(p[0] + (r() - 0.5) * 8, p[1] + (r() - 0.5) * 4, rr), ruby ? PAL.ruby[3] : '#EDE8EC', { h: 170 }); }
-    { const p = brook[0]; for (let i = 0; i < 3; i++) { S.x.save(); S.x.strokeStyle = '#E6F7F2'; S.x.globalAlpha = 0.7 - i * 0.18; S.x.lineWidth = 2.2; S.x.beginPath(); S.x.ellipse(p[0], p[1] + 2, 10 + i * 7, 3 + i * 2, 0, 0.3, Math.PI * 1.7); S.x.stroke(); S.x.restore(); } }
-    // çalılar ve güller (yanlarda)
-    const crown = (cx, cy, rx, ry, pal, seed, lw = [16, 30], ww = [10, 16]) => {
-      const pts = blobPts(cx, cy, rx, ry, 20, 0.15, seed); const p = smoothPath(pts);
-      S.region(p, { ramp: pal, shade: (x, y) => clamp(0.66 - ((y - cy) / ry) * 0.36 - ((x - cx) / rx) * 0.12 + 0.12 * (NOISE(x * 0.02, y * 0.02) - 0.5)), dir: (x, y) => (NOISE(x * 0.02, y * 0.02) - 0.5) * 4, len: lw, wid: ww, cover: 2.4, jitter: 4, bbox: bboxOf(pts), rim: false, broken: 0.03, noise: 0.02 });
-    };
-    const bush = (cx, cy, rx, ry, seed) => {
-      crown(cx, cy, rx, ry, ['#174F38', '#20624A', '#2B7752', '#3B8B5E', '#52A06C'], seed, [12, 24], [8, 12]);
-      const n = Math.round((rx * ry) / 320);
-      for (let i = 0; i < n; i++) { const a = r() * TAU, u = Math.sqrt(r()); const x = cx + Math.cos(a) * u * rx * 0.8, y = cy + Math.sin(a) * u * ry * 0.65 - ry * 0.12; const rr = 3.5 + r() * 3 + (cy - HZ) / 70; const t = r(); const pal = t < 0.45 ? PAL.rose : t < 0.75 ? ['#6E0F2C', '#981A3A', '#C02C48', '#DC5466', '#EE8590'] : ['#B9A1AE', '#D6C0CA', '#EADCE2', '#F7EEF1', '#FFFFFF']; fillP(S, circ(x, y, rr), pal[2], { h: 170 }); stroke(S, x - rr * 0.2, y - rr * 0.25, r() * 3, rr * 1.1, rr * 0.7, pal[3]); stroke(S, x + rr * 0.15, y + rr * 0.15, r() * 3, rr * 0.7, rr * 0.4, pal[1], { alpha: 0.7 }); }
-    };
-    bush(140, HZ + 64, 120, 56, 31); bush(430, HZ + 62, 86, 38, 32); bush(1000, HZ + 60, 130, 54, 33); bush(1220, HZ + 74, 120, 60, 34);
-    bush(250, HZ + 166, 160, 76, 35); bush(1060, HZ + 176, 170, 80, 36); bush(470, HZ + 236, 100, 54, 37); bush(840, HZ + 236, 120, 60, 38);
-    // orta planda kalın altın gövde (sol tahtın yanında, tacın içine yükselir); pus 0.08
-    { const x = WX(972), yTop = WY(300), yBot = WY(880);
-      const pts = crPts([[x - 6, yBot], [x + 6, lerp(yBot, yTop, 0.3)], [x - 8, lerp(yBot, yTop, 0.62)], [x + 4, yTop]], 6);
-      const pal = PAL.gold.map((c) => mix(c, '#A9C9B4', 0.08));
-      limb(S, pts.slice().reverse(), 40, 56, { pal, rim: { w: 1.4, alpha: 0.7 } });
-      limb(S, crPts([[x, yTop + 60], [x - 40, yTop + 10], [x - 70, yTop - 40]], 6), 24, 10, { pal });
-      limb(S, crPts([[x + 4, yTop + 90], [x + 50, yTop + 40], [x + 96, yTop - 10]], 6), 22, 9, { pal });
+  // ---------------------------------------------------------------- 9) z-arka: köşkün ötesindeki bahçe (paralaks 0.6)
+  // Fon: düz basamaklı nane → inci → şeftali katlar, ufka doğru açılır (kaynak, parlak nokta, huzme yok; ön plandan açık).
+  // Ağaçlar CANLI ve altın gövdeli: her gövde loblu bir tacın içine girer (açık lob kenarları, sarkan yaprak uçları, yakın taçlarda
+  // meyve); çıplak direk / kesik gövde yok. İnci köşkler (içi boş inci çadır): alçak kaide halkası, kemerli kapı, opak sedef;
+  // tepe süsü / hilal yok. Dere uzaktan yüzeyde süzülür, köşklerin eteğinden geçer ve zemin katmanının deresine eklenir.
+  // Eşleme: ziyafet kameralarında (z 0.95–1.12) paralaks 0.6 katmanı, y≈930'da zemin katmanından ≈15 px aşağıda görünür;
+  // dere ucu ve çimen bandı bu kaymaya göre yerleştirilir (arkaOf).
+  const arkaOf = ([x, y]) => [x, y - 14.7 * smooth(clamp((y - 800) / 130)) + (y > 930 ? 0.018 * (y - 930) : 0)];
+  // yapraklı taç: dışa bakan lob yanı açık, iç kovuklar koyu (kaynaksız ortam ışığı); kırık açık lob kenarları; alt loblarda sarkan yaprak uçları
+  function crown(S, cx, cy, rx, ry, pal, seed, o = {}) {
+    const R = rng(seed); const mr = Math.min(rx, ry); const lobes = [];
+    const n = o.n ?? clamp(Math.round((rx + ry) / 15), 5, 18);
+    for (let i = 0; i < n; i++) { const a = ((i + R() * 0.5) / n) * TAU; const lr = mr * lerp(0.36, 0.52, R()); lobes.push({ x: cx + Math.cos(a) * (rx - lr * 0.72), y: cy + Math.sin(a) * (ry - lr * 0.72), r: lr, out: 1 }); }
+    for (let i = 0; i < Math.max(1, Math.round(n / 4)); i++) { const a = R() * TAU, u = R() * 0.35; lobes.push({ x: cx + Math.cos(a) * rx * u, y: cy + Math.sin(a) * ry * u, r: mr * lerp(0.45, 0.62, R()), out: 0 }); }
+    lobes.sort((a, b) => a.out - b.out || a.y - b.y);
+    const top = pal.length - 1;
+    for (const L of lobes) {
+      let ox = (L.x - cx) / rx, oy = (L.y - cy) / ry; const ol = Math.hypot(ox, oy) || 1; ox /= ol; oy /= ol;
+      const base = L.out ? 0.22 : 0.08, amp = L.out ? 0.52 : 0.3;
+      S.region(circ(L.x, L.y, L.r), { ramp: pal, shade: (x, y) => clamp(base + amp * ((((x - L.x) * ox + (y - L.y) * oy) / L.r) * 0.5 + 0.5)), dir: (x, y) => Math.atan2(y - L.y, x - L.x) + Math.PI / 2 + (R() - 0.5) * 0.7,
+        len: [Math.max(3, L.r * 0.3), Math.max(5, L.r * 0.62)], wid: [clamp(L.r * 0.12, 2, 9), clamp(L.r * 0.2, 3, 13)], cover: 2.3, jitter: 0, noise: 0.05, broken: 0.05, bbox: [L.x - L.r - 1, L.y - L.r - 1, L.x + L.r + 1, L.y + L.r + 1], rim: false });
+      if (!L.out) continue;
+      const a0 = Math.atan2(oy, ox); const m = Math.max(3, Math.round(L.r / 5));
+      for (let j = 0; j < m; j++) { if (R() < 0.18) continue; const a = a0 + (j / (m - 1) - 0.5) * 2.3; const rr = L.r * 0.86; stroke(S, L.x + Math.cos(a) * rr, L.y + Math.sin(a) * rr, a + Math.PI / 2, L.r * 0.42, clamp(L.r * 0.13, 1.3, 6), o.edge ?? pal[top], { alpha: 0.9 }); }
+      if (o.leaves === false) continue;
+      const nl = Math.max(2, Math.round(L.r / 8));
+      for (let j = 0; j < nl; j++) {
+        const hang = oy > 0.3 && R() < 0.8; const a = hang ? Math.PI / 2 + (R() - 0.5) * 1.5 : a0 + (R() - 0.5) * 1.5;
+        const ll = L.r * lerp(0.34, 0.55, R()) * (o.leafK ?? 1); const la = hang ? Math.PI / 2 + (R() - 0.5) * 0.7 : a + (R() - 0.5) * 0.5;
+        const px = L.x + Math.cos(a) * L.r * 0.9 + Math.cos(la) * ll * 0.38, py = L.y + Math.sin(a) * L.r * 0.9 + Math.sin(la) * ll * 0.38;
+        leaf(S, px, py, la, ll, ll * 0.42, pal[clamp(top - Math.floor(R() * 3), 0, top)], { height: false });
+      }
     }
+    // yakın taçlarda el uzanacak meyve kümeleri (alt loblardan sarkar)
+    if (o.fruit) {
+      const bottoms = lobes.filter((L) => L.out && (L.y - cy) / ry > 0.2);
+      for (let j = 0; j < o.fruit.n && bottoms.length; j++) {
+        const L = bottoms[Math.floor(R() * bottoms.length)]; const fr = o.fruit.r * (0.85 + R() * 0.3);
+        const fx = L.x + (R() - 0.5) * L.r * 0.9, fy = L.y + L.r * (0.6 + R() * 0.28); const pal = o.fruit.pals[j % o.fruit.pals.length];
+        S.line([[fx + 2, fy - fr * 2.2], [fx, fy - fr * 0.7]], Math.max(1.3, fr * 0.18), '#8A6A3A', { edge: false });
+        leaf(S, fx + fr * 0.9, fy - fr * 1.4, -0.5, fr * 1.5, fr * 0.65, pal === PAL.ruby ? '#2B7148' : '#327A4C', { height: false });
+        grape(S, fx, fy, fr, pal, { amb: 0.16, rimP: 0.3 });
+        if (pal === PAL.ruby) fillP(S, ellipsePath(fx, fy + fr * 0.9, fr * 0.28, fr * 0.14), '#5A1A20', { height: false, alpha: 0.9 });
+      }
+    }
+  }
+  function paintArka() {
+    const w = 1320, h = 1380, k = 1; const S = Paint.sprite(w, h, { seed: 8001, k }); const r = S.r;
+    const X = (x) => x + 120, Y = (y) => y + 120; const T = ([x, y]) => [X(x), Y(y)];
+    const HZ = Y(760);
+    // 1) fon: düz basamaklı katlar (nane-adaçayı → soluk nane → inci → şeftali → açık şeftali), ufka doğru açılır
+    const BG = [[-200, '#A8C6B5'], [505, '#BCD3C4'], [596, '#D0D9CB'], [670, '#E1D9CB'], [730, '#ECDFD0']];
+    const bEdge = (i, x) => (i === 0 ? -1e9 : Y(BG[i][0]) + 7 * Math.sin(x * 0.0105 + i * 1.7) + 4 * Math.sin(x * 0.029 + i * 0.6));
+    for (let i = 0; i < BG.length; i++) { const p = new Path2D(); p.moveTo(0, Math.max(0, bEdge(i, 0))); for (let x = 0; x <= w; x += 16) p.lineTo(x, Math.max(0, bEdge(i, x))); p.lineTo(w, HZ + 3); p.lineTo(0, HZ + 3); p.closePath(); S.x.fillStyle = BG[i][1]; S.x.fill(p); }
+    const bgI = (x, y) => { let i = 0; for (let j = 1; j < BG.length; j++) if (y >= bEdge(j, x)) i = j; return i; };
+    field(S, { bbox: [-40, Y(330), w + 40, HZ + 2], ramp: BG.map((b) => b[1]), shade: (x, y) => (bgI(x, y) + 0.5) / BG.length, dir: 0, dirJit: 0.035, len: [90, 200], wid: [10, 18], cover: 1.25, noise: 0.01, broken: 0, lJit: 0.025, max: 2400 });
+    // 2) çimen: basamaklı bantlar (ufukta açık, öne doğru derin); y≈870–960 bandı zemin katmanının üst tonuyla aynı
+    const LW = [[760, '#94C68C'], [776, '#88BF81'], [797, '#7CB676'], [826, '#6EAC6C'], [862, '#5FA163'], [960, '#579A5C'], [1060, '#4F9156'], [1170, '#478850']];
+    const lwEdge = (i, x) => Y(LW[i][0]) + (i ? 3 * Math.sin(x * 0.02 + i) + 2 * Math.sin(x * 0.051 + i * 2) : 0);
+    for (let i = 0; i < LW.length; i++) { const p = new Path2D(); p.moveTo(0, lwEdge(i, 0)); for (let x = 0; x <= w; x += 16) p.lineTo(x, lwEdge(i, x)); p.lineTo(w, h); p.lineTo(0, h); p.closePath(); S.x.fillStyle = LW[i][1]; S.x.fill(p); }
+    const lwI = (x, y) => { let i = 0; for (let j = 0; j < LW.length; j++) if (y >= lwEdge(j, x)) i = j; return i; };
+    field(S, { bbox: [-40, HZ, w + 40, h], ramp: LW.map((b) => b[1]), shade: (x, y) => (lwI(x, y) + 0.5) / LW.length, dir: 0, dirJit: 0.06, len: [50, 120], wid: [8, 14], size: (x, y) => 0.4 + 0.6 * clamp((y - HZ) / 300), cover: 1.5, noise: 0.01, broken: 0.03, max: 2400 });
+    // altın gövde (pus oranı = uzaklık); gövdenin ucu ve iki çatalı TACIN İÇİNDE biter (taç sonra çizilir)
+    const trunk = (x, yBot, yTop, wd, haze) => {
+      const hz = (c) => mix(c, '#B9CFC0', haze); const pal = PAL.gold.map(hz); const crest = hz('#F1CB60'), top2 = hz('#FCE9A8');
+      const pts = crPts([[x - wd * 0.1, yBot], [x + wd * 0.14, lerp(yBot, yTop, 0.4)], [x - wd * 0.06, lerp(yBot, yTop, 0.75)], [x + wd * 0.04, yTop]], 5);
+      fillP(S, ellipsePath(x, yBot + 1, wd * 1.1, Math.max(1.5, wd * 0.18)), hz('#2E5E46'), { alpha: 0.7, height: false });
+      limb(S, pts, wd * 1.12, wd * 0.72, { pal, rim: haze < 0.3 ? { w: 1, alpha: 0.6 } : false, crest, top2, top: wd > 14 });
+      if (wd > 4) { const sg = (Math.round(x) % 2) ? 1 : -1; const fy = lerp(yBot, yTop, 0.7);
+        limb(S, crPts([[x, fy], [x - sg * wd * 1.4, yTop - wd * 0.3], [x - sg * wd * 2.5, yTop - wd * 1.3]], 5), wd * 0.55, wd * 0.3, { pal, rim: false, crest, top: false });
+        limb(S, crPts([[x, fy + wd * 0.6], [x + sg * wd * 1.2, yTop + wd * 0.1], [x + sg * wd * 2.1, yTop - wd * 1.0]], 5), wd * 0.45, wd * 0.25, { pal, rim: false, crest, top: false }); }
+    };
+    const tree = (x, yBot, crownY, rx, ry, wd, haze, pal, seed, o = {}) => {
+      trunk(x, yBot, crownY + ry * 0.35, wd, haze);
+      crown(S, x + (o.dx ?? 0), crownY, rx, ry, pal.map((c) => mix(c, '#B9CFC0', haze * 0.5)), seed, { edge: o.edge ? mix(o.edge, '#D3E2D6', haze * 0.5) : undefined, ...o });
+    };
+    // 3) uzak sıra: ufukta küçük ama bütün ağaçlar (kısa altın gövde + loblu taç)
+    const FAR = ['#6F9883', '#7FA692', '#90B4A1', '#A3C2B0'];
+    { const R = rng(71); for (let i = 0; i < 15; i++) { const x = X(lerp(-60, 1140, (i + 0.25 + R() * 0.5) / 15)); const rr = 16 + R() * 10; tree(x, HZ + 3 + R() * 3, HZ - 12 - rr * 0.85, rr * 1.15, rr, 3.4 + R() * 1.4, 0.5, FAR, 300 + i, { n: 6, leaves: false, edge: '#BCD3C4' }); } }
+    // 4) orta sıra: bütün taçlı ağaçlar (gövdeleri tahtların ardında kalır, taçları tahtların üstünde görünür)
+    const MID = ['#3A6A57', '#477965', '#578A74', '#6B9C84', '#86B199'];
+    for (const [x, cyw, rx, ry, wd, sd] of [[150, 642, 74, 54, 9, 401], [338, 652, 64, 48, 8, 402], [420, 700, 30, 23, 5, 403], [694, 690, 36, 27, 5, 404], [806, 640, 74, 55, 9, 405], [1000, 652, 66, 50, 8, 406]]) {
+      const haze = rx < 40 ? 0.4 : 0.26; tree(X(x), Y(rx < 40 ? 776 : 792), Y(cyw), rx, ry, wd, haze, MID, sd, { edge: '#A2C5AC', leafK: 0.8 });
+    }
+    // 5) dere (yüzeyde): uzaktan süzülür, iki inci köşkün eteğinden geçer; alt ucu zemin katmanının altında kalır
+    { const B = brookGeom(); const idx = []; for (let i = 0; i < B.c.length; i++) if (B.c[i][1] <= 1010) idx.push(i);
+      const Lp = idx.map((i) => T(arkaOf(B.L[i]))), Rp = idx.map((i) => T(arkaOf(B.R[i]))), C = idx.map((i) => T(arkaOf(B.c[i])));
+      const bp = poly([...Lp, ...Rp.slice().reverse()]);
+      S.x.save(); S.x.globalAlpha = 0.55; S.x.strokeStyle = '#4C8C56'; S.x.lineWidth = 3; S.x.lineJoin = 'round'; S.x.stroke(bp); S.x.restore();
+      fillP(S, bp, WR[4], { h: 132 });
+      const near = (x, y) => { let bi = 0, bd = 1e12; for (let j = 0; j < C.length; j++) { const dx = C[j][0] - x, dy = C[j][1] - y; const d = dx * dx + dy * dy; if (d < bd) { bd = d; bi = j; } } return [bi, Math.sqrt(bd)]; };
+      field(S, { bbox: bboxOf([...Lp, ...Rp]), path: bp, ramp: WR, shade: (x, y) => { const [j, d] = near(x, y); return brookV(clamp(d / (B.hw[idx[j]] || 1)), B.c[idx[j]][1]); }, dir: (x, y) => B.ang[idx[near(x, y)[0]]] + (r() - 0.5) * 0.12, len: [10, 30], wid: [2.2, 4.6], size: (x, y) => 0.45 + 0.55 * clamp((y - HZ) / 180), cover: 3.2, noise: 0.02, broken: 0.03, max: 1500 });
+      for (let j = 0; j < idx.length; j += 3) { const i = idx[j]; if (r() < 0.3) continue; const p = T(arkaOf(lerp2(B.c[i], B.L[i], (r() - 0.5) * 0.8))); stroke(S, p[0], p[1], B.ang[i], 6 + (p[1] - HZ) * 0.12, 1.2 + (p[1] - HZ) * 0.01, '#E8F8F3', { alpha: 0.6, height: false }); }
+      for (let j = 4; j < idx.length; j += 5) for (const P of [Lp, Rp]) { if (r() < 0.55) continue; const q = P[j]; const rr = 1.3 + (q[1] - HZ) * 0.022; fillP(S, circ(q[0] + (r() - 0.5) * 4, q[1] + (r() - 0.5) * 2, rr), r() < 0.15 ? PAL.ruby[3] : '#EEE9EE', { h: 172 }); }
+    }
+    // 6) inci köşkler (içi boş inci): alçak kaide halkası, kemerli kapı, opak sedef; tepe süsü / hilal yok
+    const dome = (wx, wb, R0, haze) => {
+      const cx = X(wx), base = Y(wb); const hz = (c) => mix(c, '#C8D9CD', haze);
+      const plH = Math.max(3.5, R0 * 0.17), plW = R0 * 1.2, plE = Math.max(1.2, R0 * 0.05); const yT = base - plH;
+      fillP(S, ellipsePath(cx, base + 1, plW * 1.14, Math.max(2, R0 * 0.08)), hz('#2D5C45'), { alpha: 0.72, height: false });
+      const PP = ['#6F6888', '#8A82A2', '#A69EBA', '#C2B9CC', '#DAD0DA', '#ECE3E0', '#F8F0E8'].map(hz);
+      // kaide: alçak tambur halka (önü inci, ortada altın kuşak, üst kenarında seyrek inci)
+      const plP = new Path2D(); plP.moveTo(cx - plW, yT); plP.lineTo(cx - plW, base); plP.ellipse(cx, base, plW, plE, 0, Math.PI, 0, true); plP.lineTo(cx + plW, yT); plP.ellipse(cx, yT, plW, plE, 0, 0, Math.PI, true); plP.closePath();
+      S.region(plP, { ramp: PP.slice(1, 6), shade: (x) => clamp(0.8 - 0.55 * Math.pow(Math.abs(x - cx) / plW, 2)), dir: 0, len: [Math.max(4, R0 * 0.2), Math.max(6, R0 * 0.4)], wid: [Math.max(2, plH * 0.3), Math.max(3, plH * 0.5)], cover: 2.6, bbox: [cx - plW - 2, yT - plE - 2, cx + plW + 2, base + plE + 2], rim: false });
+      { const pts = []; for (let i = 0; i <= 24; i++) { const a = Math.PI - (i / 24) * Math.PI; pts.push([cx + Math.cos(a) * plW, yT + plH * 0.5 + Math.sin(a) * plE]); } S.line(pts, Math.max(1.2, plH * 0.24), hz(PAL.gold[3]), { edge: false }); }
+      S.x.save(); S.x.strokeStyle = hz('#4E4868'); S.x.globalAlpha = 0.55; S.x.lineWidth = Math.max(1, R0 * 0.025); S.x.beginPath(); S.x.ellipse(cx, base, plW, plE, 0, 0.05, Math.PI - 0.05); S.x.stroke(); S.x.restore();
+      // kubbe gövdesi: önden yumuşak ortam (ortası açık inci, kenarı lavanta)
+      const ry = R0 * 1.1;
+      const dp = new Path2D(); dp.moveTo(cx - R0, yT); dp.ellipse(cx, yT, R0, ry, 0, Math.PI, TAU); dp.closePath();
+      const dsh = (x, y) => { const nx = (x - cx) / R0, ny = (y - yT) / ry; const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)); return clamp(0.12 + 0.82 * Math.pow(nz, 0.75) - 0.06 * nx); };
+      S.region(dp, { ramp: PP, shade: dsh, dir: (x, y) => Math.atan2((y - yT) / 1.1, x - cx) + Math.PI / 2, len: [Math.max(4, R0 * 0.35), Math.max(6, R0 * 0.65)], wid: [Math.max(2.5, R0 * 0.12), Math.max(3.5, R0 * 0.18)], cover: 2.6, noise: 0.01, broken: 0.03, bbox: [cx - R0 - 2, yT - ry - 2, cx + R0 + 2, yT + 2], rim: false });
+      S.x.save(); S.hx.save(); S.x.clip(dp); S.hx.clip(dp);
+      // opak sedef: enlem şeritleri boyunca pembe / nane / lavanta / krem (eğriliği izler)
+      const NC = ['#F2C9D6', '#C6EBDA', '#D6CDF2', '#F8E4C8'].map((c) => mix(c, '#D8E4DA', haze * 0.6));
+      for (let b = 0; b < 6; b++) { const f = 0.1 + b * 0.15; const hwB = R0 * Math.sqrt(1 - f * f) * 0.94; const yy = yT - f * ry; const m = Math.max(2, Math.round(hwB / (R0 * 0.24)));
+        for (let j = 0; j < m; j++) { const u = ((j + 0.5) / m) * 2 - 1; stroke(S, cx + u * hwB, yy + u * u * R0 * 0.04, u * 0.14, ((2 * hwB) / m) * 1.15, Math.max(1.8, R0 * 0.075), NC[(b + j) % 4], { alpha: 0.6 }); } }
+      stroke(S, cx - R0 * 0.16, yT - ry * 0.5, -1.3, R0 * 0.5, Math.max(2.2, R0 * 0.11), hz('#FFF6EC'), { alpha: 0.55 });
+      S.x.globalAlpha = 0.3; S.x.fillStyle = hz('#5E5878'); S.x.fillRect(cx - R0, yT - ry * 0.07, 2 * R0, ry * 0.07);
+      S.x.restore(); S.hx.restore();
+      // kemerli kapı: altın çerçeve, inci kabuk kesiti (içi boş inci), serin-ılık iç gölge (ışık kaynağı değil)
+      const dw = R0 * 0.38, dh = R0 * 0.66, dx0 = cx - R0 * 0.1;
+      const door = (pad) => { const p = new Path2D(); const hw2 = dw / 2 + pad; p.moveTo(dx0 - hw2, yT + 0.5); p.lineTo(dx0 - hw2, yT - dh + hw2); p.arc(dx0, yT - dh + hw2, hw2, Math.PI, TAU); p.lineTo(dx0 + hw2, yT + 0.5); p.closePath(); return p; };
+      fillP(S, door(Math.max(1.6, R0 * 0.06)), hz(PAL.gold[3]), { h: 176 });
+      fillP(S, door(Math.max(0.8, R0 * 0.03)), hz('#F4ECE6'), { h: 186 });
+      fillP(S, door(0), hz('#57465E'), { h: 108 });
+      S.x.save(); S.x.clip(door(0)); S.x.globalAlpha = 0.75; S.x.fillStyle = hz('#76606E'); S.x.fillRect(dx0 - dw, yT - dh * 0.3, dw * 2, dh * 0.3);
+      S.x.globalAlpha = 0.5; S.x.strokeStyle = hz('#8E7A8C'); S.x.lineWidth = Math.max(0.8, R0 * 0.025); S.x.beginPath(); S.x.moveTo(dx0 - dw * 0.18, yT - dh * 0.3); S.x.lineTo(dx0 - dw * 0.18, yT - dh * 0.62); S.x.arc(dx0, yT - dh * 0.62, dw * 0.18, Math.PI, TAU); S.x.lineTo(dx0 + dw * 0.18, yT - dh * 0.3); S.x.stroke(); S.x.restore();
+      for (let i = 1; i < 9; i++) { const a = Math.PI - (i / 9) * Math.PI; bead(S, cx + Math.cos(a) * plW * 0.96, yT + Math.sin(a) * plE - 0.5, Math.max(0.9, R0 * 0.035), hz(PAL.pearl[4])); }
+    };
+    dome(500, 769, 15, 0.42); dome(604, 800, 54, 0.06);
+    // küçük gül çalısı ve çiçekler (derenin solunda)
+    roseBush(S, X(478), Y(860), 30, 12, 37, 120);
+    for (let i = 0; i < 26; i++) { const x = X(445 + r() * 200), y = Y(830 + r() * 70); const t = r(); fillP(S, circ(x, y, 1.4 + r() * 1.2), t < 0.5 ? '#F3ECEF' : '#E2668C', { h: 168 }); }
+    // 7) yakın ağaçlar: kalın altın gövde, geniş taç (üstü köşkün yaprak örtüsüne karışır), alt loblarında meyve
+    const NEAR = ['#163F33', '#1E4D3D', '#295D47', '#376F52', '#4A835C', '#64995F'];
+    trunk(X(130), Y(905), Y(470), 34, 0.1);
+    crown(S, X(122), Y(408), 205, 124, NEAR, 501, { edge: '#86B56A', fruit: { n: 7, r: 10, pals: [PAL.ruby, PAL.lote, PAL.ruby] } });
+    trunk(X(972), Y(905), Y(452), 46, 0.08);
+    crown(S, X(962), Y(382), 215, 132, NEAR, 502, { edge: '#86B56A', fruit: { n: 7, r: 10.5, pals: [PAL.lote, PAL.ruby, PAL.dateY] } });
     return { canvas: S.finish({ emboss: 0.4 }), px: 0, py: 0, k: 1 };
   }
 
@@ -1288,8 +1435,12 @@ const ZIYAFET = (() => {
   defSprite('z-inci', paintInci);
 
   // ---------------------------------------------------------------- yerleşim (arkadan öne); dünya = zoom 1'de ekran
-  const cups = [[352, 1322], [742, 1316], [790, 1232]];
-  const ewer = [256, 1306];
+  // takım SET ile ufuk noktasına göre ölçeklenir (derinlikte geri itilmiş); değerler yuvarlatılmış dünya koordinatı
+  const R1 = (p) => p.map((v) => Math.round(v * 10) / 10);
+  const cups = [[352, 1322], [742, 1316], [790, 1232]].map((p) => R1(setP(...p)));
+  const ewer = R1(setP(256, 1306));
+  const tray = (() => { const [x, y] = R1(setP(TEPSI.x, TEPSI.y)); return { x, y, RX: Math.round(TEPSI.RX * SET * 10) / 10, RY: Math.round(TEPSI.RY * SET * 10) / 10 }; })();
+  const thL = R1(setP(215, 1180)), thR = R1(setP(865, 1180)), hali = R1(setP(540, 1330));
   const branch = { x: DAL.px, y: DAL.py, restRot: 0, lowerRot: -0.26,
     // yeniden biten meyve: dalın pivotuna göre (dönüş 0'da) dünya ofseti; sahne z-dal-bos + z-dal-nar çizer
     fruit: { name: 'z-dal-nar', bare: 'z-dal-bos', ax: NAR.ax - DAL.px, ay: NAR.ay - DAL.py } };
@@ -1302,10 +1453,10 @@ const ZIYAFET = (() => {
     { name: 'z-platform', x: -120, y: PLAT.y, parallax: 1.0 },
     ...pebbles.map(([x, y]) => ({ name: 'z-inci', x, y, parallax: 1.0 })),
     ...roses.map(([x, y]) => ({ name: 'z-gul', x, y, parallax: 1.0 })),
-    { name: 'z-hali', x: 540, y: 1330, parallax: 1.0 },
-    { name: 'z-taht-sol', x: 215, y: 1180, parallax: 1.0 },
-    { name: 'z-taht-sag', x: 865, y: 1180, parallax: 1.0 },
-    { name: 'z-tepsi', x: TEPSI.x, y: TEPSI.y, parallax: 1.0 },
+    { name: 'z-hali', x: hali[0], y: hali[1], parallax: 1.0 },
+    { name: 'z-taht-sol', x: thL[0], y: thL[1], parallax: 1.0 },
+    { name: 'z-taht-sag', x: thR[0], y: thR[1], parallax: 1.0 },
+    { name: 'z-tepsi', x: tray.x, y: tray.y, parallax: 1.0 },
     // tek giriş: sahne bu katmanda ZIYAFET.cups'taki üç kadehi çizer (saydam gövde üst üste binmesin)
     { name: 'z-akvab', x: cups[0][0], y: cups[0][1], parallax: 1.0 },
     { name: 'z-ibrik', x: ewer[0], y: ewer[1], parallax: 1.0 },
@@ -1319,9 +1470,10 @@ const ZIYAFET = (() => {
     if (fs > 0.001 && fa > 0.001) { const [x, y] = fruitPos(rot); drawSpr(ctx, spr('z-dal-nar'), x, y, fs, rot, fa); }
   }
   return {
-    layers, cups, ewer, branch, tray: TEPSI,
-    streamPath, streamDir: [1, 0],
+    layers, cups, ewer, branch, tray,
+    // ırmak sağdan sola akar (dere sağdan katılır, ağzı akış yönüne bakar)
+    streamPath, streamDir: [-1, 0],
     roses, pebbles, fruitPos, drawBranch,
-    PAL, CAM, proj, PLAT, ARCH, COLS, UPPER, bankTop,
+    PAL, CAM, proj, PLAT, ARCH, COLS, UPPER, bankTop, farBank, SET,
   };
 })();
