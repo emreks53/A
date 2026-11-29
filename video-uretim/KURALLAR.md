@@ -58,34 +58,29 @@ teslim etmeden önce okuyun. "Bu dediğimin dışına kesinlikle çıkma."
   çok yavaş yaklaşır; kaynak yazısı belirir.
 
 Her fotoğrafta SABİT kalanlar:
-- Risale-i Nur kitapları **#D68661** (açık, soluk terrakota-gül, açık kahve deriye çalan); düz/baskı turuncu değil,
-  sahnenin ışığında gerçek boyalı deri gibi doğal görünmeli (doğal ton farkları, ince gren, hafif saten
-  parlaklık; yepyeni, aşınma yok). Ölçüler ve kalınlıklar, kullanıcının GPT'ye eklediği referans fotoğraftaki gerçek kitaplar
-  kadardır (daha ince ya da kalın değil).
-- Tasarım RNK Neşriyat'ınkine benzer; asıl ölçü, kullanıcının GPT'ye eklediği gerçek RNK kitabı fotoğrafıdır (ilk örnek
-  görselden çıkan ayrıntılar): sırtta beş çıkıntılı bant ve
-  yaldız çizgiler, aralarında küçük yaldız süsler, üstte yaldız başlık, bazı kitaplarda sarkan ince kurdeleler; ön kapakta
-  deriye bastırılmış (kendi renginde) geniş, örgülü kabartma çerçeve, ince yaldız iç çerçeve, ortada bastırma şemse.
-- Kur'an-ı Kerim **her fotoğrafta** vardır ve en şerefli, en yüksek yerdedir: yerde değil; hiçbir şeyin altında, arkasında
-  ya da örtülü değil; sehpa/rahle/tutucu gibi bir aparat üstünde değil; doğal ama düzgün. Gerçek bir Türk mushafı:
-  dikdörtgen ~17 × 24 cm, ~3,5 cm, yuvarlak sırt, deri **#144173** (okyanus mavisi); kapakta beyaz badem biçimli şemse
-  içinde doğru yazılmış "القرآن الكريم" (sülüs), beyaz köşebentler ve ince beyaz çerçeve.
-- Dersin yapıldığı kitap önde, **kapalı**, hafif dönük, açılmaya hazır bekler; kapağında adı (ör. Mektubat) yaldız
-  hatlı harflerle okunur. Açık kitap yoktur.
-- Kitapların altında bez, örtü, altlık yoktur; doğrudan ahşap ya da taş yüzeyde dururlar.
-- Risalelerin ve Kur'an'ın kapak ve sırt tasarımı, kullanıcının GPT'ye eklediği gerçek RNK kitabı referans fotoğrafındaki
-  gibidir (kabartma çerçeveler, sırt bantları, yaldız süsler, başlık düzeni); yalnız renkler ve başlıklar değişir.
-  Kur'an'da süsler ve yazı beyazdır.
-- Kur'an kitaplarla aynı boyda ve kalınlıktadır.
+- Kullanıcı her denemede GPT'ye referans fotoğraflar ekler (gerçek bir Risale-i Nur kitabı ve Kur'an).
+- Risale ciltleri referanstaki kitaplara benzer ama aynı değildir (aynı türden kabartma çerçeveler, sırt bantları, süsler,
+  başlık düzeni; desenler biraz değişik). Kur'an, fotoğraftaki Kur'an gibidir (kapak düzeni, hat, süsler).
+- Kabartmalar (çerçeveler, köşebentler, şemse, sırt süsleri) cildin kendi renginde, deriye bastırılmıştır; sarı/altın
+  değildir. Risalelerde yalnız başlıklar ve yazar adı altındır; Kur'an'da yazı ve hat beyazdır.
+- Sırt yazısı referanstaki gibi boyuna, yukarıdan aşağı okunur: ilk harf yukarıda ("Sözler"in ve "Said Nursî"nin S'si
+  yukarıda), harflerin altı sola, Kur'an tarafına bakar.
+- RNK ya da başka bir yayınevi adı veya logosu yoktur.
+- Renkler: Risale **#D68661** (açık, soluk terrakota-gül, açık kahve deriye çalan; sahnenin ışığında gerçek, yeni boyalı
+  deri gibi doğal; düz/baskı turuncu değil); Kur'an **#144173** (okyanus mavisi).
+- Ölçüler ve kalınlıklar referanstaki gerçek kitaplar kadardır; Kur'an kitaplarla aynı boyda ve kalınlıktadır.
 - Ciltler yepyenidir: eskime, aşınma, çizik, bozulma yoktur; kabartmalar ve desenler keskin ve nettir.
-- Tesbih yoktur.
-- Kur'an'ın duruşu: Risalelerle paralel, dik; sıranın sol ucundaki ilk kitap; sırtı onlarınki gibi kameraya dönük, ön
-  kapağı (beyaz hat) görünür. Kamera soldan önden 3/4 açıyla bakar (önden "vitrin" çekimi değil); mushaf sağdan sola
-  açıldığı için sırtı bize dönük dururken ön kapağı sol yanındadır ve bu açıdan görünür. Yalnız yanındaki kitaba değer;
-  önünde, üstünde ya da onu örten hiçbir şey yoktur.
-- El ya da yakında insan yoktur; yalnız uzakta, küçük ve bulanık insanlar mekânın doğası gereği görünebilir
-  (ör. Kâbe'yi tavaf edenler). Vecize, alıntı, logo, filigran ya da kitap adları ve Kur'an hattı dışında okunur yazı yoktur.
-- Kitaplar ve mekân kadrajda dengelidir.
+- Kur'an her fotoğrafta vardır: Risalelerle paralel, dik; sıranın sol ucundaki ilk kitap; sırtı onlarınki gibi kameraya
+  dönük; ön kapağı görünür (kamera soldan önden 3/4 açıyla bakar; mushaf sağdan sola açıldığı için sırtı bize dönük
+  dururken ön kapağı sol yanındadır). Yerde değil, aparat üstünde değil; yalnız yanındaki kitaba değer; önünde, üstünde
+  ya da onu örten hiçbir şey yoktur.
+- Dersin yapıldığı kitap önde, kapalı, hafif dönük, açılmaya hazır bekler; kapağında adı (ör. Mektubat) ve
+  "Bediüzzaman Said Nursî" altınla okunur. Açık kitap yoktur.
+- Kitapların altında bez, örtü, altlık yoktur; doğrudan ahşap ya da taş yüzeyde dururlar.
+- Tesbih yoktur. El ya da yakında insan yoktur; yalnız uzakta, küçük ve bulanık insanlar mekânın doğası gereği görünebilir
+  (ör. Kâbe'yi tavaf edenler).
+- Vecize, alıntı, logo, filigran yoktur; kitap adları, yazar adı ve Kur'an hattı dışında okunur yazı yoktur.
+- Önden "vitrin" çekimi değil; 3/4 açı, gerçek perspektif. Kitaplar ve mekân kadrajda dengelidir.
 
 Fotoğraftan fotoğrafa DEĞİŞENLER (çeşitlilik çok olsun; ardışık videolarda tekrar etmesin):
 - Mekân ve manzara: sınır yok (ev, pencere kenarı, medrese, kütüphane, kafe, bahçe, kıyı, dağ, cami avlusu; Mekke'de
