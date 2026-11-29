@@ -14,7 +14,7 @@ const yukle = async (ad) => {
 const KURAN = await yukle('kuran-odak.png');
 const MEKTUBAT = await yukle('mektubat-odak.png');
 // Kullanıcının Shutterstock yapay zekâsıyla ürettiği ultra gerçekçi kapanış fotoğrafı (varsa bu kullanılır).
-// kapanis/kareler/ai.(jpg|png|webp); isteğe bağlı ai.json: { "yazi": "alt" | "ust", "odak": [0..1, 0..1] }
+// kapanis/kareler/ai.(jpg|png|webp); isteğe bağlı ai.json: { "yazi": "ust" (varsayılan) | "alt", "odak": [0..1, 0..1] }
 const AI_AD = ['ai.jpg', 'ai.jpeg', 'ai.png', 'ai.webp'].find((a) => existsSync(path.join(DIZIN, a)));
 const AI = AI_AD ? await yukle(AI_AD) : null;
 const AI_AYAR = (() => {
@@ -150,7 +150,8 @@ export default {
     ctx.fillStyle = v;
     ctx.fillRect(0, 0, W, H);
     // yazı için yumuşak koyulaşma (altta ya da üstte)
-    const ust = AI && AI_AYAR.yazi === 'ust';
+    // yapay zekâ fotoğrafında üst dörtte bir kaynak yazısına boş bırakılır (istem kuralı): yazı varsayılan olarak üstte
+    const ust = AI && AI_AYAR.yazi !== 'alt';
     const alt = ust ? ctx.createLinearGradient(0, H * 0.36, 0, 0) : ctx.createLinearGradient(0, H * 0.66, 0, H);
     alt.addColorStop(0, 'rgba(14,8,5,0)');
     alt.addColorStop(1, `rgba(14,8,5,${0.42 * an(t, YAZI0 - 0.6, 1.2)})`);
@@ -161,7 +162,7 @@ export default {
     // kaynak
     const giris = (k) => an(t, YAZI0 + k * 0.32, 0.9, ease.outCubic);
     const dy = (k) => (1 - giris(k)) * 18;
-    const y0 = AI && AI_AYAR.yazi === 'ust' ? 250 : 1500;
+    const y0 = ust ? 180 : 1500; // üstte: son satır (243. Sayfa) karenin üst dörtte birinde kalır
     yaziCiz(ctx, 'Risale-i Nur', W / 2, y0 + dy(0), { font: '600 60px "Cormorant Garamond"', renk: '#EFE4D2', harfAra: 2.5, alfa: giris(0) });
     // ince yaldız ayraç
     const ay = giris(1);
