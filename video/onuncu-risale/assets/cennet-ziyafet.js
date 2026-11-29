@@ -805,7 +805,7 @@ const ZIYAFET = (() => {
   const bankTop = (wx) => { const l = clamp((250 - wx) / 360), rr = clamp((wx - 840) / 360); return 1846 - 80 * Math.pow(l, 1.3) - 70 * Math.pow(rr, 1.2) + 9 * Math.sin(wx * 0.021 + 0.7) + 5 * Math.sin(wx * 0.047 + 2.0) + 8 * (NOISE(wx * 0.008, 6.1) - 0.5); };
   // dere orta çizgisi: uzak kısım (arka bahçe) dünya koordinatında, yakın kısım zemin düzleminde (X, Z) —
   // halının (|X| ≤ 0.60, Z 1.70–2.76) ve sağ tahtın ön ayaklarının (X ≈ 0.93, Z ≈ 2.94) açığından geçer
-  const BROOK_G = [[0.17, 9.5], [0.13, 6.6], [0.15, 4.9], [0.27, 3.95], [0.49, 3.32], [0.72, 2.93], [0.815, 2.5], [0.805, 2.16], [0.78, 1.9], [0.735, 1.7], [0.625, 1.555], [0.48, 1.445], [0.34, 1.37]];
+  const BROOK_G = [[0.17, 9.5], [0.13, 6.6], [0.15, 4.9], [0.27, 3.95], [0.49, 3.32], [0.72, 2.93], [0.815, 2.5], [0.805, 2.16], [0.78, 1.9], [0.735, 1.7], [0.625, 1.555], [0.48, 1.445], [0.34, 1.37], [0.2, 1.31]];
   const BROOK_W = [[452, 762], [457, 771], [474, 784], [503, 800], [532, 818], [551, 845], ...BROOK_G.map(([X, Z]) => gP(X, Z))];
   const brookHW = (Z) => lerp(0.078, 0.05, clamp((Z - 2) / 6)) + 0.075 * smooth(clamp((1.6 - Z) / 0.24)); // ağızda genişler
   // su tonları (koyu teal → köpük), dere ve ırmakta ortak
@@ -920,7 +920,6 @@ const ZIYAFET = (() => {
       stroke(S, x, y, -Math.PI / 2 + (r() - 0.5) * 0.6, (8 + r() * 10) * sc, (2.4 + r() * 1.6) * sc, LAWN[ki], { alpha: 0.85, dry: 0.4 });
     }
     // uzayan serin gölge lekeleri (yalnız gölge)
-    dapple(S, [0, Y(990), w, Y(1555)], { n: 12, r: [70, 160], flat: 0.3, alpha: 0.11, color: '#18303A', mask: (x, y) => !inBrook(x, y) });
     // seyrek küçük çiçekler (yalnız yanlarda; ortadaki altyazı ardı sakin kalır)
     for (let i = 0; i < 260; i++) {
       const wx = -60 + r() * 1200, wy = 1140 + r() * 420; if (wx > 200 && wx < 880) continue;
@@ -962,14 +961,14 @@ const ZIYAFET = (() => {
     const nearB = (x, y) => { let bi = 0, bd = 1e12; for (let i = 0; i < B.c.length; i += 2) { const dx = B.c[i][0] + OX - x, dy = B.c[i][1] + OY - y; const d = dx * dx + dy * dy; if (d < bd) { bd = d; bi = i; } } return [bi, Math.sqrt(bd)]; };
     const riverT = (x, y) => { const wx = x - OX, a = farBank(wx), b = bankTop(wx); return clamp((y - OY - a) / Math.max(30, b - a)); };
     const openBank = (x) => inBrook(x, Y(farBank(x - OX)) - 8); // ırmağın uzak kıyısı derenin ağzına açılıyor mu
-    const rShade = (x, y) => { const t = riverT(x, y); const nz = 0.1 * (NOISE(x * 0.006, y * 0.02) - 0.5); const refl = !openBank(x); return clamp((refl && t < 0.09 ? 0.06 : refl && t < 0.2 ? 0.24 : 0.3 + 0.6 * Math.pow(t, 0.85)) + nz); };
+    const rShade = (x, y) => { const t = riverT(x, y); const nz = 0.12 * (NOISE(x * 0.006, y * 0.02) - 0.5) + 0.08 * (NOISE(x * 0.02 + 5, y * 0.05) - 0.5); const refl = !openBank(x); return clamp((refl && t < 0.1 ? 0.05 : refl && t < 0.22 ? 0.2 : 0.24 + 0.62 * Math.pow(t, 1.15)) + nz); };
     const bShade = (x, y) => { const [i, d] = nearB(x, y); return clamp(brookV(clamp(d / (B.hw[i] || 1)), B.c[i][1]) + 0.08 * (NOISE(x * 0.02, y * 0.02) - 0.5)); };
     S.x.save(); S.hx.save(); S.x.clip(ground); S.hx.clip(ground);
     fillP(S, water, WR[3], { h: 132 });
-    // ırmak: yatay yassı darbeler, basamaklı tonlar (uzak kıyı altında koyu yansıma, ortada açık, sığ yakın kıyıda nane)
-    field(S, { bbox: [0, Y(1535), w, h], path: riverP, ramp: WR, shade: rShade, dir: 0, dirJit: 0.05, len: [60, 150], wid: [7, 12], size: (x, y) => 0.75 + 0.45 * riverT(x, y), cover: 2.6, noise: 0.02, broken: 0.04, max: 4000 });
     // dere: akış yönünde darbeler (kıyılarda koyu yansıma, ortada açık); uzakta küçük
-    { const bb = bboxOf(brookPts(PLAT.top, OX, OY)); field(S, { bbox: [Math.max(0, bb[0]), Math.max(0, bb[1]), Math.min(w, bb[2]), Math.min(h, bb[3])], path: brookP, ramp: WR, shade: bShade, dir: (x, y) => B.ang[nearB(x, y)[0]] + (r() - 0.5) * 0.14, len: [30, 80], wid: [4, 8], size: (x, y) => 0.35 + 0.75 * clamp((y - OY - 900) / 620), cover: 3.0, noise: 0.02, broken: 0.04, max: 3500 }); }
+    { const bb = bboxOf(brookPts(PLAT.top, OX, OY)); field(S, { bbox: [Math.max(0, bb[0]), Math.max(0, bb[1]), Math.min(w, bb[2]), Math.min(h, bb[3])], path: brookP, clip: brookP, ramp: WR, shade: bShade, dir: (x, y) => B.ang[nearB(x, y)[0]] + (r() - 0.5) * 0.14, len: [30, 80], wid: [4, 8], size: (x, y) => 0.35 + 0.75 * clamp((y - OY - 900) / 620), cover: 3.0, noise: 0.02, broken: 0.04, max: 3500 }); }
+    // ırmak: yatay yassı darbeler, basamaklı tonlar (uzak kıyı altında koyu yansıma, ortada açık, sığ yakın kıyıda nane)
+    field(S, { bbox: [0, Y(1535), w, h], path: riverP, clip: riverP, ramp: WR, shade: rShade, dir: 0, dirJit: 0.05, len: [60, 150], wid: [7, 12], size: (x, y) => 0.75 + 0.45 * riverT(x, y), cover: 2.6, noise: 0.02, broken: 0.04, max: 4000 });
     // ırmak: uzak kıyının kırık koyu yansıması
     for (let i = 0; i < 170; i++) { const wx = -120 + r() * 1320; const x = X(wx); if (openBank(x)) continue; const y0 = Y(farBank(wx)); const y = y0 + 3 + Math.pow(r(), 1.6) * 30; stroke(S, x, y, (r() - 0.5) * 0.05, 18 + r() * 40, 3 + r() * 3, r() < 0.7 ? '#28594A' : '#3A7150', { alpha: 0.5 * (1 - (y - y0) / 40) }); }
     // dere: iki kıyıda koyu yansıma şeridi
@@ -987,7 +986,7 @@ const ZIYAFET = (() => {
     peb.sort((a, b) => a[1] - b[1]);
     for (const [x, y, t] of peb) { const q = r(); pebble(S, x, y, (7 + r() * 7) * (0.6 + 0.8 * t) * (q > 0.9 ? 0.7 : 1), q > 0.9 ? 'r' : q > 0.8 ? 'g' : 'p', '#78C0C4', q > 0.9 ? 0.38 : 0.32); }
     // su örtüsü: çakılları suyun altına alır
-    field(S, { bbox: [0, Y(1620), w, h], path: riverP, ramp: ['#4FA2B2', '#6CB9C3', '#91D0D1', '#B8E4DF', '#DDF6F1'], shade: (x, y) => clamp(0.2 + 0.65 * riverT(x, y) + 0.15 * (NOISE(x * 0.008, y * 0.02) - 0.5)), dir: 0, dirJit: 0.04, len: [70, 150], wid: [7, 12], cover: 1.6, alpha: 0.42, size: (x, y) => 0.7 + 0.5 * riverT(x, y), height: false, max: 2200 });
+    field(S, { bbox: [0, Y(1640), w, h], path: riverP, clip: riverP, ramp: ['#3F8F9C', '#5AA8B3', '#7EC1C4', '#A6D8D3', '#CDEEE8'], shade: (x, y) => clamp(0.1 + 0.7 * riverT(x, y) + 0.15 * (NOISE(x * 0.008, y * 0.02) - 0.5)), dir: 0, dirJit: 0.04, len: [70, 150], wid: [7, 12], cover: 1.4, alpha: 0.32, size: (x, y) => 0.7 + 0.5 * riverT(x, y), height: false, max: 2200 });
     S.x.restore(); S.hx.restore();
 
     // --- yumuşak kıyılar: su çizgisi, suya sarkan çimen saçağı, inci çakıl, çiçek (set / duvar / kaldırım yok)
@@ -1303,46 +1302,55 @@ const ZIYAFET = (() => {
       const near = (x, y) => { let bi = 0, bd = 1e12; for (let j = 0; j < C.length; j++) { const dx = C[j][0] - x, dy = C[j][1] - y; const d = dx * dx + dy * dy; if (d < bd) { bd = d; bi = j; } } return [bi, Math.sqrt(bd)]; };
       field(S, { bbox: bboxOf([...Lp, ...Rp]), path: bp, ramp: WR, shade: (x, y) => { const [j, d] = near(x, y); return brookV(clamp(d / (B.hw[idx[j]] || 1)), B.c[idx[j]][1]); }, dir: (x, y) => B.ang[idx[near(x, y)[0]]] + (r() - 0.5) * 0.12, len: [10, 30], wid: [2.2, 4.6], size: (x, y) => 0.45 + 0.55 * clamp((y - HZ) / 180), cover: 3.2, noise: 0.02, broken: 0.03, max: 1500 });
       for (let j = 0; j < idx.length; j += 3) { const i = idx[j]; if (r() < 0.3) continue; const p = T(arkaOf(lerp2(B.c[i], B.L[i], (r() - 0.5) * 0.8))); stroke(S, p[0], p[1], B.ang[i], 6 + (p[1] - HZ) * 0.12, 1.2 + (p[1] - HZ) * 0.01, '#E8F8F3', { alpha: 0.6, height: false }); }
-      for (let j = 4; j < idx.length; j += 5) for (const P of [Lp, Rp]) { if (r() < 0.55) continue; const q = P[j]; const rr = 1.3 + (q[1] - HZ) * 0.022; fillP(S, circ(q[0] + (r() - 0.5) * 4, q[1] + (r() - 0.5) * 2, rr), r() < 0.15 ? PAL.ruby[3] : '#EEE9EE', { h: 172 }); }
+      for (let j = 6; j < idx.length; j += 7) for (const P of [Lp, Rp]) { if (r() < 0.6) continue; const q = P[j]; const rr = 0.8 + (q[1] - HZ) * 0.011; fillP(S, circ(q[0] + (r() - 0.5) * 4, q[1] + (r() - 0.5) * 2, rr), r() < 0.15 ? PAL.ruby[3] : '#EEE9EE', { h: 172 }); }
     }
-    // 6) inci köşkler (içi boş inci): alçak kaide halkası, kemerli kapı, opak sedef; tepe süsü / hilal yok
+    // 6) inci köşkler (içi boş inci çadır): iki basamaklı alçak kaide, kemerli kasnak (ortada açık kapı, yanlarda kör kemer),
+    // altın korniş halkası, üstte opak sedef kubbe (meridyen boyunca pembe / nane / lavanta / krem); tepe süsü / hilal yok
     const dome = (wx, wb, R0, haze) => {
       const cx = X(wx), base = Y(wb); const hz = (c) => mix(c, '#C8D9CD', haze);
-      const plH = Math.max(3.5, R0 * 0.17), plW = R0 * 1.2, plE = Math.max(1.2, R0 * 0.05); const yT = base - plH;
-      fillP(S, ellipsePath(cx, base + 1, plW * 1.14, Math.max(2, R0 * 0.08)), hz('#2D5C45'), { alpha: 0.72, height: false });
-      const PP = ['#6F6888', '#8A82A2', '#A69EBA', '#C2B9CC', '#DAD0DA', '#ECE3E0', '#F8F0E8'].map(hz);
-      // kaide: alçak tambur halka (önü inci, ortada altın kuşak, üst kenarında seyrek inci)
-      const plP = new Path2D(); plP.moveTo(cx - plW, yT); plP.lineTo(cx - plW, base); plP.ellipse(cx, base, plW, plE, 0, Math.PI, 0, true); plP.lineTo(cx + plW, yT); plP.ellipse(cx, yT, plW, plE, 0, 0, Math.PI, true); plP.closePath();
-      S.region(plP, { ramp: PP.slice(1, 6), shade: (x) => clamp(0.8 - 0.55 * Math.pow(Math.abs(x - cx) / plW, 2)), dir: 0, len: [Math.max(4, R0 * 0.2), Math.max(6, R0 * 0.4)], wid: [Math.max(2, plH * 0.3), Math.max(3, plH * 0.5)], cover: 2.6, bbox: [cx - plW - 2, yT - plE - 2, cx + plW + 2, base + plE + 2], rim: false });
-      { const pts = []; for (let i = 0; i <= 24; i++) { const a = Math.PI - (i / 24) * Math.PI; pts.push([cx + Math.cos(a) * plW, yT + plH * 0.5 + Math.sin(a) * plE]); } S.line(pts, Math.max(1.2, plH * 0.24), hz(PAL.gold[3]), { edge: false }); }
-      S.x.save(); S.x.strokeStyle = hz('#4E4868'); S.x.globalAlpha = 0.55; S.x.lineWidth = Math.max(1, R0 * 0.025); S.x.beginPath(); S.x.ellipse(cx, base, plW, plE, 0, 0.05, Math.PI - 0.05); S.x.stroke(); S.x.restore();
-      // kubbe gövdesi: önden yumuşak ortam (ortası açık inci, kenarı lavanta)
-      const ry = R0 * 1.1;
-      const dp = new Path2D(); dp.moveTo(cx - R0, yT); dp.ellipse(cx, yT, R0, ry, 0, Math.PI, TAU); dp.closePath();
-      const dsh = (x, y) => { const nx = (x - cx) / R0, ny = (y - yT) / ry; const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)); return clamp(0.12 + 0.82 * Math.pow(nz, 0.75) - 0.06 * nx); };
-      S.region(dp, { ramp: PP, shade: dsh, dir: (x, y) => Math.atan2((y - yT) / 1.1, x - cx) + Math.PI / 2, len: [Math.max(4, R0 * 0.35), Math.max(6, R0 * 0.65)], wid: [Math.max(2.5, R0 * 0.12), Math.max(3.5, R0 * 0.18)], cover: 2.6, noise: 0.01, broken: 0.03, bbox: [cx - R0 - 2, yT - ry - 2, cx + R0 + 2, yT + 2], rim: false });
+      const PP = ['#7A6C8C', '#988AA6', '#B6A7BB', '#D1C1CA', '#E7D9D6', '#F5EBE4', '#FFF8F1'].map(hz);
+      const G = PAL.gold.map(hz); const e = 0.06; // elips basıklığı (göz hizasına yakın)
+      // drum / basamak: ön yüzü eğri bant (cx, yTop..yBot, yarıçap rw)
+      const band = (rw, y0, y1) => { const p = new Path2D(); p.moveTo(cx - rw, y0); p.lineTo(cx - rw, y1); p.ellipse(cx, y1, rw, rw * e, 0, Math.PI, 0, true); p.lineTo(cx + rw, y0); p.ellipse(cx, y0, rw, rw * e, 0, 0, Math.PI, true); p.closePath(); return p; };
+      const cyl = (rw) => (x) => clamp(0.82 - 0.6 * Math.pow(Math.abs(x - cx) / rw, 2) - 0.05 * ((x - cx) / rw));
+      fillP(S, ellipsePath(cx, base + 1, R0 * 1.42, Math.max(2, R0 * 0.1)), hz('#2D5C45'), { alpha: 0.72, height: false });
+      // kaide: geniş alt basamak + dar üst basamak, altın kenar
+      const s1 = R0 * 0.09, s2 = R0 * 0.08; const rw1 = R0 * 1.3, rw2 = R0 * 1.16, rwD = R0 * 1.0;
+      const y1 = base - s1, y2 = y1 - s2, hD = R0 * 0.5, y3 = y2 - hD;
+      for (const [rw, ya, yb] of [[rw1, y1, base], [rw2, y2, y1]]) {
+        S.region(band(rw, ya, yb), { ramp: PP.slice(1, 6), shade: cyl(rw), dir: 0, len: [Math.max(4, R0 * 0.2), Math.max(6, R0 * 0.4)], wid: [Math.max(1.5, (yb - ya) * 0.4), Math.max(2.5, (yb - ya) * 0.6)], cover: 2.6, bbox: [cx - rw - 2, ya - rw * e - 2, cx + rw + 2, yb + rw * e + 2], rim: false });
+        const pts = []; for (let i = 0; i <= 24; i++) { const a = Math.PI - (i / 24) * Math.PI; pts.push([cx + Math.cos(a) * rw, ya + Math.sin(a) * rw * e]); } S.line(pts, Math.max(1, R0 * 0.035), G[3], { edge: false });
+      }
+      // kasnak (drum): inci duvar
+      S.region(band(rwD, y3, y2), { ramp: PP.slice(1, 7), shade: cyl(rwD), dir: Math.PI / 2, dirJit: 0.1, len: [Math.max(3, hD * 0.35), Math.max(5, hD * 0.6)], wid: [Math.max(2, R0 * 0.08), Math.max(3, R0 * 0.12)], cover: 2.6, bbox: [cx - rwD - 2, y3 - rwD * e - 2, cx + rwD + 2, y2 + rwD * e + 2], rim: false });
+      // kör kemerler (silindir üstünde daralan) + ortada açık kapı
+      const arch = (ax, aw, ah, yb) => { const p = new Path2D(); const r2 = aw / 2; p.moveTo(ax - r2, yb); p.lineTo(ax - r2, yb - ah + r2); p.arc(ax, yb - ah + r2, r2, Math.PI, TAU); p.lineTo(ax + r2, yb); p.closePath(); return p; };
+      for (const u of [-0.72, -0.4, 0.4, 0.72]) { const ax = cx + u * rwD; const aw = R0 * 0.2 * Math.sqrt(1 - u * u); const yb = y2 - hD * 0.12 + Math.abs(u) * 0; S.x.save(); S.x.strokeStyle = G[2]; S.x.globalAlpha = 0.85; S.x.lineWidth = Math.max(0.8, R0 * 0.025); S.x.stroke(arch(ax, aw, hD * 0.7, yb)); S.x.restore(); fillP(S, arch(ax, aw * 0.7, hD * 0.62, yb - 0.5), hz('#B8A8BC'), { h: 140, alpha: 0.7 }); }
+      const dw = R0 * 0.34, dh = hD * 1.12, dyb = y2 + 0.5;
+      fillP(S, arch(cx, dw + Math.max(2.2, R0 * 0.09), dh + Math.max(1.6, R0 * 0.06), dyb), G[3], { h: 176 });
+      fillP(S, arch(cx, dw + Math.max(1, R0 * 0.04), dh + Math.max(0.8, R0 * 0.03), dyb), hz('#F6EEE8'), { h: 186 });
+      fillP(S, arch(cx, dw, dh, dyb), hz('#544463'), { h: 108 });
+      S.x.save(); S.x.clip(arch(cx, dw, dh, dyb)); S.x.globalAlpha = 0.7; S.x.fillStyle = hz('#7A6272'); S.x.fillRect(cx - dw, dyb - dh * 0.28, dw * 2, dh * 0.28); S.x.restore();
+      // korniş: altın halka (kubbe oturağı) + seyrek inci
+      { const pts = []; for (let i = 0; i <= 28; i++) { const a = Math.PI - (i / 28) * Math.PI; pts.push([cx + Math.cos(a) * rwD * 1.04, y3 + Math.sin(a) * rwD * e]); } S.line(pts, Math.max(1.6, R0 * 0.07), G[3], { edge: false }); S.line(pts.map(([x, y]) => [x, y - Math.max(0.6, R0 * 0.02)]), Math.max(0.8, R0 * 0.025), G[4], { edge: false });
+        for (let i = 1; i < 10; i++) { const a = Math.PI - (i / 10) * Math.PI; bead(S, cx + Math.cos(a) * rwD * 1.04, y3 + Math.sin(a) * rwD * e + Math.max(1, R0 * 0.045), Math.max(0.8, R0 * 0.03), hz(PAL.pearl[4])); } }
+      // kubbe: opak sedef (önden yumuşak ortam; kenar lavanta), meridyen yönünde darbeler ve yanardöner şeritler
+      const ry = R0 * 1.06, yb2 = y3 - 0.5;
+      const dp = new Path2D(); dp.moveTo(cx - R0 * 0.98, yb2); dp.ellipse(cx, yb2, R0 * 0.98, ry, 0, Math.PI, TAU); dp.closePath();
+      const dsh = (x, y) => { const nx = (x - cx) / R0, ny = (y - yb2) / ry; const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)); return clamp(0.14 + 0.8 * Math.pow(nz, 0.7) - 0.05 * nx); };
+      const mer = (x, y) => Math.atan2(y - (yb2 + ry * 0.4), (x - cx) * 0.9) ; // meridyenler alt odaktan yelpazelenir
+      S.region(dp, { ramp: PP, shade: dsh, dir: (x, y) => mer(x, y) + (r() - 0.5) * 0.12, len: [Math.max(4, R0 * 0.3), Math.max(6, R0 * 0.6)], wid: [Math.max(2.5, R0 * 0.11), Math.max(3.5, R0 * 0.17)], cover: 2.6, noise: 0.01, broken: 0.03, bbox: [cx - R0 - 2, yb2 - ry - 2, cx + R0 + 2, yb2 + 2], rim: false });
       S.x.save(); S.hx.save(); S.x.clip(dp); S.hx.clip(dp);
-      // opak sedef: enlem şeritleri boyunca pembe / nane / lavanta / krem (eğriliği izler)
-      const NC = ['#F2C9D6', '#C6EBDA', '#D6CDF2', '#F8E4C8'].map((c) => mix(c, '#D8E4DA', haze * 0.6));
-      for (let b = 0; b < 6; b++) { const f = 0.1 + b * 0.15; const hwB = R0 * Math.sqrt(1 - f * f) * 0.94; const yy = yT - f * ry; const m = Math.max(2, Math.round(hwB / (R0 * 0.24)));
-        for (let j = 0; j < m; j++) { const u = ((j + 0.5) / m) * 2 - 1; stroke(S, cx + u * hwB, yy + u * u * R0 * 0.04, u * 0.14, ((2 * hwB) / m) * 1.15, Math.max(1.8, R0 * 0.075), NC[(b + j) % 4], { alpha: 0.6 }); } }
-      stroke(S, cx - R0 * 0.16, yT - ry * 0.5, -1.3, R0 * 0.5, Math.max(2.2, R0 * 0.11), hz('#FFF6EC'), { alpha: 0.55 });
-      S.x.globalAlpha = 0.3; S.x.fillStyle = hz('#5E5878'); S.x.fillRect(cx - R0, yT - ry * 0.07, 2 * R0, ry * 0.07);
+      const NC = ['#F4C6D4', '#C2EBD8', '#D4C8F4', '#FAE2C4'].map((c) => mix(c, '#D8E4DA', haze * 0.6));
+      for (let j = 0; j < 9; j++) { const u = -0.86 + j * 0.215; const pts = []; for (let i = 0; i <= 10; i++) { const v = i / 10; const lat = v * Math.PI / 2 * 0.96; pts.push([cx + u * R0 * Math.cos(lat), yb2 - ry * Math.sin(lat)]); }
+        for (let i = 0; i < 3; i++) { const a = pts[i * 3], b2 = pts[i * 3 + 3]; stroke(S, (a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2, Math.atan2(b2[1] - a[1], b2[0] - a[0]), Math.hypot(b2[0] - a[0], b2[1] - a[1]) * 1.15, Math.max(2, R0 * 0.12 * Math.sqrt(1 - u * u)), NC[(j + i) % 4], { alpha: 0.4 }); } }
+      stroke(S, cx - R0 * 0.2, yb2 - ry * 0.55, -1.2, R0 * 0.42, Math.max(2, R0 * 0.1), hz('#FFF7EE'), { alpha: 0.5 });
+      S.x.globalAlpha = 0.28; S.x.fillStyle = hz('#5E5878'); S.x.fillRect(cx - R0, yb2 - ry * 0.06, 2 * R0, ry * 0.06);
       S.x.restore(); S.hx.restore();
-      // kemerli kapı: altın çerçeve, inci kabuk kesiti (içi boş inci), serin-ılık iç gölge (ışık kaynağı değil)
-      const dw = R0 * 0.38, dh = R0 * 0.66, dx0 = cx - R0 * 0.1;
-      const door = (pad) => { const p = new Path2D(); const hw2 = dw / 2 + pad; p.moveTo(dx0 - hw2, yT + 0.5); p.lineTo(dx0 - hw2, yT - dh + hw2); p.arc(dx0, yT - dh + hw2, hw2, Math.PI, TAU); p.lineTo(dx0 + hw2, yT + 0.5); p.closePath(); return p; };
-      fillP(S, door(Math.max(1.6, R0 * 0.06)), hz(PAL.gold[3]), { h: 176 });
-      fillP(S, door(Math.max(0.8, R0 * 0.03)), hz('#F4ECE6'), { h: 186 });
-      fillP(S, door(0), hz('#57465E'), { h: 108 });
-      S.x.save(); S.x.clip(door(0)); S.x.globalAlpha = 0.75; S.x.fillStyle = hz('#76606E'); S.x.fillRect(dx0 - dw, yT - dh * 0.3, dw * 2, dh * 0.3);
-      S.x.globalAlpha = 0.5; S.x.strokeStyle = hz('#8E7A8C'); S.x.lineWidth = Math.max(0.8, R0 * 0.025); S.x.beginPath(); S.x.moveTo(dx0 - dw * 0.18, yT - dh * 0.3); S.x.lineTo(dx0 - dw * 0.18, yT - dh * 0.62); S.x.arc(dx0, yT - dh * 0.62, dw * 0.18, Math.PI, TAU); S.x.lineTo(dx0 + dw * 0.18, yT - dh * 0.3); S.x.stroke(); S.x.restore();
-      for (let i = 1; i < 9; i++) { const a = Math.PI - (i / 9) * Math.PI; bead(S, cx + Math.cos(a) * plW * 0.96, yT + Math.sin(a) * plE - 0.5, Math.max(0.9, R0 * 0.035), hz(PAL.pearl[4])); }
     };
-    dome(500, 769, 15, 0.42); dome(604, 800, 54, 0.06);
-    // küçük gül çalısı ve çiçekler (derenin solunda)
-    roseBush(S, X(478), Y(860), 30, 12, 37, 120);
-    for (let i = 0; i < 26; i++) { const x = X(445 + r() * 200), y = Y(830 + r() * 70); const t = r(); fillP(S, circ(x, y, 1.4 + r() * 1.2), t < 0.5 ? '#F3ECEF' : '#E2668C', { h: 168 }); }
+    dome(500, 770, 15, 0.42); dome(606, 802, 46, 0.06);
+    // derenin iki yanında seyrek küçük çiçekler
+    for (let i = 0; i < 18; i++) { const x = X(445 + r() * 200), y = Y(834 + r() * 66); const t = r(); fillP(S, circ(x, y, 1.1 + r() * 0.9), t < 0.55 ? '#F3ECEF' : '#E2668C', { h: 168 }); }
     // 7) yakın ağaçlar: kalın altın gövde, geniş taç (üstü köşkün yaprak örtüsüne karışır), alt loblarında meyve
     const NEAR = ['#163F33', '#1E4D3D', '#295D47', '#376F52', '#4A835C', '#64995F'];
     trunk(X(130), Y(905), Y(470), 34, 0.1);

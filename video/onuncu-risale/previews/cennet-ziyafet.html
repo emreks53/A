@@ -27,22 +27,25 @@ function world(cam, lower = 0, fruit = null) {
     ctx.restore();
   }
 }
-window.show = async () => { reset(); world({ x: 540, y: 960, z: 1 }); Post.apply(ctx); };
-// sayfa 3: kamera itmesi sonu (z 1.12) + dal alçalmış + altyazı okunurluk denemesi
-window.show3 = async () => {
-  reset(); world({ x: 540, y: 1000, z: 1.12 }, 1); Post.apply(ctx);
-  ctx.save(); ctx.font = '600 64px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
-  ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 3; ctx.fillText('ebediyete lâyık sonsuzluğa', 540, 1405); ctx.restore();
-};
+// filmdeki ziyafet kameraları (scenes/p5-ahiret.js feastCam): A geniş başlangıç, B itme, C son
+const CAMS = { A: { x: 540, y: 1000, z: 0.95 }, B: { x: 540, y: 988, z: 1.07 }, C: { x: 548, y: 994, z: 1.12 } };
+// altyazı denemesi: krem italik, y≈1385 ortalı (filmdeki gibi)
+function sub(text) { ctx.save(); ctx.font = 'italic 500 66px "EB Garamond", Georgia, serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#F6ECD6'; ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 2; ctx.fillText(text, 540, 1405); ctx.restore(); }
+window.show = async () => { reset(); world(CAMS.A); Post.apply(ctx); };
+window.showB = async () => { reset(); world(CAMS.B, 0.6); Post.apply(ctx); };
+window.showC = async () => { reset(); world(CAMS.C, 1); Post.apply(ctx); };
+// z=1 dünya görünümü (kenar payları dahil değil): yerleşim denetimi
+window.show1 = async () => { reset(); world({ x: 540, y: 960, z: 1 }); Post.apply(ctx); };
+// sayfa 3: kamera itmesi sonu (C) + dal alçalmış + altyazı okunurluk denemesi
+window.show3 = async () => { reset(); world(CAMS.C, 1); Post.apply(ctx); sub('ebediyete lâyık sonsuzluğa'); };
 // ölçüm için: show3 ve show5'in yazısız hâli (altyazı bandı parlaklık denetimi)
-window.show3n = async () => { reset(); world({ x: 540, y: 1000, z: 1.12 }, 1); Post.apply(ctx); };
-window.show5n = async () => { reset(); world({ x: 548, y: 990, z: 1.065 }, 1, { s: 0.55, a: 1 }); Post.apply(ctx); };
-// sayfa 5: filmdeki kamera (feastCam sonu ≈ 548,990, z 1.065), dal alçalmış, meyve yeniden bitmekte (ölçek 0.55)
-window.show5 = async () => {
-  reset(); world({ x: 548, y: 990, z: 1.065 }, 1, { s: 0.55, a: 1 }); Post.apply(ctx);
-  ctx.save(); ctx.font = '600 60px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
-  ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 3; ctx.fillText('cismanî ziyafetler olacaktır.', 540, 1400); ctx.restore();
-};
+window.show3n = async () => { reset(); world(CAMS.C, 1); Post.apply(ctx); };
+window.show5n = async () => { reset(); world(CAMS.A, 1, { s: 0.55, a: 1 }); Post.apply(ctx); };
+// sayfa 5: geniş kadraj (A), dal alçalmış, meyve yeniden bitmekte (ölçek 0.55) + altyazı
+window.show5 = async () => { reset(); world(CAMS.A, 1, { s: 0.55, a: 1 }); Post.apply(ctx); sub('cismanî ziyafetler olacaktır.'); };
+// tek katman denetimi: arka bahçe (paralaks 0.6, A kamerası) ve zemin (z=1)
+window.showArka = async () => { reset(); const c = camPar(CAMS.A, 0.6); ctx.save(); camApply(ctx, c); drawSpr(ctx, bake('z-arka'), -120, -120); ctx.restore(); };
+window.showZemin = async () => { reset('#333'); ctx.save(); drawSpr(ctx, bake('z-platform'), -120, ZIYAFET.PLAT.y); ctx.restore(); };
 // sayfa 2: dal (dinlenme / alçalmış), meyvenin yeniden bitişi, kadeh ve ibrik büyük, tepsi büyük
 window.show2 = async () => {
   reset('#2F4A48');

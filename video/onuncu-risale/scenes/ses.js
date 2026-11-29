@@ -45,8 +45,9 @@
   sfx(24.73, 'sweep', -26, { dur: 1.0 });                          // aza: uzuvlarda ışık süpürmesi (24.73-25.73)
   // aletler nimetlerine bağlanır (nimet parlar: 25.71 / 25.87 / 26.03 / 26.19 / 26.35): kısa fırça
   [[25.668, -28.5], [25.84, -31], [25.99, -29.5], [26.162, -31.5], [26.31, -30.5]].forEach(([t, g]) => sfx(t, 'flick', g));
+  sfx(26.79, 'breath', -31, { dur: 0.85 });                        // "anlaşılır ki": ışık boncukları altın bağlarda akar (26.79 + i·0.06)
   sfx(27.45, 'rise', -22, { dur: 2.0 });                           // yukarı yükseliş (27.38-29.6, hız tepesi ~28.5)
-  // ---------------- Perde 5 — Âhiret
+  // ---------------- Perde 5 — Âhiret (inci parıltısı 34.98-35.7 bilerek sessiz: ışıltı/kıvılcım sesi yok)
   sfx(28.2, 'airy', -25, { dur: 0.85 });                           // öndeki bulut kütleleri hızla geçer (28.2-29.0)
   sfx(32.45, 'whoosh-in', -26, { dur: 0.8, peak: 0.8 });           // revağa hızlanan dalış (32.45-33.25)
   sfx(33.45, 'foliage', -28, { dur: 1.7 });                        // dal salkımlarını indirir (33.5-34.95)

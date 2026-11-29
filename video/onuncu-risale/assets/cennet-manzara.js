@@ -223,7 +223,7 @@ const CENNET_M = (() => {
     const colorAt = (x, y) => {
       const u = (x - cx) / R, v = (y - cy) / R; const d2 = u * u + v * v; const nz = Math.sqrt(Math.max(0, 1 - d2));
       const sh = clamp(1 - Math.hypot((x - shx) / (R * 0.7), (y - shy) / (R * 0.56)));
-      const b = 0.06 + Math.pow(nz, 0.7) * 0.62 - u * sd * 0.09 - v * 0.03 + sh * 0.26 + (NOISE(x * ef + 5.1, y * ef + 2.3) - 0.5) * 0.07 + (o.lift ?? 0);
+      const b = 0.06 + Math.pow(nz, 0.7) * 0.62 - u * sd * 0.09 - v * 0.03 + sh * 0.22 + (NOISE(x * ef + 5.1, y * ef + 2.3) - 0.5) * 0.07 + (o.lift ?? 0);
       const ki = clamp(Math.floor(b * n), 0, n - 1);
       if (v > 0.24 && d2 > 0.8 && d2 < 0.93 && ki <= 3) return wtab[ki];
       const t = Math.hypot((x - shx) / R, (y - shy) / R) + (NOISE(x * tf + 11.3, y * tf + 3.7) - 0.5) * 0.3;
@@ -513,18 +513,21 @@ const CENNET_M = (() => {
   }
   // ---- önde hızlı geçen bulut kümeleri (yükselişte paralaks derinliği): 4 ayrı opak küme, aralarında boşluk.
   // Kuşakla aynı palet ve boya; k = 2 boyanır (sc 1.6–1.8'de pikselleşmez). Yerleşim (cx, cy) çevresinde tasarım
-  // x −420…+420 (sc 1.7'de ≈1430 px), y −150…+90.
+  // x −410…+410 (sc 1.7'de ≈1400 px), y ≈ −130…+100; kümeler arasında 35–50 tasarım px'i boşluk.
   let _wisps = null;
   function buildWisps() {
     if (_wisps) return _wisps;
     const r = rng(5260);
-    const DEF = [ // [sol x, taban y, tümsek sayısı, rA, rB, renk]
-      [-420, 40, 3, 34, 62, 0], [-172, 84, 4, 40, 78, 2], [96, 26, 3, 30, 58, 3], [272, 70, 3, 36, 66, 1],
+    const DEF = [ // [merkez x, taban y, genişlik, tümsek sayısı, renk] — aralarında 35–50 px (tasarım) boşluk
+      [-325, 40, 170, 3, 0], [-97, 84, 200, 4, 2], [128, 24, 150, 3, 3], [325, 66, 170, 3, 1],
     ];
-    const masses = DEF.map(([x, yb, n, rA, rB, ti], i) => {
-      const { bumps } = bumpRow(r, x, yb, n, rA, rB);
+    const masses = DEF.map(([mx, yb, wd, n, ti], i) => {
+      let { bumps } = bumpRow(r, 0, 0, n, 40, 70);
       // ortadaki tümseğin üstüne bir tepe: küme tek sıra gibi değil, kabarık küme gibi okunur
       const mid = bumps[Math.floor(n / 2)]; bumps.push([mid[0] + (r() - 0.5) * mid[2] * 0.4, mid[1] - mid[2] * 0.62, mid[2] * 0.66]);
+      const ex0 = Math.min(...bumps.map((q) => q[0] - q[2] * 1.1)), ex1 = Math.max(...bumps.map((q) => q[0] + q[2] * 1.1));
+      const f = wd / (ex1 - ex0), c0 = (ex0 + ex1) / 2; // tam genişliğe ölçekle, merkeze taşı
+      bumps = bumps.map(([x, y, R]) => [mx + (x - c0) * f, yb + y * f, R * f]);
       const fx0 = bumps[0][0] - bumps[0][2] * 0.55, fx1 = bumps[n - 1][0] + bumps[n - 1][2] * 0.55;
       return puffMass(bumps, { k: 2, seed: 9600 + i, pal: cloudPal(CLOUD_TINT[ti], 0.01, 0.26), base: [fx0, fx1, yb + 8], cover: 0.75, rimA: 0.9 });
     });
@@ -1346,7 +1349,9 @@ const CENNET_M = (() => {
       const tip = pts[pts.length - 1]; const [ex, ey] = tip; const dir = Math.sign(tip[0] - pts[0][0]) || (mir ? -1 : 1);
       const leafAt = (x, y, ang, L, col) => leaf(S, x + Math.cos(ang) * L * 0.45, y + Math.sin(ang) * L * 0.45, ang, L, L * 0.4, col, { vein: shade(col, -0.16) });
       for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
-        for (const sg of [-1, 1]) if (r() < 0.75) leafAt(lerp(a[0], b[0], 0.55), lerp(a[1], b[1], 0.55), ang + sg * (0.8 + r() * 0.5) + (sg > 0 ? 0.2 : -0.1), 26 + r() * 10, r.pick(LEAF.slice(3, 7))); }
+        for (const sg of [-1, 1]) if (r() < 0.8) leafAt(lerp(a[0], b[0], 0.55), lerp(a[1], b[1], 0.55), ang + sg * (0.8 + r() * 0.5) + (sg > 0 ? 0.2 : -0.1), 30 + r() * 10, r.pick(LEAF.slice(1, 5))); }
+      // gövde dalcığında küçük yaprak kümesi (açık çimen önünde dalcık "canlı dal" olarak okunsun)
+      if (f.clump) { const a = pts[1], R = f.clump; const sil = smoothPath(blobPts(a[0] + dir * 6, a[1] - R * 0.55, R * 1.05, R * 0.8, 18, 0.12, Math.floor(a[0] * 3 + a[1]))); S.rim(sil, { w: 2, alpha: 0.75 }); fill(S, sil, '#073A30', { h: 130 }); leafClump(S, a[0] + dir * 6, a[1] - R * 0.55, R, { lift: -0.04, sy: 0.8, cover: 2.6, len: [22, 34], wid: [9, 13] }); }
       tube(S, pts, G2, { len: [10, 22], wid: [3, 5], nz, lit: LIT, prof, rimW: 1.5, cover: 3 });
       const st = f.stem ?? 12;
       if (f.t === 'nar') {
@@ -1361,7 +1366,7 @@ const CENNET_M = (() => {
         paintGrapes(S, ex + dir, ey + st + 12, f.s ?? 1, GRAPE);
       }
       // dalcığın ucunda önde iki yaprak: çatal görünür kalır, meyvenin tepesine hafifçe biner
-      leafAt(ex - dir * 4, ey - 4, -Math.PI / 2 - dir * 1.1, 28, LEAF[5]); leafAt(ex + dir * 2, ey - 2, -Math.PI / 2 + dir * 1.25, 24, LEAF[6]);
+      leafAt(ex - dir * 4, ey - 4, -Math.PI / 2 - dir * 1.1, 30, LEAF[3]); leafAt(ex + dir * 2, ey - 2, -Math.PI / 2 + dir * 1.25, 26, LEAF[4]);
     };
     for (const lb of LB) {
       const P2 = crSample(lb.sp, 6);
@@ -1383,7 +1388,7 @@ const CENNET_M = (() => {
   // kadraj içinde kalır (dünya x ≈ 150–870, y ≤ 1745)
   const TREE_SOL = { seed: 5701, mirror: false, at: [-40, 1950],
     low: [[-40, 990], [200, 990], [262, 960], [300, 880], [322, 760], [334, 620], [346, 490], [362, 390], [404, 346], [520, 348], [600, 332], [690, 354], [770, 322], [880, 316], [960, 310]],
-    twigs: [{ wy: 1262, pts: [[-14, -2, 17], [18, 10, 12], [46, 26, 8.5], [64, 42, 6]], fruit: { t: 'nar', R: 25, offs: [[-12, 0], [20, 14]], stem: 12 } }],
+    twigs: [{ wy: 1262, pts: [[-14, -2, 17], [18, 10, 12], [46, 26, 8.5], [64, 42, 6]], fruit: { t: 'nar', R: 25, offs: [[-12, 0], [20, 14]], stem: 12, clump: 30 } }],
     lowBoughs: [
       { pts: [[108, 1440, 40], [176, 1460, 30], [250, 1468, 22], [318, 1482, 15], [362, 1500, 10]], clumps: [[0.3, 46, [-4, -18]], [0.6, 60, [0, -12]], [0.88, 56, [8, -6]], [1.0, 44, [22, 6]]],
         fruit: [{ t: 'nar', at: [292, 1480], len: 54, bend: 6, R: 27, offs: [[-20, 0], [16, 18]] }] },
@@ -1396,8 +1401,8 @@ const CENNET_M = (() => {
     lowBoughs: [
       { pts: [[1070, 1192, 34], [1006, 1208, 27], [942, 1222, 20], [882, 1238, 14], [828, 1252, 10], [790, 1262, 7]], clumps: [[0.18, 40, [4, -18]], [0.38, 50, [0, -12]], [0.58, 46, [-4, -8]], [0.78, 42, [-8, -5]], [0.92, 34, [-10, -2]], [1.0, 26, [-14, 4]]],
         fruit: [{ t: 'uzum', at: [826, 1252], len: 30, s: 0.95, bend: -3 }] },
-      { pts: [[1100, 1520, 38], [1036, 1546, 29], [972, 1568, 22], [910, 1588, 15], [856, 1602, 10], [812, 1612, 7]], clumps: [[0.2, 48, [0, -16]], [0.42, 58, [0, -10]], [0.64, 52, [-6, -6]], [0.84, 44, [-10, -2]], [1.0, 32, [-16, 6]]],
-        fruit: [{ t: 'nar', at: [822, 1609], len: 46, bend: -4, R: 27, offs: [[-22, 0], [10, 16]] }] },
+      { pts: [[1100, 1520, 38], [1036, 1546, 29], [972, 1568, 22], [910, 1588, 15], [856, 1602, 10], [812, 1612, 7], [780, 1618, 5]], clumps: [[0.2, 48, [0, -16]], [0.4, 58, [0, -10]], [0.6, 52, [-6, -6]], [0.78, 44, [-10, -2]], [0.92, 34, [-14, 2]], [1.0, 26, [-16, 6]]],
+        fruit: [{ t: 'nar', at: [796, 1615], len: 44, bend: -4, R: 27, offs: [[-22, 0], [10, 16]] }] },
     ] };
   defSprite('cennet-agac-sol', () => paintTree(TREE_SOL));
   defSprite('cennet-agac-sag', () => paintTree(TREE_SAG));

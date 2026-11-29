@@ -274,6 +274,12 @@
   "gain": -30.5
  },
  {
+  "t": 26.79,
+  "kind": "breath",
+  "gain": -31,
+  "dur": 0.85
+ },
+ {
   "t": 27.4,
   "kind": "paradise",
   "gain": -26,

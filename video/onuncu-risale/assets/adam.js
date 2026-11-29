@@ -1029,15 +1029,22 @@ function adamPinchFrame() {
   const M = (pts) => pts.map(([u, v, t]) => { const p = [W0[0] + (c * u + nvx * v) * k, W0[1] + (s * u + nvy * v) * k]; return t === undefined ? p : [...p, t]; });
   return { M, k };
 }
-function adamHandPinch(S) {
+// o.empty: taneler yenmiş — boş tutam (uçlar neredeyse birleşik). Dolu tutamda başparmak ile işaret ucu aralanır,
+// bir tane ikisinin arasında sıkışır, ikisi dudağa doğru taşar. İki çeşit aynı tohumla ve aynı ara tohum
+// noktalarıyla boyanır: el gövdesi, kıvrık parmaklar ve önkol darbeleri birebir aynıdır (geçişte titreme olmaz).
+function adamHandPinch(S, o = {}) {
   const { M, k } = adamPinchFrame(), a = ADAM_YK.handAng;
   const SK = ADAM_SKIN(), line = shade(SK[0], -0.08, 1.05, -6);
+  // tutam açıklığı: işaret ucu −v (el sırtı), başparmak ucu +v (yüz) yönüne, uca doğru artarak kayar
+  const oi = o.empty ? 0.9 : 3.4, ot = o.empty ? 1.3 : 4.6;
+  const opI = (pts) => pts.map(([u, v, t]) => { const q = [u, v - oi * Math.pow(clamp((u - 62) / 27), 1.5)]; return t === undefined ? q : [...q, t]; });
+  const opT = (pts) => pts.map(([u, v, t]) => { const q = [u, v + ot * Math.pow(clamp((u - 56) / 33), 1.5)]; return t === undefined ? q : [...q, t]; });
   const reg = (pts, ramp0, shf, dirA, big = 1) => {
     const sh = adamShape(M(pts), true, 1.5);
     adamRegion(S, sh, { ramp: ramp0, shade: shf, dir: () => a + dirA + (S.r() - 0.5) * 0.25, len: [14 * big, 28 * big], wid: [6 * big, 10 * big], cover: 2.8, jitter: 3, noise: 0.01, lJit: 0.012, broken: 0.01, rim: false });
     return sh;
   };
-  const tub = (p0, p1, r, o = {}) => adamBand(M([p0, p1]), r * k, { k1: 0.7, ...o });
+  const tub = (p0, p1, r, o2 = {}) => adamBand(M([p0, p1]), r * k, { k1: 0.7, ...o2 });
   const edge = (sh, t0, t1, w = 4.2, th = 0.3) => adamRim(S, adamSub(sh.poly, t0, t1), w, { inward: true, color: line, alpha: 0.8, c: sh.c, th, flat: true, gain: 2.4 });
   // (gerçek ölçüler: 1 cm ≈ 6.7 birim; el kalınlığı bilekte ~4.3 cm, parmak ~1.6 cm)
   // kıvrık orta-yüzük-serçe parmaklar: işaret kavisi ile başparmak arasını doldurur, koyu basamaklar
@@ -1050,35 +1057,49 @@ function adamHandPinch(S) {
   // el gövdesi: el sırtı düz, avuç yanında başparmak kökü şişkinliği
   const body = reg([[-5, -15], [10, -15.6], [25, -15.2], [38, -14.8], [48, -15], [56, -11.5], [58.5, -4], [55, 3], [47, 8.5], [39, 12.5], [30, 17.5], [19, 19.6], [7, 18], [-5, 15]], SK.slice(1, 4), tub([0, -15], [0, 16], 16, { k1: 0.55, bias: 0.06 }), 0, 0.9);
   edge(body, 0.0, 0.36, 4, 0.34);
-  // işaret parmağı: boğumdan kavis çizerek yükselir, ucu başparmak ucuna iner
-  const idx = reg([[45, -14.5], [57, -17], [69, -15.6], [79, -10.6], [85.6, -4], [89, 1.6], [88.8, 5.6, 0.7], [85.6, 6], [82.6, 0.6], [76.6, -4.4], [67, -6.6], [56.5, -5.6], [48, -3.6]], SK.slice(1, 4), tub([58, -15], [87, 2], 5.5, { bias: 0.05 }), 0.5, 0.75);
+  // işaret parmağı: boğumdan kavis çizerek yükselir, ucu başparmak ucuna doğru iner
+  S.r = rng(16301);
+  const idx = reg(opI([[45, -14.5], [57, -17], [69, -15.6], [79, -10.6], [85.6, -4], [89, 1.6], [88.8, 5.6, 0.7], [85.6, 6], [82.6, 0.6], [76.6, -4.4], [67, -6.6], [56.5, -5.6], [48, -3.6]]), SK.slice(1, 4), tub([58, -15], [87, 2], 5.5, { bias: 0.05 }), 0.5, 0.75);
   edge(idx, 0.02, 0.5, 3.8, 0.28);
-  // nar taneleri: parmak uçlarının arasında, dudağa doğru taşar
+  // nar taneleri: biri iki parmak ucunun arasında sıkışmış (başparmağın arkasında), ikisi dudağa doğru taşar
   const ar = 4.7 * k;
-  const A = M([[92.5, 8.5], [88.5, 13.5], [95, 1.5]]);
-  adamAril(S, A[1][0], A[1][1], ar * 0.9, a + 2.3, 301);
-  adamAril(S, A[2][0], A[2][1], ar * 0.95, a + 0.5, 302);
-  adamAril(S, A[0][0], A[0][1], ar, a + 1.45, 303);
-  // başparmak: en önde, kalın ve kısa; ucu işaret ucuna değer
-  const thumb = reg([[33, 18.2], [43, 20.4], [55, 19.2], [67, 15.6], [78.5, 11.6], [85.6, 8.2], [88.6, 4.6, 0.7], [85.2, 1.6], [76, 3], [64, 5.4], [52, 7.4], [42, 8.8]], SK.slice(1, 4), tub([40, 15], [86, 6], 6.5, { bias: 0.1 }), -0.12, 0.8);
+  const A = M([[93.5, 9.5], [89.2, 4.6], [95.5, 0.2]]);
+  if (!o.empty) adamAril(S, A[1][0], A[1][1], ar * 0.82, a + 1.9, 301);
+  // başparmak: en önde, kalın ve kısa; ucu işaret ucuna doğru
+  S.r = rng(16302);
+  const thumbPts = opT([[33, 18.2], [43, 20.4], [55, 19.2], [67, 15.6], [78.5, 11.6], [85.6, 8.2], [88.6, 4.6, 0.7], [85.2, 1.6], [76, 3], [64, 5.4], [52, 7.4], [42, 8.8]]);
+  const thumb = reg(thumbPts, SK.slice(1, 4), tub([40, 15], [86, 6], 6.5, { bias: 0.1 }), -0.12, 0.8);
   edge(thumb, 0.0, 0.55, 4, 0.3);
-  S.line(adamCurve(M([[43, 8.8], [52, 7.4], [64, 5.4], [76, 3]]), false, 1.5), 3.6, line, { w1: 1.6, edge: false, taper: true });
+  S.line(adamCurve(M(opT([[43, 8.8], [52, 7.4], [64, 5.4], [76, 3]])), false, 1.5), 3.6, line, { w1: 1.6, edge: false, taper: true });
   // tırnaklar
   const nail = (pts) => { const sh = adamShape(M(pts), true, 1); adamFill(S, sh.path, shade(SK[3], 0.05, 0.75, 8), 0.95); S.line(sh.poly.concat([sh.poly[0]]), 1.4, shade(SK[1], -0.04), { edge: false }); };
-  nail([[82, 9.6], [86.4, 7.6], [87.6, 5], [83.4, 6.2]]);
-  nail([[85.2, -3.4], [87.8, 0], [88.2, 4], [85.8, 2]]);
+  nail(opT([[82, 9.6], [86.4, 7.6], [87.6, 5], [83.4, 6.2]]));
+  nail(opI([[85.2, -3.4], [87.8, 0], [88.2, 4], [85.8, 2]]));
   // boğum ışığı (el sırtı)
   S.dab(...M([[28, -11]])[0], a, 24, 5, SK[4], { alpha: 0.5, dry: 1 });
-  return { pinch: M([[88, 4]])[0], arils: A, shapes: [body, idx, thumb] };
+  if (!o.empty) {
+    adamAril(S, A[2][0], A[2][1], ar * 0.92, a + 0.5, 302);
+    adamAril(S, A[0][0], A[0][1], ar, a + 1.45, 303);
+  }
+  return { pinch: M([[88, 4]])[0], arils: o.empty ? [] : A, shapes: [body, idx, thumb] };
 }
 
 function adamPaintYkBody(S) {
   const SP = ADAM_PAL.shirt, k = ADAM_YK.k;
-  // uzak (sağ) üst kol: gövdenin arkasından dirseğe; gövde üstüne boyanınca yalnız göbek önünde koyu bir kama kalır
+  // uzak (sağ) üst kol: omuz hafif öne alınmış (gövde ~10° bize dönük), kol göğsün ön hattının ARKASINDAN çıkar ve
+  // göğüs boyunca dirseğe iner. Gövdeden önce boyanır: yalnız göğüs/karın önündeki kısmı görünür (kol inerken
+  // önkolla arasında açılan "V" içinde üst kol okunur). Dirsek = önkolun pivotu (ADAM_YK.elbow).
   const E = ADAM_YK.elbow, FS = adamDk(SP, -0.1);
-  const farUp = [[420, 850], [lerp(420, E[0], 0.55), lerp(850, E[1], 0.55)], E];
-  const fu = adamShape(adamTube(farUp, [86, 78, 68], { startCap: 1, endCap: 1 }));
-  adamCloth(S, fu, { ramp: FS.slice(0, 4), shade: adamBand(farUp, [86, 78, 68], { bias: -0.06 }), dir: adamAlong(farUp, S, 0.12), len: [90, 170], wid: [16, 24], jitter: 12 });
+  const farUp = [[505, 860], [lerp(505, E[0], 0.55) + 6, lerp(860, E[1], 0.55)], E];
+  const fuH = [80, 74, 66];
+  const fu = adamShape(adamTube(farUp, fuH, { startCap: 1, endCap: 1 }));
+  adamCloth(S, fu, { ramp: FS.slice(0, 4), shade: adamBand(farUp, fuH, { bias: -0.08 }), dir: adamAlong(farUp, S, 0.12), len: [90, 170], wid: [16, 24], jitter: 12 });
+  adamClip(S, fu.path, () => {
+    // ön kenarda kırık koyu çizgi, dirsek içinde kısa kıvrım
+    const tb = adamTube(farUp, fuH, { startCap: 1, endCap: 1 });
+    adamRim(S, adamSub(adamCurve(tb.R, false), 0.2, 1), 7, { inward: true, color: SP[0], c: fu.c, th: 0.2, flat: true, gain: 3, alpha: 0.9 });
+    S.line(adamCurve([[E[0] - 30, E[1] - 150], [E[0] - 18, E[1] - 95], [E[0] - 14, E[1] - 52]], false), 6, SP[0], { w1: 2, edge: false, taper: true });
+  });
   // boyun kökü + gövde
   adamNeckStub(S, 161, ADAM_YK.gx, ADAM_YK.top, ADAM_YK.hs, ADAM_YK_COLLAR, { detail: 0.6 });
   const tp = adamYkTorso(), torso = adamShape(tp);
@@ -1098,21 +1119,39 @@ function adamPaintYkBody(S) {
     S.x.save(); S.x.translate(34, 22); S.x.globalAlpha = 0.85; S.x.fillStyle = SP[0]; S.x.fill(shU.path); S.x.restore();
     S.line(adamCurve(ADAM_YK_COLLAR.slice(1, 6).map(([x, y]) => [x, y + 7]), false), 8, SP[0], { w1: 5, edge: false });
   });
-  // yakın (sol) kol: omuzdan dik sarkar, dirsek kadraj altında; önkol öne-aşağı uzanır. Gövdeden bir ton açık.
+  // yakın (sol) kol: omuzdan dik sarkar; dirsek göbek hizasında, önkol öne-aşağı kucağa uzanır, el kucakta durur.
+  // Sahnede sofranın tablası/örtüsü bunların hepsini örter (kadraj altına uzanan kol bandı yok). Gövdeden bir ton açık.
   const AP = adamDk(SP, 0.05);
-  const fo = [up[2], [up[2][0] + 150, up[2][1] + 200], [up[2][0] + 300, up[2][1] + 400]];
-  const tf = adamTube(fo, [30 * k, 28 * k, 25 * k], { startCap: 1 });
-  adamCloth(S, adamShape(tf), { ramp: AP.slice(0, 4), shade: adamBand(fo, [30 * k, 28 * k, 25 * k], { bias: 0.04 }), dir: adamAlong(fo, S, 0.12), len: [90, 170], wid: [16, 24], jitter: 12 });
+  const E2 = up[2], W2 = [E2[0] + 268, E2[1] + 150];
+  const fo = [E2, [lerp(E2[0], W2[0], 0.5), lerp(E2[1], W2[1], 0.5) - 6], W2], hf = [30 * k, 27 * k, 23 * k];
+  const fa = Math.atan2(W2[1] - fo[1][1], W2[0] - fo[1][0]);
+  adamHandRelaxed(S, W2[0] - Math.cos(fa) * 30, W2[1] - Math.sin(fa) * 30, fa + 0.45, 2.3, { dk: 0.02 });
+  const tf = adamTube(fo, hf, { startCap: 1, endCap: 0.5 }), shF = adamShape(tf);
+  adamCloth(S, shF, { ramp: AP.slice(0, 4), shade: adamBand(fo, hf, { bias: 0.0 }), dir: adamAlong(fo, S, 0.12), len: [80, 150], wid: [16, 24], jitter: 12 });
+  adamCuff(S, fo, hf, 0.82, 7, SP[0]);
+  adamRim(S, adamSub(adamCurve(tf.R, false), 0.1, 1), 7, { inward: true, color: SP[0], c: shF.c, th: 0.25, flat: true, gain: 3, alpha: 0.85 });
   adamCloth(S, shU, { ramp: AP.slice(0, 4), shade: adamBand(up, hu, { k1: 0.62, bias: 0.07 }), dir: adamAlong(up, S, 0.12), len: [100, 180], wid: [16, 24], jitter: 12 });
   adamRim(S, adamSub(adamCurve(tu.R, false), 0.06, 1), 8, { inward: true, color: SP[0], c: shU.c, th: 0.16, flat: true, gain: 3, alpha: 0.9 });
   adamRim(S, adamSub(adamCurve(tu.L, false), 0.1, 1), 8, { inward: true, color: SP[0], c: shU.c, th: 0.2, flat: true, gain: 3, alpha: 0.85 });
   // koltuk altı / dirsek iç kıvrımları
   S.line(adamCurve([[S0[0] + 66, S0[1] + 170], [S0[0] + 80, S0[1] + 280], [S0[0] + 76, S0[1] + 380]], false), 6, SP[0], { w1: 2, edge: false, taper: true });
+  S.line(adamCurve([[E2[0] + 60, E2[1] - 40], [E2[0] + 92, E2[1] + 8], [E2[0] + 104, E2[1] + 52]], false), 6, SP[0], { w1: 2, edge: false, taper: true });
+  // sofranın altı: gövdenin alt kısmı masa gölgesine girer, kadrajın alt kenarı yumuşakça söner
+  // (geniş planda örtünün altından bakıldığında sert kesik kenar görünmesin)
+  const x = S.x; x.save();
+  x.globalCompositeOperation = 'source-atop';
+  const g = x.createLinearGradient(0, 1500, 0, ADAM_YK.h); g.addColorStop(0, 'rgba(18,16,40,0)'); g.addColorStop(0.45, 'rgba(18,16,40,0.38)'); g.addColorStop(1, 'rgba(18,16,40,0.62)');
+  x.fillStyle = g; x.fillRect(0, 1500, ADAM_YK.w, ADAM_YK.h - 1500);
+  x.globalCompositeOperation = 'destination-out';
+  const f = x.createLinearGradient(0, 1630, 0, ADAM_YK.h - 4); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(1, 'rgba(0,0,0,1)');
+  x.fillStyle = f; x.fillRect(0, 1630, ADAM_YK.w, ADAM_YK.h - 1630);
+  x.restore();
 }
 
-function adamPaintYkArm(S) {
+function adamPaintYkArm(S, o = {}) {
   const SP = adamDk(ADAM_PAL.shirt, 0.02), k = ADAM_YK.k;
-  const hp = adamHandPinch(S);
+  const hp = adamHandPinch(S, o);
+  S.r = rng(16303); // kol / kol-bos: önkol darbeleri birebir aynı kalsın (yalnız tutam değişir)
   const E = ADAM_YK.elbow, W0 = ADAM_YK.wrist;
   const axis = [E, [lerp(E[0], W0[0], 0.5), lerp(E[1], W0[1], 0.5)], W0];
   const half = [22 * k, 20.5 * k, 19.5 * k];
@@ -1122,6 +1161,8 @@ function adamPaintYkArm(S) {
   adamRim(S, adamSub(adamCurve(tf.R, false), 0.0, 1), 3.6, { inward: true, color: SP[0], c: sh.c, th: 0.42, flat: true, gain: 2.4, alpha: 0.6 });
   adamCuff(S, axis, half, 0.86, 6, SP[0]);
   S.line(adamCurve([[E[0] + 14, E[1] - 300], [E[0] + 26, E[1] - 380], [E[0] + 30, E[1] - 450]], false), 5, SP[0], { w1: 2, taper: true, edge: false });
+  // dirsek ucu: önkolun alt ucunda yuvarlak kemik çıkıntısı (koyu kısa yay) — masaya dayanan nokta
+  S.line(adamCurve([[E[0] - 52, E[1] + 26], [E[0] - 20, E[1] + 58], [E[0] + 24, E[1] + 62]], false), 6, SP[0], { w1: 2.5, taper: true, edge: false });
   return hp;
 }
 
@@ -1138,6 +1179,13 @@ defSprite('adam-yakin-govde', () => {
 defSprite('adam-yakin-kol', () => {
   const S = adamSprite(ADAM_YK.w, ADAM_YK.h, 163);
   adamPaintYkArm(S);
+  return adamOut(S, ADAM_YK.elbow[0], ADAM_YK.elbow[1]);
+});
+// taneler yendikten sonraki kol: 'adam-yakin-kol' ile aynı çerçeve, aynı pivot (dirsek), aynı poz ve darbeler;
+// yalnız tutam boş (başparmak ile işaret ucu neredeyse birleşik). Sahne el ağza vardığında kol → kol-bos geçer.
+defSprite('adam-yakin-kol-bos', () => {
+  const S = adamSprite(ADAM_YK.w, ADAM_YK.h, 163);
+  adamPaintYkArm(S, { empty: true });
   return adamOut(S, ADAM_YK.elbow[0], ADAM_YK.elbow[1]);
 });
 
