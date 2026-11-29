@@ -74,7 +74,10 @@ Her fotoğrafta SABİT kalanlar:
 - RNK ya da başka bir yayınevi adı veya logosu yoktur.
 - Renkler: Risale **#D68661** (açık, soluk terrakota-gül, açık kahve deriye çalan; sahnenin ışığında gerçek, yeni boyalı
   deri gibi doğal; düz/baskı turuncu değil); Kur'an **#144173** (okyanus mavisi).
-- Ölçüler ve kalınlıklar referanstaki gerçek kitaplar kadardır; Kur'an kitaplarla aynı boyda ve kalınlıktadır.
+- Ölçüler ve kalınlıklar referanstaki gerçek kitaplar kadardır; Kur'an Risalelerle aynı boy ve endedir ama en kalınlarından
+  biraz (yaklaşık beşte bir) daha kalındır.
+- Türkçe harfler referanstaki yazı biçimiyle aynı ve doğrudur: Ş/ş'nin altındaki çengel referanstaki gibi harfe bitişik
+  (ayrı nokta, virgül ya da eksik değil); Ç, Ğ, İ, Ö, Ü, î, â da doğru.
 - Ciltler yepyenidir: eskime, aşınma, çizik, bozulma yoktur; kabartmalar ve desenler keskin ve nettir.
 - Kur'an her fotoğrafta vardır: Risalelerle paralel, dik; sıranın sol ucundaki ilk kitap; sırtı onlarınki gibi kameraya
   dönük; ön kapağı görünür (kamera soldan önden 3/4 açıyla bakar; mushaf sağdan sola açıldığı için sırtı bize dönük
