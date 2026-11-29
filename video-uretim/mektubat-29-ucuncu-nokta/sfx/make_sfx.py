@@ -37,9 +37,9 @@ from audiolib import SR, N, peak_window_loudness, kweight  # noqa: E402
 # mix.py ducks the events ~7 dB under speech but the beds only ~3 dB (and holds that through every
 # pause, so they do not pump), hence the beds are calibrated 4 dB lower than before (-33 -> -37):
 # under speech they sit where they did, in gaps / after the last word they rise only 3 dB.
-REF_EVENT_LUFS = -23.0
-REF_AMB_LUFS = -37.0
-MASTER_TRIM_DB = 0.0
+REF_EVENT_LUFS = -27.0   # v3: whole palette 4 dB quieter (client: 'kısık olsun')
+REF_AMB_LUFS = -40.5
+MASTER_TRIM_DB = 6.0   # v3: lands the SFX ~32 LU under the voice (v1 was 27 LU): quieter, still perceptible in pauses
 TYPE_TRIM_DB = {}  # optional per-type trims, e.g. {"thunder_soft": -2.0}
 MASTER_FADE_OUT_S = 1.0   # the bus fades over its last second (QA #11)
 
@@ -438,6 +438,7 @@ AMB_SPACE = {
     "room_warm": "room", "lamp_flame": "room", "night_wind": "night",
     "mountain_wind": "mountain", "rain": "mountain", "storm_wind": "mountain",
     "dawn": "garden", "room_tone": "room", "air_drift": "sky", "air_floor": "garden",
+    "cemetery": "garden", "garden_stream": "garden", "paper_room": "room",
 }
 
 
@@ -731,15 +732,59 @@ def a_dawn(n, rng):
     return unit(air) + 0.4 * unit(b)
 
 
+def a_cemetery(n, rng):
+    """v3: a quiet cemetery in soft afternoon air: a gentle breeze in the cypresses (dark 250-700 Hz band
+    + a soft needle-hiss at 1.8 kHz riding the gusts, LP 3.5 kHz) and very rare distant small birds. No drones."""
+    dur = n / SR
+    gust = Ctrl(dur, 0.12, rng)
+    breeze = wind_layer(n, rng, 250, 700, 1.0, gust, 0.35, 3000, -5, 0.45, 0.3)
+    m = lambda f, t: logbp(f, 1800, 0.55) * lowsoft(f, 3500, 3)  # noqa: E731
+    needles = st_shaped(n, m, rng, 0.25) * (gust(tv(n)) ** 2)[:, None]
+    b = birds(n, rng, 0.1, 2300, 3400, start=0.8, lp=3200, pan_w=0.8)
+    return unit(breeze) + 0.12 * unit(needles) + 0.07 * unit(b)
+
+
+def a_garden_stream(n, rng):
+    """v3: rivers flowing beneath (the garden): a soft continuous murmur - slow bubbles (55/s, 450-2000 Hz,
+    rising-pitch damped sines) over a flow band at 900 Hz with slow turbulence, LP 4.5 kHz - plus a faint
+    leaf breath. Gentle and steady, no sparkle, no pad."""
+    dur = n / SR
+    t = tv(n)
+    bub = np.zeros((n, 2))
+    for t0 in poisson_times(rng, dur - 0.1, 55):
+        r = rng.random()
+        f0 = 450 * (2000 / 450) ** r
+        tau = 0.004 + 0.012 * (1 - r)
+        m = N(tau * 6)
+        tt = tv(m)
+        y = chirp_tone(f0 * (1 + 0.2 * tt / (6 * tau)), env_hit(m, 0.0008, tau))
+        y /= np.sqrt(np.sum(y * y)) + 1e-12
+        add(bub, pan(y * rng.lognormal(0, 0.45), rng.uniform(-0.6, 0.6)), N(t0))
+    fl = Ctrl(dur, 0.6, rng)
+    mask = lambda f, tt: logbp(f, 900, 1.0) * lowsoft(f, 3200, 3) * highsoft(f, 120, 2)  # noqa: E731
+    flow = st_shaped(n, mask, rng, 0.4, 2048) * (0.75 + 0.25 * fl(t))[:, None]
+    gust = Ctrl(dur, 0.1, rng)
+    ml = lambda f, tt: logbp(f, 2600, 0.5) * lowsoft(f, 4500, 3)  # noqa: E731
+    leaves = st_shaped(n, ml, rng, 0.2) * (0.3 + 0.7 * gust(t) ** 2)[:, None]
+    return bfilt(unit(flow) + 0.55 * unit(bub) + 0.08 * unit(leaves), "lowpass", 4500, 2)
+
+
+def a_paper_room(n, rng):
+    """v3: the paper 'board' of the diagrams: a very quiet warm room tone (darker than room_warm)."""
+    return a_room(n, rng, 1.25)
+
+
 AMB_GEN = {
     "meadow": a_meadow, "air_rise": a_air_rise, "berzah": a_berzah, "radiant": a_radiant,
     "room_warm": a_room_warm, "lamp_flame": a_lamp_flame, "night_wind": a_night_wind,
     "mountain_wind": a_mountain_wind, "rain": a_rain, "storm_wind": a_storm_wind,
     "dawn": a_dawn, "room_tone": a_room_tone, "air_drift": a_air_drift, "air_floor": a_air_floor,
+    "cemetery": a_cemetery, "garden_stream": a_garden_stream, "paper_room": a_paper_room,
 }
 AMB_SEND = {"meadow": 0.15, "air_rise": 0.2, "berzah": 0.3, "radiant": 0.3, "room_warm": 0.1,
             "lamp_flame": 0.2, "night_wind": 0.15, "mountain_wind": 0.15, "rain": 0.15,
-            "storm_wind": 0.1, "dawn": 0.2, "room_tone": 0.05, "air_drift": 0.15, "air_floor": 0.0}
+            "storm_wind": 0.1, "dawn": 0.2, "room_tone": 0.05, "air_drift": 0.15, "air_floor": 0.0,
+            "cemetery": 0.18, "garden_stream": 0.15, "paper_room": 0.05}
 
 # ======================================================================================
 # EVENTS - each returns stereo (onset at index 0) and a list of impact times (s, relative)
@@ -1456,6 +1501,147 @@ def e_soft_page(c, rng):
     add(flap, lpnoise(rng, k, 600) * env_hit(k, 0.01, 0.05), N(0.3))
     y = unit(r) + 0.5 * pan(unit(flap), 0.1)
     return soft_lp(y, 6500), []
+
+
+# ======================================================================================
+# v3 events (client: beautifully chosen, soft, quiet; nothing crude, no chimes/whooshes of magic)
+# ======================================================================================
+
+def e_bee_pass(c, rng):
+    """a bee working the flowers: a soft wing hum (190-230 Hz fundamental, harmonics falling 1/k^1.6,
+    LP 1.6 kHz) with a breathy band, audible only while flying (segments in c['fly'], relative s),
+    near-silent while it sits; pan follows c['pan_path']; gentle Doppler-like pitch on each flight."""
+    dur = c.get("dur", 3.6)
+    n = N(dur + 0.2)
+    t = tv(n)
+    fly = c.get("fly", [[0.0, dur]])
+    g = np.zeros(n)
+    for a, b in fly:
+        g += np.clip((t - a) / 0.12, 0, 1) * np.clip((b - t) / 0.15, 0, 1)
+    g = gaussian_filter1d(np.clip(g, 0, 1), N(0.03)) * 0.94 + 0.06 * np.clip(t / 0.2, 0, 1) * np.clip((dur - t) / 0.3, 0, 1)
+    wob = Ctrl(dur + 0.2, 5.0, rng)
+    f0 = 196 + 18 * g + 6 * (wob(t) - 0.5)
+    ph = 2 * np.pi * np.cumsum(f0) / SR
+    am = 1 + 0.18 * np.sin(2 * np.pi * 11 * t + rng.uniform(0, 6))
+    y = sum(np.sin(k * ph + rng.uniform(0, 6)) / k ** 1.6 for k in range(1, 9)) * am
+    y = bfilt(y, "lowpass", 1600, 2)
+    br = bfilt(rng.standard_normal(n), "bandpass", [300, 1400], 2) * (0.5 + 0.5 * np.sin(ph) ** 2)
+    y = unit(y) + 0.25 * unit(br)
+    y *= g
+    pp = c.get("pan_path", [[0.0, -0.4], [dur, 0.5]])
+    pv = np.interp(t, [p[0] for p in pp], [p[1] for p in pp])
+    out = np.stack([y * np.cos((pv + 1) * np.pi / 4), y * np.sin((pv + 1) * np.pi / 4)], axis=1) * np.sqrt(2)
+    return out * rc_fade(n, 0.05, 0.2)[:, None], []
+
+
+def e_warm_breath(c, rng):
+    """a deed's small light appears: an almost subliminal warm breath (band 480 -> 820 Hz, LP 2.4 kHz),
+    no glints, no tone."""
+    dur = c.get("dur", 0.9)
+    n = N(dur + 0.3)
+    fc = lambda tt: 480 * (820 / 480) ** np.clip(tt / dur, 0, 1)  # noqa: E731
+    mask = lambda f, tt: logbp(f, fc(tt), 0.9) * lowsoft(f, 2400, 3) * highsoft(f, 120, 2)  # noqa: E731
+    x = st_shaped(n, mask, rng, 0.5, 2048) * env_swell(n, 0.45, 1.6, 2.2)[:, None]
+    return x, []
+
+
+def e_stone_lift(c, rng):
+    """picking a stone off the path: a short soft soil scrape (grit rustle 600-2500 Hz) + tiny lift thud."""
+    n = N(0.35)
+    r = rustle(n, rng, 600, 2500, 90, 0.004, 0.6) * env_hit(n, 0.01, 0.06)[:, None]
+    out = unit(r)
+    add(out, pan(thud(rng, 380, 0.02, 140, 0.02, 0.3), 0.05) * 0.6, N(0.02))
+    return soft_lp(out, 4000) * rc_fade(n, 0.002, 0.05)[:, None], [0.0]
+
+
+def e_stone_land(c, rng):
+    """the stone lands in the grass beside the path: a muffled thud and a little grass brush."""
+    n = N(0.4)
+    out = np.zeros((n, 2))
+    add(out, pan(thud(rng, 300, 0.03, 110, 0.035, 0.25), 0.25), 0)
+    r = rustle(n, rng, 700, 3000, 70, 0.006, 0.6) * env_hit(n, 0.004, 0.08)[:, None]
+    out = out + 0.35 * unit(r) * rms(out)
+    return soft_lp(out, 3500), [0.0]
+
+
+def e_paper_slide(c, rng):
+    """a painted panel slides onto the paper board: a soft paper swish (1-5 kHz rustle under a swell)."""
+    dur = c.get("dur", 0.45)
+    n = N(dur + 0.15)
+    r = rustle(n, rng, 900, 5000, 140, 0.003, 0.5, floor=0.6) * env_swell(n, 0.4, 1.4, 2.0)[:, None]
+    mask = lambda f, tt: logbp(f, 2200, 0.8) * lowsoft(f, 5500, 3)  # noqa: E731
+    air = st_shaped(n, mask, rng, 0.5) * env_swell(n, 0.45, 1.5, 2.0)[:, None]
+    return soft_lp(unit(r) + 0.6 * unit(air), 6000), []
+
+
+def e_pencil_sketch(c, rng):
+    """a quick pencil sketch on paper: 6-9 short strokes, each a 2-5 kHz graphite grain band with
+    fibre roughness AM; soft, close, LP 6 kHz."""
+    dur = c.get("dur", 0.9)
+    n = N(dur + 0.15)
+    out = np.zeros((n, 2))
+    k = int(rng.integers(6, 10))
+    starts = np.sort(rng.uniform(0, dur - 0.12, k))
+    for t0 in starts:
+        m = N(rng.uniform(0.07, 0.16))
+        mask = lambda f, tt: logbp(f, rng.uniform(2600, 3800), 0.6) * lowsoft(f, 6000, 3) * highsoft(f, 900, 2)  # noqa: E731
+        g = st_shaped(m, mask, rng, 0.7)
+        rough_am = 0.55 + 0.45 * crinkle(m, rng, 260, 0.002)
+        g *= (rough_am * np.sin(np.pi * np.linspace(0, 1, m)) ** 0.7)[:, None]
+        add(out, g * rng.uniform(0.6, 1.0), N(t0))
+    return soft_lp(out, 6000), []
+
+
+def e_eraser(c, rng):
+    """the sketch is erased: a soft rubber rub, 1-3 kHz band with a 7-9 Hz back-and-forth swell."""
+    dur = c.get("dur", 0.45)
+    n = N(dur + 0.1)
+    t = tv(n)
+    mask = lambda f, tt: logbp(f, 1700, 0.7) * lowsoft(f, 4000, 3) * highsoft(f, 400, 2)  # noqa: E731
+    x = st_shaped(n, mask, rng, 0.6)
+    am = (0.35 + 0.65 * np.abs(np.sin(np.pi * rng.uniform(7, 9) * t))) * rc_fade(n, 0.04, 0.12)
+    return soft_lp(x * am[:, None], 4500), []
+
+
+def e_leaves_soft(c, rng):
+    """a soft breath of leaves (gentler than leaf_rustle): 1-4 kHz rustle, slow swell, LP 4.5 kHz."""
+    dur = c.get("dur", 1.2)
+    n = N(dur + 0.2)
+    r = rustle(n, rng, 900, 4000, 60, 0.008, 0.6, floor=0.4) * env_swell(n, 0.45, 1.6, 2.0)[:, None]
+    return soft_lp(r, 4500), []
+
+
+def e_footsteps_soft(c, rng):
+    """footsteps on wet earth: per step a low heel (150 Hz LP thud) and a soft damp press (500-1800 Hz
+    band, tau 70 ms), no crunch, no pebbles; LP 3 kHz."""
+    rel = c["_rel_times"]
+    n = N(rel[-1] + 0.5)
+    out = np.zeros((n, 2))
+    gs = step_gains(c, len(rel))
+    for i, t0 in enumerate(rel):
+        m = N(0.3)
+        heel = thud(rng, 180, 0.035, 85, 0.04, 0.2)
+        press = st_shaped(m, lambda f, tt: logbp(f, 900, 0.8) * lowsoft(f, 1800, 3), rng, 0.6) * env_hit(m, 0.012, 0.07)[:, None]
+        y = np.zeros((m, 2))
+        add(y, pan(heel, 0.0), 0)
+        y = y + 0.5 * unit(press) * rms(y)
+        add(out, pan(y.mean(axis=1) * gs[i] * rng.uniform(0.85, 1.0), 0.06 * (1 if i % 2 else -1)), N(t0))
+    return soft_lp(out, 3000), list(rel)
+
+
+def e_cloth_soft(c, rng):
+    """a very soft garment movement (lower and darker than cloth_move)."""
+    n = N(c.get("dur", 0.4))
+    r = rustle(n, rng, 350, 2200, 45, 0.012, 0.7) * env_swell(n, 0.35, 1.3, 2.0)[:, None]
+    return soft_lp(r, 3000), []
+
+
+def e_wood_set(c, rng):
+    """an object set down gently on a wooden table: soft muted knock (modes 240/610/1150 Hz, felt mallet)."""
+    n = N(0.4)
+    y = modal([240, 610, 1150], [0.05, 0.03, 0.018], [1.0, 0.45, 0.2], 0.4, attack=0.004, rng=rng)
+    y = soft_lp(y, 2600)
+    return pan(y * rc_fade(n, 0.0, 0.1)[:n] if len(y) >= n else y, c.get("pan", 0.0)), [0.0]
 
 
 EV_GEN = {k[2:]: v for k, v in globals().items() if k.startswith("e_") and callable(v)}

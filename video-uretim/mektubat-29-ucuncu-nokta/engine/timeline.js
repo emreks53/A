@@ -1,7 +1,7 @@
 // timeline.js — integrates all scenes, transitions, overlay and post parameters.
 import { W, H } from './core.js';
-import * as world from './scenes/world.js';
-import * as endcard from './scenes/endcard.js';
+import * as world from './scenes/world3.js';
+import * as endcard from './scenes/endcard_photo.js';
 import { drawOverlay as overlay, setScene } from './overlay.js';
 export const DURATION = 59.6;
 let lamps = null, mountain = null;
@@ -9,6 +9,7 @@ const SEG = { worldEnd: 35.6, lampsEnd: 42.0, mountainEnd: endcard.T0 };
 let off = null;
 export async function init() {
   await world.init();
+  if (endcard.init) await endcard.init();
   try { lamps = await import('./scenes/lamps.js'); if (lamps.init) await lamps.init(); } catch (e) { console.warn('lamps missing', e.message); lamps = null; }
   try { mountain = await import('./scenes/mountain.js'); if (mountain.init) await mountain.init(); } catch (e) { console.warn('mountain missing', e.message); mountain = null; }
   off = new OffscreenCanvas(W, H);

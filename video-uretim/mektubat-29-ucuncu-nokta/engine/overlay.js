@@ -33,8 +33,8 @@ function wrap(o, text, px) {
 
 // per-gloss tone (text colour) chosen for the picture behind it, trimmed end times, and small onset corrections
 // (wav2vec2 starts measured 40–70 ms late on these words)
-const TONE = { 9: 'ink', 10: 'ink' };
-const BLEND = { 7: true, 12: true };            // background changes under these: blend ivory↔ink by brightness
+const TONE = { 7: 'ink', 9: 'ink', 10: 'ink', 11: 'ink', 12: 'ink' };
+const BLEND = { 6: 1 };   // starts over the dark full frame as the triptych forms            // background changes under these: blend ivory↔ink by brightness
 const OFF = { 4: 9.45, 6: 12.9, 7: 17.95, 10: 31.62, 12: 35.5, 14: 41.6 };
 const EARLY = { 1: 0.05, 7: 0.05, 9: 0.06, 15: 0.04, 18: 0.05 };
 function glossText(o, lines, y0, lh, ink, alpha) {
@@ -60,11 +60,10 @@ function drawGloss(o, g, t, lum, next, idx) {
   const on = g.on - (EARLY[idx] || 0);
   const nextOn = next ? next.on - (EARLY[idx + 1] || 0) : 99;
   const off = OFF[idx] ?? g.off;
-  const stacked = next && nextOn - off < 0.45;
-  const tin = invlerp(on - 0.07, on + 0.28, t);
-  // stacked: the old line lifts BEFORE the new word starts, then fades while the new one rises in
-  const lift = stacked ? E.outCubic(invlerp(nextOn - 0.32, nextOn - 0.05, t)) : 0;
-  const tout = stacked ? invlerp(nextOn + 0.04, nextOn + 0.42, t) : invlerp(off - 0.32, off, t);
+  const replaced = next && nextOn - off < 0.45;      // the next meaning arrives while this one is still up: this one leaves as it arrives
+  const tin = invlerp(on - 0.03, on + 0.22, t);
+  const lift = 0, stacked = false;
+  const tout = replaced ? invlerp(nextOn - 0.15, nextOn - 0.03, t) : invlerp(off - 0.32, off, t);
   if (tin <= 0 || tout >= 1) return;
   const a = E.outCubic(tin) * (1 - E.inCubic(tout));
   o.save();
@@ -76,7 +75,7 @@ function drawGloss(o, g, t, lum, next, idx) {
   o.font = GL_FONT(px);
   const push = stacked ? (nl + lines.length) * px * 0.54 + (nl > 1 ? 30 : 16) : 0;
   const rise = (1 - E.outCubic(tin)) * 18 + (stacked ? -push * lift : E.inCubic(tout) * -14);
-  const lh = px * 1.08; const y0 = GL_Y + rise - (lines.length - 1) * lh * 0.5;
+  const lh = px * 1.08; const y0 = GL_Y + (idx === GLOSSES.length - 1 ? 48 : 0) + rise - (lines.length - 1) * lh * 0.5;   // the last meaning sits under the Arabic words
   o.letterSpacing = `${(0.5 + (1 - E.outCubic(tin)) * 3).toFixed(2)}px`;
   if (BLEND[idx]) {
     const k = smooth(invlerp(0.45, 0.62, lum));
@@ -89,9 +88,10 @@ function drawGloss(o, g, t, lum, next, idx) {
   o.restore();
 }
 
-// ------------------------------------------------------------------ Arabic calligraphy (gold), revealed right→left with the recitation
+// ------------------------------------------------------------------ the Arabic words (plain ivory type, no gold, no glow), low in the frame
+// just above their Turkish meaning; revealed right→left with the recitation. Nothing in the sky, nothing shining (client rules).
 const AR_LINES = ['اَلْحَمْدُ لِلّٰهِ', 'عَلٰى كُلِّ حَالٍ'];
-const AR = { y: [440, 625], px: 150 };
+const AR = { y: [1192, 1300], px: 88 };
 let arCache = null;
 function arabicLines() {
   if (arCache) return arCache;
@@ -100,13 +100,10 @@ function arabicLines() {
     const c = new OffscreenCanvas(W, HGT); const g = c.getContext('2d');
     g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.direction = 'rtl'; g.font = `700 ${AR.px}px Amiri`;
     const y = PADT;
-    g.save(); g.shadowColor = 'rgba(255,240,205,0.9)'; g.shadowBlur = 46; g.fillStyle = 'rgba(255,238,200,0.85)'; g.fillText(ln, W / 2, y); g.restore();
-    g.save(); g.strokeStyle = 'rgba(92,58,20,0.75)'; g.lineWidth = 7; g.lineJoin = 'round'; g.strokeText(ln, W / 2, y + 2); g.restore();
-    const gr = g.createLinearGradient(0, y - AR.px, 0, y + AR.px * 0.5);
-    gr.addColorStop(0, '#FCEBB0'); gr.addColorStop(0.3, '#EDC163'); gr.addColorStop(0.55, '#D59B3A'); gr.addColorStop(0.75, '#F3D17E'); gr.addColorStop(1, '#B9802C');
-    g.fillStyle = gr; g.strokeStyle = 'rgba(110,70,22,0.85)'; g.lineWidth = 2.6; g.lineJoin = 'round';
-    g.strokeText(ln, W / 2, y); g.fillText(ln, W / 2, y);
-    if (TEX.bristle) { g.save(); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 0.35; const p = g.createPattern(TEX.bristle, 'repeat'); p.setTransform(new DOMMatrix().rotateSelf(-8).scaleSelf(0.5, 0.5)); g.fillStyle = p; g.fillRect(0, 0, W, HGT); g.restore(); }
+    // legibility only: a soft dark shadow under the letters (not a glow)
+    g.save(); g.shadowColor = 'rgba(12,14,20,0.55)'; g.shadowBlur = 14; g.shadowOffsetY = 3; g.fillStyle = '#F2E8D2'; g.fillText(ln, W / 2, y); g.restore();
+    g.save(); g.strokeStyle = 'rgba(20,18,16,0.45)'; g.lineWidth = 3; g.lineJoin = 'round'; g.strokeText(ln, W / 2, y); g.restore();
+    g.fillStyle = '#F2E8D2'; g.fillText(ln, W / 2, y);
     const w = g.measureText(ln).width;
     return { c, top: PADT, ext: [W / 2 - w / 2, W / 2 + w / 2], HGT };
   });
