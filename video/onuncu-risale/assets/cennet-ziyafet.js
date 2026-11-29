@@ -880,9 +880,10 @@ const ZIYAFET = (() => {
   }
   // gül çalısı (lob kenarları açık, kaynaksız) + güller
   function roseBush(S, cx, cy, rx, ry, seed, dens = 300) {
-    const R = rng(seed); const pts = blobPts(cx, cy, rx, ry, 20, 0.15, seed); const p = smoothPath(pts);
-    S.region(p, { ramp: ['#164C36', '#1F5E46', '#2A724F', '#3A875B', '#509D69'], shade: (x, y) => clamp(0.3 + 0.42 * Math.hypot((x - cx) / rx, (y - cy) / ry) + 0.14 * (NOISE(x * 0.03, y * 0.03) - 0.5)), dir: (x, y) => (NOISE(x * 0.02, y * 0.02) - 0.5) * 4, len: [10, 20], wid: [6, 10], cover: 2.4, jitter: 4, bbox: bboxOf(pts), rim: { w: 1.1, alpha: 0.55 }, broken: 0.03, noise: 0.02 });
-    for (let i = 0; i < Math.round((rx * ry) / 40); i++) { const a = R() * TAU; const x = cx + Math.cos(a) * rx * 0.95, y = cy + Math.sin(a) * ry * 0.95; leaf(S, x, y, a + (R() - 0.5) * 0.6, 12, 5.5, ['#2A724F', '#3A875B', '#509D69'][Math.floor(R() * 3)], { height: false }); }
+    const R = rng(seed);
+    fillP(S, ellipsePath(cx + rx * 0.05, cy + ry * 0.8, rx * 1.05, ry * 0.32), '#102A22', { alpha: 0.4, height: false });
+    // loblu, hacimli çalı: koyu iç, açık lob kenarları, kenarda yaprak uçları (kaynaksız ortam)
+    crown(S, cx, cy, rx, ry, ['#113A2C', '#184B37', '#225D43', '#2F7050', '#45875D', '#64A06A'], seed, { n: Math.max(6, Math.round(rx / 11)), edge: '#7DB574', leafK: 0.7 });
     const n = Math.round((rx * ry) / dens);
     for (let i = 0; i < n; i++) {
       const a = R() * TAU, u = Math.sqrt(R()); const x = cx + Math.cos(a) * u * rx * 0.8, y = cy + Math.sin(a) * u * ry * 0.7 - ry * 0.1; const rr = 4 + R() * 3.5; const t = R();
@@ -935,6 +936,8 @@ const ZIYAFET = (() => {
       const g = (d, dy) => poly([[c[0][0] - d, c[0][1] + dy - 2], [c[1][0] + d, c[1][1] + dy - 2], [c[2][0] + d * 1.6, c[2][1] + dy + d * 0.5], [c[3][0] - d * 1.6, c[3][1] + dy + d * 0.5]]);
       fillP(S, g(12, 4), '#16322A', { alpha: 0.22, height: false }); fillP(S, g(5, 3), '#122A22', { alpha: 0.28, height: false }); }
     // tahtların altına serili yolluklar (zerâbiyy mebsûse): zümrüt zemin, altın kenar, yakut şerit; sağdaki derenin önüne taşmaz
+    // (çentikli çimene kırpılır: köşk sütunlarının ayakları yolluğun önünde kalır)
+    S.x.save(); S.hx.save(); S.x.clip(ground); S.hx.clip(ground);
     const P0 = throneProj();
     for (const sd of [-1, 1]) {
       const Wq = (u, v) => { const p = P0(u, v, 0); return T(setP(sd > 0 ? 1080 - p[0] : p[0], p[1])); };
@@ -951,6 +954,7 @@ const ZIYAFET = (() => {
       for (let i = 1; i < 9; i++) { const p = bil(q, i / 9, 0.82); fillP(S, lozenge(p[0], p[1], 5.5, 3.6), '#DDA636', { h: 170 }); }
       for (let i = 0; i < 38; i++) { const p = bil(q, (i + 0.5) / 38, 1); stroke(S, p[0], p[1] + 3.6, Math.PI / 2, 7.4, 2.1, i % 2 ? '#C4B48E' : '#A99A76', { dry: 0.5 }); }
     }
+    S.x.restore(); S.hx.restore();
     // köşk sütunlarının ayakları çimende: serin temas gölgesi + önlerinde çimen tutamları
     for (const cxw of COLS.cx) {
       fillP(S, ellipsePath(X(cxw), nY + 1, COLS.R + 22, 7), '#14302A', { alpha: 0.42, height: false });
