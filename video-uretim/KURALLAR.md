@@ -54,7 +54,10 @@ teslim etmeden önce okuyun. "Bu dediğimin dışına kesinlikle çıkma."
 ## 8. Kapanış (en son çıkan kitaplar)
 - Kaynak ve sayfa ekranda yazar (ör. "Risale-i Nur / Mektubat / Yirminci Mektup / 243. Sayfa").
 - Görsel yapay zekâ ile üretilen ultra gerçekçi bir fotoğraftır (kullanıcı kendisi üretir; hazır istemler:
-  `kapanis-senaryolari.md`). Kamera çekiminden ayırt edilmesi kesinlikle imkânsız olmalı. Videoda fotoğraf, kamera gibi
+  `kapanis-senaryolari.md` ve kopyalama düğmeli, "Kullandım" işaretli sayfa
+  https://claude.ai/artifact/3PWa3z22ySW8pxFF1U9frk). Her istemin başında, kopyalanmayan bir etikette öndeki (kapağı
+  üstte) kitap yazar; istemin ilk satırı GPT'ye sohbet adını "<istem no> <öndeki kitap>" (ör. "1 Mektubat") verdirir.
+  Yeni video için kullanılmamış (işaretsiz) bir istem seçilir. Kamera çekiminden ayırt edilmesi kesinlikle imkânsız olmalı. Videoda fotoğraf, kamera gibi
   çok yavaş yaklaşır; kaynak yazısı belirir.
 
 Her fotoğrafta SABİT kalanlar:
