@@ -19,7 +19,7 @@
 
   // sofra üstü yerleşim: yiyecek grubunun önerdiği ana takım (sofra pivotuna göre), temas gölgeleriyle
   const SOFRA = [600, 1712];
-  const MAN = { x: 300, y: 1112 }; // ADAM.yakin boynunun ekran yeri (kamera z=1)
+  const MAN = { x: 300, y: 935 }; // ADAM.yakin boynunun ekran yeri (kamera z=1): dirsek masanın uzak kenarında durur
   const FALLBACK = [
     { n: 'ekmek', x: 352, y: 1724, s: 0.62, w: null }, { n: 'bal', x: 1004, y: 1528, s: 0.5, w: null },
     { n: 'uzum', x: 942, y: 1640, s: 0.62, w: 'uzum-kuru' }, { n: 'nar-acik', x: 704, y: 1648, s: 0.78, w: 'nar-acik-kuru' },
@@ -39,8 +39,8 @@
   function cam(t) {
     const c = camAt([
       // açılış: sofradaki nar altta, üstünde nar taneleri tutan el (rızık → lezzet); sonra geri çekilip adam görünür
-      [T0, { x: narAt()[0] - 10, y: narAt()[1] - 285, z: 1.95 }],
-      [11.22, { x: narAt()[0] - 14, y: narAt()[1] - 292, z: 1.86 }, E.lin],
+      [T0, { x: narAt()[0] - 14, y: narAt()[1] - 440, z: 1.52 }],
+      [11.22, { x: narAt()[0] - 18, y: narAt()[1] - 446, z: 1.46 }, E.lin],
       [12.1, { x: 540, y: 960, z: 1.0 }, E.io3],
       [14.4, { x: 556, y: 990, z: 1.045 }, E.ioSine],
       [15.5, { x: 640, y: 1240, z: 1.12 }, E.io2],

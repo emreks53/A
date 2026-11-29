@@ -1209,14 +1209,14 @@ const ZIYAFET = (() => {
     return { canvas: S.finish({ emboss: 0.5 }), px: 0, py: 0, k: 1 };
   }
 
-  // ---------------------------------------------------------------- 9) z-arka: köşkün ötesindeki bahçe (paralaks 0.6)
+  // ---------------------------------------------------------------- 9) z-arka: köşkün ötesindeki bahçe (paralaks 1.0)
   // Fon: düz basamaklı nane → inci → şeftali katlar, ufka doğru açılır (kaynak, parlak nokta, huzme yok; ön plandan açık).
   // Ağaçlar CANLI ve altın gövdeli: her gövde loblu bir tacın içine girer (açık lob kenarları, sarkan yaprak uçları, yakın taçlarda
   // meyve); çıplak direk / kesik gövde yok. İnci köşkler (içi boş inci çadır): alçak kaide halkası, kemerli kapı, opak sedef;
   // tepe süsü / hilal yok. Dere uzaktan yüzeyde süzülür, köşklerin eteğinden geçer ve zemin katmanının deresine eklenir.
-  // Eşleme: ziyafet kameralarında (z 0.95–1.12) paralaks 0.6 katmanı, y≈930'da zemin katmanından ≈15 px aşağıda görünür;
-  // dere ucu ve çimen bandı bu kaymaya göre yerleştirilir (arkaOf).
-  const arkaOf = ([x, y]) => [x, y - 14.7 * smooth(clamp((y - 800) / 130)) + (y > 930 ? 0.018 * (y - 930) : 0)];
+  // Paralaks: dere ve çimen bu katmandan zemin katmanına (paralaks 1) kesintisiz geçer; filmdeki kamera itmesinde (x 540→636,
+  // z 0.95→1.15) paralaks 0.6 eki ≈40 px kaydırıp dereyi koparıyordu. Bu yüzden katman paralaksı 1.0: ek her karede tam oturur.
+  const arkaOf = (p) => p;
   // yapraklı taç: dışa bakan lob yanı açık, iç kovuklar koyu (kaynaksız ortam ışığı); kırık açık lob kenarları; alt loblarda sarkan yaprak uçları
   function crown(S, cx, cy, rx, ry, pal, seed, o = {}) {
     const R = rng(seed); const mr = Math.min(rx, ry); const lobes = [];
@@ -1455,7 +1455,7 @@ const ZIYAFET = (() => {
   const roses = [[60, 1848, 1], [178, 1874, 1], [1012, 1860, 1]];
   const pebbles = [[330, 1852, 0.9], [612, 1860, 1], [846, 1854, 0.85]];
   const layers = [
-    { name: 'z-arka', x: -120, y: -120, parallax: 0.6 },
+    { name: 'z-arka', x: -120, y: -120, parallax: 1.0 }, // dere zemin katmanına eklenir: kayma olmasın diye 1.0
     { name: 'z-kanopi', x: -120, y: -120, parallax: 1.05 },
     { name: 'z-kosk', x: -120, y: -120, parallax: 1.0 },
     { name: 'z-platform', x: -120, y: PLAT.y, parallax: 1.0 },
