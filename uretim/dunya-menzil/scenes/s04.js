@@ -275,6 +275,30 @@
     else E.glow(L.light, 0, y1, 18 * U, '#FFDC8E', 0.35);
   }
 
+  /** The little house of the 'home' world stands in front of the world's axis: its silhouette (the union of
+      E.props.personalWorld's pwHouse pieces — front wall, receding side wall, roof plane, gable trim, chimney + cap —
+      traced as one outline, in personal-world units) occludes the pillar, so the direk stands free behind the house
+      instead of reading as a pole stuck through its roof. The side wall's right edge (x 2.5) is taken 0.9 further
+      out, to x 3.4: the pillar's right edge (x 3) would otherwise peek out beside the wall as a 1–2 px sliver and a
+      pencil line hugging the house corner. Returns frame-rect + house as an evenodd clip (globe px). */
+  const HOUSE_OUT = [
+    [-34, 9.5], [-34, -8.77], [-35.03, -7.58], [-37.37, -9.62], [-20.4, -29.17], [-19.4, -27.9], [-12.2, -30.6],
+    [-8.6, -26.67], [-8.6, -33], [-9.2, -33], [-9.2, -34.6], [-3.3, -35.6], [-3.3, -34], [-3.8, -33.8], [-3.8, -21.44],
+    [4.3, -12.6], [3.4, -12.26], [3.4, 6.51], [-6, 9.5],
+  ];
+  function houseHole(m) {
+    const h = new Path2D();
+    HOUSE_OUT.forEach(([x, y], i) => (i ? h.lineTo(x * U, y * U) : h.moveTo(x * U, y * U)));
+    h.closePath();
+    const p = new Path2D();
+    p.rect(-6000, -6000, 12000, 12000);
+    p.addPath(h);
+    if (!m) return p;
+    const q = new Path2D();
+    q.addPath(p, m);
+    return q;
+  }
+
   /** the centre: a lit point with concentric rings. life 0..1 = his rose life (beats with his heart) */
   function centre(L, lt, t0, life, t) {
     const k = E.ep(lt, t0 - 0.05, t0 + 0.3, 'outBack');
@@ -428,7 +452,11 @@
         E.rays(L.light, dl[0], dl[1] + 2 * U, { n: 7, len: 75 * U, spread: 0.6, angle: Math.PI / 2 + 0.08, width: 0.05, color: dc, a: 0.34 * dk + 0.12 * beat, seed: 6, t: lt });
       }
       // pillar + centre
+      // (behind the little house: its silhouette occludes the pillar on all three layers)
+      E.save(L);
+      E.each(L, (cx) => cx.clip(houseHole(), 'evenodd'));
       pillar(L, E.seg(lt, T.direk - 0.12, T.direk + 0.25), E.seg(lt, T.direk + 0.0, T.direk + 0.62), front, t, sparkPhase(lt, TH1, FR1) + 0.95 * shot.start);
+      E.restore(L);
       centre(L, lt, T.merkez - 0.06, lifeC, t);
 
       // labels (globe frame, px)
@@ -503,10 +531,14 @@
               const path = pts.concat([[E.lerp(base[0], ctr[0], 0.5), E.lerp(base[1], ctr[1], 0.5)], ctr]);
               const head = (f) => { const pp = partial(path, E.clamp(f)); return pp[pp.length - 1]; };
               const f = E.ease.inOutSine(q);
+              // (it climbs the pillar behind the little house too: hidden by the house like the pillar)
+              L.light.save();
+              L.light.clip(houseHole(new DOMMatrix([c.z, 0, 0, c.z, c.gx, c.gy])), 'evenodd');
               for (let j = 0; j < 5; j++) {
                 const pt = head(f - j * 0.03);
                 E.glow(L.light, pt[0], pt[1], 22 - j * 3, j ? '#FFD9C4' : '#FFF4EA', (j ? 0.35 - j * 0.06 : 0.85) * (0.4 + 0.6 * fadeT) * E.seg(q, 0, 0.1) * (1 - E.seg(q, 0.93, 1)));
               }
+              L.light.restore();
             }
           }
         }

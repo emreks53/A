@@ -28,6 +28,7 @@
   const Z1 = 2.75;                                 // final zoom: gate opening ≈ 110 px wide on screen
   const GOAL = [540, 1010];                        // outgoing zoom centre (s02 trans)
   const TRAV_DT = 4.9;                             // bigWorld time offset (see the bigWorld call)
+  const TRAV_OUT = [1.95, 2.3];                    // the travellers fade out (before the zoom magnifies them)
 
   /** camera state at local time lt: focus world point F shown at screen point S with zoom Z */
   function cam(lt) {
@@ -207,13 +208,16 @@
       const r = WR * sIn * breath;
       const wy = WY + fl;
       // (prop time runs TRAV_DT ahead: its travellers are drawn before the han façade, so one walking onto the
-      // forecourt loses his head behind it — with this offset nobody is on the forecourt while they are visible
-      // (1.2 s → the end of the zoom tail): one walks up the road toward the gate, others leave by the exit road)
+      // forecourt loses his head behind it — with this offset nobody is on the forecourt while they are visible:
+      // one walks up the road toward the gate, others leave by the exit road)
+      // The travellers are tiny icon figures (no arms, ≈ 5 px props): they melt away while still small (gone by
+      // 2.3 s, ≤ 40 px tall), before the push-in and the zoom into the gate would magnify the one on the road
+      // below the gate into a large armless pictogram.
       PR.bigWorld(L, WX, wy, r, {
         t: lt + TRAV_DT, rot: -0.08 + 0.05 * lt, alpha: fade,
         decor: E.ep(lt, 0.86, 1.8, 'linear'),
         gateGlow: E.ep(lt, 1.34, 2.1, 'inOutSine'),
-        travellers: E.ep(lt, 1.2, 1.6),
+        travellers: E.ep(lt, 1.2, 1.6) * (1 - E.ep(lt, TRAV_OUT[0], TRAV_OUT[1], 'inOutSine')),
       });
       // sparkles as the world is adorned
       for (const [sx, sy, d] of SPARKS) {

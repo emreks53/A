@@ -1,8 +1,9 @@
 /* s18 · 82.45–86.40 · "kendini lâyemut farz ederek dünyaya saplansa,"
    Night. The man stands on the top of his (inflated, false) little world — a curved moonlit horizon with his
    little house and tree on its shoulder; the real (big) world floats far away in the sky.
-   "kendini" 82.69: a stone pedestal pushes up out of the ground and lifts him; he takes a proud monument stance
-   (chest out, chin up, arms straight down at his sides).
+   "kendini" 82.69: a stone pedestal pushes up out of the ground under his feet and lifts him; he takes a proud
+   monument stance (chest out, chin up, arms straight down at his sides). Until its top reaches his soles he stands on
+   the grass (feet on the ground in every frame from the cut on); the lift starts from rest (no jolt).
    "lâyemut farz ederek" 83.13–84.2: he petrifies from the feet up into a grey stone monument (assumes himself
    immortal); a cold glint runs over the polished stone.
    "dünyaya" 84.77: the ground (the world) turns to dark glossy clay: a wet stain with lobed tongues runs down the
@@ -66,7 +67,7 @@
 
   // ---- beats (local seconds) ----
   const K = {
-    rise0: lw(154) - 0.12, rise1: lw(154) + 0.55,           // kendini: pedestal rises
+    rise0: 0.02, rc: lw(154) - 0.02, rise1: lw(154) + 0.7,  // kendini: pedestal rises (hidden → touches his soles → lifts)
     pose0: lw(154) - 0.05, pose1: lw(154) + 0.7,
     st0: lw(155) - 0.08, st1: lw(156) + 0.3,                // lâyemut … farz: petrify from the feet up
     glint: lw(157) + 0.0,                                   // ederek: cold glint on the stone
@@ -75,6 +76,13 @@
   };
 
   const NIGHT_TINT = { tint: '#2E3B68', tintAmt: 0.2, desat: 0.2 };
+  // the plinth's top: hidden under the hill (even its slab's left corner, where the curve is lowest) → level with
+  // the grass under his feet at K.rc (both moves come to rest there: the lift starts without a jolt) → raised
+  const Y_FEET = arcY(MX) + 2;                 // his soles on the grass (1–2 px in it: the curve dips at his heels)
+  const TOP_HID = GY + 26, TOP_TOUCH = Y_FEET - 2, TOP_UP = GY + 14 - PH;
+  const topRise = (lt) => (lt < K.rc
+    ? E.lerp(TOP_HID, TOP_TOUCH, E.ep(lt, K.rise0, K.rc, 'inOutSine'))
+    : E.lerp(TOP_TOUCH, TOP_UP, E.ep(lt, K.rc, K.rise1, 'inOutSine')));
   const MUD = '#3F3537', MUD2 = '#2C272F', MUDHI = '#B4BCD4';
 
   // ---------------------------------------------------------------- helpers
@@ -376,26 +384,164 @@
     return Object.assign(p, STANCE);
   }
 
-  function drawMonument(L, lt, baseY, tilt, stoneG, pivotY) {
+  // ---- the stone statue (local version of PR.statue). PR.statue's volume shading assumes light from the upper
+  //      left: on this right-facing figure its dark edge band fell on the front of the face, throat and chest — the
+  //      side facing the moonlit big world — and read as a stain. Here the stone gets no such band; instead a soft,
+  //      even shadow lies along his back (away from the big world). The pencil hairline is dropped once the head is
+  //      stone (a bald stone head with a hair loop drawn on it read as a leftover).
+  const SC = {};
+  function scratchC(key, w, h) {
+    if (!SC[key]) { const c = document.createElement('canvas'); c.width = w; c.height = h; SC[key] = c.getContext('2d'); }
+    return SC[key];
+  }
+  const rotP = (p, a) => [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a)];
+  const dirOf = (a) => [Math.sin(a), Math.cos(a)];
+  /** head centre, head angle and grounding offset of a side-view figure (mirrors E.man's skeleton & grounding) */
+  function headOf(pose, h) {
+    const P = E.man.limited(pose, 'side');
+    const hip = [(P.hipX || 0) * h, -MR.hipY * h + (P.hipDrop || 0) * h];
+    const lean = P.lean || 0, hd = P.head || 0;
+    const nb = [hip[0] + Math.sin(Math.PI - lean) * MR.torso * h, hip[1] + Math.cos(Math.PI - lean) * MR.torso * h];
+    const hdir = dirOf(Math.PI - lean - hd), off = rotP([0.012 * h, 0], lean + hd);
+    const hc = [nb[0] + hdir[0] * (MR.neck * h + MR.headH * h * 0.5) + off[0], nb[1] + hdir[1] * (MR.neck * h + MR.headH * h * 0.5) + off[1]];
+    const leg = (a1, k) => { const j = [hip[0] + Math.sin(a1) * MR.thigh * h, hip[1] + Math.cos(a1) * MR.thigh * h]; return { j, e: [j[0] + Math.sin(a1 - k) * MR.shin * h, j[1] + Math.cos(a1 - k) * MR.shin * h] }; };
+    const nL = leg(P.nH, P.nK), fL = leg(P.fH, P.fK);
+    const footY = (lg, fa) => { const q1 = rotP([MR.foot * h, 0.035 * h], -fa), q2 = rotP([-MR.heel * h, 0.035 * h], -fa); return Math.max(lg.e[1] + q1[1], lg.e[1] + q2[1]); };
+    const low = Math.max(footY(nL, P.nF || 0), footY(fL, P.fF || 0), nL.j[1] + 0.035 * h, fL.j[1] + 0.035 * h, hip[1] + 0.05 * h);
+    return { hc: [hc[0], hc[1] - low], ha: lean + hd };
+  }
+  function statue(L, man, grow) {
+    const h = man.h;
+    E.man.draw(L, Object.assign({}, man, { desat: Math.max(man.desat || 0, 0.5 * grow) }));
+    const B = { x: man.x - h * 0.5, y: man.y - h * 1.06, w: h, h: h * 1.1 };
+    // the stone front (as PR.stoneOver's): 0 above yF − soft … 1 below yF + soft
+    const yF = B.y + B.h * (1 - grow), sf = B.h * 0.06;
+    const frontGrad = (ctx) => { const g = ctx.createLinearGradient(0, yF - sf, 0, yF + sf); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); return g; };
+    // the head's pencil once it is stone: the hairline goes (a bald stone head with the hair's inner contour drawn
+    // on it read as a leftover loop); the outline of head ∪ hair cap (the stone silhouette) and the ear stay. The
+    // head's ink is cleared and redrawn as E.man draws it (stroke, then erase inside), blended in as the front
+    // passes the head.
+    const { hc, ha } = headOf(man.pose, h);
+    const H2 = (x, y) => { const q = rotP([x * h, y * h], ha); return [man.x + hc[0] + q[0], man.y + hc[1] + q[1]]; };
+    const pth = (pts) => E.smoothPath(pts.map(([x, y]) => H2(x, y)), true, 0.5);
+    const head = pth([[-0.047, -0.01], [-0.044, -0.042], [-0.025, -0.062], [0.005, -0.066], [0.033, -0.056], [0.047, -0.03], [0.049, -0.006], [0.056, 0.004], [0.05, 0.012], [0.047, 0.026], [0.043, 0.044], [0.032, 0.058], [0.012, 0.064], [-0.012, 0.052], [-0.03, 0.035], [-0.044, 0.02]]);
+    const hair = pth([[-0.05, 0.012], [-0.051, -0.03], [-0.034, -0.062], [-0.004, -0.073], [0.028, -0.066], [0.046, -0.044], [0.044, -0.032], [0.022, -0.042], [0.0, -0.036], [-0.012, -0.02], [-0.016, 0.0], [-0.024, 0.018], [-0.04, 0.03]]);
+    const ec = H2(-0.006, 0.006);
+    const ear = E.blob(ec[0], ec[1], 0.012 * h, { rx: 0.0105 * h, ry: 0.016 * h, irr: 0.02, rot: ha, seed: 3 });
+    const yHead = H2(0, 0)[1];
+    const bald = E.clamp((yHead - (yF - sf)) / (2 * sf));
+    if (bald > 0.005) {
+      const ink = L.ink, lw = Math.max(1.6, h * 0.0042) * 2;
+      ink.save();
+      ink.globalCompositeOperation = 'destination-out';
+      ink.globalAlpha *= bald;
+      ink.strokeStyle = '#000'; ink.fillStyle = '#000'; ink.lineWidth = lw + 4; ink.lineJoin = 'round';
+      for (const q of [head, hair]) { ink.stroke(q); ink.fill(q); }
+      ink.restore();
+      const contour = (q, a) => {
+        ink.save();
+        ink.globalCompositeOperation = 'source-over';
+        ink.strokeStyle = E.P.ink; ink.lineJoin = 'round'; ink.lineCap = 'round';
+        ink.globalAlpha *= 0.42 * a * bald; ink.lineWidth = lw;
+        ink.stroke(q);
+        ink.restore();
+      };
+      const clearIn = (q) => { ink.save(); ink.globalCompositeOperation = 'destination-out'; ink.fillStyle = '#000'; ink.globalAlpha *= bald; ink.fill(q); ink.restore(); };
+      contour(head, 1); contour(hair, 1); clearIn(head); clearIn(hair);
+      contour(ear, 0.55); clearIn(ear);
+    }
+    // stone texture from the feet up, without the prop's upper-left volume shading
+    PR.stoneOver(L, (M) => E.man.draw(M, Object.assign({}, man, { outline: false })), {
+      p: 1, seed: 5, grow, cracks: 3, cover: 0.95, night: 0.75, shade: 0, bounds: B, // (nearly opaque: at 0.85 the dark
+      // hair cap and the skin's own shading showed through the stone as a hairline and a stain on the jaw)
+    });
+    backShade(L, man, B, frontGrad);
+  }
+  /** a soft, even shadow band along the back of the stone figure: its silhouette minus itself shifted toward the
+      light (the big world, to the right), blurred by a low-resolution pass, kept inside it */
+  function backShade(L, man, B, frontGrad) {
+    const P = L.paint, Mx = P.getTransform();
+    const cs = [[B.x, B.y], [B.x + B.w, B.y], [B.x, B.y + B.h], [B.x + B.w, B.y + B.h]].map(([u, v]) => [Mx.a * u + Mx.c * v + Mx.e, Mx.b * u + Mx.d * v + Mx.f]);
+    const bx = Math.max(0, Math.floor(Math.min(...cs.map((c) => c[0])) - 4)), bx1 = Math.min(E.W, Math.ceil(Math.max(...cs.map((c) => c[0])) + 4));
+    const by = Math.max(0, Math.floor(Math.min(...cs.map((c) => c[1])) - 4)), by1 = Math.min(E.H, Math.ceil(Math.max(...cs.map((c) => c[1])) + 4));
+    const bw = bx1 - bx, bh = by1 - by;
+    if (bw <= 0 || bh <= 0) return;
+    const mk = scratchC('mask', E.W, E.H), tmp = scratchC('tmp', E.W, E.H), dm = scratchC('dummy', 4, 4);
+    mk.setTransform(1, 0, 0, 1, 0, 0); mk.globalAlpha = 1; mk.globalCompositeOperation = 'source-over'; mk.clearRect(bx, by, bw, bh);
+    dm.save(); dm.beginPath(); dm.rect(0, 0, 0.001, 0.001); dm.clip();
+    mk.save(); mk.beginPath(); mk.rect(bx, by, bw, bh); mk.clip(); mk.setTransform(Mx);
+    E.man.draw({ paint: mk, ink: dm, light: dm }, Object.assign({}, man, { outline: false }));
+    mk.restore(); dm.restore();
+    const k = Math.hypot(Mx.a, Mx.b);
+    // band ≈ 0.03·h wide, blurred over ≈ 16 px by the low-resolution pass: a gradual tone with no edge (a crisp
+    // inner edge is turned into a dark pooled line by the watercolour pass)
+    const red = 16, d = 0.03 * man.h * k;
+    const sw = Math.ceil(bw / red) + 2, sh = Math.ceil(bh / red) + 2;
+    const lo = scratchC('lo', Math.ceil(E.W / red) + 4, Math.ceil(E.H / red) + 4);
+    lo.setTransform(1, 0, 0, 1, 0, 0); lo.globalAlpha = 1;
+    // everything except the silhouette shifted toward the light (the band is solid up to and past the outline, so
+    // the blur does not thin it at the outline; it is cut back to the silhouette below)
+    lo.globalCompositeOperation = 'source-over'; lo.clearRect(0, 0, sw + 2, sh + 2);
+    lo.fillStyle = '#4E4C5E'; lo.fillRect(0, 0, sw + 2, sh + 2);
+    lo.globalCompositeOperation = 'destination-out';
+    lo.drawImage(mk.canvas, bx, by, bw, bh, 1 + d / red, 1, bw / red, bh / red); // (no vertical part: no shadow under the chin)
+    lo.globalCompositeOperation = 'source-over';
+    tmp.setTransform(1, 0, 0, 1, 0, 0); tmp.globalAlpha = 1; tmp.globalCompositeOperation = 'source-over';
+    tmp.clearRect(bx, by, bw, bh);
+    tmp.imageSmoothingEnabled = true; tmp.imageSmoothingQuality = 'high';
+    tmp.drawImage(lo.canvas, 1, 1, bw / red, bh / red, bx, by, bw, bh);
+    tmp.globalCompositeOperation = 'destination-in';
+    tmp.drawImage(mk.canvas, bx, by, bw, bh, bx, by, bw, bh);
+    tmp.save(); tmp.setTransform(Mx); tmp.fillStyle = frontGrad(tmp); tmp.fillRect(B.x - B.w, B.y - B.h, B.w * 3, B.h * 3); tmp.restore();
+    tmp.globalCompositeOperation = 'source-over';
+    P.save(); P.setTransform(1, 0, 0, 1, 0, 0);
+    P.globalCompositeOperation = 'multiply';
+    P.globalAlpha *= 0.34;
+    P.drawImage(tmp.canvas, bx, by, bw, bh, bx, by, bw, bh);
+    P.restore();
+  }
+
+  /** the plinth pushing up: crumbs of soil falling off its top edge. Painted between the plinth and the man, so a
+      crumb leaving the edge right under his shoes passes behind them (drawn over a shoe it read as a dark spot on
+      it); they only exist above the grass line, so the world drawn later does not hide them. */
+  function crumbs(pnt, lt) {
+    if (!(lt > K.rc - 0.1 && lt < K.rise1 + 0.7)) return;
+    const dr = E.rng(33);
+    for (let i = 0; i < 12; i++) {
+      const t0 = K.rc + 0.03 + dr() * 0.35, x0 = MX + (dr() - 0.5) * PW * 1.05, vx = (x0 - MX) * (1.2 + dr()), sz = 2.5 + dr() * 3.5;
+      const tau = lt - t0;
+      if (tau <= 0) continue;
+      const yStart = topRise(t0) - PH * 0.03; // leaves the top edge at its height when it starts
+      const x = x0 + vx * tau, y = yStart - 60 * tau + 0.5 * 2600 * tau * tau;
+      if (y > arcY(x) + 2) continue;
+      wash(pnt, E.blob(x, y, sz, { seed: i + 3, irr: 0.25, n: 10 }), '#3C4652', { mode: 'over' });
+    }
+  }
+
+  function drawMonument(L, lt, baseY, tilt, stoneG, pivotY, manY) {
     E.save(L);
     E.translate(L, MX, pivotY);
     E.rotate(L, tilt);
     E.translate(L, -MX, -pivotY);
     const topY = baseY - PH;
     PR.pedestal(L, MX, topY, PW, PH, { night: 1, seed: 6, shadow: false, cracks: 3 });
+    E.save(L); E.translate(L, MX, pivotY); E.rotate(L, -tilt); E.translate(L, -MX, -pivotY); // (world space)
+    crumbs(L.paint, lt);
+    E.restore(L);
     const k = E.ep(lt, K.pose0, K.pose1, 'inOutSine');
     const pose = proudPose(k);
     pose.lean += 0.012 * Math.sin(lt * 2.3) * (1 - stoneG); // breathing, until the stone stills it
-    const man = { x: MX, y: topY + 2, h: MH, view: 'side', facing: 1, pose, ...NIGHT_TINT };
+    const man = { x: MX, y: manY, h: MH, view: 'side', facing: 1, pose, ...NIGHT_TINT };
     if (stoneG <= 0) E.man.draw(L, man);
-    else PR.statue(L, man, { p: 1, grow: stoneG, night: 0.75, seed: 5, cracks: 3 });
+    else statue(L, man, stoneG);
     E.restore(L);
     return { topY };
   }
 
   // ---------------------------------------------------------------- draw
   function draw(L, lt) {
-    const rise = E.ep(lt, K.rise0, K.rise1, 'outBackSoft');
+    const top = topRise(lt);
+    const lifted = E.clamp((TOP_TOUCH - top) / 40);   // 0 while he stands on the grass
     const sinkE = (x) => (x < 0.3 ? (x * x) / 0.3 * 0.5 : 0.15 + 0.85 * E.ease.outCubic((x - 0.3) / 0.7));
     const sinkA = E.ep(lt, K.sink0, K.sink1, sinkE);
     const sink = sinkA * (PH + KNEE) + Math.max(0, lt - K.sink1) * 9;
@@ -417,27 +563,19 @@
 
     const tilt = 0.06 * E.ep(lt, K.sink0 + 0.1, K.sink1 + 0.4, 'inOutCubic') + 0.005 * Math.sin(lt * 2.1) * liquid;
     const stoneG = E.ep(lt, K.st0, K.st1, 'inOutSine');
-    const baseY = GY + 14 + (PH + 30) * (1 - rise) + sink;
-    const mon = drawMonument(L, lt, baseY, tilt, stoneG, GY);
+    const baseY = top + PH + sink;
+    const manY = Math.min(top + 2, Y_FEET) + sink;      // on the grass until the plinth's top reaches his soles
+    const mon = drawMonument(L, lt, baseY, tilt, stoneG, GY, manY);
     drawWorld(L, lt, mud, liquid, { x: cam.x + (sk.sx - 540) / cam.zoom });
 
-    // contact shadow on the dry ground
-    const sh = (1 - mud) * E.clamp(rise * 1.2);
+    // contact shadows on the dry ground: under his shoes while he stands on the grass, then under the plinth
+    const shM = (1 - mud) * (1 - lifted);
+    if (shM > 0.01) wash(pnt, E.blob(MX + 0.035 * MH, Y_FEET + 2, 0.1 * MH, { rx: 0.115 * MH, ry: 8, seed: 5, irr: 0.08 }), '#1E2440', { alpha: 0.42 * shM, soft: 7 });
+    const sh = (1 - mud) * lifted;
     if (sh > 0.01) wash(pnt, E.blob(MX + 50, GY + 7, 150, { rx: PW * 0.78, ry: 13, seed: 4, irr: 0.08 }), '#1E2440', { alpha: 0.5 * sh, soft: 9 });
-    // the plinth pushing up: crumbs of soil falling off its top edge, a faint dust puff
-    if (lt > K.rise0 && lt < K.rise1 + 0.7) {
-      const dr = E.rng(33);
-      for (let i = 0; i < 12; i++) {
-        const t0 = K.rise0 + 0.05 + dr() * 0.35, x0 = MX + (dr() - 0.5) * PW * 1.05, vx = (x0 - MX) * (1.2 + dr()), sz = 2.5 + dr() * 3.5;
-        const tau = lt - t0;
-        if (tau <= 0) continue;
-        const y0 = baseY - PH - 2 + (lt - t0) * 0; // leaves the top edge at its height when it starts
-        const yStart = GY + PH * (1 - E.ep(t0, K.rise0, K.rise1, 'outBackSoft')) - PH;
-        const x = x0 + vx * tau, y = yStart - 60 * tau + 0.5 * 2600 * tau * tau;
-        if (y > arcY(x) + 2 || y0 !== y0) continue;
-        wash(pnt, E.blob(x, y, sz, { seed: i + 3, irr: 0.25, n: 10 }), '#3C4652', { mode: 'over' });
-      }
-      const pu = E.seg(lt, K.rise0, K.rise1 + 0.7);
+    // the plinth pushing up: a faint dust puff (its crumbs are painted with the monument, behind his shoes)
+    if (lt > K.rc - 0.1 && lt < K.rise1 + 0.7) {
+      const pu = E.seg(lt, K.rc - 0.1, K.rise1 + 0.7);
       lift(pnt, E.blob(MX, GY - 8, 100, { rx: PW * (0.55 + pu * 0.6), ry: 26 + pu * 30, seed: 6, irr: 0.3 }), 0.16 * Math.sin(Math.PI * pu), 24);
     }
     // mud: clinging lip round the sunken monument, rings, bubbles, flying drops
@@ -540,7 +678,7 @@
     wc: [1, 1.05, 3, 0.55],
     sfx() {
       return [
-        { t: T0 + K.rise0 + 0.02, type: 'stone', gain: 0.32 },
+        { t: T0 + K.rc - 0.04, type: 'stone', gain: 0.32 },
         { t: T0 + K.st0 + 0.05, type: 'stone', gain: 0.24, pitch: 0.8 },
         { t: T0 + K.glint, type: 'chime', gain: 0.15, pitch: 1.6 },
         { t: T0 + K.mud0 + 0.05, type: 'rumble', gain: 0.32, dur: 1.6 },

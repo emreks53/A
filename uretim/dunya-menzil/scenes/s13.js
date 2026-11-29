@@ -277,6 +277,72 @@
     try { PR.heartLight(L, x, y, r, o); } finally { E.motes = motes; }
   }
 
+  // ---------------------------------------------------------------- the heart inside his chest
+  // The heart sits INSIDE the chest outline (lower chest, in front of the spine, below the shoulder), at a fixed point
+  // of the torso frame, so it follows his lean. The near arm is nearer to us than the chest, so it is drawn again over
+  // the heart and over the feelings coming out of it: if it ever passes in front of the chest it hides the heart, never
+  // the other way round. In every pose of s12/s13 the arm leaves the heart free (it hangs just behind the chest, or the
+  // upper arm stays at his side and the forearm goes forward below the heart). Same body point and treatment as s12.
+  const HEART_AT = [0.032, 0.155];                        // torso frame: x forward, y up from the hip (units of h)
+  const MR = E.man.R;
+  const dirOf = (a) => [Math.sin(a), Math.cos(a)];
+  const vadd = (p, d, l) => [p[0] + d[0] * l, p[1] + d[1] * l];
+  const vrot = (p, a) => [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a)];
+  /** tapered capsule a→b as a closed sub-path (same winding as engine/man.js pieces, so sub-paths fill as a union) */
+  function capsule(path, a, b, r0, r1, n = 12) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+    const pts = [];
+    if (len <= Math.abs(r0 - r1) + 1e-6) {
+      const r = Math.max(r0, r1), c = r0 >= r1 ? a : b;
+      for (let i = 0; i < 2 * n; i++) { const t = (i / (2 * n)) * E.TAU; pts.push([c[0] + Math.cos(t) * r, c[1] + Math.sin(t) * r]); }
+    } else {
+      const th = Math.atan2(dy, dx), ph = Math.asin(E.clamp((r0 - r1) / len, -1, 1));
+      const a1 = th + Math.PI / 2 + ph, a2 = th + 1.5 * Math.PI - ph;
+      for (let i = 0; i <= n; i++) { const t = a1 + ((a2 - a1) * i) / n; pts.push([a[0] + Math.cos(t) * r0, a[1] + Math.sin(t) * r0]); }
+      const b1 = th - Math.PI / 2 - ph, b2 = th + Math.PI / 2 + ph;
+      for (let i = 0; i <= n; i++) { const t = b1 + ((b2 - b1) * i) / n; pts.push([b[0] + Math.cos(t) * r1, b[1] + Math.sin(t) * r1]); }
+    }
+    pts.forEach((q, i) => (i ? path.lineTo(q[0], q[1]) : path.moveTo(q[0], q[1])));
+    path.closePath();
+  }
+  /** the side-view rig of E.man.draw (skeleton + grounding replicated from engine/man.js; facing 1): torso-frame
+      points and the near arm's silhouette (sleeve, cuff, hand), in the caller's coordinates */
+  function rig(o, pose) {
+    const h = o.h, P = E.man.limited(pose, 'side'), lean = P.lean || 0;
+    const hip = [(P.hipX || 0) * h, -MR.hipY * h + (P.hipDrop || 0) * h];
+    const neck = vadd(hip, dirOf(Math.PI - lean), MR.torso * h);
+    const sh = vadd(neck, vrot([-0.012 * h, 0.03 * h], lean), 1);
+    const limb = (root, a1, bend, l1, l2, sg) => { const j = vadd(root, dirOf(a1), l1), a2 = a1 + sg * bend; return { j, e: vadd(j, dirOf(a2), l2), a2 }; };
+    const nL = limb(hip, P.nH, P.nK, MR.thigh * h, MR.shin * h, -1), fL = limb(hip, P.fH, P.fK, MR.thigh * h, MR.shin * h, -1);
+    const footY = (lg, fa) => { const q1 = vrot([MR.foot * h, 0.035 * h], -fa), q2 = vrot([-MR.heel * h, 0.035 * h], -fa); return Math.max(lg.e[1] + q1[1], lg.e[1] + q2[1]); };
+    const low = Math.max(footY(nL, P.nF || 0), footY(fL, P.fF || 0), nL.j[1] + 0.035 * h, fL.j[1] + 0.035 * h, hip[1] + 0.05 * h);
+    const dy = P.float ? 0 : -low;
+    const X = (p) => [o.x + p[0], o.y + p[1] + dy];
+    const T = (x, y) => { const q = vrot([x * h, -y * h], lean); return X([hip[0] + q[0], hip[1] + q[1]]); };
+    const arm = limb(sh, P.nS, P.nE, MR.upper * h, MR.fore * h, +1);
+    const armPath = (g) => {
+      const p = new Path2D(), S = X(sh), J = X(arm.j), W = X(arm.e), fd = dirOf(arm.a2), hd = dirOf(arm.a2 + (P.nW || 0));
+      capsule(p, S, J, 0.031 * h + g, 0.0255 * h + g);
+      capsule(p, J, vadd(W, fd, 0.004 * h), 0.0246 * h + g, 0.0225 * h + g);
+      capsule(p, W, vadd(W, hd, 0.08 * h), 0.022 * h + g, 0.017 * h + g);
+      return p;
+    };
+    return { h, T, armPath };
+  }
+  /** draw the man's near arm again over what was drawn after him (the heart in his chest, the feelings coming out of it):
+      paint with a 1 px rim, pencil with its outline width (cleared first, so the arm's outline is not doubled), light
+      exactly under the arm */
+  function nearArmOver(L, o, R) {
+    const gi = Math.max(1.6, R.h * 0.0042) + 1;
+    E.save(L);
+    L.paint.clip(R.armPath(1));
+    L.ink.clip(R.armPath(gi));
+    L.light.clip(R.armPath(0));
+    L.ink.save(); L.ink.globalCompositeOperation = 'destination-out'; L.ink.globalAlpha = 1; L.ink.fillRect(-1e5, -1e5, 2e5, 2e5); L.ink.restore();
+    E.man.draw(L, o);
+    E.restore(L);
+  }
+
   const COL = ['#D8462F', '#DE9F2E', '#C65E7C'];
   const FRUIT = ['#D1453F', '#E58A3A'];             // pomegranate (left block) · apple (right block)
   const TREE_H = 168;                               // × persp: young trees (crown ≈ 0.7·h; the aisle stays open)
@@ -307,9 +373,10 @@
   }
 
   // per-plant timing: water reaches the plant, then it grows
-  const plantT0 = (pl) => 0.42 + Math.abs(pl.y - LAND[1]) * 0.0016 + pl.k * 0.16 + (pl.sd > 0 ? 0.04 : 0);
+  const plantT0 = (pl) => 0.42 + Math.abs(pl.y - LAND[1]) * 0.0016 + pl.k * 0.16 + (pl.sd > 0 ? 0.04 : 0) + (pl.ri || 0) * 0.07;
   const plantK = (pl, lt) => E.ep(lt, plantT0(pl), plantT0(pl) + 1.05, 'outCubic');
-  const treeH = (pl, lt) => TREE_H * pl.s * (0.8 + 0.2 * E.ease.outBackSoft(plantK(pl, lt)));
+  // the crown grows up out of the sapling (from about a third of its height), never pops in at full size
+  const treeH = (pl, lt) => TREE_H * pl.s * (0.35 + 0.65 * E.ease.outBackSoft(plantK(pl, lt)));
   const plantOpts = (pl, lt, gt, fruitV) => ({ kind: 'fruit', seed: pl.seed, t: gt + pl.seed, growth: E.lerp(0.3, 1, plantK(pl, lt)), fruit: fruitV, fruitColor: FRUIT[pl.sd < 0 ? 0 : 1] });
   // fruits ripen at "semeresi", are harvested as lights at "uhrevî fevaidine"
   const ripenV = (pl, lt, tR) => E.ep(lt, tR + pl.k * 0.08 + pl.ri * 0.06, tR + 0.75 + pl.k * 0.08 + pl.ri * 0.06, 'inOutSine');
@@ -379,11 +446,11 @@
     const s = pl.s;
     const k = plantK(pl, lt);
     mound(L, pl.x, pl.y, s, 1);
-    const sapA = 1 - E.smooth(E.seg(k, 0.02, 0.2));
+    const sapA = 1 - E.smooth(E.seg(k, 0.15, 0.35));      // the sapling goes only once the young trunk covers it
     if (sapA > 0.01) PR.sapling(L, pl.x, pl.y - 3 * s, 122 * s * (1 + 0.15 * E.seg(k, 0, 0.2)), { t: gt + pl.seed, growth: 1, seed: pl.seed, stake: true, soil: false, alpha: sapA });
     if (k > 0) {
       const o = plantOpts(pl, lt, gt, ripenV(pl, lt, tR) * hv);
-      o.alpha = E.smooth(E.seg(k, 0, 0.16));
+      o.alpha = E.smooth(E.seg(k, 0, 0.28));
       PR.tree(L, pl.x, pl.y - 2 * s, treeH(pl, lt), o);
       // a little burst of life as the crown unfolds
       const t0 = plantT0(pl), sp = Math.sin(Math.PI * E.seg(lt, t0 + 0.15, t0 + 0.75));
@@ -509,11 +576,13 @@
       orchard(L, lt, t, tR, tW, tH);
       fence(L, 1, 'front');
 
-      // the gardener: hand still raised from s12 → guides the current down to the roots → watches the lights go
-      const direct = { lean: 0.03, head: -0.14, nS: 0.78, nE: 0.95, nW: -0.45, fS: 0.12, fE: 0.3, nH: 0.06, nK: 0.05, fH: -0.07, fK: 0.07 };
-      const guide = { lean: 0.07, head: 0.22, nS: 0.72, nE: 0.3, nW: -0.25, fS: 0.3, fE: 0.5, nH: 0.06, nK: 0.05, fH: -0.07, fK: 0.07 };
-      const watch = { lean: -0.03, head: -0.32, nS: 0.28, nE: 0.5, fS: 0.04, fE: 0.3, nH: 0.04, nK: 0.04, fH: -0.04, fK: 0.04 };
-      const offer = { lean: 0.0, head: -0.3, nS: 1.05, nE: 0.55, nW: -0.4, fS: 0.1, fE: 0.32, nH: 0.04, nK: 0.04, fH: -0.04, fK: 0.04 };
+      // the gardener: hand still held open beneath the current from s12 → lowers it toward the roots, guiding the water
+      // down → watches the lights go → opens it toward the garden. The upper arm stays at his side throughout and only
+      // the forearm moves, below the heart, so the arm never crosses the heart in his chest
+      const direct = { lean: 0.03, head: -0.14, nS: -0.14, nE: 1.7, nW: 0.15, fS: 0.12, fE: 0.3, nH: 0.06, nK: 0.05, fH: -0.07, fK: 0.07 };
+      const guide = { lean: 0.07, head: 0.22, nS: -0.21, nE: 1.25, nW: -0.35, fS: 0.3, fE: 0.5, nH: 0.06, nK: 0.05, fH: -0.07, fK: 0.07 };
+      const watch = { lean: -0.03, head: -0.32, nS: -0.16, nE: 1.4, nW: 0, fS: 0.04, fE: 0.3, nH: 0.04, nK: 0.04, fH: -0.04, fK: 0.04 };
+      const offer = { lean: 0.0, head: -0.3, nS: -0.15, nE: 1.72, nW: 0.3, fS: 0.1, fE: 0.32, nH: 0.04, nK: 0.04, fH: -0.04, fK: 0.04 };
       let pose = E.man.lerp(direct, guide, E.ep(lt, tPour - 0.35, tPour + 0.3, 'inOutCubic'));
       pose = E.man.lerp(pose, watch, E.ep(lt, tH - 0.25, tH + 0.55, 'inOutCubic'));
       pose = E.man.lerp(pose, offer, E.ep(lt, tC - 0.15, tC + 0.6, 'inOutCubic'));
@@ -526,11 +595,13 @@
       E.motes(L.light, { x: 0, y: 200, w: 1080, h: 1000, n: 22, t: lt + 9, seed: 77, size: 2.6, a: 0.45, rise: 18, color: '#FFF1CF' });
       E.restore(L);
       E.man.shadow(L, MAN.x + 8, MAN.y, MAN.h);
-      E.man.draw(L, { x: MAN.x, y: MAN.y, h: MAN.h, view: 'side', facing: 1, pose });
+      const manO = { x: MAN.x, y: MAN.y, h: MAN.h, view: 'side', facing: 1, pose };
+      E.man.draw(L, manO);
+      const R = rig(manO, pose);
 
-      // the braided current: from the heart, arching forward; it turns down into the aisle ("neticesi"), and at
-      // "çevirsek" lifts out of the roots and pours on, over the orchard, through the arch into the garden
-      const O = [MAN.x + MAN.h * 0.05, MAN.y - MAN.h * 0.705];
+      // the braided current: from the heart in his chest, arching forward; it turns down into the aisle ("neticesi"),
+      // and at "çevirsek" lifts out of the roots and pours on, over the orchard, through the arch into the garden
+      const O = R.T(HEART_AT[0], HEART_AT[1]);
       const q = E.ep(lt, -0.05, tPour + 0.05, 'inOutCubic');
       const hover = [636 + 6 * Math.sin(lt * 1.3), 846 + 10 * Math.sin(lt * 1.7 + 1)];
       const into = [GATE.x + 2, GATE.y - 92];
@@ -540,9 +611,9 @@
       const s2 = [tip[0] - 70 + 30 * q - 10 * turn, E.lerp(E.lerp(560, 760, q), 590, turn)];
       const N = 120;
       const spine = resample(Array.from({ length: 60 }, (_, k) => bez(O, s1, s2, tip, k / 59)), N);
-      // (a modest glow: the small figure's heart reads as a rose heart, not a white blot over his chest and arm)
-      heartLight(L, O[0], O[1], 15, { t, glow: 0.6 });
-      E.glow(L.light, O[0], O[1], 55, '#FFC9B0', 0.28);
+      // (a modest glow: the small figure's heart reads as a rose heart, not a white blot over his chest and arm; the
+      // whole heart lies inside his chest outline)
+      heartLight(L, O[0], O[1], 0.024 * MAN.h, { t, glow: 0.6 });
       for (let i = 0; i < 3; i++) {
         const pts = spine.map((p, k) => {
           const u = k / (N - 1);
@@ -553,6 +624,10 @@
         });
         PR.ribbon(L, pts, { p: 0.994, width: 30, color: COL[i], t: t * 1.6, glow: 0.5 - 0.15 * turn, twist: 0.7, seed: i + 2 });
       }
+      // his near arm is nearer to us than his chest (drawn again over the heart and the current where they overlap; in
+      // these poses it never does), then the heart's soft halo
+      nearArmOver(L, manO, R);
+      E.glow(L.light, O[0], O[1], 55, '#FFC9B0', 0.28);
       // splash where it lands in the aisle: water ripples spreading on the path and a few droplets (paint, not light)
       const land = E.ep(lt, tPour - 0.1, tPour + 0.6);
       if (land > 0 && land < 1) {

@@ -275,6 +275,72 @@
     try { PR.heartLight(L, x, y, r, o); } finally { E.motes = motes; }
   }
 
+  // ---------------------------------------------------------------- the heart inside his chest
+  // The heart sits INSIDE the chest outline (lower chest, in front of the spine, below the shoulder), at a fixed point
+  // of the torso frame, so it follows his lean. The near arm is nearer to us than the chest, so it is drawn again over
+  // the heart and over the feelings coming out of it: if it ever passes in front of the chest it hides the heart, never
+  // the other way round. In every pose of s12/s13 the arm leaves the heart free (it hangs just behind the chest, or the
+  // upper arm stays at his side and the forearm goes forward below the heart). Same body point and treatment in s13.
+  const HEART_AT = [0.032, 0.155];                        // torso frame: x forward, y up from the hip (units of h)
+  const MR = E.man.R;
+  const dirOf = (a) => [Math.sin(a), Math.cos(a)];
+  const vadd = (p, d, l) => [p[0] + d[0] * l, p[1] + d[1] * l];
+  const vrot = (p, a) => [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a)];
+  /** tapered capsule a→b as a closed sub-path (same winding as engine/man.js pieces, so sub-paths fill as a union) */
+  function capsule(path, a, b, r0, r1, n = 12) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+    const pts = [];
+    if (len <= Math.abs(r0 - r1) + 1e-6) {
+      const r = Math.max(r0, r1), c = r0 >= r1 ? a : b;
+      for (let i = 0; i < 2 * n; i++) { const t = (i / (2 * n)) * E.TAU; pts.push([c[0] + Math.cos(t) * r, c[1] + Math.sin(t) * r]); }
+    } else {
+      const th = Math.atan2(dy, dx), ph = Math.asin(E.clamp((r0 - r1) / len, -1, 1));
+      const a1 = th + Math.PI / 2 + ph, a2 = th + 1.5 * Math.PI - ph;
+      for (let i = 0; i <= n; i++) { const t = a1 + ((a2 - a1) * i) / n; pts.push([a[0] + Math.cos(t) * r0, a[1] + Math.sin(t) * r0]); }
+      const b1 = th - Math.PI / 2 - ph, b2 = th + Math.PI / 2 + ph;
+      for (let i = 0; i <= n; i++) { const t = b1 + ((b2 - b1) * i) / n; pts.push([b[0] + Math.cos(t) * r1, b[1] + Math.sin(t) * r1]); }
+    }
+    pts.forEach((q, i) => (i ? path.lineTo(q[0], q[1]) : path.moveTo(q[0], q[1])));
+    path.closePath();
+  }
+  /** the side-view rig of E.man.draw (skeleton + grounding replicated from engine/man.js; facing 1): torso-frame
+      points and the near arm's silhouette (sleeve, cuff, hand), in the caller's coordinates */
+  function rig(o, pose) {
+    const h = o.h, P = E.man.limited(pose, 'side'), lean = P.lean || 0;
+    const hip = [(P.hipX || 0) * h, -MR.hipY * h + (P.hipDrop || 0) * h];
+    const neck = vadd(hip, dirOf(Math.PI - lean), MR.torso * h);
+    const sh = vadd(neck, vrot([-0.012 * h, 0.03 * h], lean), 1);
+    const limb = (root, a1, bend, l1, l2, sg) => { const j = vadd(root, dirOf(a1), l1), a2 = a1 + sg * bend; return { j, e: vadd(j, dirOf(a2), l2), a2 }; };
+    const nL = limb(hip, P.nH, P.nK, MR.thigh * h, MR.shin * h, -1), fL = limb(hip, P.fH, P.fK, MR.thigh * h, MR.shin * h, -1);
+    const footY = (lg, fa) => { const q1 = vrot([MR.foot * h, 0.035 * h], -fa), q2 = vrot([-MR.heel * h, 0.035 * h], -fa); return Math.max(lg.e[1] + q1[1], lg.e[1] + q2[1]); };
+    const low = Math.max(footY(nL, P.nF || 0), footY(fL, P.fF || 0), nL.j[1] + 0.035 * h, fL.j[1] + 0.035 * h, hip[1] + 0.05 * h);
+    const dy = P.float ? 0 : -low;
+    const X = (p) => [o.x + p[0], o.y + p[1] + dy];
+    const T = (x, y) => { const q = vrot([x * h, -y * h], lean); return X([hip[0] + q[0], hip[1] + q[1]]); };
+    const arm = limb(sh, P.nS, P.nE, MR.upper * h, MR.fore * h, +1);
+    const armPath = (g) => {
+      const p = new Path2D(), S = X(sh), J = X(arm.j), W = X(arm.e), fd = dirOf(arm.a2), hd = dirOf(arm.a2 + (P.nW || 0));
+      capsule(p, S, J, 0.031 * h + g, 0.0255 * h + g);
+      capsule(p, J, vadd(W, fd, 0.004 * h), 0.0246 * h + g, 0.0225 * h + g);
+      capsule(p, W, vadd(W, hd, 0.08 * h), 0.022 * h + g, 0.017 * h + g);
+      return p;
+    };
+    return { h, T, armPath };
+  }
+  /** draw the man's near arm again over what was drawn after him (the heart in his chest, the feelings coming out of it):
+      paint with a 1 px rim, pencil with its outline width (cleared first, so the arm's outline is not doubled), light
+      exactly under the arm */
+  function nearArmOver(L, o, R) {
+    const gi = Math.max(1.6, R.h * 0.0042) + 1;
+    E.save(L);
+    L.paint.clip(R.armPath(1));
+    L.ink.clip(R.armPath(gi));
+    L.light.clip(R.armPath(0));
+    L.ink.save(); L.ink.globalCompositeOperation = 'destination-out'; L.ink.globalAlpha = 1; L.ink.fillRect(-1e5, -1e5, 2e5, 2e5); L.ink.restore();
+    E.man.draw(L, o);
+    E.restore(L);
+  }
+
   const COL = ['#D8462F', '#DE9F2E', '#C65E7C'];          // hırs · talep · muhabbet
   const NAMES = ['hırs', 'talep', 'muhabbet'];
 
@@ -397,11 +463,16 @@
       const W0 = [c0.x + (188 - 540) / c0.z, c0.y + (1490 - 960) / c0.z];
       const MX = (W0[0] - cN.x) * cN.z + 540, MY = (W0[1] - cN.y) * cN.z + 960, MH = 990 * cN.z / c0.z;
       const gaze = { lean: -0.03, head: -0.3, nS: 0.08, nE: 0.16, fS: -0.03, fE: 0.18, nH: 0.04, nK: 0.04, fH: -0.04, fK: 0.04 };
-      const calm = { lean: 0.04, head: 0.2, nS: 0.08, nE: 0.14, fS: -0.04, fE: 0.16, nH: 0.04, nK: 0.04, fH: -0.04, fK: 0.04 };
+      // (calm: the near arm settles to hang just behind the chest, so the heart kindling in it is never behind the sleeve)
+      const calm = { lean: 0.04, head: 0.2, nS: -0.22, nE: 0.22, fS: -0.04, fE: 0.16, nH: 0.04, nK: 0.04, fH: -0.04, fK: 0.04 };
       const surge = { lean: -0.06, head: -0.04, nS: -0.26, nE: 0.3, fS: -0.36, fE: 0.36, nH: 0.05, nK: 0.05, fH: -0.06, fK: 0.06 };
-      // directing: the near hand held open beneath the current, the other relaxed forward
-      const direct = { lean: 0.03, head: -0.14, nS: 0.78, nE: 0.95, nW: -0.45, fS: 0.12, fE: 0.3, nH: 0.06, nK: 0.05, fH: -0.07, fK: 0.07 };
+      // directing: the near hand held open forward, beneath the current (upper arm at his side, forearm forward below the
+      // heart, so the arm never crosses it), the other arm relaxed (s13 opens on the same pose)
+      const direct = { lean: 0.03, head: -0.14, nS: -0.14, nE: 1.7, nW: 0.15, fS: 0.12, fE: 0.3, nH: 0.06, nK: 0.05, fH: -0.07, fK: 0.07 };
       let pose = E.man.lerp(gaze, calm, E.ep(lt, tOna - 0.05, tOna + 0.65, 'inOutCubic'));   // from the gate down to the nursery
+      // (his near arm settles back a little sooner, so it is already clear of the chest as the heart kindles)
+      const armK = E.ep(lt, 0, tOna + 0.35, 'inOutSine');
+      pose.nS = E.lerp(gaze.nS, calm.nS, armK); pose.nE = E.lerp(gaze.nE, calm.nE, armK);
       pose = E.man.lerp(pose, surge, E.ep(lt, tB[0] - 0.15, tB[0] + 0.35, 'outCubic'));
       pose = E.man.lerp(pose, direct, E.ep(lt, tBraid - 0.05, tBraid + 0.75, 'inOutSine'));
       Object.assign(pose, LEGS);   // one stance throughout: planted feet
@@ -411,29 +482,16 @@
       pose.lean -= 0.035 * kick;
       pose.head += 0.01 * Math.sin(lt * 1.5);
       E.man.shadow(L, MX + 14, MY, MH);
-      E.man.draw(L, { x: MX, y: MY, h: MH, view: 'side', facing: 1, pose });
+      const manO = { x: MX, y: MY, h: MH, view: 'side', facing: 1, pose };
+      E.man.draw(L, manO);
+      const R = rig(manO, pose);
 
-      // heart-light at his chest
-      const O = [MX + MH * 0.05 - kick * 6, MY - MH * 0.705];
+      // heart-light inside his chest (whole heart within the chest outline at its largest pulse)
+      const O = R.T(HEART_AT[0], HEART_AT[1]);
       const kindle = E.ep(lt, tOna, tOna + 0.6, 'inOutSine');
       const sedit = Math.exp(-Math.pow((lt - tSedit - 0.15) / 0.18, 2));
-      const hr = 32 * (0.6 + 0.4 * kindle) * (1 + 0.25 * sedit + 0.12 * kick);
-      if (kindle > 0) {
-        E.glow(L.light, O[0], O[1], 120 + 80 * sedit, '#FFC9B0', 0.35 * kindle + 0.4 * sedit);
-        heartLight(L, O[0], O[1], hr, { t, glow: 0.6 + 0.4 * sedit, alpha: kindle, pulse: 1.4 });
-      }
-      if (sedit > 0.02) {
-        // "şedit": two hard pulse rings (kept around the chest, never wide enough to circle his head like a halo)
-        L.light.save(); L.light.globalCompositeOperation = 'lighter';
-        for (const d of [0, 0.14]) {
-          const u = E.seg(lt, tSedit + d, tSedit + d + 0.55);
-          if (u <= 0 || u >= 1) continue;
-          L.light.strokeStyle = E.rgba('#FFD2BC', 0.5 * (1 - u));
-          L.light.lineWidth = 9 * (1 - u) + 2;
-          L.light.beginPath(); L.light.arc(O[0], O[1], 34 + 118 * E.ease.outCubic(u), 0, E.TAU); L.light.stroke();
-        }
-        L.light.restore();
-      }
+      const hr = 0.024 * MH * (0.6 + 0.4 * kindle) * (1 + 0.18 * sedit + 0.12 * kick);
+      if (kindle > 0) heartLight(L, O[0], O[1], hr, { t, glow: 0.6 + 0.4 * sedit, alpha: kindle, pulse: 1.4 });
 
       // ---------------- the three feelings
       const own = OWN(O);
@@ -459,9 +517,6 @@
           const far = ownLive[Math.round((N - 1) * 0.9)];
           E.splatter(L.paint, far[0], far[1], 70, COL[i], { seed: 19 + i * 5, n: 9, size: 5, alpha: 0.55 * spA });
         }
-        // burst light at the heart
-        const flash = Math.exp(-Math.pow((lt - tB[i] - 0.05) / 0.14, 2));
-        if (flash > 0.02) E.glow(L.light, O[0], O[1], 160, E.mix(COL[i], '#FFFFFF', 0.5), 0.65 * flash);
         // label beside the stream
         const lp = E.ep(lt, tB[i] + 0.32, tB[i] + 0.8, 'linear');
         if (lp > 0 && labelsA > 0) {
@@ -475,6 +530,28 @@
         const head = b[N - 1];
         E.glow(L.light, head[0], head[1], 130, '#FFD9B8', 0.4 * m);
         E.motes(L.light, { x: head[0] - 380, y: 140, w: 480, h: 560, n: 16, t: lt, seed: 41, size: 2.8, a: 0.6 * m, rise: 30, color: '#FFE6D0' });
+      }
+      // his near arm is nearer to us than his chest: it is drawn again over the heart and the feelings it overlaps (in
+      // the held poses it leaves them free; only the hand-to-the-current gesture's start may pass in front of them)
+      nearArmOver(L, manO, R);
+      // the heart's soft halo, the "şedit" pulse rings and the burst flashes are light around the chest (laid on top)
+      if (kindle > 0) E.glow(L.light, O[0], O[1], 120 + 80 * sedit, '#FFC9B0', 0.35 * kindle + 0.4 * sedit);
+      if (sedit > 0.02) {
+        // "şedit": two hard pulse rings (kept around the chest, never wide enough to circle his head like a halo)
+        L.light.save(); L.light.globalCompositeOperation = 'lighter';
+        for (const d of [0, 0.14]) {
+          const u = E.seg(lt, tSedit + d, tSedit + d + 0.55);
+          if (u <= 0 || u >= 1) continue;
+          L.light.strokeStyle = E.rgba('#FFD2BC', 0.5 * (1 - u));
+          L.light.lineWidth = 9 * (1 - u) + 2;
+          L.light.beginPath(); L.light.arc(O[0], O[1], 34 + 118 * E.ease.outCubic(u), 0, E.TAU); L.light.stroke();
+        }
+        L.light.restore();
+      }
+      for (let i = 0; i < 3; i++) {
+        // burst light at the heart
+        const flash = Math.exp(-Math.pow((lt - tB[i] - 0.05) / 0.14, 2));
+        if (flash > 0.02) E.glow(L.light, O[0], O[1], 160, E.mix(COL[i], '#FFFFFF', 0.5), 0.65 * flash);
       }
 
       // ---------------- near foreground (meadow flowers, the same as in the wide shots, closer)

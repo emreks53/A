@@ -375,17 +375,100 @@
     const s = Math.atan2(dx, dy) - al;
     return { s, e: bend, a2: s + bend };
   }
-  /** both arms round the face of the glass at chest height (the far one a little higher), palms flat on it; as he
-      clutches, the hands draw in (the elbows bend: he squeezes it) */
+  /** a point of the glass in polar form: phi from its left pole (+ downward), r in units of GR */
+  const onGlobeP = (phi, r, g, sinkY) => onGlobe(-r * Math.cos(phi), r * Math.sin(phi), g, sinkY);
+  /** the embrace of the big glass ball. NEAR arm: round its near face low on its left side — the upper arm hangs
+      along his flank, the elbow is bent and the forearm comes forward to the glass; the hand lies on its curve right
+      at its outline (cupping its side, fingers along the rim): never over the middle of the glass, the little house
+      or its garden. FAR arm: round the far side, behind his chest and the glass (out of view). On "sarılsa" the
+      hold tightens: the hand draws back along the rim toward him, the elbow bends more and his chest presses on the
+      glass. */
   function embraceArms(P, lt, tight, sinkY, manDX) {
     const g = globeState(lt, tight);
     const S = shoulderOf(P, MH);
     const Sw = [MX + manDX + S[0], FEET + sinkY + S[1]];
-    const nT = onGlobe(E.lerp(-0.33, -0.4, tight), E.lerp(-0.2, -0.17, tight), g, sinkY);
-    const fT = onGlobe(E.lerp(-0.3, -0.37, tight), E.lerp(-0.48, -0.45, tight), g, sinkY);
-    const nA = armIK(Sw, nT, MH), fA = armIK(Sw, fT, MH);
+    const phW = E.lerp(0.34, 0.28, tight), rW = 0.99;
+    const nT = onGlobeP(phW, rW, g, sinkY);
+    const nTip = onGlobeP(phW + 0.23, rW - 0.01, g, sinkY);      // the hand points along the rim
+    const nA = armIK(Sw, nT, MH);
+    const hand = Math.atan2(nTip[0] - nT[0], nTip[1] - nT[1]);
     const wr = (x) => 0.9 * Math.tanh(x / 0.9); // soft wrist limit
-    return { nS: nA.s, nE: nA.e, nW: wr(1.38 - nA.a2), fS: fA.s, fE: fA.e, fW: wr(1.45 - fA.a2) };
+    return { near: { nS: nA.s, nE: nA.e, nW: wr(hand - nA.a2) }, Sw };
+  }
+
+  // ---- E.man's side-view arm geometry, replicated (for the near arm's pencil contour, see nearArmInkOnce)
+  const area2 = (pts) => { let a = 0; for (let i = 0, n = pts.length; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n]; a += p[0] * q[1] - q[0] * p[1]; } return a; };
+  const cwP = (pts) => (area2(pts) < 0 ? pts.slice().reverse() : pts);
+  const addP = (p, d, l) => [p[0] + d[0] * l, p[1] + d[1] * l];
+  const dirA = (a) => [Math.sin(a), Math.cos(a)];
+  function capsulePts(a, b, r0, r1, n = 12) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], Ln = Math.hypot(dx, dy), out = [];
+    if (Ln < 1e-6 || Ln <= Math.abs(r0 - r1) + 1e-6) {
+      const r = Math.max(r0, r1), c = r0 >= r1 ? a : b;
+      for (let i = 0; i < 2 * n; i++) { const t = (i / (2 * n)) * E.TAU; out.push([c[0] + Math.cos(t) * r, c[1] + Math.sin(t) * r]); }
+      return out;
+    }
+    const th = Math.atan2(dy, dx), ph = Math.asin(E.clamp((r0 - r1) / Ln, -1, 1));
+    const a1 = th + Math.PI / 2 + ph, a2 = th + 1.5 * Math.PI - ph;
+    for (let i = 0; i <= n; i++) { const t = a1 + ((a2 - a1) * i) / n; out.push([a[0] + Math.cos(t) * r0, a[1] + Math.sin(t) * r0]); }
+    const b1 = th - Math.PI / 2 - ph, b2 = th + Math.PI / 2 + ph;
+    for (let i = 0; i <= n; i++) { const t = b1 + ((b2 - b1) * i) / n; out.push([b[0] + Math.cos(t) * r1, b[1] + Math.sin(t) * r1]); }
+    return out;
+  }
+  function quadPts(a, b, w0, w1) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], Ln = Math.hypot(dx, dy) || 1, nx = -dy / Ln, ny = dx / Ln;
+    return cwP([[a[0] + nx * w0, a[1] + ny * w0], [b[0] + nx * w1, b[1] + ny * w1], [b[0] - nx * w1, b[1] - ny * w1], [a[0] - nx * w0, a[1] - ny * w0]]);
+  }
+  function chaikin(pts, it = 1) {
+    let p = pts;
+    for (let k = 0; k < it; k++) {
+      const q = [];
+      for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; q.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); }
+      p = q;
+    }
+    return p;
+  }
+  function polyPath(polys) {
+    const path = new Path2D();
+    for (const pts of polys) { path.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) path.lineTo(pts[i][0], pts[i][1]); path.closePath(); }
+    return path;
+  }
+  const MITT = [[0.000, -0.0158], [0.016, -0.0190], [0.034, -0.0208], [0.052, -0.0204], [0.068, -0.0180], [0.080, -0.0138], [0.0885, -0.0080], [0.0925, -0.0015], [0.0915, 0.0050], [0.0860, 0.0100], [0.0760, 0.0132], [0.0620, 0.0146], [0.0440, 0.0158], [0.0240, 0.0166], [0.0080, 0.0164], [0.000, 0.0158]];
+  function handPieces(wr, ang, h) {
+    const d = dirA(ang), t = [Math.cos(ang), -Math.sin(ang)];
+    const P = (u, v) => [wr[0] + (d[0] * u + t[0] * v) * h, wr[1] + (d[1] * u + t[1] * v) * h];
+    const b = P(0.017, 0.0095), tip = P(E.lerp(0.057, 0.043, 0.08), E.lerp(0.0205, 0.036, 0.08));
+    return [cwP(MITT.map(([u, v]) => P(u, v))), capsulePts(b, tip, 0.0102 * h, 0.0071 * h, 8)];
+  }
+  /** sleeve, hand and cuff outlines of a side-view arm from the shoulder Sw (E.man's geometry) */
+  function armParts(Sw, s, e, w, h) {
+    const el = addP(Sw, dirA(s), MR.upper * h), a2 = s + e, fd = dirA(a2), wr = addP(el, fd, MR.fore * h);
+    const sleeve = polyPath([capsulePts(Sw, el, 0.031 * h, 0.0255 * h), capsulePts(el, addP(wr, fd, -0.004 * h), 0.0246 * h, 0.0205 * h)]);
+    const hand = polyPath(handPieces(addP(wr, fd, -0.002 * h), a2 + w, h));
+    const cuff = polyPath([chaikin(quadPts(addP(wr, fd, -0.017 * h), addP(wr, fd, 0.003 * h), 0.0222 * h, 0.0222 * h), 1)]);
+    return { sleeve, hand, cuff };
+  }
+  /** E.man draws the (hidden) far arm exactly under the near one, so the near forearm's and hand's pencil contour
+      was laid twice (darker than every other line). Clear the near arm's pencil and lay it once, as E.man does
+      (stroke, then erase inside; sleeve, hand, cuff) — outside the round shoulder root, where E.man's seam rule
+      applies and the line was single anyway. */
+  function nearArmInkOnce(L, pose, Sw, h) {
+    const P = E.man.limited(pose, 'side');
+    const A = armParts(Sw, P.nS, P.nE, P.nW, h);
+    const ink = L.ink, lw = Math.max(1.6, h * 0.0042) * 2;
+    const keep = new Path2D(); keep.rect(-4000, -4000, 9000, 9000); keep.arc(Sw[0], Sw[1], 0.05 * h, 0, E.TAU);
+    ink.save();
+    ink.clip(keep, 'evenodd');
+    ink.globalCompositeOperation = 'destination-out';
+    ink.strokeStyle = '#000'; ink.fillStyle = '#000'; ink.lineJoin = 'round'; ink.lineWidth = lw + 3;
+    for (const q of [A.sleeve, A.hand, A.cuff]) { ink.stroke(q); ink.fill(q); }
+    for (const q of [A.sleeve, A.hand, A.cuff]) {
+      ink.globalCompositeOperation = 'source-over';
+      ink.save(); ink.strokeStyle = E.P.ink; ink.lineCap = 'round'; ink.globalAlpha *= 0.42; ink.lineWidth = lw; ink.stroke(q); ink.restore();
+      ink.globalCompositeOperation = 'destination-out';
+      ink.fill(q);
+    }
+    ink.restore();
   }
   function draw(L, lt) {
     const T = lt + TS;
@@ -413,6 +496,24 @@
       .filter((o) => o.p > 0)
       .map((o) => ({ ...o, C: coil(o.rb, lt, tight, sinkY, manDX) }));
     for (const o of ribs) paintRibbon(L, o.rb, o.C, o.p, false, lt, ribA);
+
+    // ---- his pose ----
+    // an embrace of the huge glass: chest against it, head bowed onto it, the near arm round its near face (bent
+    // elbow, hand on the glass at its outline), the far arm round its far side behind it. The hand stays well below
+    // the top of his head, so nothing of him (no hand) is left above the water once his head has gone under.
+    const hug = { lean: 0.18, head: 0.35, nH: 0.08, nK: 0.12, fH: -0.1, fK: 0.08 };
+    const clutch = { lean: 0.24, head: 0.46, nH: 0.1, nK: 0.16, fH: -0.12, fK: 0.12 };
+    let pose = E.man.lerp(hug, clutch, tight);
+    // going under: he does not let go — head bows a little further toward the glass, no struggle (rule: tasteful)
+    const lose = E.ep(lt, K.liq0, K.sink0 + 0.5, 'inOutSine');
+    pose.head += 0.08 * lose;
+    pose.lean += 0.012 * Math.sin(lt * 2.4) * (1 - lose);
+    const arms = embraceArms(pose, lt, tight, sinkY, manDX);
+    // the far arm reaches round the far side of the glass, behind his chest and the globe: nothing of it is in view
+    // (a sliver of sleeve showing in the narrow gap between his chest and the glass read as a stray shape). E.man
+    // draws it exactly under the near arm, where it is hidden.
+    Object.assign(pose, arms.near, { fS: arms.near.nS, fE: arms.near.nE, fW: arms.near.nW });
+    const manA = 1 - E.ep(lt, K.gone + 0.1, K.gone + 0.75);
 
     // ---- the false world: squeezed by the hug, filled with dark water; then it sinks, dragging him down ----
     const fill = E.ep(lt, K.fill0, K.fill1, 'inOutSine');
@@ -471,19 +572,10 @@
     }
 
     // ---- the man: hugs, clutches, then goes down with the world, still holding it ----
-    // an embrace of the huge glass: both arms reach round its face at chest height (the far arm a little higher,
-    // behind), palms flat on the glass, head bowed toward it. The hands stay well below the top of his head, so
-    // nothing of him (no hand) is left above the water once his head has gone under.
-    const hug = { lean: 0.18, head: 0.35, nH: 0.08, nK: 0.12, fH: -0.1, fK: 0.08 };
-    const clutch = { lean: 0.24, head: 0.46, nH: 0.1, nK: 0.16, fH: -0.12, fK: 0.12 };
-    let pose = E.man.lerp(hug, clutch, tight);
-    // going under: he does not let go — head bows a little further toward the glass, no struggle (rule: tasteful)
-    const lose = E.ep(lt, K.liq0, K.sink0 + 0.5, 'inOutSine');
-    pose.head += 0.08 * lose;
-    pose.lean += 0.012 * Math.sin(lt * 2.4) * (1 - lose);
-    Object.assign(pose, embraceArms(pose, lt, tight, sinkY, manDX));
-    const manA = 1 - E.ep(lt, K.gone + 0.1, K.gone + 0.75);
-    if (manA > 0.01) E.man.draw(L, { x: MX + manDX, y: FEET + sinkY, h: MH, view: 'side', facing: 1, pose, alpha: manA, ...NIGHT });
+    if (manA > 0.01) {
+      E.man.draw(L, { x: MX + manDX, y: FEET + sinkY, h: MH, view: 'side', facing: 1, pose, alpha: manA, ...NIGHT });
+      if (manA > 0.995) nearArmInkOnce(L, pose, arms.Sw, MH);
+    }
 
     // ---- ribbons: front runs ----
     for (const o of ribs) paintRibbon(L, o.rb, o.C, o.p, true, lt, ribA * manA);
@@ -574,8 +666,8 @@
         if (tau <= 0) continue;
         const x = x0 + vx * tau, y = GY - 10 - vy * tau + 0.5 * 2600 * tau * tau;
         if (y > surfY(x, lt) + 6) continue;
+        // (no highlight dot: two overlapping drops with a dot each read as a little face)
         wash(pnt, E.blob(x, y, sz, { seed: i, irr: 0.25, n: 12, rx: sz * 0.85, ry: sz * 1.15 }), '#38406A', { mode: 'over' });
-        lift(pnt, E.blob(x - sz * 0.3, y - sz * 0.3, sz * 0.25, { seed: i + 5, n: 10 }), 0.5);
       }
       // where he goes through the surface: a churning ring + foam
       const thr = E.ep(lt, K.sink0 + 0.1, K.sink0 + 0.3) * (1 - E.ep(lt, K.gone, K.gone + 0.4));
@@ -643,9 +735,7 @@
       return [
         { t: T0 + K.rib[0] + 0.02, type: 'whoosh', gain: 0.28 },
         { t: T0 + K.rib[1] + 0.02, type: 'whoosh', gain: 0.22, pitch: 0.8 },
-        { t: T0 + K.hug0 + 0.12, type: 'thorn', gain: 0.2 },
         { t: T0 + K.hug0 + 0.3, type: 'chime', gain: 0.07, pitch: 2 },
-        { t: T0 + K.fill0 + 0.08, type: 'drone', gain: 0.22, dur: 3.4 },
         { t: T0 + K.sink0 + 0.05, type: 'water', gain: 0.42 },
         { t: T0 + K.sink0 + 0.35, type: 'bubbles', gain: 0.3, dur: 1.8 },
         { t: T0 + K.gone, type: 'water', gain: 0.14, pitch: 1.3 },

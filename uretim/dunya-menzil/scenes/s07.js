@@ -377,6 +377,53 @@
     lc.restore(); pc.restore();
   }
 
+  // ---------------- small flowers under his near hand ----------------
+  // The little world's garden plot has a border of tiny red / yellow flower dots right where his near hand rests on
+  // the glass, and a white meadow daisy lies just below. Half hidden under the mitten (or peeking out at its edge
+  // under the pencil outline) a dot read as a red fingernail / a speck on his hand. While the hand rests there and
+  // while it lets go, those dots are painted out: the world is drawn a second time off-screen with the dot fills
+  // skipped, and only small discs around the dots are copied over the real one (identical pixels everywhere else,
+  // so no seam). They come back (fade in) once the hand is far from the globe.
+  const DOT_SKIP = new Set(['#d9566a', '#f0c24f', '#f7f1e6']);   // pwHome: border red / yellow, meadow daisy
+  const HIDE_DOTS = [0, 1, 2, 3, 4, 5, 6, 7];                      // border dots (the arm passes over all of them as it lets go)
+  const DAISY = [-31.8, 62.4];                                     // the meadow daisy below the plot (local units)
+  let HID = null;
+  function dotDiscs(gyc) {
+    const s = GR / 100, rr = 1.7 * s + 1.2;                        // dot radius + antialias margin (< the 5 px to a neighbour)
+    const pts = HIDE_DOTS.map((j) => { const v = (j + 0.5) / 8; return [lerp(-69, -35, v), lerp(47, 41, v) + 1.5, rr]; });
+    pts.push([DAISY[0], DAISY[1], 1.3 * s + 3]);
+    const path = new Path2D();
+    for (const [x, y, r] of pts) { const cx = GX + x * s, cy = gyc + y * s; path.moveTo(cx + r, cy); path.arc(cx, cy, r, 0, E.TAU); }
+    return path;
+  }
+  function hideDots(L, c, gyc, opts, a) {
+    if (a <= 0.003) return;
+    if (!HID) {
+      const mk = () => { const cv = document.createElement('canvas'); cv.width = E.W; cv.height = E.H; return cv.getContext('2d'); };
+      HID = { paint: mk(), ink: mk(), light: mk() };
+    }
+    for (const k of ['paint', 'ink', 'light']) {
+      const cx = HID[k];
+      cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
+      cx.clearRect(0, 0, E.W, E.H);
+    }
+    HID.paint.fillStyle = '#ffffff'; HID.paint.fillRect(0, 0, E.W, E.H);
+    const P2 = HID.paint, fill0 = P2.fill;
+    P2.fill = function (...args) { return DOT_SKIP.has(this.fillStyle) ? undefined : fill0.apply(this, args); };
+    try {
+      camK(HID, c, 1.0);
+      PR.personalWorld(HID, GX, gyc, GR, opts);
+    } finally { delete P2.fill; }
+    const p = L.paint;
+    p.save();
+    p.clip(dotDiscs(gyc));                    // (in the current camera transform: the world plane)
+    p.setTransform(1, 0, 0, 1, 0, 0);
+    p.globalCompositeOperation = 'source-over';
+    p.globalAlpha = a;
+    p.drawImage(P2.canvas, 0, 0);
+    p.restore();
+  }
+
   // ---------------- the scene ----------------
   E.scene('s07', {
     draw(L, lt, t, shot) {
@@ -446,7 +493,10 @@
       answer *= 1 - kRel;
       const glow = 0.22 + 0.1 * kHug + 0.26 * love + 0.14 * answer - 0.3 * reveal;
       const door = 0.9 * ep(lt, W.sevdikse + 0.3, W.sevdikse + 1.1, 'inOutCubic') * (1 - 0.5 * reveal);
-      PR.personalWorld(L, GX, gyc, GR, { t: lt, kind: 'home', life: 1, glow: clamp(glow), doorOpen: door });
+      const pwOpts = { t: lt, kind: 'home', life: 1, glow: clamp(glow), doorOpen: door };
+      PR.personalWorld(L, GX, gyc, GR, pwOpts);
+      // the flower dots under / beside his near hand stay painted out until his hand is far from the globe
+      hideDots(L, c, gyc, pwOpts, 1 - ep(lt, W.sonra + 0.66, W.sonra + 1.5, 'inOutSine'));
       if (love > 0.01 && reveal < 0.99) {
         // a rose-gold warmth filling the little world (wet glaze inside the glass, from the side of his heart)
         const gp = new Path2D(); gp.arc(GX, gyc, GR - 3, 0, E.TAU);

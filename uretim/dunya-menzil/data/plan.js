@@ -1,7 +1,9 @@
 /* Shot list and gloss (modern-Turkish meaning) list.
    Shot boundaries sit in the breathing pauses of the narration. A shot's `trans` describes how it
    enters: the previous shot keeps rendering (past its nominal end) for `dur` seconds while this one
-   comes in.
+   comes in. A wash ('bleed') transition is used only where no figure would be cut into pieces by its front
+   (s09: the man stands in the same place in both shots; s11: the gardener fades in after the wash); every
+   other transition that touches a person is a soft cross-fade.
    Glosses appear GLOSS_LEAD seconds before the first phoneme of the word (forced-aligned onset). */
 (function () {
   const E = window.E;
@@ -11,21 +13,21 @@
   E.SHOTS = [
     { id: 's01', start: 0.0,   trans: null },
     { id: 's02', start: 2.55,  trans: { type: 'zoom', dur: 0.75, cx: 540, cy: 1010 } },
-    { id: 's03', start: 5.85,  trans: { type: 'bleed', dur: 0.8, cx: 300, cy: 400 } },
+    { id: 's03', start: 5.85,  trans: { type: 'fade', dur: 0.8 } },
     { id: 's04', start: 10.35, trans: { type: 'zoom', dur: 0.7, cx: 540, cy: 760 } },
     { id: 's05', start: 14.85, trans: { type: 'cut' } },
     { id: 's06', start: 18.75, trans: { type: 'cut' } },
-    { id: 's07', start: 24.7,  trans: { type: 'bleed', dur: 0.9, cx: 700, cy: 800 } },
+    { id: 's07', start: 24.7,  trans: { type: 'fade', dur: 0.8 } },
     { id: 's08', start: 31.55, trans: { type: 'cut' } },
     { id: 's09', start: 36.7,  trans: { type: 'bleed', dur: 0.8, cx: 540, cy: 800 } },
     { id: 's10', start: 44.65, trans: { type: 'cut' } },
     { id: 's11', start: 47.65, trans: { type: 'bleed', dur: 1.0, cx: 540, cy: 300 } },
     { id: 's12', start: 53.6,  trans: { type: 'cut' } },
     { id: 's13', start: 58.45, trans: { type: 'cut' } },
-    { id: 's14', start: 63.75, trans: { type: 'bleed', dur: 0.8, cx: 540, cy: 1100 } },
+    { id: 's14', start: 63.75, trans: { type: 'fade', dur: 0.8 } },
     { id: 's15', start: 67.7,  trans: { type: 'fade', dur: 0.45 } },
-    { id: 's16', start: 72.65, trans: { type: 'bleed', dur: 0.8, cx: 540, cy: 900 } },
-    { id: 's17', start: 77.45, trans: { type: 'bleed', dur: 0.7, cx: 790, cy: 700 } },
+    { id: 's16', start: 72.65, trans: { type: 'fade', dur: 0.8 } },
+    { id: 's17', start: 77.45, trans: { type: 'fade', dur: 0.7 } },
     { id: 's18', start: 82.45, trans: { type: 'cut' } },
     { id: 's19', start: 86.4,  trans: { type: 'cut' } },
     { id: 's20', start: 90.55, trans: { type: 'fade', dur: 0.5 } },

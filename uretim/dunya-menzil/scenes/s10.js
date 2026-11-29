@@ -208,7 +208,7 @@
       any = true;
       c.fill(E.blob(d.x, d.y, d.r, { seed: d.seed, irr: 0.16, n: 40 }));
     }
-    if (any && capAt(lt, T) > 1820) return;           // all coloured
+    if (any && capAt(lt, T) > 1820) return false;     // all coloured
     for (const [op, a] of [['saturation', 1], ['screen', 0.93]]) {
       const p = L.paint;
       p.save();
@@ -220,8 +220,8 @@
       p.drawImage(SCR, 0, 0, E.W, E.H);
       p.restore();
     }
+    return true;
   }
-
   // ---------------------------------------------------------------- painting
   function sky(L, lt) {
     const c = L.paint;
@@ -343,20 +343,26 @@
       ],
     };
   })();
-  function leaflet(L, x, y, s, rot, tone, t, seed) {
-    E.save(L);
-    E.translate(L, x, y); E.rotate(L, rot + 0.05 * Math.sin(t * 1.2 + seed)); E.scale(L, s);
+  /** one serrated leaflet (unit length along +x from its base at the origin) */
+  const LEAF_P = (() => {
     const pts = [];
     const n = 36;
     for (let i = 0; i <= n; i++) { const u = i / n; const w = 0.3 * 2.6 * Math.pow(u, 0.6) * Math.pow(1 - u, 1.05) + (u > 0.08 && u < 0.95 ? 0.025 * Math.pow((u * 9) % 1, 1.6) : 0); pts.push([u, -w]); }
     for (let i = n - 1; i > 0; i--) { const u = i / n; const w = 0.3 * 2.6 * Math.pow(u, 0.6) * Math.pow(1 - u, 1.05); pts.push([u, w]); }
     const p = new Path2D(); pts.forEach((q, i) => (i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1]))); p.closePath();
+    return p;
+  })();
+  const leafRot = (rot, t, seed) => rot + 0.05 * Math.sin(t * 1.2 + seed);
+  function leaflet(L, x, y, s, rot, tone, t, seed, pencil = true) {
+    E.save(L);
+    E.translate(L, x, y); E.rotate(L, leafRot(rot, t, seed)); E.scale(L, s);
+    const p = LEAF_P;
     E.wash(L.paint, p, E.mix('#8DB063', '#3F6A40', tone), { mode: 'over', alpha: 0.95 });
     E.wash(L.paint, p, '#2F5A3A', { alpha: 0.2 * tone });
     L.ink.save(); L.ink.globalCompositeOperation = 'destination-out'; L.ink.fill(p); L.ink.restore();
     const m = new Path2D(); m.moveTo(0.05, 0); m.lineTo(0.9, 0);
     L.paint.save(); L.paint.globalAlpha *= 0.35 * (1 - 0.5 * tone); L.paint.strokeStyle = '#EEF4DE'; L.paint.lineWidth = 0.022; L.paint.stroke(m); L.paint.restore();
-    if (seed % 4 === 0) E.pencil(L.ink, p, { w: 0.8 / s, a: 0.2, seed, jitter: 0.6 / s });
+    if (pencil && seed % 4 === 0) E.pencil(L.ink, p, { w: 0.8 / s, a: 0.2, seed, jitter: 0.6 / s });
     E.restore(L);
   }
   function bush(L, lt) {
@@ -371,6 +377,69 @@
     L.ink.save(); L.ink.globalCompositeOperation = 'destination-out'; L.ink.fill(BUSH.mass); L.ink.restore();
     for (const lf of BUSH.leaves) leaflet(L, lf.x, lf.y, lf.s, lf.rot, lf.tone, lt, lf.seed);
     for (const r of BUSH.roses) A().roseHead(L, r.x, r.y, r.r, { open: r.open, seed: r.seed, rot: r.rot });
+  }
+
+  /** the match-cut rose grows OUT of the bush: its lower stem (and the stem's end) goes in behind the bush's front
+      foliage. The leaflets (and roses) of the bush that lie over the lower stem — plus every leaflet stacked on top of
+      those — are drawn again, in their original order, after the rose. */
+  let COVER = null;
+  function cover() {
+    if (COVER) return COVER;
+    const rot = cut().rose.rot, c = Math.cos(rot), sn = Math.sin(rot);
+    const ST = (A().ROSE_STEM || [[0.02, 0.22], [-0.04, 0.8], [-0.2, 1.45], [-0.42, 2.05], [-0.62, 2.5]]);
+    const W = ST.map(([u, v]) => [ROSE.x + (u * c - v * sn) * ROSE.r, ROSE.y + (u * sn + v * c) * ROSE.r]);
+    const stem = [];
+    for (let i = 0; i < W.length - 1; i++) for (let j = 0; j < 8; j++) {
+      const f = j / 8, q = [lerp(W[i][0], W[i + 1][0], f), lerp(W[i][1], W[i + 1][1], f)];
+      if (q[1] > 858) stem.push(q);              // the part of the stem inside the bush's crown
+    }
+    stem.push(W[W.length - 1]);
+    const circ = (lf) => ({ x: lf.x + Math.cos(lf.rot) * lf.s * 0.5, y: lf.y + Math.sin(lf.rot) * lf.s * 0.5, r: lf.s * 0.56 + 2 });
+    const C = BUSH.leaves.map(circ);
+    const sel = BUSH.leaves.map((lf, i) => stem.some((q) => Math.hypot(q[0] - C[i].x, q[1] - C[i].y) < C[i].r + 3));
+    for (let j = 0; j < sel.length; j++) {
+      if (sel[j]) continue;
+      for (let i = 0; i < j; i++) if (sel[i] && Math.hypot(C[i].x - C[j].x, C[i].y - C[j].y) < C[i].r + C[j].r) { sel[j] = true; break; }
+    }
+    const leaves = BUSH.leaves.filter((_, i) => sel[i]);
+    const LC = C.filter((_, i) => sel[i]);
+    const roses = BUSH.roses.filter((r) => LC.some((q) => Math.hypot(q.x - r.x, q.y - r.y) < q.r + r.r * 1.3));
+    COVER = { leaves, roses, end: W[W.length - 1] };
+    return COVER;
+  }
+  /** the cover is painted only where the colour has already reached (it is masked by the same unpainted mask, so the
+      match-cut frame is unchanged and the stem sinks into the foliage exactly as the wash paints the bush) */
+  let CV = null;
+  function coverStem(L, lt, masked) {
+    const K = cover();
+    if (!CV) {
+      const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d'); };
+      CV = { paint: mk(E.W, E.H), ink: mk(2, 2), light: mk(2, 2) };
+    }
+    const off = CV.paint;
+    off.setTransform(1, 0, 0, 1, 0, 0);
+    off.globalAlpha = 1; off.globalCompositeOperation = 'source-over';
+    off.clearRect(0, 0, E.W, E.H);
+    const M = L.paint.getTransform();
+    for (const c of [CV.paint, CV.ink, CV.light]) c.setTransform(M);
+    for (const lf of K.leaves) leaflet(CV, lf.x, lf.y, lf.s, lf.rot, lf.tone, lt, lf.seed, false);
+    for (const r of K.roses) A().roseHead(CV, r.x, r.y, r.r, { open: r.open, seed: r.seed, rot: r.rot });
+    off.setTransform(1, 0, 0, 1, 0, 0);
+    if (masked) {
+      // keep it only where the sketch is already coloured
+      off.globalCompositeOperation = 'destination-out';
+      off.imageSmoothingEnabled = true;
+      off.imageSmoothingQuality = 'medium';
+      off.drawImage(SCR, 0, 0, E.W, E.H);
+      off.globalCompositeOperation = 'source-over';
+    }
+    for (const [ctx, op] of [[L.paint, 'source-over'], [L.ink, 'destination-out']]) {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalCompositeOperation = op;
+      ctx.drawImage(off.canvas, 0, 0);
+      ctx.restore();
+    }
   }
 
   /** butterfly flight: fluttering loops around an anchor, wings beating */
@@ -429,9 +498,11 @@
       });
 
       // ---- the unpainted world: everything the colour has not yet reached is a pale pencil sketch
-      unpainted(L, lt, T, cam);
-      // the rose of the match cut: already seen in full colour (the colour flows out from it)
+      const masked = unpainted(L, lt, T, cam);
+      // the rose of the match cut: already seen in full colour (the colour flows out from it); it grows out of the bush
+      // (its lower stem runs in behind the front foliage, which is drawn again over it)
       A().roseStudy(L, ROSE.x, ROSE.y, ROSE.r, { p: 1, open: 1, rot: C.rose.rot, t: lt });
+      coverStem(L, lt, masked);
 
       // ---- the s09 butterfly: rests by the rose, then flutters off with the heart and away over the meadow
       {

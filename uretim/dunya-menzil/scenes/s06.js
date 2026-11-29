@@ -635,16 +635,20 @@
     let flip = 0;
     for (let k = 0; k < FLIPS.length; k++) flip += E.ease.inOutSine(seg(t, FLIPS[k][0], FLIPS[k][1]));
     const pages = t < FLY1 ? 0 : 0.5 + 0.5 * seg(t, LEFT0, LEFT1);
-    let pages2 = 0;
-    for (let k = 0; k < SPREAD.length; k++) if (t >= FLIPS[k][1] - 1e-6 && t < FLIPS[k + 1][0]) pages2 = seg(t, SPREAD[k][0], SPREAD[k][1]);
+    // pages2 writes the newest spread, exactly as E.props.book picks it (ceil(flip)): spread k ≥ 1 is written
+    // over SPREAD[k − 1], stays written until the next leaf actually starts to turn (also AT a flip's first
+    // instant, when flip is still a whole number), and a spread without a writing slot stays blank
+    const newest = Math.ceil(flip - 1e-9);
+    const sp = newest >= 1 ? SPREAD[newest - 1] : null;
+    const pages2 = sp ? seg(t, sp[0], sp[1]) : 0;
     return { appear, open, flip, pages, pages2 };
   }
   /** where the pen writes in the book at time t (book-local), null when it is not writing */
   function bookHead(t) {
-    if (t >= LEFT0 - 0.12 && t < FLIPS[0][0]) return bookLine('L', seg(t, LEFT0, LEFT1), false);
+    if (t >= LEFT0 - 0.12 && t <= FLIPS[0][0]) return bookLine('L', seg(t, LEFT0, LEFT1), false);
     for (let k = 0; k < SPREAD.length; k++) {
       const [a, b] = SPREAD[k];
-      if (t >= FLIPS[k][1] && t < (FLIPS[k + 1] ? FLIPS[k + 1][0] : 99)) {
+      if (t >= FLIPS[k][1] && t <= (FLIPS[k + 1] ? FLIPS[k + 1][0] : 99)) {   // (inclusive: same boundary as bookState)
         const q = seg(t, a, b);
         return q < 0.5 ? bookLine('R', q * 2, false) : bookLine('L', q * 2 - 1, false);
       }

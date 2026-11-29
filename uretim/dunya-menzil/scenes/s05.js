@@ -253,6 +253,20 @@
     for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * (i / n); o.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]); }
     return o;
   };
+  // the little house of the 'home' world occludes the pillar (same outline as s04.js HOUSE_OUT, personal-world
+  // units, × U = 3 globe px), so the direk stands behind the house as at the end of s04
+  const HOUSE_OUT = [
+    [-34, 9.5], [-34, -8.77], [-35.03, -7.58], [-37.37, -9.62], [-20.4, -29.17], [-19.4, -27.9], [-12.2, -30.6],
+    [-8.6, -26.67], [-8.6, -33], [-9.2, -33], [-9.2, -34.6], [-3.3, -35.6], [-3.3, -34], [-3.8, -33.8], [-3.8, -21.44],
+    [4.3, -12.6], [3.4, -12.26], [3.4, 6.51], [-6, 9.5],
+  ];
+  function houseHole(U) {
+    const p = new Path2D();
+    p.rect(-6000, -6000, 12000, 12000);
+    HOUSE_OUT.forEach(([x, y], i) => (i ? p.lineTo(x * U, y * U) : p.moveTo(x * U, y * U)));
+    p.closePath();
+    return p;
+  }
   function s04Residue(L, t, a) {
     if (a <= 0.005) return;
     const R = 300, U = 3;
@@ -276,6 +290,8 @@
     const y0 = 93 * U, y1 = -91 * U, hw = 3 * U;
     E.save(L);
     E.alpha(L, a);
+    E.save(L);
+    E.each(L, (cx) => cx.clip(houseHole(U), 'evenodd'));   // (behind the little house, as in s04)
     E.pencil(L.ink, [[-hw, y0], [-hw, y1]], { w: 1.6, a: 0.42, seed: 3 });
     E.pencil(L.ink, [[hw, y0], [hw, y1]], { w: 1.6, a: 0.42, seed: 4 });
     E.pencil(L.ink, [[-hw * 2, y0], [hw * 2, y0]], { w: 1.6, a: 0.4, seed: 6 });
@@ -298,6 +314,7 @@
       E.glow(L.light, 0, E.lerp(y0, y1, q), hw * 2.2, '#FFF4D8', 0.5 * Math.sin(Math.PI * q) * a);
     }
     E.glow(L.light, 0, y1, 18 * U, '#FFC2A0', (0.35 + 0.35 * beat) * a);
+    E.restore(L);
     // the centre and its heartbeat rings
     const dotR = 3.2 * U * (1 + 0.35 * beat);
     E.wash(L.paint, E.blob(0, 0, dotR, { seed: 4, irr: 0.05 }), '#E8957C', { alpha: 0.75 });

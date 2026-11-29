@@ -239,6 +239,7 @@
 
   /** rose study: stem curving down-left with two compound leaves, then the bloom (local units: bloom radius 1) */
   const ROSE_STEM = [[0.02, 0.22], [-0.04, 0.8], [-0.2, 1.45], [-0.42, 2.05], [-0.62, 2.5]];
+  ART.ROSE_STEM = ROSE_STEM;                      // (s10 hides the lower stem in its rose bush)
   ART.roseStudy = (L, x, y, s, o = {}) => {
     const p = clamp(o.p ?? 1), alpha = clamp(o.alpha ?? 1), t = o.t || 0;
     if (alpha <= 0.003 || p <= 0) return;
@@ -972,20 +973,52 @@
     hp.closePath();
     return { hp, bx, by };
   }
+  /** coverage behind the sheen front: 0 at the front, 1 from MIRROR_RAMP·R behind it (smooth). The landscape shows as
+      a faint ghost only in that narrow wet band; once the front has passed, the silver hides it completely. */
+  const MIRROR_RAMP = 0.32;
+  /** a diagonal (x + y axis) linear gradient over the disc: colour of the silver veil, alpha = coverage behind the front
+      (both vary along the same diagonal, so one gradient carries both); q = (px − x) + (py − y) */
+  function coverGrad(ctx, x, y, R, qb, alphaMax, rgb) {
+    const qA = -1.5 * R, qB = 1.5 * R, n = 28;
+    const g = ctx.createLinearGradient(x + qA / 2, y + qA / 2, x + qB / 2, y + qB / 2);
+    const SIL = [[0, [244, 245, 248]], [0.5, [220, 224, 233]], [1, [191, 198, 213]]];
+    for (let i = 0; i <= n; i++) {
+      const q = lerp(qA, qB, i / n);
+      const k = E.smooth(clamp((Math.SQRT1_2 * (qb - q)) / (MIRROR_RAMP * R)));
+      let c = rgb;
+      if (!c) {
+        const u = clamp((q + 1.4 * R) / (2.8 * R));
+        const j = u < 0.5 ? 0 : 1, f = (u - SIL[j][0]) / 0.5;
+        c = SIL[j][1].map((v, m) => Math.round(lerp(v, SIL[j + 1][1][m], f)));
+      }
+      g.addColorStop(i / n, `rgba(${c[0]},${c[1]},${c[2]},${(alphaMax * k).toFixed(4)})`);
+    }
+    return g;
+  }
   /** the faded world becomes a convex MIRROR reflecting the blue hour: sky above, a warm horizon band, the dusk
-      land below, a fresnel rim and paper highlights. Covers the landscape to a faint ghost. (Same as s10's.) */
+      land below, a fresnel rim and paper highlights. The landscape stays a faint ghost only just behind the sweeping
+      front; behind it the silver covers it completely (paint and pencil). (Same as s10's.) */
   function mirrorBody(L, x, y, R, mir, ghost) {
     if (mir <= 0.001) return;
     const p = L.paint;
     const disc = circlePath(x, y, R * 0.99);
     const sw = mir < 0.999 ? sweepClip(x, y, R, mir) : null;
-    // the landscape's pencil lines fade under the silver
+    const qb = sw ? (sw.bx - x) + (sw.by - y) : 1e9;     // the front's diagonal coordinate (passed everywhere when done)
+    // the landscape's pencil lines fade under the silver (a ghost in the front band, gone behind it)
     L.ink.save();
     L.ink.globalCompositeOperation = 'destination-out';
-    L.ink.globalAlpha = 0.8 * (1 - ghost);
     L.ink.clip(circlePath(x, y, R * 0.93));
-    if (sw) L.ink.clip(sw.hp);
-    L.ink.fillRect(x - R, y - R, 2 * R, 2 * R);
+    if (sw) {
+      L.ink.clip(sw.hp);
+      L.ink.globalAlpha = 0.8 * (1 - ghost);
+      L.ink.fillRect(x - R, y - R, 2 * R, 2 * R);
+      L.ink.globalAlpha = 1;
+      L.ink.fillStyle = coverGrad(L.ink, x, y, R, qb, 1, [0, 0, 0]);
+      L.ink.fillRect(x - R, y - R, 2 * R, 2 * R);
+    } else {
+      L.ink.globalAlpha = 1;
+      L.ink.fillRect(x - R, y - R, 2 * R, 2 * R);
+    }
     L.ink.restore();
     p.save();
     p.clip(disc);
@@ -995,9 +1028,15 @@
     const g1 = p.createLinearGradient(x - R * 0.7, y - R * 0.7, x + R * 0.7, y + R * 0.7);
     g1.addColorStop(0, '#F4F5F8'); g1.addColorStop(0.5, '#DCE0E9'); g1.addColorStop(1, '#BFC6D5');
     p.globalCompositeOperation = 'source-over';
-    p.globalAlpha = a0 * (1 - ghost);
+    p.globalAlpha = a0 * (sw ? 1 - ghost : 1);
     p.fillStyle = g1;
     p.fill(disc);
+    if (sw && ghost > 0) {
+      // behind the front the veil becomes opaque: no trace of the house, the tree or the garden is left in the mirror
+      p.globalAlpha = a0;
+      p.fillStyle = coverGrad(p, x, y, R, qb, 1, null);
+      p.fill(disc);
+    }
     // reflected environment
     p.globalCompositeOperation = 'multiply';
     p.globalAlpha = a0;
