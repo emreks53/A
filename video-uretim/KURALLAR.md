@@ -59,8 +59,11 @@ teslim etmeden önce okuyun. "Bu dediğimin dışına kesinlikle çıkma."
 
 Her fotoğrafta SABİT kalanlar:
 - Kullanıcı her denemede GPT'ye referans fotoğraflar ekler (gerçek bir Risale-i Nur kitabı ve Kur'an).
-- Risale ciltleri referanstaki kitaplara benzer ama aynı değildir (aynı türden kabartma çerçeveler, sırt bantları, süsler,
-  başlık düzeni; desenler biraz değişik). Kur'an, fotoğraftaki Kur'an gibidir (kapak düzeni, hat, süsler).
+- Risale ciltleri referanstaki kitaplara çok yakındır: kabartma desenleri referanstakilere çok benzer, yalnız küçük
+  farklar vardır. Kapak ve sırt yazılarının boyutu ve yerleşimi referanstakiyle aynıdır. Kur'an tasarımda fotoğraftaki
+  Kur'an gibidir (kapak düzeni, hat, süsler); rengi ise fotoğraf ne gösterirse göstersin her zaman #144173'tür.
+- Kabartmalar ve kabartma yazılar referanstaki gibi gerçek kabartma görünür: sığ, ince, doğal; abartılı, şişkin ya da derin
+  oyulmuş değil.
 - Kabartmalar (çerçeveler, köşebentler, şemse, sırt süsleri) cildin kendi renginde, deriye bastırılmıştır; sarı/altın
   değildir. Risalelerde yalnız başlıklar ve yazar adı altındır; Kur'an'da yazı ve hat beyazdır.
 - Sırt yazısı referanstaki gibi boyuna, yukarıdan aşağı okunur: ilk harf yukarıda ("Sözler"in ve "Said Nursî"nin S'si
