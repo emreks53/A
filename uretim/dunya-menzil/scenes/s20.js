@@ -170,32 +170,6 @@
     bloom(pnt, 90, 900, 300, '#3E3A66', { seed: 7, alpha: 0.25, soft: 70, irr: 0.3 });
     bloom(pnt, 980, 820, 240, '#2A3460', { seed: 4, alpha: 0.3, soft: 60 });
     lift(pnt, E.blob(540, 1040, 420, { seed: 5, irr: 0.3, rx: 700, ry: 150 }), 0.12, 70);
-    // the rolling dark wash itself: a broad soft glaze trailing its front (the night darkening as the swirl
-    // spreads), an opaque wet front and pigment pooled along its leading edge; it all moves with the front (no
-    // fixed edges anywhere) and gives way to the darkened halo once the world is under
-    if (cv > 0 && cv < 1) {
-      // (strong while it crosses the world; it melts away once the world is under)
-      const fa = E.clamp(Math.sin(Math.PI * cv) * 1.7) * (1 - E.ep(cv, 0.72, 0.92, 'inOutSine'));
-      // (a bank of wash round the world's distance from the eye: it thins out well before the heart)
-      const band = (b0, b1) => {
-        const A = [], B = [];
-        for (let rr = 290; rr <= 890; rr += 15) {
-          const env = Math.sin(Math.PI * (rr - 290) / 600), envL = Math.min(1, env * 1.6), a = coverAng(cv, rr);
-          const lead = b1 > 0 ? b1 * envL : b1 * env;
-          A.push([CC[0] + Math.cos(a + lead / rr) * rr, CC[1] + Math.sin(a + lead / rr) * rr]);
-          B.push([CC[0] + Math.cos(a + (b0 * env) / rr) * rr, CC[1] + Math.sin(a + (b0 * env) / rr) * rr]);
-        }
-        return E.smoothPath(A.concat(B.reverse()), true);
-      };
-      // the wet front: an opaque dark band over the soft edge (so the world goes under it, never half-faded),
-      // melting back into the dark wash behind it …
-      wash(pnt, band(-300, -10), '#3A4475', { alpha: 0.42 * fa, soft: 56 });
-      wash(pnt, band(-130, -10), '#3A4475', { alpha: 0.35 * fa, soft: 36 });
-      wash(pnt, band(-22, 42), '#465082', { mode: 'over', alpha: 0.95 * fa, soft: 8 });
-      // … with darker pigment pooled along its leading edge (gone first once the world is under, so no thin
-      // dark line is ever left drawn across the sky)
-      wash(pnt, band(10, 40), '#1E2548', { alpha: 0.32 * fa * (1 - E.ep(cv, 0.64, 0.74, 'inOutSine')), soft: 10 });
-    }
     E.glow(L.light, sx - R * 0.55, sy - R * 0.55, R * 0.9, '#C9D6FF', 0.12 * (1 - cv));
     const r = E.rng(1818);
     for (let i = 0; i < 56; i++) {
