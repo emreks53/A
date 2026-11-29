@@ -83,8 +83,8 @@
   "t": 10.38,
   "kind": "whoosh-in",
   "gain": -19,
-  "dur": 0.62,
-  "peak": 0.85
+  "dur": 0.76,
+  "peak": 0.75
  },
  {
   "t": 10.92,
@@ -95,15 +95,15 @@
   "r": 0.3
  },
  {
-  "t": 10.97,
+  "t": 10.94,
   "kind": "whoosh-out",
-  "gain": -23,
-  "dur": 0.85
+  "gain": -21,
+  "dur": 0.88
  },
  {
   "t": 15.4,
   "kind": "leaves",
-  "gain": -31,
+  "gain": -28,
   "dur": 2
  },
  {
@@ -149,77 +149,77 @@
  {
   "t": 17.7,
   "kind": "dab",
-  "gain": -27.5,
+  "gain": -25.5,
   "fc": 900
  },
  {
   "t": 17.87,
   "kind": "dab",
-  "gain": -29.5,
+  "gain": -27.5,
   "fc": 1300
  },
  {
   "t": 17.955,
   "kind": "dab",
-  "gain": -28.5,
+  "gain": -26.5,
   "fc": 780
  },
  {
   "t": 18.125,
   "kind": "dab",
-  "gain": -30.5,
+  "gain": -28.5,
   "fc": 1100
  },
  {
   "t": 18.27,
   "kind": "airy",
-  "gain": -30,
+  "gain": -28,
   "dur": 0.9
  },
  {
   "t": 18.38,
   "kind": "dab",
-  "gain": -29,
+  "gain": -27,
   "fc": 1450
  },
  {
   "t": 18.55,
   "kind": "dab",
-  "gain": -31,
+  "gain": -29,
   "fc": 850
  },
  {
   "t": 18.94,
   "kind": "breath",
-  "gain": -32,
+  "gain": -30,
   "dur": 0.65
  },
  {
   "t": 20.38,
   "kind": "whoosh-down",
-  "gain": -25,
+  "gain": -23,
   "dur": 1,
   "peak": 0.45
  },
  {
   "t": 22.425,
   "kind": "tap",
-  "gain": -29
+  "gain": -28
  },
  {
   "t": 22.548,
   "kind": "tap",
-  "gain": -31
+  "gain": -30
  },
  {
   "t": 22.792,
   "kind": "tap",
-  "gain": -30
+  "gain": -29
  },
  {
   "t": 22.897,
   "kind": "tap",
-  "gain": -32
+  "gain": -31
  },
  {
   "t": 23.175,
@@ -245,33 +245,33 @@
  {
   "t": 24.73,
   "kind": "sweep",
-  "gain": -31,
+  "gain": -26,
   "dur": 1
  },
  {
   "t": 25.668,
   "kind": "flick",
-  "gain": -30
+  "gain": -28.5
  },
  {
   "t": 25.84,
   "kind": "flick",
-  "gain": -32.5
+  "gain": -31
  },
  {
   "t": 25.99,
   "kind": "flick",
-  "gain": -31
+  "gain": -29.5
  },
  {
   "t": 26.162,
   "kind": "flick",
-  "gain": -33
+  "gain": -31.5
  },
  {
   "t": 26.31,
   "kind": "flick",
-  "gain": -32
+  "gain": -30.5
  },
  {
   "t": 27.4,
@@ -290,7 +290,7 @@
  {
   "t": 28.2,
   "kind": "airy",
-  "gain": -29,
+  "gain": -25,
   "dur": 0.85
  },
  {
@@ -320,7 +320,7 @@
  {
   "t": 33.45,
   "kind": "foliage",
-  "gain": -31,
+  "gain": -28,
   "dur": 1.7
  },
  {
@@ -352,7 +352,7 @@
  {
   "t": 37,
   "kind": "paper",
-  "gain": -36,
+  "gain": -27,
   "dur": 0.45
  }
 ]

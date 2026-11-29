@@ -206,24 +206,35 @@ const CENNET_M = (() => {
     cx.putImageData(id, 0, 0);
     S.x.save(); S.x.clip(clipP); S.x.drawImage(c, x0, y0); S.x.restore();
   }
-  // sedef küre boyası: 5-6 düz sedef basamağı (kırık kenar), geniş yumuşak yanardöner bölgeler (pembe/nane/lila),
-  // serin gölge yanı; üstüne meridyen yönünde ince fırça darbeleri. Işık kaynaksız: yüz izleyiciye baktıkça açılır.
+  // opak sedef (inci) küre: gövde krem-gümüş incidir, saydam değil (arkası/içi görünmez). Kaynaksız ışık: yüz
+  // izleyiciye baktıkça açılır; kenarda serin lila gölge kuşağı (opak cismin kenar koyulaşması), alt kenarda ince ılık
+  // yansıma şeridi (altın kaidenin yansıması). Yanardönerlik: geniş parıltı alanının çevresinde yumuşak pembe → lila →
+  // nane kuşakları, yalnız orta basamaklarda. Parıltı geniş ve düz basamaklıdır (nokta/yıldız/ışın yok). Darbeler kısa,
+  // enlem yönünde (cam baloncuğu gibi okunan meridyen çizgileri yok).
+  const NACRE_R = ['#736E9A', '#8B86AF', '#A6A0C4', '#C0BAD6', '#D7D1E4', '#E8E3EC', '#F5F0EE', '#FFFBF4'];
   function nacreSphere(S, cx, cy, R, clipP, o = {}) {
-    const r = S.r, k = S.k; const ramp = o.ramp || PEARL_R; const n = ramp.length; const sd = o.side ?? 1;
-    const shadeF = (x, y) => { const u = (x - cx) / R, v = (y - cy) / R; const nz = Math.sqrt(Math.max(0, 1 - u * u - v * v)); return 0.08 + nz * 0.64 - v * 0.12 - u * sd * 0.15 + (o.lift ?? 0); };
-    const TINT = o.tint || ['#F2C6DA', '#C0E8D8', '#CDC3F0', '#F3D8C0'];
-    const amt = o.tintAmt ?? 0.34; const tf = 1.6 / R, ef = 7 / R;
-    const tab = ramp.map((c, ki) => TINT.map((t) => (ki >= 1 && ki <= n - 2 ? mix(c, t, amt) : c)));
+    const r = S.r, k = S.k; const sd = o.side ?? 1;
+    const ramp = o.ramp || NACRE_R; const n = ramp.length;
+    const shx = cx - R * 0.12 * sd, shy = cy - R * 0.2;
+    const TINT = o.tint || ['#F2BDD2', '#CDBCF0', '#B6E5D2']; const TA = [1, 0.9, 0.8];
+    const amt = o.tintAmt ?? 0.3; const ef = 6 / R, tf = 2.2 / R; const warm = o.warm ?? '#F0D0B8';
+    const tab = ramp.map((c, ki) => TINT.map((t, z) => (ki >= 2 && ki <= n - 2 ? mix(c, t, amt * TA[z]) : c)));
+    const wtab = ramp.map((c, ki) => mix(ramp[Math.min(n - 1, ki + 1)], warm, 0.32));
     const colorAt = (x, y) => {
-      const v = shadeF(x, y) + (NOISE(x * ef + 5.1, y * ef + 2.3) - 0.5) * 0.09; const ki = clamp(Math.floor(v * n), 0, n - 1);
-      const z = clamp(Math.floor(NOISE(x * tf + 11.3, y * tf * 1.3 + 3.7) * TINT.length * 1.25 - 0.1), 0, TINT.length - 1);
-      return tab[ki][z];
+      const u = (x - cx) / R, v = (y - cy) / R; const d2 = u * u + v * v; const nz = Math.sqrt(Math.max(0, 1 - d2));
+      const sh = clamp(1 - Math.hypot((x - shx) / (R * 0.7), (y - shy) / (R * 0.56)));
+      const b = 0.06 + Math.pow(nz, 0.7) * 0.62 - u * sd * 0.09 - v * 0.03 + sh * 0.26 + (NOISE(x * ef + 5.1, y * ef + 2.3) - 0.5) * 0.07 + (o.lift ?? 0);
+      const ki = clamp(Math.floor(b * n), 0, n - 1);
+      if (v > 0.24 && d2 > 0.8 && d2 < 0.93 && ki <= 3) return wtab[ki];
+      const t = Math.hypot((x - shx) / R, (y - shy) / R) + (NOISE(x * tf + 11.3, y * tf + 3.7) - 0.5) * 0.3;
+      const z = t < 0.42 ? -1 : t < 0.66 ? 0 : t < 0.92 ? 1 : t < 1.2 ? 2 : -1;
+      return z < 0 ? ramp[ki] : tab[ki][z];
     };
     stepFill(S, [cx - R - 1, cy - R - 1, cx + R + 1, cy + R + 1], clipP, colorAt);
-    const dirF = (x, y) => { const u = (x - cx) / R, v = clamp((y - cy) / R, -0.97, 0.97); const sq = Math.sqrt(1 - v * v); return Math.atan2(sq, -v * u / sq * 1.6) + (r() - 0.5) * 0.1; };
     if (R / k < 7) return colorAt;
-    field(S, { bbox: [cx - R, cy - R, cx + R, cy + R], clip: clipP, mask: (x, y) => Math.hypot(x - cx, y - cy) < R * 0.98, ramp: [ramp[0]], shade: Paint.cst(0.5), dir: dirF,
-      len: [R * 0.16 / k, R * 0.34 / k], wid: [Math.max(1.6, R * 0.035 / k), Math.max(2.4, R * 0.06 / k)], cover: o.cover ?? 1.1, noise: 0, broken: 0, lJit: 0.02, hJit: 3, dry: 0.3,
+    const dirF = (x, y) => { const u = clamp((x - cx) / R, -0.95, 0.95); return Math.atan(-0.35 * u / Math.sqrt(1 - u * u)) + (r() - 0.5) * 0.12; };
+    field(S, { bbox: [cx - R, cy - R, cx + R, cy + R], clip: clipP, mask: (x, y) => Math.hypot(x - cx, y - cy) < R * 0.97, ramp: [ramp[0]], shade: Paint.cst(0.5), dir: dirF,
+      len: [R * 0.12 / k, R * 0.24 / k], wid: [Math.max(1.4, R * 0.03 / k), Math.max(2.2, R * 0.05 / k)], cover: o.cover ?? 0.9, noise: 0, broken: 0, lJit: 0.015, hJit: 3, dry: 0.25,
       colorF: (x, y) => colorAt(x, y) });
     return colorAt;
   }
@@ -411,6 +422,9 @@ const CENNET_M = (() => {
     }
     return { bumps, end: bx + R0end(bumps) };
   }
+  // B katında gövdenin üstü (A'nın gövdesine binen kısmı) kabarık kenarla B_TOP'ta kırpılır: düz gövde şeridi A'nın
+  // kümelerinin üstünü örtmez; B_TOP..300 arası A'nın gövdesiyle çift örtülüdür (delik kalmaz)
+  const B_TOP = 252;
   let _band = null;
   function buildBand() {
     if (_band) return _band;
@@ -455,9 +469,12 @@ const CENNET_M = (() => {
     cA.drawImage(bodyC, 0, BY); for (const pc of pieces) cA.drawImage(pc.c, pc.x, pc.y);
     const orderB = [...pieces].reverse();
     const canvasB = makeCanvas(BAND.w, BAND.h); const cB = canvasB.getContext('2d');
-    cB.save(); cB.translate(0, BAND.h); cB.scale(1, -1); cB.drawImage(bodyC, 0, BY); cB.restore();
+    const bodyB = makeCanvas(BAND.w, BAND.h); { const cb = bodyB.getContext('2d'); const cl = new Path2D(); cl.rect(-20, B_TOP, BAND.w + 40, BAND.h);
+      for (let x = -30; x < BAND.w + 40;) { const R = 26 + r() * 16; cl.addPath(ellipsePath(x + R, B_TOP + 4, R * 1.1, R)); x += R * (1.5 + r() * 0.5); }
+      cb.clip(cl); cb.translate(0, BAND.h); cb.scale(1, -1); cb.drawImage(bodyC, 0, BY); }
+    cB.drawImage(bodyB, 0, 0);
     for (const pc of orderB) drawPiece(cB, pc, true, 0, 0, 1);
-    _band = { canvas, canvasB, body: bodyC, bodyY: BY, pieces, orderB };
+    _band = { canvas, canvasB, body: bodyC, bodyB, bodyY: BY, pieces, orderB };
     return _band;
   }
   // kümeyi kuşak koordinatında çiz; B'de (flip) aynalanmış yerine, dik
@@ -480,9 +497,9 @@ const CENNET_M = (() => {
     const a0 = ctx.globalAlpha;
     // gövde: kümelerin arkasında, erken ve düz aşağı iner
     { const q = clamp(p / 0.6); if (q < 1) {
-      const top = flip ? BAND.h - B.bodyY - B.body.height : B.bodyY; const e = E.io2(q); const dy = e * needDown(top, 0);
+      const top = flip ? B_TOP - 40 : B.bodyY; const e = E.io2(q); const dy = e * needDown(top, 0);
       ctx.globalAlpha = a0 * (1 - inv(0.9, 1, q));
-      if (flip) { ctx.save(); ctx.translate(0, top + dy + B.body.height); ctx.scale(1, -1); ctx.drawImage(B.body, 0, 0); ctx.restore(); } else ctx.drawImage(B.body, 0, top + dy);
+      if (flip) ctx.drawImage(B.bodyB, 0, dy); else ctx.drawImage(B.body, 0, top + dy);
     } }
     for (const pc of flip ? B.orderB : B.pieces) {
       const q = clamp((p - pc.delay) / (0.85 - pc.delay)); if (q >= 1) continue;
@@ -752,16 +769,17 @@ const CENNET_M = (() => {
   }
   const LAWN_P = ['#1B6E47', '#24804F', '#309356', '#45A65E', '#62B866', '#8ACB70'];
 
-  // oyuk inci kubbe (köşk tepesi): kürenin ~%62'si görünür, tabanda altın yuva; meridyen darbeleri, serin gölge yanı
+  // oyuk inci kubbe (köşk tepesi): kürenin ~%62'si görünür, tabanda altın yuva. Opak sedef: saydamlık/iç ışıma yok;
+  // tabanda altın yuvanın üstünde serin temas gölgesi basamağı
   function pearlDomeTop(S, cx, baseY, R, side) {
     const cy = baseY - R * 0.26; const a0 = Math.asin(clamp((baseY - cy) / R));
     const body = new Path2D(); body.arc(cx, cy, R, a0, Math.PI - a0, true); body.closePath();
-    S.rim(body, { w: 1.6, alpha: 0.6 });
-    fill(S, body, '#E2DAEA', { h: 150 });
-    nacreSphere(S, cx, cy, R, body, { side, ramp: ['#8F87BA', '#A69DCC', '#BEB5DC', '#D3CBE7', '#E5DFEF', '#F4F0F5'], tintAmt: 0.38 });
+    S.rim(body, { w: 1.8, alpha: 0.75 });
+    fill(S, body, '#D7D1E4', { h: 150 });
+    nacreSphere(S, cx, cy, R, body, { side, tintAmt: 0.3 });
     S.x.save(); S.hx.save(); S.x.clip(body); S.hx.clip(body);
-    softPatch(S, cx - R * 0.18 * side, cy - R * 0.36, R * 0.34, R * 0.24, '#FFFCF8', 0.32);
-    softPatch(S, cx, baseY - R * 0.12, R * 0.6, R * 0.16, '#F7DCCB', 0.28); // oyuk incinin içten ılık ışıması
+    fill(S, smoothPath(blobPts(cx, baseY + R * 0.02, R * Math.cos(a0) * 1.04, R * 0.11, 22, 0.05, 77)), '#A39DC2', { h: 140 });
+    fill(S, smoothPath(blobPts(cx, baseY + R * 0.03, R * Math.cos(a0) * 1.02, R * 0.06, 22, 0.05, 78)), '#8B86AF', { h: 136 });
     S.x.restore(); S.hx.restore();
     const ring = new Path2D(); ring.ellipse(cx, baseY, R * Math.cos(a0) + 4 * S.k, 5.5 * S.k, 0, 0, TAU);
     S.rim(ring, { w: 1.2, alpha: 0.5 });
@@ -922,21 +940,28 @@ const CENNET_M = (() => {
     S.rim(sph, { w: 2, alpha: 0.65 });
     fill(S, sph, '#DCD3E8', { h: 150 });
     const pClip = new Path2D(); pClip.addPath(sph);
-    nacreSphere(S, X(cx), X(pcy), X(Rp), pClip, { side: 1, ramp: ['#8E86BC', '#A69DCE', '#BFB6DE', '#D5CDE9', '#E7E1F1', '#F5F1F6'], tintAmt: 0.44, cover: 1.2, lift: 0.04 });
-    // yarı saydamlık: açıklıkların çevresinde içten ılık ışık
-    softPatch(S, X(cx), X(DK.cy - 60), X(Rp * 0.62), X(64), '#F4D9C6', 0.26);
-    softPatch(S, X(cx - Rp * 0.2), X(pcy - Rp * 0.42), X(Rp * 0.32), X(Rp * 0.22), '#FFFCF8', 0.28);
-    // kemerli açıklıklar: ortada geniş, yanlarda küreyle daralan
+    nacreSphere(S, X(cx), X(pcy), X(Rp), pClip, { side: 1, tintAmt: 0.32, cover: 1.0, lift: 0.02 });
+    // kemerli açıklıklar: opak sedef kabuğa oyulmuş kapılar. İçeride tonoz serin gölgede, ılık ışıma yalnız açıklığın
+    // içinde ve tabana yakın; merkeze bakan yanda ve kemer içinde kabuğun kalınlığı (sedef pervaz) görünür.
     const opens = [[0, 23, 112, 0], [-64, 19, 102, 4], [64, 19, 102, -4], [-114, 12, 84, 9], [114, 12, 84, -9]];
     for (const [dx, hw, hgt, lean] of opens) {
       const xb = cx + dx; const yB = DK.cy + ry2 * Math.sqrt(Math.max(0, 1 - (dx / ri) ** 2)) - 2; const yT = yB - hgt; const xt = xb + lean;
       const op = (g) => { const p = new Path2D(); p.moveTo(X(xb - hw - g), X(yB)); p.lineTo(X(xt - hw - g), X(yT + hw)); p.arc(X(xt), X(yT + hw), X(hw + g), Math.PI, 0); p.lineTo(X(xb + hw + g), X(yB)); p.closePath(); return p; };
+      S.rim(op(2.6), { w: 1.2, alpha: 0.6 });
       fill(S, op(2.6), GOLD[4], { h: 174 });
-      fill(S, op(0), '#EBCFB3', { h: 136 });
+      fill(S, op(0), '#8A7690', { h: 126 });
       S.x.save(); S.hx.save(); S.x.clip(op(0)); S.hx.clip(op(0));
-      fill(S, rectPath(X(xb - hw - 4), X(yT), X(hw * 0.5), X(hgt)), '#D4B7A6', { h: 132, alpha: 0.7 });
-      softPatch(S, X(xb), X(yB - hgt * 0.32), X(hw * 0.9), X(hgt * 0.34), '#FBEBD6', 0.55);
-      const cw = hw * 1.5; fill(S, rectPath(X(xb - cw / 2), X(yB - 6), X(cw), X(3)), '#C2913A', { h: 140, alpha: 0.55 }); fill(S, rectPath(X(xb - cw / 2), X(yB - 12), X(cw), X(6), X(2)), '#3A8A5E', { h: 140, alpha: 0.5 }); fill(S, rectPath(X(xb - cw / 2 + 1), X(yB - 19), X(cw * 0.42), X(7), X(3)), '#4C9C6C', { h: 140, alpha: 0.45 });
+      fill(S, rectPath(X(xb - hw - 8), X(yT + hgt * 0.34), X(hw * 2 + 16), X(hgt)), '#A88A8C', { h: 128 });
+      fill(S, rectPath(X(xb - hw - 8), X(yB - hgt * 0.42), X(hw * 2 + 16), X(hgt)), '#C9A28A', { h: 130 });
+      fill(S, smoothPath(blobPts(X(xb), X(yB - hgt * 0.14), X(hw * 0.95), X(hgt * 0.2), 16, 0.08, Math.floor(xb * 3))), '#E6BE94', { h: 132 });
+      fill(S, smoothPath(blobPts(X(xb), X(yB - hgt * 0.1), X(hw * 0.6), X(hgt * 0.11), 14, 0.08, Math.floor(xb * 5))), '#F2D3A8', { h: 134 });
+      const cw = hw * 1.5; fill(S, rectPath(X(xb - cw / 2), X(yB - 6), X(cw), X(3)), '#9C7632', { h: 140 }); fill(S, rectPath(X(xb - cw / 2), X(yB - 12), X(cw), X(6), X(2)), '#3F7A5A', { h: 142 }); fill(S, rectPath(X(xb - cw / 2 + 1), X(yB - 19), X(cw * 0.42), X(7), X(3)), '#4E8C66', { h: 144 });
+      // kabuk kalınlığı: merkeze bakan yan pervaz + kemer içi
+      const th = hw * 0.3; const sg = dx === 0 ? 0 : -Math.sign(dx);
+      for (const s2 of sg ? [sg] : [-1, 1]) { const w2 = sg ? th : th * 0.55; const xe = xb + s2 * hw, xte = xt + s2 * hw;
+        const rv = poly([[X(xe), X(yB)], [X(xte), X(yT + hw)], [X(xte - s2 * w2), X(yT + hw)], [X(xe - s2 * w2), X(yB)]]);
+        fill(S, rv, '#CFC8DF', { h: 150 }); fill(S, poly([[X(xe - s2 * w2), X(yB)], [X(xte - s2 * w2), X(yT + hw)], [X(xte - s2 * (w2 + 1.4)), X(yT + hw)], [X(xe - s2 * (w2 + 1.4)), X(yB)]]), '#9F98BE', { h: 140 }); }
+      arc(S, X(xt), X(yT + hw), X(hw - th * 0.35), Math.PI * 1.02, Math.PI * 1.98, X(th * 0.7), '#C8C0DA', { height: false });
       S.x.restore(); S.hx.restore();
     }
     S.x.restore(); S.hx.restore();
@@ -1063,7 +1088,7 @@ const CENNET_M = (() => {
   const gTop = (xw) => 1478 + 10 * Math.sin(xw * 0.012 + 0.5) + 6 * Math.sin(xw * 0.033 + 2);
   const SUB = [1322, 1448]; // alt yazı kuşağı (zoom 1): kıyılar orta tonlu, parıltı yok
   const inSub = (yw) => yw > SUB[0] && yw < SUB[1];
-  // kıyı kubbesi: oyuk inci (kapı yok), sedef yanardönerliği, içten ılık ışıma, altın taban halkası, temas gölgesi
+  // kıyı kubbesi: oyuk inci (kapı yok), opak sedef yanardönerliği, altın taban halkası, temas gölgesi
   function bankDome(S, x, y, R, o = {}) {
     const cy = y - R * 0.16; const a0 = Math.asin(clamp((y - cy) / R)); const hw = R * Math.cos(a0);
     fill(S, ellipsePath(x, y + R * 0.04, hw * 1.06, R * 0.16), '#2A3E5A', { h: 130, alpha: 0.26 });
@@ -1071,11 +1096,7 @@ const CENNET_M = (() => {
     S.rim(body, { w: 0.7 + R * 0.025, alpha: 0.4 });
     fill(S, body, o.dim ? '#B9B0D2' : '#D6CEE5', { h: 150 });
     const ramp = o.dim ? ['#7E77A8', '#928BBA', '#A79FC8', '#BAB2D4', '#C9C2DD', '#D6D0E5'] : ['#968EBF', '#AEA5D1', '#C7BFE1', '#DCD5EB', '#ECE7F2', '#F8F5F7'];
-    nacreSphere(S, x, cy, R, body, { ramp, side: 1, tintAmt: 0.42, cover: 0.9 });
-    S.x.save(); S.hx.save(); S.x.clip(body); S.hx.clip(body);
-    softPatch(S, x, y - R * 0.2, R * 0.55, R * 0.28, '#F6D8C4', o.dim ? 0.2 : 0.32);
-    if (!o.dim) softPatch(S, x - R * 0.16, cy - R * 0.4, R * 0.3, R * 0.2, '#FFFDF8', 0.3);
-    S.x.restore(); S.hx.restore();
+    nacreSphere(S, x, cy, R, body, { ramp, side: 1, tintAmt: 0.3, cover: 0.9 }); // opak sedef (iç ışıma/saydamlık yok)
     fill(S, ellipsePath(x, y - R * 0.02, hw * 1.03, Math.max(1.2, R * 0.07)), GOLD[3], { h: 168, alpha: 0.95 });
     fill(S, ellipsePath(x, y - R * 0.05, hw * 0.98, Math.max(0.6, R * 0.03)), GOLD[5], { h: 178, alpha: 0.8 });
   }
@@ -1319,45 +1340,64 @@ const CENNET_M = (() => {
     for (let x = -30; x < 820; x += 9 + r() * 12) { const ly = lowY(x) - 8 + OY; const m = 2 + Math.floor(r() * 3); for (let q = 0; q < m; q++) leaf(S, MX(x + (r() - 0.5) * 16), ly + r() * 20, Math.PI / 2 + (r() - 0.5) * 0.9, 26 + r() * 14, 11 + r() * 4, r.pick(LEAF.slice(3, 7)), {}); }
     // ---- alçak dallar: gövdeden içeri ve izleyiciye doğru eğilir; meyve elle uzanılacak yükseklikte (dünya y≈1250–1700)
     const GRAPE = ['#5E7A1E', '#7E9A2A', '#A3B83A', '#C6D25A', '#E2E79A'];
-    const stemW = (x0, y0, x1, y1, bend) => S.line([[x0, y0], [lerp(x0, x1, 0.5) + bend * 0.5, lerp(y0, y1, 0.5)], [x1, y1]], 3.2, '#7A5512', { w1: 2.2, edge: false });
-    const hangFruit = (f, x, y) => {
-      if (f.t === 'nar') { const n = f.n ?? 2; leaf(S, x - 20, y - 6, -2.6, 36, 14, '#1F8A50', { vein: '#0B5A40' }); for (let i = 0; i < n; i++) { const a = i - (n - 1) / 2; paintPom(S, x + a * 42, y + 30 + Math.abs(a) * 12, f.R ?? 28, a * 0.25); } leaf(S, x + 22, y - 3, -0.5, 36, 14, '#2E9A52', { vein: '#127048' }); }
-      if (f.t === 'uzum') { grapeLeaf(S, x + (mir ? -22 : 22), y - 2, 26, -Math.PI / 2 + (mir ? -0.55 : 0.55), '#86C24E'); paintGrapes(S, x, y + 12, f.s ?? 1, GRAPE); }
+    // meyve dalcığı: dal ya da gövdeden çıkan kısa altın dalcık (kalından inceye), dalcıkta birkaç yaprak; uçta saplara
+    // çatallanır ve meyve sapın ucundan serbestçe sarkar (gövdeye/dala yapışık ya da havada değil). pts: sprite [[x,y,w]]
+    const twigFruit = (pts, f, nz) => {
+      const tip = pts[pts.length - 1]; const [ex, ey] = tip; const dir = Math.sign(tip[0] - pts[0][0]) || (mir ? -1 : 1);
+      const leafAt = (x, y, ang, L, col) => leaf(S, x + Math.cos(ang) * L * 0.45, y + Math.sin(ang) * L * 0.45, ang, L, L * 0.4, col, { vein: shade(col, -0.16) });
+      for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+        for (const sg of [-1, 1]) if (r() < 0.75) leafAt(lerp(a[0], b[0], 0.55), lerp(a[1], b[1], 0.55), ang + sg * (0.8 + r() * 0.5) + (sg > 0 ? 0.2 : -0.1), 26 + r() * 10, r.pick(LEAF.slice(3, 7))); }
+      tube(S, pts, G2, { len: [10, 22], wid: [3, 5], nz, lit: LIT, prof, rimW: 1.5, cover: 3 });
+      const st = f.stem ?? 12;
+      if (f.t === 'nar') {
+        const R = f.R ?? 27; const offs = (f.offs || [[-20, 0], [16, 18]]).map(([dx, dy]) => [dx * (mir ? -1 : 1), dy]);
+        const fr = offs.map(([dx, dy]) => [ex + dx, ey + st + dy + R]);
+        for (const [fx, fy] of fr) S.line([[ex, ey - 1], [lerp(ex, fx, 0.55), lerp(ey, fy - R, 0.3)], [fx, fy - R * 0.88]], 4.6, '#946616', { w1: 3, edge: false, rim: { w: 0.8, alpha: 0.5 } });
+        fr.sort((a, b) => a[1] - b[1]);
+        for (const [fx, fy] of fr) { paintPom(S, fx, fy, R, clamp(((fx - ex) / R) * 0.35, -0.4, 0.4)); fill(S, ellipsePath(fx + (ex - fx) * 0.04, fy - R * 0.93, 3.6, 2.4), '#6E4C0E', { h: 165 }); }
+      } else if (f.t === 'uzum') {
+        S.line([[ex, ey - 1], [ex + dir * 2, ey + st * 0.5], [ex + dir, ey + st]], 4, '#946616', { w1: 2.8, edge: false });
+        grapeLeaf(S, ex + dir * 24, ey + 6, 24, -Math.PI / 2 + dir * 0.7, '#86C24E');
+        paintGrapes(S, ex + dir, ey + st + 12, f.s ?? 1, GRAPE);
+      }
+      // dalcığın ucunda önde iki yaprak: çatal görünür kalır, meyvenin tepesine hafifçe biner
+      leafAt(ex - dir * 4, ey - 4, -Math.PI / 2 - dir * 1.1, 28, LEAF[5]); leafAt(ex + dir * 2, ey - 2, -Math.PI / 2 + dir * 1.25, 24, LEAF[6]);
     };
     for (const lb of LB) {
       const P2 = crSample(lb.sp, 6);
       for (let q = 0; q < 34; q++) { const p = P2[Math.floor((0.25 + r() * 0.75) * (P2.length - 1))]; leaf(S, p[0] + (r() - 0.5) * 40, p[1] + 6 + r() * 26, Math.PI / 2 + (r() - 0.5) * 1.2, 26 + r() * 12, 11 + r() * 4, r.pick(LEAF.slice(1, 5)), {}); }
       for (const [t0, R, lift] of lb.clumps) { const p = P2[Math.min(P2.length - 1, Math.floor(t0 * (P2.length - 1)))]; const sil = smoothPath(blobPts(p[0] + lift[0], p[1] + lift[1], R * 0.95, R * 0.78, 18, 0.12, Math.floor(p[0] * 3 + p[1]))); S.rim(sil, { w: 2.4, alpha: 0.7 }); fill(S, sil, '#073A30', { h: 130 }); leafClump(S, p[0] + lift[0], p[1] + lift[1], R, { lift: -0.06, sy: 0.82, cover: 2.8, len: [26, 40], wid: [11, 16] }); }
       for (let q = 0; q < 26; q++) { const p = P2[Math.floor((0.3 + r() * 0.7) * (P2.length - 1))]; leaf(S, p[0] + (r() - 0.5) * 50, p[1] + 14 + r() * 26, Math.PI / 2 + (r() - 0.5) * 1.0, 24 + r() * 12, 10 + r() * 4, r.pick(LEAF.slice(3, 7)), {}); }
-      for (const f of lb.fruit) { const [ax, ay] = W2S(f.at[0], f.at[1]); const [fx, fy] = W2S(f.at[0] + (f.bend ?? 0), f.at[1] + f.len); stemW(ax, ay, fx, fy, (f.bend ?? 0) * 0.5); hangFruit(f, fx, fy); }
+      lb.fruit.forEach((f, i) => { const b = f.bend ?? 0; const q = (u, du, w) => [...W2S(f.at[0] + b * u + du, f.at[1] + f.len * u), w];
+        twigFruit([q(0, 0, 10), q(0.45, b * 0.2, 7.5), q(1, 0, 5.5)], f, 41 + i * 3); });
     }
-    // taç kenarındaki eski iki salkım (gövde yanında, gökte değil)
-    const stem = (x, y0, y1, bend) => S.line([[x, y0], [x + bend * 0.5, (y0 + y1) / 2], [x + bend, y1]], 3.4, '#7A5512', { w1: 2.4, edge: false });
-    for (const f of cfgT.fruit) {
-      const xl = mir ? 1320 - f.wx : f.wx + 240; const y0 = lowY(xl) - 14 + OY, y = y0 + f.len;
-      const x = MX(xl), bend = (mir ? -1 : 1) * (f.bend ?? 0);
-      stem(x, y0, y, bend); hangFruit(f, x + bend, y);
-    }
+    // gövdeden çıkan meyve dalcıkları: gövdenin iç (kadraja bakan) kenarından
+    (cfgT.twigs || []).forEach((tw, i) => {
+      const sy0 = tw.wy - cfgT.at[1] + PY; let p = TP[0]; for (const q of TP) if (Math.abs(q[1] - sy0) < Math.abs(p[1] - sy0)) p = q;
+      const sg = mir ? -1 : 1; const ex0 = p[0] + sg * p[2] * 0.5;
+      twigFruit(tw.pts.map(([dx, dy, ww]) => [ex0 + sg * dx, p[1] + dy, ww]), tw.fruit, 51 + i * 3);
+    });
     return { canvas: S.finish({ emboss: 0.5 }), px: PX, py: PY, k: 1 };
   }
+  // meyveler: alçak dalların ve gövdenin dalcıklarından sarkar; hepsi vista kamerasında (x 452–580, zoom 1.0–1.22)
+  // kadraj içinde kalır (dünya x ≈ 150–870, y ≤ 1745)
   const TREE_SOL = { seed: 5701, mirror: false, at: [-40, 1950],
     low: [[-40, 990], [200, 990], [262, 960], [300, 880], [322, 760], [334, 620], [346, 490], [362, 390], [404, 346], [520, 348], [600, 332], [690, 354], [770, 322], [880, 316], [960, 310]],
-    fruit: [{ t: 'nar', wx: 44, len: 46, n: 3, bend: 6, R: 30 }],
+    twigs: [{ wy: 1262, pts: [[-14, -2, 17], [18, 10, 12], [46, 26, 8.5], [64, 42, 6]], fruit: { t: 'nar', R: 25, offs: [[-12, 0], [20, 14]], stem: 12 } }],
     lowBoughs: [
       { pts: [[108, 1440, 40], [176, 1460, 30], [250, 1468, 22], [318, 1482, 15], [362, 1500, 10]], clumps: [[0.3, 46, [-4, -18]], [0.6, 60, [0, -12]], [0.88, 56, [8, -6]], [1.0, 44, [22, 6]]],
-        fruit: [{ t: 'nar', at: [292, 1478], len: 38, n: 2, bend: 4, R: 27 }] },
-      { pts: [[56, 1620, 32], [112, 1640, 24], [170, 1660, 16], [214, 1676, 10]], clumps: [[0.45, 44, [0, -12]], [0.85, 46, [6, -4]], [1.0, 34, [16, 4]]],
-        fruit: [{ t: 'uzum', at: [176, 1662], len: 26, s: 1.05, bend: 3 }] },
+        fruit: [{ t: 'nar', at: [292, 1480], len: 54, bend: 6, R: 27, offs: [[-20, 0], [16, 18]] }] },
+      { pts: [[56, 1590, 32], [112, 1606, 24], [170, 1620, 16], [222, 1632, 10]], clumps: [[0.45, 44, [0, -12]], [0.85, 46, [6, -4]], [1.0, 34, [16, 4]]],
+        fruit: [{ t: 'uzum', at: [200, 1626], len: 28, s: 0.9, bend: 3 }] },
     ] };
   const TREE_SAG = { seed: 5702, mirror: true, at: [1120, 1950],
     trunk: [[200, 2112, 170], [212, 1880, 142], [232, 1630, 120], [256, 1380, 104], [276, 1180, 94], [294, 1010, 86], [312, 880, 78], [330, 780, 72]],
     low: [[-40, 1010], [200, 1010], [262, 980], [300, 900], [320, 780], [332, 640], [344, 510], [360, 400], [400, 352], [520, 352], [610, 336], [700, 358], [790, 326], [880, 318], [960, 312]],
-    fruit: [{ t: 'uzum', wx: 976, len: 40, s: 1.12, bend: 5 }, { t: 'nar', wx: 1056, len: 110, n: 2, bend: 12, R: 31 }],
     lowBoughs: [
-      { pts: [[1066, 1196, 34], [1004, 1212, 26], [944, 1222, 18], [896, 1236, 11]], clumps: [[0.25, 40, [4, -18]], [0.55, 52, [0, -12]], [0.9, 46, [-8, -6]], [1.0, 34, [-18, 4]]],
-        fruit: [{ t: 'uzum', at: [930, 1226], len: 20, s: 0.95, bend: -2 }] },
-      { pts: [[1096, 1560, 38], [1030, 1584, 28], [966, 1606, 20], [916, 1630, 12], [884, 1650, 8]], clumps: [[0.3, 48, [0, -16]], [0.6, 60, [0, -10]], [0.88, 54, [-10, -4]], [1.0, 40, [-22, 6]]],
-        fruit: [{ t: 'nar', at: [944, 1614], len: 34, n: 2, bend: -4, R: 28 }] },
+      { pts: [[1070, 1192, 34], [1006, 1208, 27], [942, 1222, 20], [882, 1238, 14], [828, 1252, 10], [790, 1262, 7]], clumps: [[0.18, 40, [4, -18]], [0.38, 50, [0, -12]], [0.58, 46, [-4, -8]], [0.78, 42, [-8, -5]], [0.92, 34, [-10, -2]], [1.0, 26, [-14, 4]]],
+        fruit: [{ t: 'uzum', at: [826, 1252], len: 30, s: 0.95, bend: -3 }] },
+      { pts: [[1100, 1520, 38], [1036, 1546, 29], [972, 1568, 22], [910, 1588, 15], [856, 1602, 10], [812, 1612, 7]], clumps: [[0.2, 48, [0, -16]], [0.42, 58, [0, -10]], [0.64, 52, [-6, -6]], [0.84, 44, [-10, -2]], [1.0, 32, [-16, 6]]],
+        fruit: [{ t: 'nar', at: [822, 1609], len: 46, bend: -4, R: 27, offs: [[-22, 0], [10, 16]] }] },
     ] };
   defSprite('cennet-agac-sol', () => paintTree(TREE_SOL));
   defSprite('cennet-agac-sag', () => paintTree(TREE_SAG));

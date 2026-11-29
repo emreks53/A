@@ -852,20 +852,63 @@ function adamSitTorso() {
 // gömlek eteği: kalçayı tek, yumuşak bir kenarla geçer ve uyluk üstü çizgisine teğet biter
 function adamSitHem() { return [[114, 604], [142, 597], [168, 573], [184, 538], [192, 504], [195, 474]]; }
 
-// kol: omuz → dirsek (uyluğun üstünde) → bilek (diz önünde). İki tüp + yuvarlak dirsek
+// kol: omuz → dirsek (uyluğun yanında) → bilek (diz kapağının üstünde-gerisinde). İki tüp + yuvarlak dirsek.
+// El avucuyla diz kapağını kavrar (adamHandKnee); önkol ~1.18 baş, üst kol ~1.32 baş.
 function adamSitArmGeom() {
   const S0 = ADAM_SIT.shoulder, k = ADAM_SIT.kS;
-  const el = [S0[0] + 10, S0[1] + 189], wr = [ADAM_SIT.knee[0] + 26, ADAM_SIT.knee[1] - 13];
+  const el = [S0[0] + 10, S0[1] + 189], wr = [ADAM_SIT.knee[0] - 35.5, ADAM_SIT.knee[1] - 48.7];
   const up = [S0, [lerp(S0[0], el[0], 0.5) - 1, lerp(S0[1], el[1], 0.5)], el];
   const fo = [el, [lerp(el[0], wr[0], 0.5), lerp(el[1], wr[1], 0.5) - 2], wr];
   return { sh: S0, el, wr, up, fo, hu: [38 * k, 32 * k, 28 * k], hf: [27 * k, 25 * k, 20.5 * k] };
 }
+// Dizi kavrayan sol el (dış yanından görünür): avuç diz kapağının üstünde, el sırtı yukarı bakar; dört parmak
+// boğumdan kırılıp kapağın önünden aşağı kıvrılır, başparmak içte kalır (görünmez). Üç düz, basamaklı değer
+// düzlemi: el sırtı (ışıkta) → ilk boğumlar (orta) → parmak uçları (gölgede). Ölçüler diz merkezine göre
+// (oturan çerçeve birimi; diz yayı yarıçapı 40). Gerçek ölçü: el ~107 birim (0.75 baş), avuç 61, parmak 46.
+const ADAM_KNEE_HAND = {
+  outer: [[-47.5, -59.7], [-26.5, -61.6], [3.5, -60.6], [24, -53, 0], [40.5, -35.5, 0], [52.5, -17.5], [56, -4, 0.7], [53.5, 2.5, 0],
+    [58.5, 9], [58.5, 14.5, 0.6], [54, 17.5, 0.4]],
+  inner: [[50.5, 13], [46, 2], [42.5, -5.7], [35.5, -18.7], [23.5, -31.7], [7.5, -38.7], [-10.5, -38.2], [-26.5, -32.2], [-42.5, -37.7]],
+  // basamak sınırları: boğum (el sırtı | ilk boğum), orta boğum (ilk boğum | uç)
+  knuckle: [[24, -53], [23.5, -31.7]], pip: [[40.5, -35.5], [35.5, -18.7]],
+};
+function adamHandKneeGeom() {
+  const [kx, ky] = ADAM_SIT.knee, H = ADAM_KNEE_HAND;
+  const M = (pts) => pts.map((p) => (p.length > 2 ? [kx + p[0], ky + p[1], p[2]] : [kx + p[0], ky + p[1]]));
+  const outer = M(H.outer), inner = M(H.inner);
+  const all = adamShape(outer.concat(inner.map((p, i) => (i === inner.length - 1 ? [...p, 0] : p))), true, 1);
+  const kn = M(H.knuckle), pp = M(H.pip);
+  // düzlemler (birbirine biraz taşar; hepsi el dış hattına kırpılır)
+  const back = adamShape([outer[0], outer[1], outer[2], [kn[0][0] + 1, kn[0][1], 0], [kn[1][0] + 1, kn[1][1] + 2, 0], ...inner.slice(5).map((p) => [p[0], p[1] + 3])], true, 1);
+  const dist = adamShape([[pp[0][0] - 1, pp[0][1] - 1, 0], ...outer.slice(5), [inner[0][0], inner[0][1] + 3], inner[1], inner[2], [pp[1][0] - 1.5, pp[1][1] + 3, 0]], true, 1);
+  // yüzük/orta parmak uçları serçe ucunun ötesine taşar: en koyu basamak
+  const tips = adamShape(M([[53.5, 2.5, 0], [58.5, 9], [58.5, 14.5, 0.6], [54, 17.5, 0.4], [50.5, 13], [48.5, 4, 0]]), true, 1);
+  return { M, outer, inner, all, back, dist, tips, kn, pp };
+}
+function adamHandKnee(S) {
+  const G = adamHandKneeGeom(), SK = ADAM_SKIN(), dk = shade(SK[0], -0.04, 1.05, -6);
+  const plane = (sh, cols, dirA, o = {}) => adamRegion(S, sh, { ramp: cols, shade: Paint.cst(0.5), dir: () => dirA + (S.r() - 0.5) * 0.3, len: [7, 13], wid: [3.2, 5.2], cover: 3, jitter: 0.6, noise: 0.006, lJit: 0.01, broken: 0, rim: false, ...o });
+  // üç düz değer düzlemi: önce orta (ilk boğumlar) bütün eli doldurur, el sırtı açık ve uçlar koyu olarak üstüne
+  plane(G.all, [SK[2], mix(SK[2], SK[3], 0.2)], 0.75);
+  adamClip(S, G.all.path, () => {
+    plane(G.back, [mix(SK[3], SK[4], 0.4), mix(SK[3], SK[4], 0.15)], -0.05, { len: [9, 16] });
+    plane(G.dist, [SK[1], mix(SK[1], SK[2], 0.25)], 1.45);
+    plane(G.tips, [mix(SK[0], SK[1], 0.3), mix(SK[0], SK[1], 0.6)], 1.5, { len: [4, 8], wid: [2.4, 3.8] });
+    // boğum basamağında ince ışık
+    S.line(adamCurve([[G.kn[0][0] - 3.5, G.kn[0][1] + 0.5], [G.kn[0][0] - 2, G.kn[0][1] + 7]], false, 1), 2.2, SK[4], { edge: false, taper: true });
+    // serçe ile yüzük arası: parmak boyunca ince koyu çizgi; serçe ucu ile sonraki parmak arasında kısa çentik
+    S.line(adamCurve(G.M([[28, -40.5], [37, -29], [44, -16], [47.5, -3]]), false, 1), 1.2, mix(SK[1], SK[0], 0.5), { edge: false, taper: true });
+    S.line(G.M([[53.8, 2.6], [49, 4.6]]), 1.3, dk, { edge: false });
+  });
+  // avucun dize değdiği yerde koyu temas çizgisi; gölge yanındaki dış kenar
+  S.line(adamCurve(G.inner.slice(0, 6), false, 1), 1.8, dk, { w1: 0.9, edge: false });
+  adamRim(S, adamCurve(G.outer.slice(4), false, 1), 1.6, { inward: true, color: dk, alpha: 0.8, c: G.all.c, th: 0.3, flat: true, gain: 2.4 });
+  return { fingertip: G.outer[9].slice(0, 2), palm: G.M([[5, -48]])[0], shape: G.all };
+}
 function adamPaintSitArm(S, o = {}) {
   const g = adamSitArmGeom(), P = adamDk(ADAM_PAL.shirt, 0.06);
-  // el: bilekten dizin önüne sarkar (önce boyanır; manşet üstüne biner)
-  const fa = Math.atan2(g.wr[1] - g.fo[1][1], g.wr[0] - g.fo[1][0]), ang = 1.36;
-  const hx = g.wr[0] - Math.cos(fa) * 9 - Math.sin(fa) * -5, hy = g.wr[1] - Math.sin(fa) * 9 + Math.cos(fa) * -5;
-  const hp = adamHandHang(S, hx, hy, ang, ADAM_SIT.kS);
+  // el: diz kapağını kavrar (önce boyanır; manşet üstüne biner)
+  const hp = adamHandKnee(S);
   const tu = adamTube(g.up, g.hu, { startCap: 1.08, endCap: 1.0 }), tf = adamTube(g.fo, g.hf, { startCap: 1.0, endCap: 0.78 });
   const pu = adamCurve(tu), pf = adamCurve(tf);
   const path = new Path2D(); path.addPath(adamPoly(pu)); path.addPath(adamPoly(pf));

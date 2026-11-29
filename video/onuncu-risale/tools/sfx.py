@@ -18,7 +18,7 @@ seed (aynı t/tür için başka gürültü), duck (dB, türün varsayılan kısm
 Rastgelelik belirlenimcidir: her işaretin tohumu (tür, zaman, seed) üçlüsünden türetilir; bir işareti değiştirmek
 diğerlerinin sesini değiştirmez.
 
-Son aşama: BS.1770-4 bütünleşik ölçüm → -14.0 LUFS'e kazanç → 4x örneklemeli gerçek tepe sınırlayıcı (-1.5 dBTP; AAC 256k→128k zincirinde ≤ -1.2 dBTP kalır)
+Son aşama: BS.1770-4 bütünleşik ölçüm → -14.0 LUFS'e kazanç → 4x örneklemeli gerçek tepe sınırlayıcı (-1.8 dBTP; tools/encode.sh AAC 256k→128k zincirinde ≤ -1.3 dBTP kalır)
 → TPDF titreşimli 16 bit WAV. Doğrulama: ffmpeg -i <çıktı.wav> -af ebur128=peak=true -f null -
 """
 import json, sys, math, zlib, subprocess, wave
@@ -28,7 +28,7 @@ from scipy.ndimage import minimum_filter1d, uniform_filter1d
 
 SR = 44100
 TARGET_LUFS = -14.0
-CEIL_DBTP = -1.5
+CEIL_DBTP = -1.8
 
 
 # ---------------------------------------------------------------- yardımcılar

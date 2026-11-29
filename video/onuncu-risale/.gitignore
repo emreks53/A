@@ -1,2 +1,4 @@
 foto/kare/
 foto/derinlik.npy
+__pycache__/
+*.pyc
