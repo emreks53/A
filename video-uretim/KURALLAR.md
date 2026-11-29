@@ -77,9 +77,10 @@ Her fotoğrafta SABİT kalanlar:
 - Kur'an kitaplarla aynı boydadır (~24 × 17 cm, ~4 cm).
 - Ciltler yepyenidir: eskime, aşınma, çizik, bozulma yoktur; kabartmalar ve desenler keskin ve nettir.
 - Tesbih yoktur.
-- Kur'an'ın duruşu ve yeri doğal olmalı: bir insanın evde saygıyla gerçekten koyacağı gibi (ör. sıranın başında, arkası
-  ilk kitaba dayalı dik; masanın arka köşesinde tek başına yatık; duvar rafında ya da taş nişte tek başına dik). Önden
-  "vitrin" çekimi gibi değil; 3/4 açıdan, gerçek perspektifle.
+- Kur'an'ın duruşu: Risalelerle paralel, dik; sıranın sol ucundaki ilk kitap; sırtı onlarınki gibi kameraya dönük, ön
+  kapağı (beyaz hat) görünür. Kamera soldan önden 3/4 açıyla bakar (önden "vitrin" çekimi değil); mushaf sağdan sola
+  açıldığı için sırtı bize dönük dururken ön kapağı sol yanındadır ve bu açıdan görünür. Yalnız yanındaki kitaba değer;
+  önünde, üstünde ya da onu örten hiçbir şey yoktur.
 - El ya da yakında insan yoktur; yalnız uzakta, küçük ve bulanık insanlar mekânın doğası gereği görünebilir
   (ör. Kâbe'yi tavaf edenler). Vecize, alıntı, logo, filigran ya da kitap adları ve Kur'an hattı dışında okunur yazı yoktur.
 - Kitaplar ve mekân kadrajda dengelidir.
@@ -90,6 +91,6 @@ Fotoğraftan fotoğrafa DEĞİŞENLER (çeşitlilik çok olsun; ardışık video
 - Saat ve ışık: sabah, gündüz, gün batımı, akşam/gece lamba ışığı.
 - Eşyalar: çay/kahve, tesbih, seccade, defter, kalem, gözlük, çiçek/bitki vb. (yasaklı eşya listesi yok; ama mistik,
   İslamiyet'i temsil etmeyen öğeler yine yok).
-- Risale sayısı (az ya da bütün Külliyat), Kur'an'ın duruşu (dik ya da yatık; her zaman en şerefli yerde), ders kitabının
+- Risale sayısı (az ya da bütün Külliyat), ders kitabının
   yanındaki eşyalar, genel hava (sinematik ya da doğal), kamera açısı.
 - Senaryo videonun konusuna bağlı değildir; bağımsız ve çeşitli seçilir.
