@@ -883,7 +883,8 @@ const ZIYAFET = (() => {
     const R = rng(seed);
     fillP(S, ellipsePath(cx + rx * 0.05, cy + ry * 0.8, rx * 1.05, ry * 0.32), '#102A22', { alpha: 0.4, height: false });
     // loblu, hacimli çalı: koyu iç, açık lob kenarları, kenarda yaprak uçları (kaynaksız ortam)
-    crown(S, cx, cy, rx, ry, ['#113A2C', '#184B37', '#225D43', '#2F7050', '#45875D', '#64A06A'], seed, { n: Math.max(6, Math.round(rx / 11)), edge: '#7DB574', leafK: 0.7 });
+    { const pts = blobPts(cx, cy, rx * 0.92, ry * 0.85, 20, 0.1, seed); S.region(smoothPath(pts), { ramp: ['#0F3428', '#154334', '#1C513D'], shade: (x, y) => clamp(0.4 + 0.3 * (NOISE(x * 0.03, y * 0.03) - 0.5)), dir: 0.4, dirJit: 1.2, len: [10, 18], wid: [6, 9], cover: 2.2, bbox: bboxOf(pts), rim: false }); }
+    crown(S, cx, cy, rx, ry, ['#113A2C', '#184B37', '#225D43', '#2F7050', '#45875D', '#64A06A'], seed, { n: Math.max(10, Math.round(rx / 6.5)), edge: '#7DB574', leafK: 0.7 });
     const n = Math.round((rx * ry) / dens);
     for (let i = 0; i < n; i++) {
       const a = R() * TAU, u = Math.sqrt(R()); const x = cx + Math.cos(a) * u * rx * 0.8, y = cy + Math.sin(a) * u * ry * 0.7 - ry * 0.1; const rr = 4 + R() * 3.5; const t = R();
