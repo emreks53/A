@@ -73,15 +73,22 @@ Her fotoğrafta SABİT kalanlar:
   (~#2D5886; beyaz ya da altın değil); hat "القرآن الكريم" beyaz.
 - Kabartmalar ve kabartma yazılar referanstaki gibi gerçek kabartma görünür: sığ, ince, doğal; abartılı, şişkin ya da derin
   oyulmuş değil.
-- Risale kabartmaları (çerçeveler, köşebentler, şemse, sırt süsleri) deriye bastırılmıştır ve referanstaki gibi cildin ana
-  renginin biraz açık, mat tonundadır (~#DB9474; #D68661 deri üzerinde); altın, sarı, beyaz değildir, deriyle tıpatıp aynı
-  ton da değildir. Risalelerde yalnız başlıklar ve yazar adı altındır.
+- Risale kabartmaları (çerçeveler, köşebentler, şemse, sırt süsleri) düz, çok sığ baskı desenlerdir ve referanstaki gibi
+  cildin ana renginin biraz açık, mat tonundadır (~#DE9E81; #D68661 deri üzerinde): gölgeyle değil, açık renkleriyle
+  okunurlar; koyu oyuk, kabarık ya da pahlı çerçeve yoktur; altın, sarı, beyaz değildir, deriyle aynı ton da değildir.
+  Risalelerde yalnız başlıklar ve yazar adı altındır.
+- Bütün altın yazılar tek bir yazı karakterindedir (referanstaki); her sırtta başlık ve "Said Nursî" aynı boyda ve aynı
+  yüksekliktedir, sırt genişliğine göre büyütülüp küçültülmez. Ders kitabının sırtında da adı ve "Said Nursî" yazar.
+- Kur'an'da Latin harfli hiçbir yazı (ör. "Holy Qur'an"), yazar adı ("Said Nursî" yalnız Risalelerde) ve altın yoktur;
+  tek yazısı beyaz Arapça "القرآن الكريم"dir (doğru harfler, uydurma işaret yok). Sırtı referanstaki Kur'an'ın sırtı
+  gibidir, Risale sırtı düzeninde değildir.
 - Sırt yazısı referanstaki gibidir: dik duran kitapta boyuna, yukarıdan aşağı okunur, ilk harf yukarıda ("Sözler"in ve
   "Said Nursî"nin S'si yukarıda), harflerin altı sola, sıranın başına (Kur'an tarafına) bakar; ön kapağı üstte yatan
   kitapta (yığında) aynı yazı soldan sağa düz okunur.
 - RNK ya da başka bir yayınevi adı veya logosu yoktur.
-- Renkler: Risale **#D68661** (açık, soluk terrakota-gül, açık kahve deriye çalan; sahnenin ışığında gerçek, yeni boyalı
-  deri gibi doğal; düz/baskı turuncu değil); Kur'an **#144173** (okyanus mavisi).
+- Renkler: Risale **#D68661** (soluk, tozlu, pembemsi terrakota, solgun gül kili gibi; sıcak ışıkta da turuncu-kahve,
+  konyak, bakır olmaz; gerçek, yeni boyalı deri); Kur'an **#144173** (doygun, orta tonda okyanus mavisi; lacivert ya da
+  siyaha yakın değil; desenleri az açık, düşük kontrastlı mat mavi, gri/gümüş değil; hattı mat beyaz, metalik değil).
 - Kur'an Risalelerle aynı boy ve endedir; kalınlığı Sözler'in kalınlığının üçte ikisidir (Sözler'den üçte bir ince).
   Bu karşılaştırma için Sözler (ders kitabı değilse) her fotoğrafta sırada ya da yığında bir yerde bulunur; yeri değişir.
 - Fotoğrafın üst dörtte biri kaynak yazısı için boş ve sakindir (yalnız bulanık gök, duvar, tavan ya da pencerenin üst
@@ -90,13 +97,19 @@ Her fotoğrafta SABİT kalanlar:
 - Türkçe harfler referanstaki yazı biçimiyle aynı ve doğrudur: Ş/ş'nin altındaki çengel referanstaki gibi harfe bitişik
   (ayrı nokta, virgül ya da eksik değil); Ç, Ğ, İ, Ö, Ü, î, â da doğru.
 - Ciltler yepyenidir: eskime, aşınma, çizik, bozulma yoktur; kabartmalar ve desenler keskin ve nettir.
+- Kur'an hiçbir zaman kameraya döndürülmez; ön kapağı yalnız kamera konumu sayesinde, perspektifte görünür (kapak
+  görünmüyorsa kamera kaydırılır, kitap değil).
 - Kur'an her fotoğrafta vardır ve hep kitapların başındadır: kitaplar dik sıradaysa sıranın sol ucundaki ilk kitaptır,
   Risalelerle paralel, sırtı onlarınki gibi; ön kapağı (mushaf sağdan sola açıldığı için sol yanı) kameradan görünür;
   kitaplar üst üste yığılmışsa yığının en üstündedir, ön kapağı yukarıda, hattı görünür. Yerde değil, aparat ya da rahle
   üstünde değil; altında, arkasında ya da üstünde başka kitap yoktur.
+- Fotoğrafta tam olarak istemdeki kitaplar vardır: Kur'an, sayısı kadar Risale (her başlık bir kez, tekrar ya da fazla
+  kitap yok) ve öndeki ders kitabı. Başlıklar harfi harfine istemdeki gibidir (İ'nin noktası, Ş'nin çengeli, yalnız yazılan
+  şapkalar; ə gibi yabancı ya da başıboş işaret yok).
 - Kitaplar doğal bir yerde ama gayet düzgün durur: dik, derli toplu, hizalı; dağınık, yelpaze gibi açılmış, yatık ya da
   devrik değildir. Yerde durmaz.
-- Dersin yapıldığı kitap önde, kameraya en yakın, net, kapalı, hafif dönük, açılmaya hazır bekler; kapağında adı
+- Dersin yapıldığı kitap önde, kameraya en yakın, net, kapalı, hafif dönük, açılmaya hazır bekler; Kur'an'ın önüne
+  düşmez (sağında durur); kalınlığı da referanstaki kitaplar kadardır; kapağında adı
   (ör. Mektubat) ve "Bediüzzaman Said Nursî" altınla okunur. Açık kitap yoktur. Senaryolar öndeki kitaba göre önceden
   atanmıştır (dağılım: Sözler 13, Lem'alar 8, Mektubat 7, Mesnevî-i Nuriye 6, Şualar 3, İşârâtü'l-İ'caz 3, Tarihçe-i Hayat
   2, Barla Lâhikası 2, Kastamonu Lâhikası 2, Asâ-yı Mûsâ 2, Emirdağ Lâhikası 1, İman ve Küfür Muvazeneleri 1); video,
@@ -105,7 +118,11 @@ Her fotoğrafta SABİT kalanlar:
 - Tesbih yoktur. El ya da yakında insan yoktur; yalnız uzakta, küçük ve bulanık insanlar mekânın doğası gereği görünebilir
   (ör. Kâbe'yi tavaf edenler).
 - Vecize, alıntı, logo, filigran yoktur; kitap adları, yazar adı ve Kur'an hattı dışında okunur yazı yoktur.
-- Katalog/vitrin görüntüsü değil; gerçek perspektif. Kitaplar ve mekân kadrajda dengelidir.
+- Katalog/vitrin ya da render görüntüsü değil; belgesel tarzı gerçek fotoğraf: ışık yalnız sahnedeki kaynaklardan
+  (stüdyo dolgu ışığı yok), doğal gölge, görünen sayfa kenarları, kitaptan kitaba hafif doğal farklar. Kitaplar ve mekân
+  kadrajda dengelidir.
+- İstemde kamera açısı en başta yazar ve yalnız derece değil, sonuç görüntü de tarif edilir (ör. "sıra soldan derinliğe
+  doğru kaçar, düz karşıdan çekim değil"); GPT derece söylenince önden çekmeye meyillidir.
 
 Fotoğraftan fotoğrafa DEĞİŞENLER (çeşitlilik çok olsun; ardışık videolarda tekrar etmesin):
 - Mekân ve manzara: sınır yok (ev, pencere kenarı, medrese, kütüphane, kafe, bahçe, kıyı, dağ, cami avlusu; Mekke'de
