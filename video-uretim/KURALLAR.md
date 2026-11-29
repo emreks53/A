@@ -60,7 +60,8 @@ teslim etmeden önce okuyun. "Bu dediğimin dışına kesinlikle çıkma."
 Her fotoğrafta SABİT kalanlar:
 - Risale-i Nur kitapları **#D68661** (açık, soluk terrakota-gül, açık kahve deriye çalan); düz/baskı turuncu değil,
   sahnenin ışığında gerçek boyalı deri gibi doğal görünmeli (ton farkları, koyulaşan kenarlar, ince gren, hafif saten
-  parlaklık, köşelerde hafif aşınma). Gerçekçi kalınlıklar (24 × 17 cm, sırtlar 3–5 cm, birbirinden farklı).
+  parlaklık; aşınma yok). Ölçüler ve kalınlıklar, kullanıcının GPT'ye eklediği referans fotoğraftaki gerçek kitaplar
+  kadardır (daha ince ya da kalın değil).
 - Tasarım RNK Neşriyat'ınkine benzer ama tıpatıp aynı değil (kullanıcının referans görseli): sırtta beş çıkıntılı bant ve
   yaldız çizgiler, aralarında küçük yaldız süsler, üstte yaldız başlık, bazı kitaplarda sarkan ince kurdeleler; ön kapakta
   deriye bastırılmış (kendi renginde) geniş, örgülü kabartma çerçeve, ince yaldız iç çerçeve, ortada bastırma şemse.
@@ -74,7 +75,7 @@ Her fotoğrafta SABİT kalanlar:
 - Risalelerin ve Kur'an'ın kapak ve sırt tasarımı, kullanıcının GPT'ye eklediği gerçek RNK kitabı referans fotoğrafındaki
   gibidir (kabartma çerçeveler, sırt bantları, yaldız süsler, başlık düzeni); yalnız renkler ve başlıklar değişir.
   Kur'an'da süsler ve yazı beyazdır.
-- Kur'an kitaplarla aynı boydadır (~24 × 17 cm, ~4 cm).
+- Kur'an kitaplarla aynı boyda ve kalınlıktadır.
 - Ciltler yepyenidir: eskime, aşınma, çizik, bozulma yoktur; kabartmalar ve desenler keskin ve nettir.
 - Tesbih yoktur.
 - Kur'an'ın duruşu: Risalelerle paralel, dik; sıranın sol ucundaki ilk kitap; sırtı onlarınki gibi kameraya dönük, ön
