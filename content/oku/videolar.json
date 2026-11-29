@@ -2,6 +2,17 @@
   "site": "https://emreks53.github.io/A/",
   "videolar": [
     {
+      "id": "ahiret-fihristesi",
+      "baslik": "Onuncu Risale'den",
+      "kitap": "Mesnevî-i Nûriye",
+      "bolum": "Onuncu Risale",
+      "sayfa": 215,
+      "etiketler": ["âhiret", "cennet", "nimet"],
+      "video": "videolar/ahiret-fihristesi.mp4",
+      "kapak": "videolar/ahiret-fihristesi-kapak.jpg",
+      "onizleme": "videolar/ahiret-fihristesi-onizleme.jpg"
+    },
+    {
       "id": "ihlas",
       "baslik": "On Yedinci Lem'a'dan",
       "kitap": "Lem'alar",

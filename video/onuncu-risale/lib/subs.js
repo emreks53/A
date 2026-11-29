@@ -20,7 +20,7 @@ const Subs = (() => {
     [37, 'duyular'],
     [39, 'cihazlar'],
     [42, 'aletler'],
-    [44, 'araçlarından', true, ', ', { endAt: 27.45 }], // yükselişte organ simgeleri satırın arkasına girmeden gider
+    [44, 'araçlarından', true, ', ', { endAt: 27.40, out: 0.24 }], // yükselişte organ simgeleri satırın arkasına girmeden gider
     [47, 'âhiret âleminde'],
     [50, 'altlarından ırmaklar akan'],
     [56, 'sonsuzluğa'],
