@@ -59,13 +59,16 @@ teslim etmeden önce okuyun. "Bu dediğimin dışına kesinlikle çıkma."
 
 Her fotoğrafta SABİT kalanlar:
 - Kullanıcı her denemede GPT'ye referans fotoğraflar ekler (gerçek bir Risale-i Nur kitabı ve Kur'an).
-- Risale ciltleri referanstaki kitaplara çok yakındır: kabartma desenleri referanstakilere çok benzer, yalnız küçük
-  farklar vardır. Kapak ve sırt yazılarının boyutu ve yerleşimi referanstakiyle aynıdır. Kur'an tasarımda fotoğraftaki
-  Kur'an gibidir (kapak düzeni, hat, süsler); rengi ise fotoğraf ne gösterirse göstersin her zaman #144173'tür.
+- Risale desenleri (çerçeve, köşebent, şemse, sırt süsleri) referanstaki RNK desenleriyle aynı türdendir ama tıpatıp aynı
+  değildir. Kabartma ve yazılar ise tıpatıp aynıdır: kabartma derinliği/oranı, harf kalınlığı, yazı biçimi, boyutu,
+  yerleşimi ve aralığı (kapakta ve sırtta).
+- Kur'an tasarımda fotoğraftaki Kur'an gibidir (kapak düzeni, hat, süsler); renkleri ise fotoğraf ne gösterirse göstersin:
+  cilt #144173; desenler referanstaki Kur'an'daki gibi seçilir, yani ana mavinin biraz daha açık, mat bir tonunda
+  (~#2D5886; beyaz ya da altın değil); hat "القرآن الكريم" beyaz.
 - Kabartmalar ve kabartma yazılar referanstaki gibi gerçek kabartma görünür: sığ, ince, doğal; abartılı, şişkin ya da derin
   oyulmuş değil.
 - Kabartmalar (çerçeveler, köşebentler, şemse, sırt süsleri) cildin kendi renginde, deriye bastırılmıştır; sarı/altın
-  değildir. Risalelerde yalnız başlıklar ve yazar adı altındır; Kur'an'da yazı ve hat beyazdır.
+  değildir. Risalelerde yalnız başlıklar ve yazar adı altındır.
 - Sırt yazısı referanstaki gibi boyuna, yukarıdan aşağı okunur: ilk harf yukarıda ("Sözler"in ve "Said Nursî"nin S'si
   yukarıda), harflerin altı sola, Kur'an tarafına bakar.
 - RNK ya da başka bir yayınevi adı veya logosu yoktur.
