@@ -1,8 +1,8 @@
-// Perde 2 — Lezzet (10.95 – 15.95): "cismanî olan rızıklardaki lezzetlerdir. Bu fâni,"
+// Perde 2 — Lezzet (10.86 – 15.82): "cismanî olan rızıklardaki lezzetlerdir. Bu fâni,"
 // Sofra, adamın yakın profili, tat halkaları; sonra akşam ışığında nimetlerin solması.
 'use strict';
 (() => {
-  const T0 = 10.92, T1 = 15.95;
+  const T0 = 10.86, T1 = 15.82;
   const tLez = () => WT(20) ?? 12.75; // lezzetlerdir
   const tFani = () => WT(22);           // fâni
 
@@ -35,17 +35,31 @@
     return _items;
   }
   const narAt = () => { const it = items().find((q) => q.n === 'nar-acik'); return it ? [it.x, it.y] : [704, 1648]; };
+  const narS = () => { const it = items().find((q) => q.n === 'nar-acik'); return it ? it.s : 0.7; };
+  // eşleşen kesme: P1'deki madalyon narı tam buraya ve bu boya dalar (yarım narın görsel merkezi, ekran)
+  const Z0 = 1.5, TGT = { x: 540, y: 1060 };
+  const narC = () => { const [x, y] = narAt(); return [x, y - 5 * narS()]; };
+  // madalyondaki bütün nar (yuvarlak) yarım narın (geniş, yassı) genişliğinin ~0.8'ine eşlenir: kütleler örtüşür
+  function match() { return { x: TGT.x, y: TGT.y, w: 436 * narS() * Z0 * 0.8 }; }
 
+  const V1 = { x: 6, y: 5, z: 0.008 };
   function cam(t) {
-    const c = camAt([
-      // açılış: sofradaki nar altta, üstünde nar taneleri tutan el (rızık → lezzet); sonra geri çekilip adam görünür
-      [T0, { x: narAt()[0] - 14, y: narAt()[1] - 440, z: 1.52 }],
-      [11.22, { x: narAt()[0] - 18, y: narAt()[1] - 446, z: 1.46 }, E.lin],
-      [12.1, { x: 540, y: 960, z: 1.0 }, E.io3],
-      [14.4, { x: 556, y: 990, z: 1.045 }, E.ioSine],
-      [15.5, { x: 640, y: 1240, z: 1.12 }, E.io2],
-      [T1, { x: 640, y: 1300, z: 0.5 }, E.in3],
-    ], t);
+    let c;
+    if (t < 12.45) {
+      // açılış: dalışın bittiği yerde sofradaki nar ortada, üstte nar taneli el; kesmeden hemen sonra durmadan
+      // (sıfır olmayan başlangıç hızıyla) yukarı ve geri çekilip adamın taneleri ağzına götürdüğü geniş plana oturur
+      const [nx, ny] = narC(); const K0 = { x: nx - (TGT.x - 540) / Z0, y: ny - (TGT.y - 960) / Z0, z: Z0 };
+      const K1 = { x: 540, y: 960, z: 1.0 }; const d = 12.45 - T0, f = 0.2 / d;
+      // geniş plana oturuş tam durmaz: yerken (12.6) kadraj çok yavaş sağa/aşağı süzülmeyi sürdürür
+      c = camSmooth([[T0, K0, { v: { x: (K1.x - K0.x) * f, y: (K1.y - K0.y) * f, z: Math.log(K1.z / K0.z) * f } }], [12.45, K1, { v: V1 }]], t);
+    } else {
+      // geniş planda (yerken, "lezzetlerdir") yavaş süzülme, durmadan "fâni … rezil"de solan nimetlere doğru aşağı
+      // inişe bağlanır; adam kadrajın sol üstüne çekilir. Son 0.26 sn'deki hafif sağa/aşağı-geri kayma P3'ün açılış
+      // hareketiyle aynı yönde (çözülmede ters hareket yok)
+      const v = { x: 54, y: -46, z: -0.065 };
+      c = camSmooth([[12.45, { x: 540, y: 960, z: 1.0 }, { v: V1 }], [14.4, { x: 558, y: 1000, z: 1.05 }, { v: { x: 30, y: 70, z: 0.035 } }],
+        [15.56, { x: 700, y: 1330, z: 1.2 }, { v }], [T1, { x: 714, y: 1318, z: 1.18 }, { v }]], t);
+    }
     const b = breathe(t, 0.6); c.x += b.x; c.y += b.y; c.r = b.r; return c;
   }
 
@@ -53,9 +67,12 @@
     if (!window.ADAM || !hasSpr('adam-yakin-govde')) { ctx.fillStyle = '#2B5D78'; ctx.beginPath(); ctx.ellipse(300, 1100, 260, 380, 0, 0, 7); ctx.fill(); return; }
     const A = ADAM.yakin; const sc = 1;
     const ox = MAN.x - A.neck[0], oy = MAN.y - A.neck[1];
-    // kol: nar tanelerini ağza götürür (tadar), sonra hafifçe iner
-    const up = E.io3(inv(11.15, 12.6, t)); const down = E.io2(inv(13.15, 14.2, t));
-    const armRot = lerp(0.4, 0, up) + down * 0.3;
+    // kol: nar tanelerini ağza götürür (tadar), sonra hafifçe iner; "fâni"de el sofranın arkasına, kucağa iner
+    // (önkol kendi ekseni boyunca aşağı kayar, hafifçe dikleşir; sofranın uzak kenarının arkasında kaybolur)
+    const up = E.io3(inv(11.15, 12.6, t)); const down = E.io2(inv(13.15, 14.2, t)); const rest = E.io2(inv(14.6, 15.3, t));
+    const armRot = lerp(0.4, 0, up) + down * 0.3 - rest * 0.14;
+    const ax = Math.sin(armRot + 0.105), ay = -Math.cos(armRot + 0.105); // dirsekten ele birim yön (önkol açısı ≈ dikey + 0.105)
+    const drop = rest * 1060, ex = -ax * drop, ey = -ay * drop; // el sofra kenarını hareketin hızlı kısmında geçer (kenarda oyalanmaz)
     // baş: tadarken hafifçe öne ve geri (çiğneme), fânilikte düşünceli eğilir (+ öne/aşağı)
     const chew = 0.022 * Math.sin(Math.max(0, t - 12.7) * 9) * (1 - E.io2(inv(12.7, 13.5, t))) * (t > 12.7 ? 1 : 0);
     const headRot = 0.03 * E.ioSine(inv(12.5, 12.75, t)) - 0.03 * E.ioSine(inv(12.75, 13.3, t)) + chew
@@ -64,8 +81,8 @@
     drawPart(ctx, spr('adam-yakin-bas'), ox, oy, sc, headRot);
     // taneler ağza girince boş tutam (yendi)
     const eaten = hasSpr('adam-yakin-kol-bos') ? E.io2(inv(12.56, 12.7, t)) : 0;
-    if (eaten < 1) drawPart(ctx, spr('adam-yakin-kol'), ox, oy, sc, armRot, 1);
-    if (eaten > 0) drawPart(ctx, spr('adam-yakin-kol-bos'), ox, oy, sc, armRot, eaten);
+    if (eaten < 1) drawPart(ctx, spr('adam-yakin-kol'), ox + ex, oy + ey, sc, armRot, 1);
+    if (eaten > 0) drawPart(ctx, spr('adam-yakin-kol-bos'), ox + ex, oy + ey, sc, armRot, eaten);
     return { mouth: [ox + A.mouth[0], oy + A.mouth[1]] };
   }
 
@@ -73,8 +90,12 @@
     const c = cam(t);
     ctx.save(); camApply(ctx, camPar(c, 0.35)); drawSpr(ctx, spr('p2-duvar'), -60, -40, 1.12); ctx.restore();
     const wither = E.io2(inv(tFani() + 0.05, tFani() + 1.0, t));
+    // P3'e geçişten önce yakın plandaki adam tek parça (grup alfa) söner: vadideki küçük adamla üst üste binmez
+    const manA = 1 - E.io2(inv(15.36, 15.54, t));
     withCam(ctx, c, () => {
-      const man = drawMan(ctx, t);
+      let man = null;
+      if (manA >= 0.999) man = drawMan(ctx, t);
+      else if (manA > 0.001) { const m = ctx.getTransform(); withAlpha(ctx, manA, (x) => { x.setTransform(m); man = drawMan(x, t); }, 'p2-adam'); }
       if (hasSpr('sofra')) drawSpr(ctx, spr('sofra'), SOFRA[0], SOFRA[1], 1.0);
       for (const it of items()) {
         if (!hasSpr(it.n)) continue;
@@ -106,6 +127,14 @@
 
   Engine.add({
     name: 'p2', t0: T0, t1: T1, z: 2,
-    draw(ctx, t) { withAlpha(ctx, E.out2(inv(10.97, 11.14, t)), (c) => drawScene(c, t), 'p2'); },
+    draw(ctx, t) {
+      // dalış: sofra sahnesi önce P1'deki nar madalyonunun krem yüzünün içinde belirir (madalyon narı → sofradaki nar),
+      // madalyon büyüdükçe pencere genişler ve 11.24'te bütün kadrajı kaplar (iki ölçekteki adam üst üste binmez)
+      const win = window.P1 && P1.diveWindow && t < P1.tOpen ? P1.diveWindow(t) : null;
+      if (win) { ctx.save(); ctx.beginPath(); ctx.arc(win.x, win.y, win.r, 0, Math.PI * 2); ctx.clip(); }
+      withAlpha(ctx, E.io2(inv(10.88, 11.0, t)), (c) => drawScene(c, t), 'p2');
+      if (win) ctx.restore();
+    },
   });
+  window.P2 = { match, cam };
 })();

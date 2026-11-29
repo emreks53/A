@@ -415,7 +415,10 @@ const ZIYAFET = (() => {
     // inci boncuk dizisi yalnız uzak yarıda (form tanımlar)
     for (let i = 0; i <= 18; i++) { const a = Math.PI + (i / 18) * Math.PI; const x = cx + Math.cos(a) * (RX - 26), y = cy + Math.sin(a) * (RY - 12); bead(S, x, y, 4.8 + 1.2 * (1 - Math.abs(Math.cos(a)))); }
 
-    // --- meyve yığını (arkadan öne); hepsi çukurun içinde, dökülen / sarkan tek tane yok
+    // --- meyve yığını (arkadan öne); hepsi çukurun içinde, dökülen / sarkan tek tane yok.
+    // Ayrı katmana boyanır (aynı fırça dizisi, sonra metalin üstüne basılır): "ziyafetler" parıltısının maskesi = metal − meyve.
+    const mainX = S.x, mainHX = S.hx; const FC = makeCanvas(w, h), FH = makeCanvas(w, h);
+    S.x = FC.getContext('2d'); S.hx = FH.getContext('2d');
     vineLeaf(S, 262, 302, 82, -2.4, { seed: 11 });
     vineLeaf(S, 752, 292, 86, -0.7, { seed: 12 });
     vineLeaf(S, 866, 404, 66, 0.15, { seed: 13, dark: true });
@@ -447,7 +450,10 @@ const ZIYAFET = (() => {
     const rowF = [[604, 472, -0.22], [680, 468, 0.02], [752, 480, 0.22]];
     for (const [x, y, a] of rowB) date(S, x, y, 86, a, PAL.dateA.map((c) => shade(c, -0.05)), { th: 0.2, dim: 0.85 });
     for (const [x, y, a] of rowF) date(S, x, y, 90, a, PAL.dateA, { th: 0.2, dim: 0.92 });
-    return { canvas: S.finish({ emboss: 0.55 }), px: cx, py: cy, k: k / SET };
+    S.x = mainX; S.hx = mainHX; S.x.drawImage(FC, 0, 0); S.hx.drawImage(FH, 0, 0);
+    const M = makeCanvas(w, h), mx = M.getContext('2d'); mx.fillStyle = '#fff'; mx.fill(side); mx.fill(top);
+    mx.globalCompositeOperation = 'destination-out'; mx.drawImage(FC, 0, 0);
+    return { canvas: S.finish({ emboss: 0.55 }), px: cx, py: cy, k: k / SET, mask: M };
   }
 
   // ---------------------------------------------------------------- 2) z-akvab: kulpsuz, ağızsız, ayaksız gümüş-billur kadeh (küçük; halıda)
@@ -519,7 +525,10 @@ const ZIYAFET = (() => {
     S.x.restore();
     S.hx.save(); S.hx.strokeStyle = 'rgb(205,205,205)'; S.hx.lineWidth = 7 * k; S.hx.beginPath(); S.hx.ellipse(cx, rimY, RX - 3, RY - 1.5, 0, 0, TAU); S.hx.stroke(); S.hx.restore();
     for (let i = 1; i < 6; i++) { const a = (i / 6) * Math.PI; bead(S, cx + Math.cos(a) * (RX - 3), rimY + 12 + Math.sin(a) * (RY - 1), 4.4); }
-    return { canvas: S.finish({ emboss: 0.45 }), px: cx, py: baseY + BY - 4, k: AKVAB_K / SET };
+    // parıltı maskesi: yalnız kadehin gövdesi ve dudağı (halıdaki gölge hariç)
+    const M = makeCanvas(w, h), mx = M.getContext('2d'); mx.fillStyle = '#fff'; mx.strokeStyle = '#fff'; mx.fill(body);
+    mx.lineWidth = 7 * k; mx.beginPath(); mx.ellipse(cx, rimY, RX - 3, RY - 1.5, 0, 0, TAU); mx.stroke();
+    return { canvas: S.finish({ emboss: 0.45 }), px: cx, py: baseY + BY - 4, k: AKVAB_K / SET, mask: M };
   }
 
   // ---------------------------------------------------------------- 3) z-ibrik: ince gümüş ibrik (56:18), lüleli ve kulplu
@@ -570,11 +579,16 @@ const ZIYAFET = (() => {
     stroke(S, cx - 5, 51, -0.7, 6, 3, PAL.nacre[0], { alpha: 0.8 }); stroke(S, cx + 6, 62, 0.8, 6, 2.4, PAL.nacre[1], { alpha: 0.7 });
     for (let y = 280; y < 500; y += 18) { const hw = hwAt(y); stroke(S, cx - hw * 0.46, y, Math.PI / 2 - 0.05, 22, 5, '#FFFFFF', { alpha: 0.8 }); }
     for (let y = 150; y < 240; y += 14) { const hw = hwAt(y); stroke(S, cx - hw * 0.45, y, Math.PI / 2, 14, 3, '#FFFFFF', { alpha: 0.75 }); }
-    return { canvas: S.finish({ emboss: 0.5 }), px: cx, py: 592, k: IBRIK_K / SET };
+    // parıltı maskesi: gövde, kapak, topuz, kulp ve lüle (halıdaki gölge hariç)
+    const M = makeCanvas(w, h), mx = M.getContext('2d'); mx.fillStyle = '#fff'; mx.strokeStyle = '#fff'; mx.lineCap = 'round'; mx.lineJoin = 'round';
+    mx.fill(body); mx.fill(lid); mx.fill(kn);
+    mx.lineWidth = 18; mx.beginPath(); hdl.forEach(([x, y], i) => (i ? mx.lineTo(x, y) : mx.moveTo(x, y))); mx.stroke();
+    for (let i = 0; i < spt.length - 1; i++) { mx.lineWidth = lerp(40, 13, i / (spt.length - 1)); mx.beginPath(); mx.moveTo(...spt[i]); mx.lineTo(...spt[i + 1]); mx.stroke(); }
+    return { canvas: S.finish({ emboss: 0.5 }), px: cx, py: 592, k: IBRIK_K / SET, mask: M };
   }
 
   // ---------------------------------------------------------------- 4) z-hali: perspektifte serili halı (zümrüt + altın, yakut vurgular; figürsüz)
-  const HALI = { w: 900, h: 300, yF: 14, yN: 282, nearW: 840 }; // sprite satırları; dünya y = sprite y + 1180
+  const HALI = { w: 900, h: 300, yF: 26, yN: 282, nearW: 840 }; // sprite satırları; dünya y = sprite y + 1180
   function paintHali() {
     const FW = 868, FH = 620; const F = Paint.sprite(FW, FH, { seed: 7601, k: 1 });
     const C = { em: '#10694A', em2: '#0B553C', emd: '#073E2D', emB: '#0A3A2E', ruby: '#A3193A', ruby2: '#7A1230', gold: '#DDA636', gold2: '#A9741E', goldL: '#EEC458', fr: '#C4B48E', fr2: '#A99A76' };
@@ -804,10 +818,11 @@ const ZIYAFET = (() => {
   const farBank = (wx) => 1570 - 24 * smooth(clamp((wx - 540) / 260)) + 8 * Math.sin(wx * 0.012 + 1.1) + 6 * Math.sin(wx * 0.033 + 2.6) + 8 * (NOISE(wx * 0.011, 8.2) - 0.5); // sağda derenin ağzına doğru yumuşakça açılır
   const bankTop = (wx) => { const l = clamp((250 - wx) / 360), rr = clamp((wx - 840) / 360); return 1846 - 80 * Math.pow(l, 1.3) - 70 * Math.pow(rr, 1.2) + 9 * Math.sin(wx * 0.021 + 0.7) + 5 * Math.sin(wx * 0.047 + 2.0) + 8 * (NOISE(wx * 0.008, 6.1) - 0.5); };
   // dere orta çizgisi: uzak kısım (arka bahçe) dünya koordinatında, yakın kısım zemin düzleminde (X, Z) —
-  // halının (|X| ≤ 0.60, Z 1.70–2.76) ve sağ tahtın ön ayaklarının (X ≈ 0.93, Z ≈ 2.94) açığından geçer
-  const BROOK_G = [[0.17, 9.5], [0.13, 6.6], [0.15, 4.9], [0.27, 3.95], [0.49, 3.32], [0.72, 2.93], [0.815, 2.5], [0.805, 2.16], [0.78, 1.9], [0.735, 1.7], [0.625, 1.555], [0.48, 1.445], [0.34, 1.37], [0.2, 1.31]];
+  // sağ yolluğun ön kenarı ile halının sağ arka köşesi (X ≈ 0.60, Z ≈ 2.72) arasındaki boğazdan geçer; iki yanda da
+  // en az ≈16 px çimen kalır (su halıya / yolluğa hiç değmez; geom() ile piksel sınaması yapıldı)
+  const BROOK_G = [[0.17, 9.5], [0.13, 6.6], [0.13, 4.9], [0.17, 3.95], [0.39, 3.32], [0.668, 2.934], [0.82, 2.5], [0.84, 2.16], [0.82, 1.9], [0.765, 1.7], [0.64, 1.555], [0.48, 1.445], [0.34, 1.37], [0.2, 1.31]];
   const BROOK_W = [[452, 762], [457, 771], [474, 784], [503, 800], [532, 818], [551, 845], ...BROOK_G.map(([X, Z]) => gP(X, Z))];
-  const brookHW = (Z) => lerp(0.078, 0.05, clamp((Z - 2) / 6)) + 0.04 * smooth(clamp((1.6 - Z) / 0.24)); // ağızda hafifçe genişler
+  const brookHW = (Z) => lerp(0.072, 0.047, clamp((Z - 2) / 6)) + 0.04 * smooth(clamp((1.6 - Z) / 0.24)); // ağızda hafifçe genişler
   // su tonları (koyu teal → köpük), dere ve ırmakta ortak
   const WR = ['#2A666A', '#367D84', '#46939E', '#5FABB5', '#82C2C6', '#ABD9D4', '#D6F1EA'];
   const brookV = (u, wy) => clamp(0.66 - 0.5 * Math.pow(u, 1.6) + 0.14 * clamp((1320 - wy) / 420));
@@ -823,7 +838,7 @@ const ZIYAFET = (() => {
       const side = (sg, s) => {
         const wob = 1 + 0.16 * (NOISE(i * 0.07 + s, s) - 0.5) + 0.05 * Math.sin(i * 0.23 + s);
         const p = gP(g[i][0] - tz * h * wob * sg, g[i][1] + tx * h * wob * sg);
-        let dx = p[0] - c[i][0], dy = p[1] - c[i][1]; const d = Math.hypot(dx, dy) || 1; const mn = (1.3 + (c[i][1] - CAM.hz) * 0.045) * wob;
+        let dx = p[0] - c[i][0], dy = p[1] - c[i][1]; const d = Math.hypot(dx, dy) || 1; const mn = (1.0 + (c[i][1] - CAM.hz) * 0.039) * wob;
         if (d < mn) { dx *= mn / d; dy *= mn / d; }
         return [c[i][0] + dx, c[i][1] + dy];
       };
@@ -892,6 +907,13 @@ const ZIYAFET = (() => {
       fillP(S, circ(x, y, rr), pal[2], { h: 170 }); stroke(S, x - rr * 0.2, y - rr * 0.25, R() * 3, rr * 1.1, rr * 0.7, pal[3]); stroke(S, x + rr * 0.15, y + rr * 0.15, R() * 3, rr * 0.7, rr * 0.4, pal[1], { alpha: 0.7 });
     }
   }
+  // yolluk dörtgeni (dünya): [arka-dış, arka-iç, ön-iç, ön-dış]; sağdaki (sd > 0) ön kenarı ön ayak hizasında
+  function runnerQuad(sd) {
+    const P0 = throneProj();
+    const Wq = (u, v) => { const p = P0(u, v, 0); return setP(sd > 0 ? 1080 - p[0] : p[0], p[1]); };
+    const vF = sd > 0 ? TH.D + 0.0 : TH.D + 0.3, uA = -0.12, uB = sd > 0 ? TH.L + 0.05 : TH.L + 0.12;
+    return [Wq(uA, -0.1), Wq(uB, -0.1), Wq(uB, vF), Wq(uA, vF)];
+  }
   function paintPlatform() {
     const w = 1320, h = PLAT.bottom - PLAT.top, k = 1; const S = Paint.sprite(w, h, { seed: 7701, k }); const r = S.r;
     const OX = 120, OY = -PLAT.top; const X = (x) => x + OX, Y = (y) => y + OY; const T = ([x, y]) => [x + OX, y + OY];
@@ -936,14 +958,12 @@ const ZIYAFET = (() => {
       const c = [[540 - hf, 1180 + HALI.yF], [540 + hf, 1180 + HALI.yF], [540 + hn, 1180 + HALI.yN], [540 - hn, 1180 + HALI.yN]].map(([x, y]) => T(setP(x, y)));
       const g = (d, dy) => poly([[c[0][0] - d, c[0][1] + dy - 2], [c[1][0] + d, c[1][1] + dy - 2], [c[2][0] + d * 1.6, c[2][1] + dy + d * 0.5], [c[3][0] - d * 1.6, c[3][1] + dy + d * 0.5]]);
       fillP(S, g(12, 4), '#16322A', { alpha: 0.22, height: false }); fillP(S, g(5, 3), '#122A22', { alpha: 0.28, height: false }); }
-    // tahtların altına serili yolluklar (zerâbiyy mebsûse): zümrüt zemin, altın kenar, yakut şerit; sağdaki derenin önüne taşmaz
-    // (çentikli çimene kırpılır: köşk sütunlarının ayakları yolluğun önünde kalır)
+    // tahtların altına serili yolluklar (zerâbiyy mebsûse): zümrüt zemin, altın kenar, yakut şerit. Sağ yolluğun ön kenarı
+    // tahtın ön ayaklarının hemen önünde biter; dere onun önünden, arada inci çakıllı bir çimen şeridi bırakarak geçer
+    // (su hiçbir yerde halının / yolluğun üstüne binmez). Çentikli çimene kırpılır: köşk sütunlarının ayakları önde kalır.
     S.x.save(); S.hx.save(); S.x.clip(ground); S.hx.clip(ground);
-    const P0 = throneProj();
     for (const sd of [-1, 1]) {
-      const Wq = (u, v) => { const p = P0(u, v, 0); return T(setP(sd > 0 ? 1080 - p[0] : p[0], p[1])); };
-      const vF = sd > 0 ? TH.D + 0.05 : TH.D + 0.3;
-      const q = [Wq(-0.12, -0.1), Wq(TH.L + 0.12, -0.1), Wq(TH.L + 0.12, vF), Wq(-0.12, vF)];
+      const q = runnerQuad(sd).map(T);
       const ua = Math.atan2(q[1][1] - q[0][1], q[1][0] - q[0][0]);
       fillP(S, poly(q.map(([x, y]) => [x + 3, y + 4])), '#122A22', { alpha: 0.3, height: false });
       S.rim(poly(q), { w: 1.6, alpha: 0.7 });
@@ -1012,6 +1032,19 @@ const ZIYAFET = (() => {
         if (x > X(B.c[i][0]) && i % 13 === 5 && cyw > 1170 && cyw < 1520) flowers(S, x - nx * 12 * sc, y - ny * 8 * sc, 0.6 + 0.6 * sc, 900 + i);
       }
     }
+    // boğazda (sağ yolluk ile halının arka köşesi arasında) derenin iki yanındaki çimen şeridinde birkaç inci çakıl
+    { const r0 = S.r; S.r = rng(9911);
+      for (let i = 2; i < B.c.length; i += 5) {
+        const cyw = B.c[i][1]; if (cyw < 1050 || cyw > 1185) continue;
+        for (const P of [B.L, B.R]) {
+          if (S.r() < 0.45) continue;
+          const hw0 = B.hw[i] || 1; const ox = (P[i][0] - B.c[i][0]) / hw0, oy = (P[i][1] - B.c[i][1]) / hw0; // sudan dışa
+          const d = 4 + S.r() * 4; const [x, y] = T([P[i][0] + ox * d, P[i][1] + oy * d]);
+          if (inBrook(x, y)) continue;
+          pebble(S, x, y, 2.4 + S.r() * 1.8, 'p');
+        }
+      }
+      S.r = r0; }
     for (let wx = -126; wx <= 1206; wx += 5) {
       const x = X(wx), y = Y(farBank(wx)); if (inBrook(x, y - 7) || inBrook(x, y + 7)) continue;
       if ((wx + 126) % 10 === 0) stroke(S, x, y + 2.5, (r() - 0.5) * 0.06, 11 + r() * 10, 2.3, '#CDEBE2', { alpha: 0.55, height: false });
@@ -1493,5 +1526,7 @@ const ZIYAFET = (() => {
     streamPath, streamDir: [-1, 0],
     roses, pebbles, fruitPos, drawBranch,
     PAL, CAM, proj, PLAT, ARCH, COLS, UPPER, bankTop, farBank, SET,
+    // sınama için zemin geometrisi (dünya): derenin görünen kısmı ve yolluk dörtgenleri
+    geom: () => ({ brook: brookPts(lawnTop(560) - 2), runners: [runnerQuad(-1), runnerQuad(1)], hali }),
   };
 })();

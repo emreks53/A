@@ -2,6 +2,18 @@
 
     python tools/sfx.py data/sfx.json <ses.mp3|wav> <çıktı.wav> [toplam_sure] [--fx fx.wav] [--report rapor.json]
 
+Bağımlılıklar: numpy, scipy (tools/requirements.txt) ve PATH'te ffmpeg. Bu video için tam komut (proje kökünden,
+toplam süre 41.5 sn):
+
+    uv run --with numpy --with scipy python -I tools/sfx.py data/sfx.json ses/anlatim.mp3 <çıktı.wav> 41.5
+
+ya da bir sanal ortamda:
+
+    python -m venv .venv && .venv/bin/pip install -r tools/requirements.txt
+    .venv/bin/python -I tools/sfx.py data/sfx.json ses/anlatim.mp3 <çıktı.wav> 41.5
+
+İşaret listesi (data/sfx.json) scenes/ses.js'ten üretilir: node tools/sfx-list.mjs
+
 Kurallar (bağlayıcı): müzik yok; ezgi, akortlu zil/çan, basamaklı yükselen perde dizisi, tonlu "pad" yok.
 Bütün efektler süzgeçten geçirilmiş gürültüden üretilir (fırça, kâğıt/ahşap dokunuşu, hava, su, yaprak).
 Tek istisna kalp atışının alt gövdesindeki çok kısa sönümlü vuruştur (tını değil, "küt" sesi).
@@ -11,8 +23,8 @@ Kazanç kuralı (scenes/ses.js'teki gainDb):
   * dokunuş/geçiş türleri (tek kanallı): sinyal tepe = 0 dBFS'e normalize edilir → gainDb ≈ tepe dBFS (kısmadan önce)
   * zemin türleri (air, air-dusk, room-warm, air-soft, paradise, room-window, water): kararlı bölümün kanal başı
     RMS'i -20 dBFS'e normalize edilir → gainDb, bu -20 dBFS'e eklenir (ör. -24 → yaklaşık -44 dBFS RMS)
-Ek alanlar: dur (sn), a / r (zeminlerde giriş/çıkış sn), peak (geçişlerde zarf tepesi 0..1), pan (-1..1),
-v ('lub'|'dub'), close (su: 1 yakın), fc (dab bant merkezi Hz),
+Ek alanlar: dur (sn), a / r (zeminlerde, foliage ve yumuşak leaves'te giriş/çıkış sn), peak (geçişlerde zarf tepesi 0..1),
+pan (-1..1), v ('lub'|'dub'), close (su: 1 yakın), fc (dab bant merkezi Hz), soft (leaves: 1 = çıtırtısız tek kabarma),
 seed (aynı t/tür için başka gürültü), duck (dB, türün varsayılan kısma derinliğini ezer).
 
 Rastgelelik belirlenimcidir: her işaretin tohumu (tür, zaman, seed) üçlüsünden türetilir; bir işareti değiştirmek
@@ -217,8 +229,15 @@ def fx_breath(ev, rng):
 
 
 def fx_leaves(ev, rng):
-    """Düşen kuru yapraklar / akşam ağacı: yumuşak kabaran hışırtı + seyrek, çok hafif kuru çıtırtı."""
+    """Düşen kuru yapraklar / akşam ağacı: yumuşak kabaran hışırtı + seyrek, çok hafif kuru çıtırtı.
+    soft=1: kısa sürelere uygun tek, pürüzsüz kabarma (çıtırtı yok; giriş a, çıkış r sn; içte çok hafif yaprak dokusu)."""
     d = ev.get('dur', 2.5); n = int(d * SR)
+    if ev.get('soft'):
+        base = lowpass(bandpass(white(rng, n), 1100, 7000), 5200, 1)
+        tex = np.exp(0.3 * smooth(rng, n, 7.0))  # yaprakların hafif dalgalanması (yavaş, titreşimsiz)
+        a = ev.get('a', 0.18); r = ev.get('r', 0.25)
+        e = asr(n, a, r) ** 1.5  # yumuşak omuzlu kabarma
+        return peak_norm(base / rms(base) * tex * e)
     base = bandpass(white(rng, n), 1400, 7000)
     env = np.full(n, 0.12)
     for _ in range(int(d * 3.2)):
@@ -240,7 +259,7 @@ def fx_foliage(ev, rng):
     d = ev.get('dur', 1.6); n = int(d * SR)
     base = bandpass(white(rng, n), 600, 4200)
     env = np.exp(0.55 * smooth(rng, n, 2.2))
-    return peak_norm(base * env * asr(n, 0.45, 0.6))
+    return peak_norm(base * env * asr(n, ev.get('a', 0.45), ev.get('r', 0.6)))
 
 
 def fx_paper(ev, rng):
@@ -257,26 +276,44 @@ def fx_paper(ev, rng):
 
 
 # ---------------------------------------------------------------- zeminler (stereo, kararlı RMS -20 dBFS)
+def gurgle(rng, n, rate):
+    """Çağıltı: Poisson zamanlı kısa gürültü patlamaları (saniyede ~rate). Her biri beyaz gürültü → rbj_bp
+    (merkez 400-2500 Hz arasında rastgele, log-düzgün; Q 2-3), 8-30 ms sönüm, ±7 dB rastgele düzey.
+    Merkez her patlamada değiştiği için kalıcı tepe/perde oluşmaz (kabarcık sinüsü yok)."""
+    out = np.zeros(n)
+    k = int(rng.poisson(rate * n / SR))
+    for s in rng.integers(0, max(1, n), k):
+        tau = math.exp(rng.uniform(math.log(0.008), math.log(0.030)))
+        m = min(n - s, int(tau * 5 * SR))
+        if m < 64: continue
+        fc = math.exp(rng.uniform(math.log(400), math.log(2500)))
+        b = rbj_bp(white(rng, m) * decay(m, tau, 0.0025), fc, rng.uniform(2.0, 3.0))
+        b = rbj_lp(b, min(3 * fc, 12000), 0.7)  # üst eteği yumuşat: tık değil, yuvarlak "gurul"
+        out[s:s + m] += b / (np.max(np.abs(b)) + 1e-12) * 10 ** (rng.uniform(-7, 7) / 20)
+    return out
+
+
 def water_layer(rng, n, close):
-    """Akarsu: pembe gürültü akışı + bağımsız, yavaş-orta hızda kabaran geniş gürültü bantları (çağıltı)
-    + hafif köpük hışırtısı. Sinüs/kabarcık tonu yok."""
+    """Akarsu: pembe gürültü akışı + bağımsız, yavaş-orta hızda kabaran geniş gürültü bantları (derinlik 0.6-0.7)
+    + hızlı çağıltı patlamaları (gurgle, 10-45 Hz hareket) + hafif köpük hışırtısı. Sinüs/kabarcık tonu yok."""
     flow = bandpass(pink(rng, n), 180, 3200)
     bab = np.zeros(n)
     for fc, rate in [(380, 2.6), (600, 3.4), (900, 4.4), (1350, 5.3), (2000, 6.4), (3000, 7.6)]:
         b = rbj_bp(white(rng, n), fc * rng.uniform(0.9, 1.1), 1.2)
-        m = np.exp((0.55 + 0.2 * close) * smooth(rng, n, rate * rng.uniform(0.8, 1.25)))
+        m = np.exp((0.6 + 0.1 * close) * smooth(rng, n, rate * rng.uniform(0.8, 1.25)))
         bab += b / rms(b) * m / rms(m)
+    gl = gurgle(rng, n, 24 + 6 * close)
     hiss = lowpass(highpass(white(rng, n), 3800), 9000); hiss *= np.exp(0.5 * smooth(rng, n, 9.0))
-    x = 0.65 * flow / rms(flow) + 0.75 * bab / rms(bab) + (0.15 + 0.1 * close) * hiss / rms(hiss)
+    x = (0.55 * flow / rms(flow) + 0.42 * bab / rms(bab) + 0.9 * gl / rms(gl)
+         + (0.15 + 0.1 * close) * hiss / rms(hiss))
     if not close: x = lowpass(x, 5200)  # uzak ırmak: yumuşak üst uç
     return x
 
 
 def bed_water(ev, rng, n):
     close = int(ev.get('close', 0))
+    # iki kanal bağımsız (eski 0.55 tek kanala katlama hareketi ortalayıp siliyordu)
     x = np.stack([water_layer(rng, n, close), water_layer(rng, n, close)], 1)
-    if not close:  # uzak: daha dar
-        m = x.mean(1, keepdims=True); x = 0.55 * m + 0.45 * x
     x *= np.exp(0.12 * smooth(rng, n, 0.15))[:, None]
     return x
 
@@ -322,13 +359,15 @@ def bed_paradise(ev, rng, n):
 
 
 def bed_room_window(ev, rng, n):
-    """Son sahne: kitapların olduğu oda + açık pencereden gelen yumuşak hava ve uzak ırmak (kuş/ton yok)."""
-    room = stereo(lambda: lowpass(highpass(pink(rng, n), 70), 1000, 4), 0.5)
+    """Son sahne: kitapların olduğu oda + açık pencereden gelen yumuşak hava (yavaş esintiler) ve uzak ırmak
+    (dokulu su, havanın ~10 dB altında). Kuş/ton yok. Oda katmanı inceltildi (130 Hz üstü, ağırlık 0.5): uğultu olmasın."""
+    room = stereo(lambda: lowpass(highpass(pink(rng, n), 130, 2), 1000, 4), 0.5)
     air = stereo(lambda: lowpass(bandpass(pink(rng, n), 200, 7000), 1800, 1), 0.3)
-    air *= np.exp(0.25 * smooth(rng, n, 0.12))[:, None]
-    river = np.stack([lowpass(water_layer(rng, n, 0), 1800), lowpass(water_layer(rng, n, 0), 1800)], 1)
-    river = 0.6 * river.mean(1, keepdims=True) + 0.4 * river
-    return room / rms(room) + 0.6 * air / rms(air) + 0.3 * river / rms(river)
+    air *= np.exp(0.6 * smooth(rng, n, 0.25))[:, None]
+    c, l, r = (lowpass(water_layer(rng, n, 0), 2600) for _ in range(3))
+    river = np.stack([0.8 * c + 0.6 * l, 0.8 * c + 0.6 * r], 1)  # pencerenin ardında, ortada; tek kanala katlanmaz
+    ra = 0.6 * 10 ** (-10 / 20)
+    return 0.5 * room / rms(room) + 0.6 * air / rms(air) + ra * river / rms(river)
 
 
 BEDS = {'water': bed_water, 'air': bed_air, 'air-dusk': bed_air_dusk, 'room-warm': bed_room_warm,

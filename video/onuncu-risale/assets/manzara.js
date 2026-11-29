@@ -383,7 +383,7 @@ const MANZARA = (() => {
   }
   // NAR_BASE: kahraman nar ağacının gövde dibi; KOVAN_BASE: kovan sırasının taban çizgisi (dışa açılan noktalar bunların görünür ortası)
   const NAR_BASE = [962, 1512], KOVAN_BASE = [968, 1556];
-  const SPOTS = { nar: [962, 1440], bugday: [1012, 1288], uzum: [790, 1404], nehir: [884, 1160], cicek: [850, 1792], kovan: [968, 1542], koy: [748, 1172] };
+  const SPOTS = { nar: [962, 1440], bugday: [1012, 1288], uzum: [800, 1270], nehir: [884, 1160], cicek: [850, 1792], kovan: [968, 1542], koy: [748, 1172] };
 
   // arazi dalgası: sıra sınırları birbirine paralel kalsın diye derinlikle ölçeklenen ortak dalga
   const undul = (x, s) => s * (16 * Math.sin(x * 0.0052 + 1.1) + 7 * Math.sin(x * 0.0131 + 2.3));
@@ -1205,7 +1205,10 @@ const MANZARA = (() => {
     { name: 'tumsek', x: KNOLL.x, y: KNOLL.y, parallax: 1 },
     { name: 'agac-buyuk', x: TREE.base[0], y: TREE.base[1], parallax: 1 },
   ];
-  const spots = { nar: SPOTS.nar, bugday: SPOTS.bugday, uzum: SPOTS.uzum, nehir: SPOTS.nehir, cicek: SPOTS.cicek, kovan: SPOTS.kovan, koy: SPOTS.koy };
+  // Bağ (SPOTS.uzum) uzak sıraya, y≈1270'e alındı: p1'de üzüm göstergesinin sapı ve halkası alt yazı satırının üstünde kalır.
+  // Gösterge noktası bağın nehrin solunda kalan görünür sıralarına bakar (nehrin üstüne ya da nar madalyonunun arkasına düşmez).
+  // (scenes/p1-dunya.js OFF.uzum bu noktaya göre ayarlıdır.)
+  const spots = { nar: SPOTS.nar, bugday: SPOTS.bugday, uzum: [SPOTS.uzum[0] - 10, SPOTS.uzum[1] - 2], nehir: SPOTS.nehir, cicek: SPOTS.cicek, kovan: SPOTS.kovan, koy: SPOTS.koy };
   const spotPar = { nar: 0.8, bugday: 0.8, uzum: 0.8, nehir: 0.8, cicek: 1, kovan: 0.8, koy: 0.8 };
   // nehrin dünya sınır kutusu [x0, y0, x1, y1] (parıltı darbeleri için)
   const riverBBox = (() => { const { L, R } = riverGeom(); const all = L.concat(R); return [Math.floor(Math.min(...all.map((q) => q[0]))), Math.floor(Math.min(...all.map((q) => q[1]))), Math.ceil(Math.max(...all.map((q) => q[0]))), Math.ceil(Math.max(...all.map((q) => q[1])))]; })();

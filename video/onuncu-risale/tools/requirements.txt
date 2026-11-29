@@ -1,0 +1,4 @@
+# tools/sfx.py (ses efektleri + karışım + -14 LUFS mastering). ffmpeg ayrıca PATH'te olmalı.
+# Doğrulanan sürümler: Python 3.12, numpy 2.5.5, scipy 1.18.1 (aynı sürümlerle çıktı bayt bayt aynıdır).
+numpy>=1.26
+scipy>=1.11

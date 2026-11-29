@@ -223,7 +223,7 @@ const CENNET_M = (() => {
     const colorAt = (x, y) => {
       const u = (x - cx) / R, v = (y - cy) / R; const d2 = u * u + v * v; const nz = Math.sqrt(Math.max(0, 1 - d2));
       const sh = clamp(1 - Math.hypot((x - shx) / (R * 0.7), (y - shy) / (R * 0.56)));
-      const b = 0.06 + Math.pow(nz, 0.7) * 0.62 - u * sd * 0.09 - v * 0.03 + sh * 0.22 + (NOISE(x * ef + 5.1, y * ef + 2.3) - 0.5) * 0.07 + (o.lift ?? 0);
+      const b = 0.06 + Math.pow(nz, 0.7) * 0.62 - u * sd * 0.09 - v * (o.vShade ?? 0.03) + sh * 0.22 + (NOISE(x * ef + 5.1, y * ef + 2.3) - 0.5) * 0.07 + (o.lift ?? 0);
       const ki = clamp(Math.floor(b * n), 0, n - 1);
       if (v > 0.24 && d2 > 0.8 && d2 < 0.93 && ki <= 3) return wtab[ki];
       const t = Math.hypot((x - shx) / R, (y - shy) / R) + (NOISE(x * tf + 11.3, y * tf + 3.7) - 0.5) * 0.3;
@@ -892,7 +892,7 @@ const CENNET_M = (() => {
     void ox;
     return { canvas: S.finish({ emboss: 0.48 }), px: X(cx), py: X(H0), k: K };
   }
-  const KASR_SOL = { seed: 5401, K: 1.5, w: 600, h: 800, side: 1, vpY: 520, CH: 8, dome: 82, pivotW: [250, 1080], stream: 'L',
+  const KASR_SOL = { seed: 5401, K: 3.5, w: 600, h: 800, side: 1, vpY: 520, CH: 8, dome: 82, pivotW: [250, 1080], stream: 'L',
     loggia: { LH: 100, SL: 12, FD: 34 },
     storeys: [{ w: 440, h: 154, n: 5 }, { w: 346, h: 132, n: 4 }, { w: 258, h: 112, n: 3 }, { w: 176, h: 92, n: 2 }] };
   defSprite('kasr-sol', () => paintTiered(KASR_SOL));
@@ -1091,33 +1091,86 @@ const CENNET_M = (() => {
   const gTop = (xw) => 1478 + 10 * Math.sin(xw * 0.012 + 0.5) + 6 * Math.sin(xw * 0.033 + 2);
   const SUB = [1322, 1448]; // alt yazı kuşağı (zoom 1): kıyılar orta tonlu, parıltı yok
   const inSub = (yw) => yw > SUB[0] && yw < SUB[1];
-  // kıyı kubbesi: oyuk inci (kapı yok), opak sedef yanardönerliği, altın taban halkası, temas gölgesi
+  // kıyı kubbesi: oyuk inci (kapı yok; Kevser hadisi: kıyıları oyuk inci kubbeler). Altın taban halkası YOK — kubbe kıyıya
+  // su kenarında oturur: yüksek (yarım küreden fazla) inci profili, tabanı perspektifte aşağı kavisli, kara tarafında serin
+  // yumuşak temas gölgesi, su tarafında 2–3 kırık köpük darbesi (tabanın altında değil, su çizgisinde). İç taban çizgisi
+  // ve altta ikinci köpük yayı yok (mantar başlığının alt kenarı / sapı gibi okunuyordu).
+  // Sedef parıltısı: krem gövde; sol kenarda pembe, sağ kenarda nane, sağ altta serin lila-gri basamaklı hilaller
+  // (kısa düz fırça darbeleriyle, küreyi izleyerek) ve tek küçük krem vurgu (yıldız/ışın yok).
+  const DOME_R = ['#8C8094', '#A598A6', '#BFB2B6', '#D6CAC4', '#E8DDD2', '#F3EADF', '#FAF4EA', '#FFFCF5'];
+  const DOME_RD = ['#7A7088', '#8F8498', '#A598A8', '#B9ADB4', '#C9BEBF', '#D6CCC8', '#E0D7D0', '#E9E1D8']; // alt yazı kuşağında sakin
   function bankDome(S, x, y, R, o = {}) {
-    const cy = y - R * 0.16; const a0 = Math.asin(clamp((y - cy) / R)); const hw = R * Math.cos(a0);
-    fill(S, ellipsePath(x, y + R * 0.04, hw * 1.06, R * 0.16), '#2A3E5A', { h: 130, alpha: 0.26 });
-    const body = new Path2D(); body.arc(x, cy, R, a0, Math.PI - a0, true); body.closePath();
-    S.rim(body, { w: 0.7 + R * 0.025, alpha: 0.4 });
-    fill(S, body, o.dim ? '#B9B0D2' : '#D6CEE5', { h: 150 });
-    const ramp = o.dim ? ['#7E77A8', '#928BBA', '#A79FC8', '#BAB2D4', '#C9C2DD', '#D6D0E5'] : ['#968EBF', '#AEA5D1', '#C7BFE1', '#DCD5EB', '#ECE7F2', '#F8F5F7'];
-    nacreSphere(S, x, cy, R, body, { ramp, side: 1, tintAmt: 0.3, cover: 0.9 }); // opak sedef (iç ışıma/saydamlık yok)
-    fill(S, ellipsePath(x, y - R * 0.02, hw * 1.03, Math.max(1.2, R * 0.07)), GOLD[3], { h: 168, alpha: 0.95 });
-    fill(S, ellipsePath(x, y - R * 0.05, hw * 0.98, Math.max(0.6, R * 0.03)), GOLD[5], { h: 178, alpha: 0.8 });
+    const r = S.r; const dim = !!o.dim;
+    const cy = y - R * 0.3; const a0 = Math.asin(clamp((y - cy) / R)); const hw = R * Math.cos(a0); const ry = hw * 0.28;
+    const [wx, wy] = o.water || [0, 1]; // kubbeden suya doğru birim yön
+    const ac = Math.abs(wx) > Math.abs(wy) * 0.7 ? (wx > 0 ? 0.06 : 0.94) * Math.PI : 0.5 * Math.PI; // taban elipsinde su tarafı
+    // temas gölgesi: kara tarafında ve tabanın hemen önünde serin, yumuşak (koyu kuşak değil)
+    fill(S, ellipsePath(x - wx * R * 0.14, y + ry * 0.85, hw * 1.1, ry * 1.75), '#2A3652', { alpha: dim ? 0.2 : 0.3, height: false });
+    fill(S, ellipsePath(x - wx * R * 0.06, y + ry * 0.3, hw * 1.02, ry * 1.08), '#222C46', { alpha: dim ? 0.2 : 0.3, height: false });
+    // gövde: yüksek küre başlığı, tabanı perspektifte aşağı kavisli (kıyıya oturur; düz kesik yok)
+    const body = new Path2D(); body.arc(x, cy, R, a0, Math.PI - a0, true); body.ellipse(x, y, hw, ry, 0, Math.PI, 0, true); body.closePath();
+    S.rim(body, { w: 0.6 + R * 0.02, alpha: 0.28 });
+    const ramp = dim ? DOME_RD : DOME_R;
+    fill(S, body, ramp[4], { h: 150 });
+    nacreSphere(S, x, cy, R, body, { ramp, side: 1, tint: ['#F3C2D2', '#E6D2EE', '#C3E8D4'], tintAmt: dim ? 0.16 : 0.24, warm: '#C9E2D8', cover: 0.85, lift: 0.07, vShade: 0.2 }); // alta doğru serinleşir: küre yere oturur
+    // sedef hilalleri: küreyi izleyen kısa düz darbeler, iki basamak (dış daha doygun, iç daha açık)
+    if (R > 4) {
+      S.x.save(); S.x.clip(body);
+      const cres = (rr, aA, aB, wid, col, al) => {
+        const arcL = (aB - aA) * rr; const n = Math.max(2, Math.round(arcL / Math.max(3, R * 0.32)));
+        for (let i = 0; i < n; i++) {
+          const a = lerp(aA, aB, (i + 0.5) / n) + (r() - 0.5) * 0.04;
+          stroke(S, x + Math.cos(a) * rr, cy + Math.sin(a) * rr, a + Math.PI / 2 + (r() - 0.5) * 0.06, (arcL / n) * 1.3, wid, col, { alpha: al, dry: 0.25, height: false });
+        }
+      };
+      const PI = Math.PI, wd = Math.max(1.4, R * 0.13), wi = Math.max(1.1, R * 0.09);
+      cres(R * 0.88, PI * 0.8, PI * 1.32, wd, dim ? '#D2AEBE' : '#F2C4D4', dim ? 0.4 : 0.58); // sol kenar: pembe
+      cres(R * 0.74, PI * 0.86, PI * 1.22, wi, dim ? '#DCC4CC' : '#F8DCE4', dim ? 0.3 : 0.45);
+      cres(R * 0.88, -PI * 0.36, PI * 0.02, wd, dim ? '#A8CCBA' : '#B8E6CF', dim ? 0.42 : 0.62); // sağ kenar: nane
+      cres(R * 0.74, -PI * 0.3, -PI * 0.04, wi, dim ? '#C2D6CC' : '#DDF3E6', dim ? 0.3 : 0.42);
+      cres(R * 0.9, PI * 0.0, PI * 0.12, wd, dim ? '#8E86A0' : '#ADA4C2', dim ? 0.4 : 0.5); // sağ alt: serin lila-gri basamak
+      S.x.restore();
+    }
+    // tek küçük vurgu (yumuşak krem, nokta/yıldız değil)
+    if (R > 6 && !dim) stroke(S, x - R * 0.3, cy - R * 0.4, -0.55, R * 0.3, Math.max(1.2, R * 0.1), '#FFFDF7', { alpha: 0.85, dry: 0.2, height: false });
+    // kara tarafında tabana basan birkaç çimen tutamı: kubbe kıyıya gömülü okunur (altında sap gibi açık şerit kalmaz)
+    if (o.grass && R > 8) {
+      const g = o.grass; const aL = ac < Math.PI * 0.3 ? Math.PI * 0.72 : ac > Math.PI * 0.7 ? Math.PI * 0.28 : -1;
+      if (aL > 0) for (let j = 0; j < 4; j++) {
+        const a = aL + (r() - 0.5) * 0.5 * Math.PI; const px = x + Math.cos(a) * hw * (0.92 + r() * 0.12), py = y + Math.sin(a) * ry * (0.9 + r() * 0.3);
+        stroke(S, px, py, -Math.PI / 2 + (Math.cos(a) > 0 ? 0.25 : -0.25) + (r() - 0.5) * 0.5, R * (0.2 + r() * 0.16), Math.max(1.4, R * 0.075), g[Math.min(g.length - 1, 2 + Math.floor(r() * 3))], { dry: 0.45 });
+      }
+    }
+    // su çizgisinde 2–3 kısa kırık köpük darbesi (yalnız su tarafında, tabanı izleyerek)
+    const nd = R > 9 ? 3 : 2;
+    for (let j = 0; j < nd; j++) {
+      const a = ac + (j - (nd - 1) / 2) * 0.17 * Math.PI + (r() - 0.5) * 0.08;
+      const px = x + Math.cos(a) * hw * 1.02, py = y + Math.sin(a) * ry * 1.15;
+      const ta = Math.atan2(ry * Math.cos(a), -hw * Math.sin(a));
+      stroke(S, px, py, ta, R * (0.26 + r() * 0.16), Math.max(1.2, R * 0.075), dim ? '#A3D8D2' : '#F0FFFA', { alpha: 0.78, dry: 0.3, height: false });
+    }
   }
   let _domes = null;
-  function domeList() { // inci kıyı boyunca kesintisiz kubbe dizisi (kıyının kendisi oyuk inci kubbelerdir)
-    if (_domes) return _domes;
+  function domeList() { // inci kıyı boyunca kesintisiz kubbe dizisi (kıyının kendisi oyuk inci kubbelerdir): boyları farklı,
+    if (_domes) return _domes; //  aralıkları düzensiz (yer yer üst üste biner, yer yer küçük boşluk), yakındakiler büyük
     const out = [];
     for (const st of STREAMS) for (const side of [0, 1]) {
       if (st.banks[side] !== 'pearl') continue;
-      let l = st.id === 'R' ? 20 : 14; const lEnd = st.id === 'M' ? st.len : st.len - 56;
-      while (l < lEnd) {
-        let i = st.L.findIndex((v) => v >= l); if (i < 0) break;
-        const p = st.P[i], n = st.N[i]; const sg = side === 0 ? 1 : -1;
-        const R = clamp(bankBase(p[1]) * 0.6, 5, 34) * (0.86 + NOISE(l * 0.05, side + sIdx(st) * 3) * 0.28);
-        const wE = side === 0 ? waterA(st)(i) : -waterB(st)(i); const d = wE + R * 0.98;
+      let l = st.id === 'R' ? 16 : 10; const lEnd = st.id === 'M' ? st.len : st.len - 56; let q = 0; let prev = null;
+      // aralık, kubbelerin kıyı üzerindeki gerçek uzaklığıyla ölçülür (dış kıvrımda kıyı orta çizgiden uzundur)
+      for (; l < lEnd; l += 2) {
+        const i = st.L.findIndex((v) => v >= l); if (i < 0) break;
+        const p = st.P[i], n = st.N[i]; const sg = side === 0 ? 1 : -1; const si = sIdx(st);
+        const h1 = NOISE(l * 0.071 + 1.3, side * 3.1 + si * 5.7), h2 = NOISE(l * 0.19 + 8.2, side * 1.7 + si * 2.9 + 4.4);
+        const isNear = p[1] > 1550; const near = Math.min(1.15, 1 + 0.32 * clamp((p[1] - 1450) / 450));
+        const R = clamp(bankBase(p[1]) * 0.6, 5, 38) * (0.66 + 0.7 * h1) * near * (q % 5 === 2 ? 0.72 : 1);
+        // yakındakiler suya daha yakın oturur (altlarında kıyı şeridi sap gibi görünmesin)
+        const wE = side === 0 ? waterA(st)(i) : -waterB(st)(i); const d = wE + R * (isNear ? 0.72 : 0.94);
         const xw = p[0] + n[0] * d * sg, yw = p[1] + n[1] * d * sg;
-        if (waterDist(xw, yw) >= R * 0.86 && yw < RIV.y + RIV.h - 12) out.push([xw, yw, R]);
-        l += R * 1.62;
+        const tg = st.T[i]; const ext = (Math.abs(tg[0]) * 1.97 + Math.abs(tg[1]) * 1.3) * R; // kubbenin kıyı yönündeki boyu
+        if (prev && Math.hypot(xw - prev.x, yw - prev.y) < (prev.ext + ext) * 0.5 * prev.fac) continue;
+        if (waterDist(xw, yw) >= R * (isNear ? 0.6 : 0.82) && yw < RIV.y + RIV.h - 12) out.push([xw, yw, R, -n[0] * sg, -n[1] * sg]);
+        prev = { x: xw, y: yw, ext, fac: isNear ? 0.8 + 0.25 * h2 : 0.6 + 0.48 * h2 }; q++; // yakında komşular değer / biner: kesintisiz inci kenar
       }
     }
     out.sort((a, b) => a[1] - b[1]);
@@ -1217,7 +1270,7 @@ const CENNET_M = (() => {
       }
     }
     // -- 4. inci kıyı: kesintisiz oyuk inci kubbe dizisi
-    for (const [xw, yw, R] of domeList()) bankDome(S, sx(xw), sy(yw), R, { dim: inSub(yw) });
+    for (const [xw, yw, R, nx, ny] of domeList()) bankDome(S, sx(xw), sy(yw), R, { dim: inSub(yw), water: [nx, ny], grass: yw < 1490 ? LAWN2 : grass });
     // -- 5. zeminde yapraklı gül öbekleri (dağınık tek nokta yok) ve kıyı dışında küçük güller
     const domes = domeList();
     const nearDome = (xw, yw, m = 1.4) => domes.some(([dx, dy, R]) => Math.hypot(dx - xw, (dy - yw) * 1.3) < R * m + 8);
@@ -1457,6 +1510,7 @@ const CENNET_M = (() => {
     loggia: { x: 250, y: 1036, w: 440 }, // sol köşkün açık revağı (yakınlaşma hedefi), dünya
     drawBand,
     drawWisps, // (ctx, cx, cy, sc, alpha): önde geçen 4 opak bulut kümesi
+    domeList, // inci kıyı kubbeleri [x, y, R, suya yön x, y] (ırmak katmanı dünya koordinatı; ölçüm/sınama için)
     SKY, BAND, FAR, MID, RIV,
   };
 })();

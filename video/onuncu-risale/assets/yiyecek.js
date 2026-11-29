@@ -1175,11 +1175,12 @@ const YIYECEK = { names: ['nar', 'nar-kuru'], onTableSpots: {}, base: { nar: [0,
     return done(S, cx, 150 * K, 0.3);
   }, { size: [146, 257], base: [0, 126] });
 
-  // ================================================================ SOFRA (alçak yuvarlak köy sofrası, beyaz keten örtü)
+  // ================================================================ SOFRA (yuvarlak sofra, yere kadar inen beyaz keten örtü)
   // pivot: üst yüz (örtü) elipsinin merkezi. Üst yüz: rx 540, ry 150 (ekran px, ölçek 1)
-  const SOFRA = { rx: 540, ry: 150, e: 150 / 540, hang: 74 };
+  // Örtü yere kadar sarkar (hang 520): p2'nin hiçbir kadrajında sofranın altı (ayaklar/boşluk) ve etek ucu görünmez.
+  const SOFRA = { rx: 540, ry: 150, e: 150 / 540, hang: 520 };
   reg('sofra', () => {
-    const k = 1, K = k; const W0 = 1140 * K, H0 = 500 * K; const S = Paint.sprite(W0, H0, { seed: 2501, k }); const rr = rng(2503);
+    const k = 1, K = k; const W0 = 1140 * K, H0 = 900 * K; const S = Paint.sprite(W0, H0, { seed: 2501, k }); const rr = rng(2503);
     const LI = PAL.linen, WD = PAL.woodT; const cx = 570 * K, cy = 170 * K; const RX = SOFRA.rx * K, RY = SOFRA.ry * K;
     const HG = SOFRA.hang * K; // örtünün ön kenardan sarkması
     const RXc = RX * 1.012, RYc = RY * 1.02; // örtü üst yüzü (tablayı tamamen örter)
@@ -1222,9 +1223,10 @@ const YIYECEK = { names: ['nar', 'nar-kuru'], onTableSpots: {}, base: { nar: [0,
     for (let i = 96; i >= 0; i--) { const a = (i / 96) * Math.PI; const fl = 1 + 0.012 * foldA(a); sk.push([cx + Math.cos(a) * RXc * fl, hemY(a)]); }
     const skirt = polyShape(sk);
     const skirtV = (x, y) => {
-      const a = aOfX(x); const t = clamp((y - topY(a)) / HG); // sarkma oranı
+      const a = aOfX(x); const t = clamp((y - topY(a)) / (74 * K)); // üst kenardan sarkma oranı (eski kısa etek ölçeği)
+      const deep = clamp((y - topY(a) - 80 * K) / (320 * K)); // tablanın altında örtü bir basamak serin gölgeye girer
       const fold = Math.sin(a * NF * 2 + ph + 1.35) * (0.8 + 0.2 * t); // kıvrım tüpü: sol yanı ışıkta
-      return clamp(0.47 - Math.cos(a) * 0.14 + fold * 0.3 - t * 0.03);
+      return clamp(0.47 - Math.cos(a) * 0.14 + fold * 0.3 - t * 0.03 - deep * 0.15);
     };
     stepBody(S, skirt.path, skirt.bb, [shade(LI[0], -0.03), mix(LI[0], LI[1], 0.55), LI[1], LI[2], LI[3]], skirtV, (x, y) => Math.PI / 2 + (x - cx) / RXc * 0.12 + (S.r() - 0.5) * 0.06, { thr: [0.22, 0.36, 0.5, 0.64], len: [26, 46], wid: [12, 18], edgeFreq: 0.02, edgeAmp: 0.015, rim: false });
     { const hp = new Path2D(); for (let i = 0; i <= 96; i++) { const a = (i / 96) * Math.PI; const fl = 1 + 0.012 * foldA(a); const x = cx + Math.cos(a) * RXc * fl, y = hemY(a); i ? hp.lineTo(x, y) : hp.moveTo(x, y); } S.rim(hp, { w: 2.2, alpha: 0.85 }); }
@@ -1240,7 +1242,7 @@ const YIYECEK = { names: ['nar', 'nar-kuru'], onTableSpots: {}, base: { nar: [0,
     // etek ucu: ince açık kenar (kıvrım dudakları)
     { const q = []; for (let i = 1; i <= 95; i++) { const a = (i / 96) * Math.PI; const fl = 1 + 0.012 * foldA(a); q.push([cx + Math.cos(a) * RXc * fl, hemY(a) - 2 * K]); } line(S, q, 2.4, LI[5], { taper: true, height: false }); }
     return done(S, cx, cy, 0.2);
-  }, { size: [1102, 484], base: [0, 329] });
+  }, { size: [1102, 864], base: [0, 709] });
 
   // ================================================================ TABAK (sofra açısında sırlı tabak)
   function plateOn(S, cx, cy, RX, o = {}) {

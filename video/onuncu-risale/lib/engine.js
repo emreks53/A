@@ -16,19 +16,49 @@ const Engine = (() => {
     await document.fonts.load('500 66px "EB Garamond"');
     await document.fonts.load('600 66px "EB Garamond"');
   }
-  async function render(ctx, t) {
+  // yalnız perdeler (astar + act.draw); Post, act.overlay ve alt yazı hariç
+  async function drawActs(ctx, t) {
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = Paint.UNDER; ctx.fillRect(0, 0, W, H); ctx.restore();
     for (const a of acts) {
       if (t < a.t0 || t >= a.t1) continue;
       ctx.save(); await a.draw(ctx, t, t - a.t0); ctx.restore();
     }
+  }
+  // hareket bulanıklığı: etkin bir perde blur(t) → {n, shutter} verirse sahne (yalnız perdeler) [t − s/2, t + s/2]
+  // aralığına eşit yayılmış n alt örnekte çizilip ortalanır (deterministik). Post, overlay ve alt yazı üstte bir kez.
+  let acc = null;
+  function blurAt(t) {
+    let n = 1, sh = 0;
+    for (const a of acts) {
+      if (!a.blur || t < a.t0 || t >= a.t1) continue;
+      const b = a.blur(t); if (!b || !(b.n > 1) || !(b.shutter > 0)) continue;
+      const bn = Math.min(8, Math.max(2, Math.round(b.n)));
+      if (bn > n || (bn === n && b.shutter > sh)) { n = bn; sh = Math.max(sh, b.shutter); }
+    }
+    return n > 1 ? { n, shutter: sh } : null;
+  }
+  async function render(ctx, t) {
+    const bl = blurAt(t);
+    if (!bl) await drawActs(ctx, t);
+    else {
+      const N = W * H * 4; if (!acc) acc = new Uint32Array(N); else acc.fill(0);
+      for (let i = 0; i < bl.n; i++) {
+        const ts = t + bl.shutter * ((i + 0.5) / bl.n - 0.5);
+        await drawActs(ctx, ts);
+        const d = ctx.getImageData(0, 0, W, H).data;
+        for (let j = 0; j < N; j++) acc[j] += d[j];
+      }
+      const id = ctx.createImageData(W, H); const o = id.data; const half = bl.n >> 1;
+      for (let j = 0; j < N; j++) o[j] = ((acc[j] + half) / bl.n) | 0;
+      ctx.putImageData(id, 0, 0);
+    }
     const photo = acts.find((a) => a.photo && t >= a.t0 && t < a.t1);
     Post.apply(ctx, { weave: photo ? photo.weaveAt?.(t) ?? 0 : 0.55, vignette: photo ? photo.vigAt?.(t) ?? 0 : 1 });
     for (const a of acts) if (a.overlay && t >= a.t0 && t < a.t1) { ctx.save(); await a.overlay(ctx, t, t - a.t0); ctx.restore(); }
     Subs.draw(ctx, t);
   }
-  return { add, init, render, WT, WE, get align() { return align; }, acts };
+  return { add, init, render, drawActs, blurAt, WT, WE, get align() { return align; }, acts };
 })();
 const WT = (i) => Engine.WT(i), WE = (i) => Engine.WE(i);
 
