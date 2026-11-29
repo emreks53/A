@@ -38,6 +38,16 @@
       if (rp < 1) { ctx.save(); ctx.clip(BrushWipe.mask(E.io2(rp) * 1.05, 61)); }
       await drawPhoto(ctx, t);
       if (rp < 1) ctx.restore();
+      // Mushaf korunur: silme darbeleri ulaşmadan kapağın bulunduğu bölge yumuşak kenarla erkenden açılır,
+      // böylece giden sahnenin hiçbir parçası Kur'an'ın üstünde kalmaz
+      const qa = rp < 1 ? E.io2(inv(36.44, 36.6, t)) : 0;
+      if (qa > 0) {
+        const [qc, qx] = tmpCanvas('p6-mushaf');
+        await drawPhoto(qx, t);
+        qx.globalCompositeOperation = 'destination-in'; qx.filter = 'blur(26px)'; qx.fillStyle = '#000';
+        qx.fillRect(360, 770, 450, 350); qx.filter = 'none'; qx.globalCompositeOperation = 'source-over';
+        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = qa; ctx.drawImage(qc, 0, 0); ctx.restore();
+      }
     },
     overlay(ctx, t) {
       // kaynak yazısı (tuval dokusunun üstünde, keskin)
