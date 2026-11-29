@@ -71,6 +71,12 @@ Her fotoğrafta SABİT kalanlar:
 - Dersin yapıldığı kitap önde, **kapalı**, hafif dönük, açılmaya hazır bekler; kapağında adı (ör. Mektubat) yaldız
   hatlı harflerle okunur. Açık kitap yoktur.
 - Kitapların altında bez, örtü, altlık yoktur; doğrudan ahşap ya da taş yüzeyde dururlar.
+- Risalelerin ve Kur'an'ın kapak ve sırt tasarımı, kullanıcının GPT'ye eklediği gerçek RNK kitabı referans fotoğrafındaki
+  gibidir (kabartma çerçeveler, sırt bantları, yaldız süsler, başlık düzeni); yalnız renkler ve başlıklar değişir.
+  Kur'an'da süsler ve yazı beyazdır.
+- Kur'an kitaplarla aynı boydadır (~24 × 17 cm, ~4 cm).
+- Ciltler yepyenidir: eskime, aşınma, çizik, bozulma yoktur; kabartmalar ve desenler keskin ve nettir.
+- Tesbih yoktur.
 - Kur'an'ın duruşu ve yeri doğal olmalı: bir insanın evde saygıyla gerçekten koyacağı gibi (ör. sıranın başında, arkası
   ilk kitaba dayalı dik; masanın arka köşesinde tek başına yatık; duvar rafında ya da taş nişte tek başına dik). Önden
   "vitrin" çekimi gibi değil; 3/4 açıdan, gerçek perspektifle.
