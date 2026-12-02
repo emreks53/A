@@ -15,6 +15,7 @@ Stok görüntüler ve render çıktıları depoda **tutulmaz** (lisans ve boyut 
 | `gorunum.py` | Film görünümü: ton eğrisi, renk, halasyon (`grade`) ve gren, titreme, toz (`texture`). |
 | `yazi.py` | Türkçe yazı katmanları (kerning, harf aralığı, alt-piksel ortalama). |
 | `araclar/sstk.py` | Shutterstock arama / önizleme indirme yardımcısı (yalnızca okuma). |
+| `araclar/cekim_tablosu.py` | Her çekimden üç kareyle numaralı kontrol tabloları üretir (kurguyu izlemeden gözden geçirmek için). |
 | `varliklar/` | Logo katmanları ve Sedan yazı tipi (SIL OFL). |
 
 ## Çalıştırma
@@ -27,6 +28,7 @@ python3 plan_olustur.py claude > plan.json
 python3 kurgu.py plan.json kurgu.json                  # özet + uyarılar
 python3 render.py kurgu.json film.mp4 --boyut 1920x1080 --muzik muzik/kenz-muzik.wav
 python3 render.py kurgu.json kare.png --kare 12.5      # tek kare önizleme
+python3 araclar/cekim_tablosu.py kurgu.json tablo        # tablo_1.jpg, tablo_2.jpg ...
 ```
 
 `footage/lisansli/` klasöründe aynı kimlikle lisanslı (filigransız) dosya varsa önizleme yerine o kullanılır.
@@ -38,6 +40,9 @@ Referans filmden ölçülen kurallar uygulanır:
 - Her vuruşta bir görüntü (96 BPM, vuruş = 0,625 sn = 24 kare/sn'de 15 kare).
 - Her kesmede 4 karelik yumuşak geçiş; her çekimde merkezden doğrusal itme (%100 → %140).
 - Motto kesme karesinde kaybolur, yenisi 2 kare sonra belirir; harf aralığı çekim boyunca yavaşça açılır.
+- İki satırlı bazı mottolarda ikinci satır bir iki vuruş sonra belirir (soru-cevap, ek düşünce): `satir_vuruslari`.
+- Açılışta ve finale doğru itme hızlanır (%100 → %162); son iki vuruş çift hızda dört görüntüyle geçer.
+- Aynı klip en fazla iki kez, farklı kesitlerle ve en az 19 vuruş arayla kullanılır.
 - Montaj doruk noktasında krem karta erir; kartta ikinci satır kelime kelime gelir, sonra logo çizilerek kurulur.
 
 Mottoların metni kullanıcının listesinden harfi harfine alınır; yalnızca satır kırılımları seçilmiştir.

@@ -7,6 +7,7 @@ Bu dosya filmin "kurgu defteri"dir; elle yazılır. Çalıştırınca plan.json 
 Her çekim: (klip_id, giriş_saniyesi, vuruş, {seçenekler})
   seçenekler: hiz (kaynağı hızlandır), cx/cy (itmenin yöneldiği nokta, 0-1), itme (vuruş başına ölçek artışı),
               z0/z1 (ölçek), ayna, pozlama
+Aynı klip en fazla iki kez, farklı kesitlerle ve en az 19 vuruş arayla kullanılır.
 Mottoların metni kullanıcının listesinden harfi harfine alınır; yalnızca satır kırılımları seçilmiştir.
 """
 from __future__ import annotations
@@ -28,160 +29,164 @@ MUZIKLER = {
     },
 }
 
-G = "giris"
+H = {"itme": 0.62}     # hızlı itme sınıfı (referansta %100 -> %175): açılışta ve finale doğru
 
 # --- kurgu defteri ----------------------------------------------------------------------------
-# (id, satırlar, vuruş, çekimler)
+# (id, satırlar, vuruş, çekimler[, blok seçenekleri])
+#   blok seçenekleri: satir_vuruslari = her satırın belireceği vuruş (motto başına göre)
+# Toplam 92 vuruş = 23 ölçü; kart 57,5 sn'de (müzikte varış akoru).
 BLOKLAR = [
-    # açılış: karanlıktan tam tutulma; ilk ışık dönerken ilk motto girer
-    (G, None, 4, [("2852164", 1.7, 4, {"itme": 0.11})]),
-
-    ("m01", ["insanlık uyan", "tüketimden üretime geç"], 4, [
-        ("16942546", 0.5, 1, {"hiz": 1.6}),            # ISS: güneş dünyanın kenarından doğuyor
-        ("2899663", 0.2, 1, {"cx": 0.58}),              # göz açılıyor
-        ("2728352", 20.05, 1, {}),                      # filaman yanıyor
-        ("1468453", 5.2, 1, {"hiz": 2.2, "cy": 0.62}),  # filizler açılıyor
-    ]),
+    # açılış: karanlıktan tam tutulma; elmas yüzük parlarken ilk satır, göz açılırken ikinci satır gelir
+    ("m01", ["insanlık uyan", "tüketimden üretime geç"], 5, [
+        ("2852164", 2.5, 2, {"hiz": 1.6, "itme": 0.10}),  # tam tutulma -> elmas yüzük
+        ("16942546", 0.5, 1, {"hiz": 1.6, **H}),          # ISS: güneş dünyanın kenarından doğuyor
+        ("2899663", 0.4, 1, {"cx": 0.58, **H}),           # göz açılıyor
+        ("3738452", 0.7, 1, H),                           # çamura biçim veren eller
+    ], {"satir_vuruslari": [1, 3]}),
     ("m15", ["bilgi bilen", "bilgi üretir"], 2, [
-        ("1768568", 5.5, 1, {}),                        # Orion bulutsusu
-        ("4220206509", 5.0, 1, {"hiz": 4.0}),           # büyüyen kristaller
+        ("1768568", 5.5, 1, H),                           # Orion bulutsusu
+        ("4220206509", 5.0, 1, {"hiz": 4.0, **H}),        # büyüyen kristaller
     ]),
     ("m07", ["sıralama bilgiye göreymiş"], 2, [
-        ("2657153", 5.0, 1, {"cx": 0.42}),              # Jüpiter
-        ("2853187", 5.0, 1, {"cx": 0.44}),              # yarım ay
+        ("3986201963", 6.0, 1, {"hiz": 1.5, "pozlama": 1.7, **H}),  # kutup yıldızı çevresinde halkalar
+        ("5243303", 10.0, 1, {}),                         # kar sırtları, kobalt gölgeler
     ]),
     ("m02", ["güç bilginin elindedir", "yani elinde bilgi olanın"], 4, [
-        ("6223670", 12.6, 1, {}),                       # güneş yüzeyi
-        ("1775261", 0.8, 1, {"cy": 0.45}),              # patlayan yanardağ
-        ("3714776", 2.0, 1, {"hiz": 1.5}),              # lav
-        ("4369745", 2.5, 1, {"cy": 0.45}),              # meşale
-    ]),
+        ("6223670", 12.6, 1, {}),                         # güneş yüzeyi
+        ("860458", 1.0, 1, {}),                           # fırtına bulutları
+        ("1737892", 4.3, 1, {"hiz": 2.0}),                # kibrit mumu yakıyor
+        ("860446", 4.0, 1, {}),                           # yükselen bulut kulesi
+    ], {"satir_vuruslari": [0, 2]}),
     ("m14", ["bilgi en temel cevherdir"], 2, [
-        ("4189933509", 10.0, 1, {}),                    # ametist
-        ("3801980", 0.6, 1, {"cx": 0.46}),              # altın külçeleri
+        ("4189933509", 10.0, 1, {}),                      # ametist
+        ("3801980", 0.6, 1, {"cx": 0.46}),                # altın külçeleri
     ]),
     ("m22", ["bilgi evrenin özüdür", "insan da"], 3, [
-        ("3082813", 16.0, 1, {"hiz": 1.5}),             # sarmal galaksi
-        ("1764341", 2.0, 1, {"hiz": 1.5}),              # M81
-        ("13444880", 7.0, 1, {}),                       # gerçek nöronlar
-    ]),
+        ("3082813", 16.0, 1, {"hiz": 1.5}),               # sarmal galaksi
+        ("1764341", 2.0, 1, {"hiz": 1.5}),                # M81
+        ("13444880", 7.0, 1, {}),                         # gerçek nöronlar
+    ], {"satir_vuruslari": [0, 2]}),
     ("m08", ["bilgi en büyük sermaye,", "ama insanda olursa"], 4, [
-        ("1088181039", 0.6, 1, {}),                     # dökülen altın
-        ("1755854", 2.5, 1, {}),                        # altın pırıltı
-        ("1745668", 17.2, 1, {}),                       # dünyanın gece ışıkları
-        ("2302880", 5.0, 1, {}),                        # atmosfer çizgisi altında bulutlar
-    ]),
-    ("m18", ["yapay zeka beyinleri", "boşaltırsa olmaz"], 3, [
-        ("2153111", 3.2, 1, {}),                        # fiber optik
-        ("1958278", 10.3, 1, {"hiz": 1.5}),             # MR kesitleri
-        ("3101659", 4.0, 1, {"hiz": 2.0}),              # çatlayan kırmızı disk
-    ]),
+        ("1088181039", 0.6, 1, {}),                       # dökülen altın
+        ("1745668", 17.2, 1, {}),                         # dünyanın gece ışıkları
+        ("2201437", 1.0, 1, {}),                          # parmağı kavrayan bebek eli
+        ("3705968", 14.4, 1, {"hiz": 2.0}),               # sayfa çeviren yaşlı el
+    ], {"satir_vuruslari": [0, 2]}),
+    ("m18", ["yapay zeka", "beyinleri boşaltırsa olmaz"], 3, [
+        ("2153111", 3.2, 1, {}),                          # fiber optik
+        ("1958278", 10.3, 1, {"hiz": 1.5}),               # MR kesitleri
+        ("3101659", 4.0, 1, {"hiz": 2.0}),                # çatlayan kırmızı disk
+    ], {"satir_vuruslari": [0, 1]}),
     ("m03", ["bilmeyen doğruyu soramaz"], 2, [
-        ("1308796", 5.0, 1, {}),                        # karanlık suda balık sürüsü
-        ("2442110", 9.5, 1, {}),                        # ayın önünde çıplak dallar
+        ("2442110", 9.5, 1, {}),                          # ayın önünde çıplak dallar
+        ("4399058", 6.4, 1, {"hiz": 2.0}),                # ufka bakan yolcu
     ]),
     ("m10", ["bilgisiz insan", "yapay zekayı kullanamaz"], 3, [
-        ("5162645", 1.0, 1, {}),                        # renkli ışık noktaları
-        ("3913442", 3.72, 1, {}),                       # ışıkla çizilen dalga
-        ("4800494", 9.0, 1, {}),                        # çiy damlalı ağ
+        ("4235760079", 12.5, 1, {}),                      # kum tepeleri
+        ("2831083", 6.0, 1, {"itme": 0.2}),               # plazma: iki nöron gibi
+        ("4800494", 9.0, 1, {}),                          # çiy damlalı ağ
     ]),
     ("m11", ["yapay zekayı", "bilgimiz kadar kullanırız"], 3, [
-        ("2831083", 6.0, 1, {}),                        # plazma: iki nöron gibi
-        ("4516481", 12.0, 1, {}),                       # kıvılcım patlaması
-        ("1486330", 8.0, 1, {}),                        # yoğun yıldız alanı
+        ("4189604499", 25.0, 1, {}),                      # camgöbeği lif ağı
+        ("4516481", 12.0, 1, {}),                         # kıvılcım patlaması
+        ("4183049", 2.0, 1, {}),                          # kumda ışık ağı
     ]),
     ("m12", ["insan, bilgileri kadar", "geniş düşünür"], 3, [
-        ("4383734", 0.3, 1, {"hiz": 1.6}),              # Samanyolu
-        ("3986201963", 6.0, 1, {"hiz": 1.5}),           # yıldız izleri
-        ("2808415", 0.6, 1, {"hiz": 1.5}),              # galaksi merkezi
+        ("2302880", 5.0, 1, {}),                          # atmosfer çizgisi altında bulutlar
+        ("3953850657", 1.0, 1, {"hiz": 2.0, "pozlama": 1.35}),  # Samanyolu altında tek insan
+        ("1078114", 12.5, 1, {}),                         # sıradağların üstünde gün doğumu
     ]),
-    ("m13", ["beyni genişleten de", "güçlendiren de bilgidir"], 3, [
-        ("13444880", 24.5, 1, {}),                      # nöronlar (ikinci kesit)
-        ("2370587", 4.8, 1, {"hiz": 1.8}),              # suda açılan mürekkep
-        ("5061731", 2.6, 1, {}),                        # ay denizanası
+    ("m13", ["beyni genişleten de", "güçlendiren de bilgidir"], 4, [
+        ("13444880", 24.5, 1, {}),                        # nöronlar (ikinci kesit)
+        ("2370587", 9.5, 1, {"hiz": 1.2}),                # suda açılan mürekkep
+        ("4160558469", 20.0, 1, {}),                      # gelgitin çizdiği ağaç
+        ("4028392", 5.5, 1, {"hiz": 3.0}),                # yapraklanan ağaç
     ]),
     ("m09", ["yapay zekadansa", "asıl insanın bilmesi lazım"], 4, [
-        ("2286464", 2.6, 1, {}),                        # kitap sayfaları
-        ("3733184", 8.0, 1, {"cx": 0.56, "cy": 0.58}),  # yazan el
-        ("2791498", 0.3, 1, {"hiz": 1.5}),              # gözlemevi
-        ("2284787", 3.2, 1, {}),                        # teleskop başındaki insan
-    ]),
+        ("5162645", 1.0, 1, {}),                          # yapay ışık noktaları
+        ("2284787", 3.2, 1, {}),                          # teleskop başındaki insan
+        ("3733184", 8.0, 1, {"cx": 0.56, "cy": 0.58}),    # yazan el
+        ("3116035", 3.4, 1, {}),                          # büyüteç altında çiçekler
+    ], {"satir_vuruslari": [0, 1]}),
     ("m04", ["niye öğreneyim ki", "kendin için"], 3, [
-        ("3454493", 1.0, 1, {}),                        # göz gibi Helix bulutsusu
-        ("825682", 3.4, 1, {}),                         # mercek parlaması
-        ("2899663", 4.2, 1, {"cx": 0.58}),              # açık göz
-    ]),
-    ("m16", ["insanın zevkten çok", "bilgiye ihtiyacı var"], 3, [
-        ("2186164", 5.0, 1, {}),                        # denizde güneş yansıması
-        ("1765106", 0.6, 1, {}),                        # kırılan dalga
-        ("2813743", 22.7, 1, {}),                       # güneşe yükselen kabarcıklar
+        ("3454493", 1.0, 1, {}),                          # göz gibi Helix bulutsusu
+        ("2899663", 3.6, 1, {"cx": 0.58}),                # açık göz
+        ("4617623", 10.8, 1, {"hiz": 2.0, "cx": 0.6}),    # ellerden havalanan güvercin
+    ], {"satir_vuruslari": [0, 1]}),
+    ("m16", ["insanın zevkten çok", "bilgiye ihtiyacı var"], 4, [
+        ("2186164", 5.0, 1, {}),                          # denizde güneş yansıması
+        ("1765106", 0.6, 1, {}),                          # kırılan dalga
+        ("2525702", 3.8, 1, {"hiz": 2.0}),                # fidan diken eller
+        ("2813743", 22.7, 1, {}),                         # güneşe yükselen kabarcıklar
     ]),
     ("m17", ["insanın temel geliştiricisi", "bilgidir"], 3, [
-        ("5170898", 4.0, 1, {}),                        # yosun ormanında ışık
-        ("3587540", 10.8, 1, {}),                       # manta
-        ("4028392", 5.5, 1, {"hiz": 3.0}),              # yapraklanan ağaç
-    ]),
-    ("m23", ["insan bilgisi nisbetinde", "bir değer kazanır"], 3, [
-        ("1887265", 0.9, 1, {"hiz": 1.6}),              # altın dolunay
-        ("1806209", 15.0, 1, {"hiz": 4.0}),             # büyüyen buz
-        ("4220206509", 14.0, 1, {"hiz": 4.0}),          # kristaller (ikinci kesit)
+        ("1468453", 5.2, 1, {"hiz": 2.2, "cy": 0.62}),    # filizler açılıyor
+        ("4291583", 9.9, 1, {}),                          # dokuyan eller
+        ("5170898", 4.0, 1, {}),                          # yosun ormanında ışık
+    ], {"satir_vuruslari": [0, 2]}),
+    ("m23", ["insan bilgisi nisbetinde", "bir değer kazanır"], 4, [
+        ("1887265", 3.6, 1, {}),                          # altın dolunay
+        ("1806209", 15.0, 1, {"hiz": 4.0}),               # büyüyen buz
+        ("4191187471", 3.8, 1, {}),                       # pirinç usturlap
+        ("1416661", 0.5, 1, {}),                          # turkuaz kaynak, toprak rengi halka
     ]),
     ("m20", ["bilginin değeri", "insandaysa büyük"], 3, [
-        ("3114064", 2.0, 1, {}),                        # turuncu damar akışı
-        ("1088181039", 3.2, 1, {}),                     # altın (ikinci kesit)
+        ("3114064", 2.0, 1, {}),                          # turuncu damar akışı
+        ("4902152", 0.3, 1, {"hiz": 2.0}),                # yazan kalem ucu
         ("5140121", 1.6, 1, {"hiz": 2.5, "cx": 0.42, "cy": 0.45}),  # dev güneş diski
-    ]),
+    ], {"satir_vuruslari": [0, 1]}),
     ("m26", ["hep değer bilgidedir,", "insanda olan"], 3, [
-        ("1739839", 5.0, 1, {"hiz": 1.5}),              # turkuaz bulutsu
-        ("4189933509", 16.6, 1, {}),                    # ametist (ikinci kesit)
-        ("3767390", 4.0, 1, {}),                        # ışıklı mağarada balık sürüsü
-    ]),
+        ("3679231399", 8.0, 1, {}),                       # Ülker yıldız kümesi
+        ("3995211337", 3.0, 1, {}),                       # zümrüt göl, tuz kıyısı
+        ("1737892", 8.5, 1, {}),                          # tek başına yanan mum
+    ], {"satir_vuruslari": [0, 2]}),
     ("m19", ["bilginin “insanda olması”ndan", "değerli ne var"], 4, [
-        ("267025", 0.9, 1, {"cy": 0.45}),               # kızıl denizanası
-        ("2017183", 4.0, 1, {}),                        # sinir ağı gibi köpük damarları
-        ("1958278", 7.0, 1, {"hiz": 1.5}),              # MR (ikinci kesit)
-        ("3713327", 5.6, 1, {}),                        # su altından güneş
+        ("267025", 0.9, 1, {"cy": 0.45}),                 # kızıl denizanası
+        ("2017183", 4.0, 1, {}),                          # sinir ağı gibi köpük damarları
+        ("3738452", 20.5, 1, {}),                         # çamuru saran eller (ikinci kesit)
+        ("3713327", 5.6, 1, {}),                          # su altından güneş
     ]),
-    ("m21", ["insan bilginin cennetidir"], 3, [
-        ("2430962", 0.6, 2, {"hiz": 1.6}),              # açan şakayık (nefes: iki vuruş)
-        ("3104290", 3.9, 1, {"hiz": 1.8, "pozlama": 1.55}),  # kuzey ışıkları
+    ("m21", ["insan bilginin cennetidir"], 2, [
+        ("2430962", 0.6, 2, {"hiz": 1.6}),                # açan şakayık (nefes: iki vuruş)
     ]),
     ("m27", ["insanın öğrenmesinden", "önemli ne var"], 3, [
-        ("3071047", 7.0, 1, {}),                        # yaprak damarları, güneş
-        ("2031403", 2.0, 1, {}),                        # ormanda ışık huzmeleri
-        ("1468453", 6.8, 1, {"hiz": 2.2, "cy": 0.58}),  # filizler (ikinci kesit)
+        ("3706934181", 14.0, 1, {}),                      # pencere ışığında okuyan siluet
+        ("4220924985", 11.5, 1, {}),                      # sonbahar ormanı, tam tepeden
+        ("3071047", 1.0, 1, {"cx": 0.36, "cy": 0.62}),    # ışığa tutulmuş yaprak damarları
     ]),
-    ("m28", ["insanın özelleştirici özelliği", "öğrenmesidir"], 3, [
-        ("1095125573", 0.3, 1, {}),                     # prizma: tayf
-        ("1095125573", 3.9, 1, {}),                     # prizma girer
-        ("4358993", 2.5, 1, {"hiz": 1.5}),              # bulutu delen güneş
+    ("m28", ["insanın özelleştirici özelliği", "öğrenmesidir"], 4, [
+        ("1095125573", 0.3, 1, {}),                       # prizma: tayf
+        ("4134307207", 5.5, 1, {"z0": 1.25, "z1": 1.7, "cy": 0.36}),  # buzulun ortasında mavi göl
+        ("3733184", 19.0, 1, {"cx": 0.56, "cy": 0.58}),   # yazan el (yakın)
+        ("4358993", 2.5, 1, {"hiz": 1.5}),                # bulutu delen güneş
     ]),
     ("m30", ["öğretmek en yüksek sanattır", "öğrenmek de"], 3, [
-        ("3733184", 19.0, 1, {"cx": 0.56, "cy": 0.58}), # yazan el (ikinci kesit)
-        ("2286464", 6.0, 1, {}),                        # kitap sayfaları (ikinci kesit)
-        ("2728352", 15.2, 1, {}),                       # parlayan filaman
-    ]),
+        ("3826262727", 0.5, 1, {}),                       # ebru
+        ("3705968", 17.0, 1, {}),                         # kitabın üstünde yaşlı el
+        ("2728352", 20.05, 1, {}),                        # filaman yanıyor
+    ], {"satir_vuruslari": [0, 2]}),
     ("m06", ["öğrenmeyi öğrenmek için;", "öğrenmek"], 3, [
-        ("3913442", 9.0, 1, {}),                        # ışıkla çizilen sonsuzluk
-        ("3986201963", 10.6, 1, {"hiz": 1.5}),          # yıldız izleri (ikinci kesit)
-        ("3082813", 24.0, 1, {"hiz": 1.5}),             # sarmal galaksi (ikinci kesit)
-    ]),
+        ("1465102", 0.5, 1, H),                           # rüzgârın kumda yinelediği desen
+        ("3986201963", 10.6, 1, {"hiz": 1.5, "pozlama": 1.7, **H}),  # yıldız izleri (ikinci kesit)
+        ("3082813", 24.0, 1, {"hiz": 1.5, **H}),          # sarmal galaksi (ikinci kesit)
+    ], {"satir_vuruslari": [0, 2]}),
     ("m05", ["öğrenmeye bağımlı olmak"], 2, [
-        ("1749527", 5.2, 1, {}),                        # ışık hızı: sarı çizgiler
-        ("1341715", 1.2, 1, {}),                        # ışık hızı: turkuaz tünel
+        ("1749527", 5.2, 1, {}),                          # ışık hızı: sarı çizgiler
+        ("1341715", 1.2, 1, {}),                          # ışık hızı: turkuaz tünel
     ]),
     ("m24", ["insanlık bilgiye akacak", "her türlü"], 3, [
-        ("2158016", 8.2, 1, {"hiz": 1.5}),              # kıvrılan nehir
-        ("3561797", 4.6, 1, {}),                        # kuma yayılan gelgit
-        ("1765106", 4.6, 1, {}),                        # dalga (ikinci kesit)
-    ]),
-    # doruk: çift hızda iki parlama, sonra dünyanın kenarında gün doğumu karta erir
+        ("2158016", 8.2, 1, {"hiz": 1.5, **H}),           # kıvrılan nehir
+        ("3403584271", 13.0, 1, {"hiz": 2.0, **H}),       # buzul nehrinin örgüleri
+        ("3561797", 4.6, 1, H),                           # kuma yayılan gelgit
+    ], {"satir_vuruslari": [0, 2]}),
+    # doruk: kızıl bulutsunun içinden ileri, çift hızda dört parlama, sonra dünyanın kenarında sabah karta erir
     ("m25", ["insanlığın istikbali", "insanların bilgisiyledir"], 4, [
-        ("1341715", 6.8, 1, {}),                        # tünelin ucundaki ışık
-        ("3454490", 0.6, 1, {}),                        # kızıl bulutsunun içinden
-        ("1768568", 12.6, 0.5, {}),                     # Orion'un çekirdeği
-        ("6223670", 25.2, 0.5, {}),                     # güneşin tamamı
-        ("16942546", 11.2, 1, {"hiz": 1.3}),            # atmosfer çizgisi, sabah
+        ("3454490", 0.6, 1, H),                           # kızıl bulutsunun içinden
+        ("6223670", 25.2, 0.5, H),                        # güneşin tamamı
+        ("1768568", 12.6, 0.5, H),                        # Orion'un çekirdeği
+        ("4123079471", 4.4, 0.5, H),                      # dalganın içinden
+        ("1338388", 0.5, 0.5, H),                         # yeşim suda buz parçaları
+        ("16942546", 6.0, 1, {"hiz": 1.3, "cx": 0.65, "cy": 0.35, "z0": 1.3, "z1": 1.8}),  # atmosfer çizgisi, sabah
     ]),
 ]
 
@@ -195,43 +200,48 @@ KART = {
 LOGO = {"klasor": "varliklar/logo", "vurus": 10.4, "isaret_sure": 0.95, "harf_vuruslari": [12, 13, 14, 15], "yukseklik": 0.66}
 SON_VURUS = 24
 
-YAZI = {"font": "varliklar/font/Sedan-Regular.ttf", "punto_1080": 47}
+YAZI = {"font": "varliklar/font/Sedan-Regular.ttf", "punto_1080": 53}
+
+
+# stok müzikte montaj 88 vuruş (22 ölçü): dört mottodan birer çekim çıkar
+STOK_CIKAR = {"m02": 3, "m16": 1, "m23": 1, "m28": 1}
 
 
 def uyarla(bloklar: list, muzik: str) -> tuple[list, int]:
     """Müziğin yapısına göre küçük kurgu farkları. Dönen: (bloklar, kart sonrası toplam vuruş)."""
     if muzik != "stok":
         return bloklar, SON_VURUS
-    # stok parçada montaj 88 vuruş (22 ölçü): açılış 2 vuruşa iner, iki çekim çıkar
     yeni = []
-    for kimlik, satirlar, vurus, cekimler in bloklar:
+    for blok in bloklar:
+        kimlik, satirlar, vurus, cekimler = blok[:4]
+        sec = dict(blok[4]) if len(blok) > 4 else {}
         cekimler = list(cekimler)
-        if kimlik == G:
-            k, g, v, sec = cekimler[0]
-            vurus, cekimler = 2, [(k, g + 1.0, 2, {**sec, "itme": 0.16})]
-        elif kimlik == "m21":
-            k, g, v, sec = cekimler[0]
-            vurus, cekimler = 2, [(k, g, 1, sec), cekimler[1]]
-        elif kimlik == "m25":
-            vurus, cekimler = 3, [cekimler[0]] + cekimler[2:]
-        yeni.append((kimlik, satirlar, vurus, cekimler))
+        if kimlik in STOK_CIKAR:
+            cikan = cekimler.pop(STOK_CIKAR[kimlik])
+            vurus -= cikan[2]
+            if "satir_vuruslari" in sec:
+                sec["satir_vuruslari"] = [min(v, vurus - 1) for v in sec["satir_vuruslari"]]
+        yeni.append((kimlik, satirlar, vurus, cekimler, sec))
     return yeni, 26
 
 
 def plan(muzik: str = "claude") -> dict:
     bloklar = []
     kaynak, son_vurus = uyarla(BLOKLAR, muzik)
-    for kimlik, satirlar, vurus, cekimler in kaynak:
+    for blok in kaynak:
+        kimlik, satirlar, vurus, cekimler = blok[:4]
         b = {"id": kimlik, "vurus": vurus, "cekimler": [dict(klip=k, giris=g, vurus=v, **s) for k, g, v, s in cekimler]}
         if satirlar:
             b["satirlar"] = satirlar
+        if len(blok) > 4:
+            b.update(blok[4])
         bloklar.append(b)
     return {
         "fps": 24, "boyut": [1280, 720], "tohum": 7,
         **MUZIKLER[muzik],
         "montaj": {"ilk_vurus": 0},
         "yazi": YAZI,
-        "acilis": {"t0": 0.0, "t1": 1.3 if muzik == "claude" else 0.9},
+        "acilis": {"t0": 0.0, "t1": 0.5},
         "bloklar": bloklar,
         "kart": KART, "logo": LOGO, "son_vurus": son_vurus, "kapanis_sure": 0.9,
     }
