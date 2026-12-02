@@ -183,7 +183,7 @@ class Film:
         kareler = self.cekim_kareleri(i)
         agirlik = np.array([0.2126, 0.7152, 0.0722], np.float32)
         P = self.k.get("pozlama", {})
-        hedef, hedef_bant = P.get("hedef", self.k.get("pozlama_hedef", 0.44)), P.get("bant_hedef", 0.50)
+        hedef, hedef_bant = P.get("hedef", self.k.get("pozlama_hedef", 0.60)), P.get("bant_hedef", 0.50)
         y_tum, y_bant = [], []
         for p in (0.15, 0.5, 0.85):
             ki = min(len(kareler) - 1, int(round(p * (c["t1"] - c["t0"]) * self.fps)))
@@ -191,7 +191,8 @@ class Film:
             h, w = lum.shape
             y_tum.append(float(lum.mean()))
             y_bant.append(float(lum[int(h * 0.43):int(h * 0.57), int(w * 0.30):int(w * 0.70)].mean()))
-        poz = min(1.0, max(P.get("alt", 0.66), hedef / max(float(np.mean(y_tum)), 1e-3)))
+        # tüm kare ortalaması yalnızca çok parlak (yüksek anahtarlı) çekimleri tutar; asıl ölçü yazı bandıdır
+        poz = min(1.0, max(P.get("alt", 0.75), hedef / max(float(np.mean(y_tum)), 1e-3)))
         if self.mottolar and self.mottolar[0]["t0"] - 1e-6 <= c["t0"] < self.mottolar[-1]["t1"]:
             poz = min(poz, max(P.get("bant_alt", 0.66), hedef_bant / max(max(y_bant), 1e-3)))
         return float(poz)
@@ -422,7 +423,8 @@ class Film:
             img = img * yumusat((t - ac.get("t0", 0)) / max(1e-6, ac["t1"] - ac.get("t0", 0)))
         kp = self.k.get("kapanis", {})
         if kp and t > kp["t0"]:
-            img = img * (1 - yumusat((t - kp["t0"]) / max(1e-6, kp["t1"] - kp["t0"])))
+            # son kare tam siyah olsun: kararma bir kare önce biter
+            img = img * (1 - yumusat((t - kp["t0"]) / max(1e-6, kp["t1"] - 1.0 / self.fps - kp["t0"])))
         return np.clip(img, 0, 1)
 
 

@@ -383,7 +383,7 @@ def _card_maps(H, W, seed):
     return m
 
 
-def _draw_dust(img, frame_index, seed, strength):
+def _draw_dust(img, frame_index, seed, strength, on_card=False):
     """Sparse single-frame dust specks, rare fibres and short-lived vertical scratches (in place)."""
     P = PARAMS
     H, W = img.shape[:2]
@@ -423,6 +423,9 @@ def _draw_dust(img, frame_index, seed, strength):
             cv2.polylines(mask, [pts], False, 255, max(int(round(0.9 * sc)), 1), cv2.LINE_AA, 3)
             alpha = float(rng.uniform(0.3, 0.7))
             blur = 0.5 * sc
+        # keep specks and fibres out of the text band: a one-frame speck beside a letter reads as a diacritic
+        if not on_card and 0.22 * W < cx < 0.78 * W and 0.39 * H < cy < 0.61 * H:
+            continue
         m = cv2.GaussianBlur(mask.astype(np.float32) * (alpha / 255.0), (0, 0), max(blur, 0.3))
         # clip the patch to the frame
         sx0, sy0 = max(0, -x0), max(0, -y0)
