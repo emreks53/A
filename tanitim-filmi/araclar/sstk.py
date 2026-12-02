@@ -21,7 +21,7 @@ Usage:
 """
 import argparse, json, os, subprocess, sys, time, urllib.parse, urllib.request
 
-WORK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+WORK = os.environ.get("KENZ_CALISMA") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PREV = os.path.join(WORK, "footage", "previews")
 META = os.path.join(WORK, "footage", "meta")
 MUSIC = os.path.join(WORK, "music", "previews")

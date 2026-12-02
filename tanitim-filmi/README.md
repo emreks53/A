@@ -16,6 +16,7 @@ Stok görüntüler ve render çıktıları depoda **tutulmaz** (lisans ve boyut 
 | `yazi.py` | Türkçe yazı katmanları (kerning, harf aralığı, alt-piksel ortalama). |
 | `muzik/bestele.py` | Filmin özgün müziği, kod olarak: nota, sentez, miks ve master tek dosyada (numpy / scipy / soundfile; örnek ses yok). `python3 muzik/bestele.py` → `muzik/muzik.wav` (72,5 sn, −16 LUFS). |
 | `araclar/sstk.py` | Shutterstock arama / önizleme indirme yardımcısı (yalnızca okuma). |
+| `araclar/koleksiyon.py` | Kurgudaki bütün klipleri Shutterstock hesabında tek koleksiyonda toplar ve hepsinin abonelik planında olduğunu denetler. Lisanslamaz; lisanslamayı hesap sahibi yapar. |
 | `araclar/cekim_tablosu.py` | Her çekimden üç kareyle numaralı kontrol tabloları üretir (kurguyu izlemeden gözden geçirmek için). |
 | `varliklar/` | Logo katmanları ve yazı tipi: Kenz Serif (Sedan Regular'ın türevi; "a" ve "e" daha büyük iç boşlukla yeniden çizildi, SIL OFL). Çizim betikleri `varliklar/font/kaynak/` içinde. |
 
@@ -45,6 +46,7 @@ Referans filmden ölçülen kurallar uygulanır:
 - İki satırlı bazı mottolarda ikinci satır bir iki vuruş sonra belirir (soru-cevap, ek düşünce): `satir_vuruslari`.
 - Açılışta ve finale doğru itme hızlanır (%100 → %162); son iki vuruş çift hızda dört görüntüyle geçer.
 - Aynı klip en fazla iki kez, farklı kesitlerle ve en az 19 vuruş arayla kullanılır.
+- Bütün klipler hesabın abonelik planının içinden seçilir (API aramasından çıkan klipler planın içindedir; plan dışı kimlikler API'den dönmez).
 - Montaj doruk noktasında krem karta erir; kartta ikinci satır kelime kelime gelir, sonra logo çizilerek kurulur.
 
 Mottoların metni kullanıcının listesinden alınır; satır kırılımları seçilmiştir. Kullanıcının onayladığı üç yazım
