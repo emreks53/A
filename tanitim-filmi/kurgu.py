@@ -83,7 +83,7 @@ def main():
             cb += c["vurus"]
         imlec += v
 
-    # kart tam vuruşta erimeye başlar; son çekim ve son motto resimle birlikte karta erir
+    # kart tam vuruşta erimeye başlar; son çekim karta erir
     K = dict(plan["kart"])
     kart_b = imlec + K.pop("vurus_kayma", 0)
     kart_t0 = vurus_zamani(kart_b)
@@ -91,7 +91,7 @@ def main():
     K.setdefault("erime", 5 / fps)
     cekimler[-1]["t1"] = kare(kart_t0 + K["erime"] + 2 / fps)
     if mottolar:
-        mottolar[-1]["t1"] = kare(kart_t0 + K["erime"])
+        mottolar[-1]["t1"] = kart_t0   # son motto kart yazısıyla üst üste binmesin: kartın ilk karesinde kesilir
     # kart yazısı: kelime zamanları vuruş cinsinden (kart vuruşuna göre)
     K["kelime_zamanlari"] = [vurus_zamani(kart_b + kv) for kv in K.pop("kelime_vuruslari")]
     K["yazi_cikis"] = vurus_zamani(kart_b + K.pop("yazi_cikis_vurus"))

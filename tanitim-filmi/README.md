@@ -1,0 +1,43 @@
+# Kenz tanıtım filmi
+
+Kenz için hazırlanan ~72 saniyelik tanıtım filminin kurgu ve render araçları. Film; her vuruşta değişen,
+film dokusu verilmiş stok görüntülerin üzerinde küçük harfli mottolar, ardından krem bir kart ve Kenz logosuyla biter.
+
+Stok görüntüler ve render çıktıları depoda **tutulmaz** (lisans ve boyut nedeniyle); kimlikleri kurgu defterinde yazılıdır.
+
+## Dosyalar
+
+| Dosya | Görev |
+|---|---|
+| `plan_olustur.py` | **Kurgu defteri.** Motto sırası, satır kırılımları, her mottonun kaç vuruş kaldığı ve altındaki klipler burada elle yazılır. |
+| `kurgu.py` | Planı (vuruş cinsinden) kare hassasiyetinde kurgu listesine (`kurgu.json`) çevirir, özet ve uyarı basar. |
+| `render.py` | Kurgu listesini kare kare render eder: itme, renk, mikro erime, yazı, kart, logo, film dokusu, ses. |
+| `gorunum.py` | Film görünümü: ton eğrisi, renk, halasyon (`grade`) ve gren, titreme, toz (`texture`). |
+| `yazi.py` | Türkçe yazı katmanları (kerning, harf aralığı, alt-piksel ortalama). |
+| `araclar/sstk.py` | Shutterstock arama / önizleme indirme yardımcısı (yalnızca okuma). |
+| `varliklar/` | Logo katmanları ve Sedan yazı tipi (SIL OFL). |
+
+## Çalıştırma
+
+```bash
+pip install numpy opencv-python-headless pillow        # ffmpeg de kurulu olmalı
+export KENZ_CALISMA=/yol/calisma                       # içinde footage/previews/<id>.mp4 (veya footage/lisansli/<id>.mp4)
+
+python3 plan_olustur.py claude > plan.json
+python3 kurgu.py plan.json kurgu.json                  # özet + uyarılar
+python3 render.py kurgu.json film.mp4 --boyut 1920x1080 --muzik muzik/kenz-muzik.wav
+python3 render.py kurgu.json kare.png --kare 12.5      # tek kare önizleme
+```
+
+`footage/lisansli/` klasöründe aynı kimlikle lisanslı (filigransız) dosya varsa önizleme yerine o kullanılır.
+
+## Kurgu kuralları
+
+Referans filmden ölçülen kurallar uygulanır:
+
+- Her vuruşta bir görüntü (96 BPM, vuruş = 0,625 sn = 24 kare/sn'de 15 kare).
+- Her kesmede 4 karelik yumuşak geçiş; her çekimde merkezden doğrusal itme (%100 → %140).
+- Motto kesme karesinde kaybolur, yenisi 2 kare sonra belirir; harf aralığı çekim boyunca yavaşça açılır.
+- Montaj doruk noktasında krem karta erir; kartta ikinci satır kelime kelime gelir, sonra logo çizilerek kurulur.
+
+Mottoların metni kullanıcının listesinden harfi harfine alınır; yalnızca satır kırılımları seçilmiştir.

@@ -146,9 +146,19 @@ class Film:
         ic = cv2.INTER_CUBIC if s >= 1 else cv2.INTER_AREA
         out = cv2.warpAffine(np.ascontiguousarray(src), M, (self.W, self.H), flags=ic, borderMode=cv2.BORDER_REFLECT_101)
         img = out.astype(np.float32) / 255.0
-        if "pozlama" in c:
-            img = np.clip(img * c["pozlama"], 0, 1)
+        poz = c["pozlama"] if "pozlama" in c else self.oto_pozlama(i)
+        if abs(poz - 1.0) > 1e-3:
+            img = np.clip(img * poz, 0, 1)
         return gorunum.grade(img, shot_seed=c.get("tohum", i), strength=c.get("guc", 1.0))
+
+    @lru_cache(maxsize=256)
+    def oto_pozlama(self, i: int) -> float:
+        """Çok parlak stok çekimleri referanstaki gibi 'tutulmuş' ışığa çeker (ortalama parlaklık hedefi)."""
+        kareler = self.cekim_kareleri(i)
+        orta = kareler[min(len(kareler) - 1, len(kareler) // 3)]
+        y = float((orta[::4, ::4].astype(np.float32) @ np.array([0.2126, 0.7152, 0.0722], np.float32)).mean()) / 255.0
+        hedef = self.k.get("pozlama_hedef", 0.44)
+        return float(min(1.0, max(0.66, hedef / max(y, 1e-3))))
 
     def cekim_bul(self, t: float) -> int | None:
         for i, c in enumerate(self.cekimler):
@@ -202,8 +212,12 @@ class Film:
             ys0, ys1 = max(0, y0), min(self.H, y0 + h)
             serit = serit[ys0 - y0:ys1 - y0]
             bolge = kare[ys0:ys1]
-            golge = np.clip(yazi.bulanik(serit, gs) * a.get("golge_kazanc", 2.2), 0, 1) * (a.get("golge", 0.24) * op)
-            bolge = bolge * (1.0 - golge[..., None])
+            hale = np.clip(yazi.bulanik(serit, gs) * a.get("golge_kazanc", 2.2), 0, 1)
+            # yazının arkasındaki görüntü ne kadar parlaksa hale o kadar koyulaşır (beyaz üstünde beyaz kalmasın)
+            lum = bolge @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+            arka = float((lum * hale).sum() / (hale.sum() + 1e-6))
+            guc = a.get("golge", 0.20) + a.get("golge_parlak", 0.46) * yumusat((arka - 0.28) / 0.42)
+            bolge = bolge * (1.0 - (hale * (guc * op))[..., None])
             al = (yazi.bulanik(serit, a.get("yumusaklik_1080", 1.2) * olcek) * (a.get("opaklik", 1.0) * op))[..., None]
             kare[ys0:ys1] = bolge * (1.0 - al) + renk * al
         return kare
