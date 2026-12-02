@@ -72,6 +72,7 @@ def yazi_katmani(
     satir_araligi: float = 1.34,
     agirlik: int | None = None,
     hizala: str = "orta",
+    tam_genislik: bool = False,
 ) -> YaziKatmani:
     """Satırları ortalanmış tek bir alfa katmanı olarak çizer.
 
@@ -100,12 +101,18 @@ def yazi_katmani(
     satir_y = satir_araligi * punto * SS
     pay = int(punto * SS * 0.6)
     kat_w = int(np.ceil(max_gen)) + 2 * pay
+    if tam_genislik:
+        # katman çerçeve genişliğinde olur; satırlar alt-piksel hassasiyetiyle tam ortalanır
+        # (harf aralığı kare kare değişirken yazının titrememesi için)
+        kat_w = W * SS
     kat_h = int(np.ceil(satir_y * (len(satirlar) - 1) + yukselis + inis)) + 2 * pay
     img = Image.new("L", (kat_w, kat_h), 0)
     d = ImageDraw.Draw(img)
     bilgi: list[Satir] = []
     for li, (metin, (xs, gen)) in enumerate(zip(satirlar, yerlesim)):
-        if hizala == "orta":
+        if tam_genislik:
+            sol = (kat_w - gen) / 2 + (merkez[0] - 0.5) * W * SS
+        elif hizala == "orta":
             sol = pay + (max_gen - gen) / 2
         else:
             sol = pay
@@ -132,7 +139,7 @@ def yazi_katmani(
     ilk_taban, son_taban = bilgi[0].y_taban, bilgi[-1].y_taban
     xh = punto * 0.46
     blok_orta_y = (ilk_taban - xh + son_taban) / 2
-    x = int(round(W * merkez[0] - w / 2))
+    x = 0 if tam_genislik else int(round(W * merkez[0] - w / 2))
     y = int(round(H * merkez[1] - blok_orta_y))
     return YaziKatmani(alfa, x, y, bilgi, punto)
 

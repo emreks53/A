@@ -1,0 +1,343 @@
+{
+ "canvas": {
+  "w": 1254,
+  "h": 1254
+ },
+ "png_padding_px": 4,
+ "note": "x,y,w,h = rectangle of the PNG file inside the 1254x1254 canvas (ink bbox + png_padding_px transparent margin on every side; place the PNG at x,y to reproduce the logo). ink = tight bbox of alpha>0.",
+ "colors": {
+  "navy_hex": "#000078",
+  "navy_rgb": [
+   0,
+   0,
+   120
+  ],
+  "cream_hex": "#FFFCF5",
+  "cream_rgb": [
+   255,
+   252,
+   245
+  ],
+  "source_icc_profile": "Display P3",
+  "navy_hex_if_converted_to_sRGB": "#00007D",
+  "cream_hex_if_converted_to_sRGB": "#FFFCF4"
+ },
+ "full": {
+  "file": "full.png",
+  "x": 0,
+  "y": 0,
+  "w": 1254,
+  "h": 1254
+ },
+ "mark": {
+  "file": "mark.png",
+  "x": 380,
+  "y": 237,
+  "w": 494,
+  "h": 571,
+  "ink": {
+   "x": 384,
+   "y": 241,
+   "w": 486,
+   "h": 563
+  },
+  "centre": [
+   626.44,
+   522.27
+  ],
+  "centre_note": "centre of the inner circle (sub-pixel circle fit); the hexagon centre from the 6 edge fits is within 0.15 px of it",
+  "hexagon": {
+   "orientation": "pointy-top (vertices at 12 and 6 o'clock, vertical left/right sides)",
+   "centre": [
+    626.4,
+    522.14
+   ],
+   "circumradius_outer": 280.12,
+   "circumradius_outer_per_vertex": [
+    281.21,
+    279.64,
+    279.65,
+    281.09,
+    279.64,
+    279.51
+   ],
+   "apothem_outer": 242.59,
+   "stroke": 13.74,
+   "stroke_per_side": [
+    14.1,
+    13.1,
+    13.69,
+    14.08,
+    13.26,
+    14.23
+   ],
+   "circumradius_inner": 264.25,
+   "vertices_outer_clockwise_from_top": [
+    [
+     626.61,
+     240.93
+    ],
+    [
+     868.55,
+     382.27
+    ],
+    [
+     868.54,
+     662.04
+    ],
+    [
+     625.87,
+     803.23
+    ],
+    [
+     384.29,
+     662.05
+    ],
+    [
+     384.32,
+     382.41
+    ]
+   ]
+  },
+  "inner_circle": {
+   "centre": [
+    626.44,
+    522.27
+   ],
+   "radius_inner": 152.94,
+   "radius_outer": 166.62,
+   "radius_centreline": 159.78,
+   "stroke": 13.68
+  },
+  "arcs": {
+   "count": 6,
+   "symmetry": "6-fold rotational (C6), chiral - no mirror axis",
+   "direction": "each arc leaves the inner circle tangentially and spirals OUTWARD CLOCKWISE (as seen on screen) until it merges into a hexagon side",
+   "shape": "circular arcs: radius ~202.4 px, centres offset ~38.8 px from the mark centre, stroke ~13.4 px",
+   "angle_convention": "clock degrees seen from the mark centre: 0 = 12 o'clock, increasing clockwise. tangent_to_ring = where the arc's circle touches the inner ring (the stroke is born there, fused with the ring); ring_end = where the arc visibly separates from the ring; hexagon_end = where it runs into the hexagon outline",
+   "items": [
+    {
+     "file": "mark_arc_1.png",
+     "tangent_to_ring_clock_deg": 4.3,
+     "ring_end_clock_deg": 28.5,
+     "hexagon_end_clock_deg": 136.6,
+     "sweep_deg_clockwise": 108.1,
+     "circle_centre": [
+      623.55,
+      560.82
+     ],
+     "circle_radius": 202.74,
+     "circle_fit_rms_px": 1.14
+    },
+    {
+     "file": "mark_arc_2.png",
+     "tangent_to_ring_clock_deg": 63.6,
+     "ring_end_clock_deg": 89.9,
+     "hexagon_end_clock_deg": 204.8,
+     "sweep_deg_clockwise": 114.9,
+     "circle_centre": [
+      591.67,
+      539.53
+     ],
+     "circle_radius": 202.32,
+     "circle_fit_rms_px": 1.26
+    },
+    {
+     "file": "mark_arc_3.png",
+     "tangent_to_ring_clock_deg": 123.1,
+     "ring_end_clock_deg": 151.1,
+     "hexagon_end_clock_deg": 257.7,
+     "sweep_deg_clockwise": 106.6,
+     "circle_centre": [
+      593.83,
+      500.97
+     ],
+     "circle_radius": 201.93,
+     "circle_fit_rms_px": 1.27
+    },
+    {
+     "file": "mark_arc_4.png",
+     "tangent_to_ring_clock_deg": 182.9,
+     "ring_end_clock_deg": 211.6,
+     "hexagon_end_clock_deg": 317.6,
+     "sweep_deg_clockwise": 106.0,
+     "circle_centre": [
+      628.39,
+      483.29
+     ],
+     "circle_radius": 202.14,
+     "circle_fit_rms_px": 1.21
+    },
+    {
+     "file": "mark_arc_5.png",
+     "tangent_to_ring_clock_deg": 244.5,
+     "ring_end_clock_deg": 269.4,
+     "hexagon_end_clock_deg": 20.7,
+     "sweep_deg_clockwise": 111.3,
+     "circle_centre": [
+      661.41,
+      505.57
+     ],
+     "circle_radius": 203.16,
+     "circle_fit_rms_px": 1.18
+    },
+    {
+     "file": "mark_arc_6.png",
+     "tangent_to_ring_clock_deg": 302.5,
+     "ring_end_clock_deg": 330.0,
+     "hexagon_end_clock_deg": 77.0,
+     "sweep_deg_clockwise": 107.0,
+     "circle_centre": [
+      658.92,
+      542.97
+     ],
+     "circle_radius": 201.83,
+     "circle_fit_rms_px": 1.17
+    }
+   ]
+  },
+  "layers": {
+   "note": "all layer PNGs share the mark.png canvas (same x,y,w,h). Stack arcs at the bottom, hexagon and ring on top; arcs tuck 1.5 px under hexagon/ring so no seams appear (seen alone, an arc therefore shows a 1.5 px step where that hidden strip starts). mark_hexagon.png includes the six small corner fillets. With lighten/max alpha blending the stack equals mark.png exactly; with normal blending the max alpha error is 0.25 on 96 edge pixels (cross-fade to mark.png on the last frame if pixel-exactness matters).",
+   "hexagon": "mark_hexagon.png",
+   "ring": "mark_ring.png",
+   "arcs_all": "mark_arcs.png",
+   "arcs": [
+    "mark_arc_1.png",
+    "mark_arc_2.png",
+    "mark_arc_3.png",
+    "mark_arc_4.png",
+    "mark_arc_5.png",
+    "mark_arc_6.png"
+   ],
+   "polar_unwrap": {
+    "file": "mark_polar.png",
+    "x": "clock angle 0..360 deg over 2160 px (0 = 12 o'clock, clockwise)",
+    "y": "radius 0..300 px over 600 px (row 0 = centre)"
+   }
+  }
+ },
+ "wordmark": {
+  "file": "wordmark.png",
+  "x": 230,
+  "y": 851,
+  "w": 795,
+  "h": 189,
+  "ink": {
+   "x": 234,
+   "y": 855,
+   "w": 787,
+   "h": 181
+  },
+  "centre": [
+   627.5,
+   945.5
+  ],
+  "baseline_y": 1032,
+  "cap_top_y": 860,
+  "cap_height": 172,
+  "typeface": "Cinzel (OFL), weight ~520 (between Medium 500 and SemiBold 600)",
+  "font_size_px_on_canvas": 245.7,
+  "letter_gaps_px": {
+   "K-E": 55,
+   "E-N": 55,
+   "N-Z": 53
+  },
+  "tracking_note": "optically spaced to ~55 px ink gaps = about +0.13..+0.19 em over Cinzel default spacing"
+ },
+ "letters": {
+  "K": {
+   "file": "letter_K.png",
+   "x": 230,
+   "y": 855,
+   "w": 171,
+   "h": 183,
+   "ink": {
+    "x": 234,
+    "y": 859,
+    "w": 163,
+    "h": 175
+   },
+   "centre": [
+    315.5,
+    946.5
+   ]
+  },
+  "E": {
+   "file": "letter_E.png",
+   "x": 448,
+   "y": 851,
+   "w": 133,
+   "h": 186,
+   "ink": {
+    "x": 452,
+    "y": 855,
+    "w": 125,
+    "h": 178
+   },
+   "centre": [
+    514.5,
+    944.0
+   ]
+  },
+  "N": {
+   "file": "letter_N.png",
+   "x": 628,
+   "y": 853,
+   "w": 200,
+   "h": 187,
+   "ink": {
+    "x": 632,
+    "y": 857,
+    "w": 192,
+    "h": 179
+   },
+   "centre": [
+    728.0,
+    946.5
+   ]
+  },
+  "Z": {
+   "file": "letter_Z.png",
+   "x": 873,
+   "y": 851,
+   "w": 152,
+   "h": 186,
+   "ink": {
+    "x": 877,
+    "y": 855,
+    "w": 144,
+    "h": 178
+   },
+   "centre": [
+    949.0,
+    944.0
+   ]
+  }
+ },
+ "hires": {
+  "scale": 2,
+  "files": {
+   "full": "full@2x.png",
+   "mark": "mark@2x.png",
+   "wordmark": "wordmark@2x.png",
+   "letters": {
+    "K": "letter_K@2x.png",
+    "E": "letter_E@2x.png",
+    "N": "letter_N@2x.png",
+    "Z": "letter_Z@2x.png"
+   },
+   "layers": {
+    "hexagon": "mark_hexagon@2x.png",
+    "ring": "mark_ring@2x.png",
+    "arcs": "mark_arcs@2x.png",
+    "arc_1": "mark_arc_1@2x.png",
+    "arc_2": "mark_arc_2@2x.png",
+    "arc_3": "mark_arc_3@2x.png",
+    "arc_4": "mark_arc_4@2x.png",
+    "arc_5": "mark_arc_5@2x.png",
+    "arc_6": "mark_arc_6@2x.png"
+   }
+  },
+  "note": "2x files cover exactly 2*(x,y,w,h) of the 1x rectangles"
+ }
+}

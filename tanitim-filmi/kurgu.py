@@ -49,9 +49,8 @@ def main():
         return kare(g_t0 + k * T - muzik_bas + gecikme)
 
     Z = plan.get("itme", {})
-    oran = Z.get("oran_sn", 0.085)     # saniyede ölçek artışı
-    z_bas = Z.get("bas", 1.02)
-    rng = np.random.default_rng(plan.get("tohum", 7))
+    z_bas = Z.get("bas", 1.0)
+    z_vurus = Z.get("vurus_basina", 0.40)   # tek vuruşluk çekimde ölçek artışı (referans: %100 -> %140)
 
     cekimler, mottolar = [], []
     imlec = plan["montaj"]["ilk_vurus"]
@@ -71,28 +70,28 @@ def main():
         for c in blok["cekimler"]:
             t0, t1 = vurus_zamani(cb), vurus_zamani(cb + c["vurus"])
             sure = t1 - t0
-            z0 = c.get("z0", z_bas + float(rng.uniform(0.0, 0.03)))
-            z1 = c.get("z1", z0 + c.get("oran", oran) * sure)
+            z0 = c.get("z0", z_bas)
+            z1 = c.get("z1", z0 + c.get("itme", z_vurus) * c["vurus"] ** 0.5)
             if c.get("geri"):
                 z0, z1 = z1, z0
             cek = {"klip": str(c["klip"]), "giris": float(c["giris"]), "t0": t0, "t1": t1, "zoom": [round(z0, 4), round(z1, 4)],
                    "tohum": len(cekimler)}
-            for anahtar in ("cx", "cy", "kay_x", "kay_y", "don", "ayna", "hiz", "guc", "pozlama", "erime"):
+            for anahtar in ("cx", "cy", "don", "ayna", "hiz", "guc", "pozlama", "yumusak"):
                 if anahtar in c:
                     cek[anahtar] = c[anahtar]
             cekimler.append(cek)
             cb += c["vurus"]
         imlec += v
 
-    # montajın son çekimi kart erimesi bitene kadar sürsün
+    # kart tam vuruşta erimeye başlar; son çekim ve son motto resimle birlikte karta erir
     K = dict(plan["kart"])
     kart_b = imlec + K.pop("vurus_kayma", 0)
-    kart_t0 = vurus_zamani(kart_b) - K.get("erime", 0.6) * K.pop("erime_onde", 0.5)
-    kart_t0 = kare(kart_t0)
+    kart_t0 = vurus_zamani(kart_b)
     K["t0"] = kart_t0
-    cekimler[-1]["t1"] = kare(kart_t0 + K.get("erime", 0.6) + 2 / fps)
+    K.setdefault("erime", 5 / fps)
+    cekimler[-1]["t1"] = kare(kart_t0 + K["erime"] + 2 / fps)
     if mottolar:
-        mottolar[-1]["t1"] = min(mottolar[-1]["t1"], kare(kart_t0 + 0.08))
+        mottolar[-1]["t1"] = kare(kart_t0 + K["erime"])
     # kart yazısı: kelime zamanları vuruş cinsinden (kart vuruşuna göre)
     K["kelime_zamanlari"] = [vurus_zamani(kart_b + kv) for kv in K.pop("kelime_vuruslari")]
     K["yazi_cikis"] = vurus_zamani(kart_b + K.pop("yazi_cikis_vurus"))
