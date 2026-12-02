@@ -6,7 +6,7 @@ Bu dosya filmin "kurgu defteri"dir; elle yazılır. Çalıştırınca plan.json 
 
 Her çekim: (klip_id, giriş_saniyesi, vuruş, {seçenekler})
   seçenekler: hiz (kaynağı hızlandır), cx/cy (itmenin yöneldiği nokta, 0-1), itme (vuruş başına ölçek artışı),
-              z0/z1 (ölçek), ayna, pozlama
+              ox/oy (itmenin başladığı bakış merkezi; z0 > 1 ile kadrajı kaydırır), z0/z1 (ölçek), ayna, pozlama
 Aynı klip en fazla iki kez, farklı kesitlerle ve en az 19 vuruş arayla kullanılır.
 Mottoların metni kullanıcının listesinden harfi harfine alınır; yalnızca satır kırılımları seçilmiştir.
 """
@@ -45,7 +45,7 @@ BLOKLAR = [
     ], {"satir_vuruslari": [1, 3]}),
     ("m15", ["bilgi bilen", "bilgi üretir"], 2, [
         ("1768568", 5.5, 1, H),                           # Orion bulutsusu
-        ("4220206509", 5.0, 1, {"hiz": 4.0, **H}),        # büyüyen kristaller
+        ("1468453", 5.2, 1, {"hiz": 2.2, "cy": 0.62, **H}),  # filizler açılıyor
     ]),
     ("m07", ["sıralama bilgiye göreymiş"], 2, [
         ("3986201963", 6.0, 1, {"hiz": 1.5, "pozlama": 1.7, **H}),  # kutup yıldızı çevresinde halkalar
@@ -54,7 +54,7 @@ BLOKLAR = [
     ("m02", ["güç bilginin elindedir", "yani elinde bilgi olanın"], 4, [
         ("6223670", 12.6, 1, {}),                         # güneş yüzeyi
         ("860458", 1.0, 1, {}),                           # fırtına bulutları
-        ("1737892", 4.3, 1, {"hiz": 2.0}),                # kibrit mumu yakıyor
+        ("1737892", 4.3, 1, {"hiz": 2.0, "z0": 1.5, "z1": 1.85, "oy": 0.28}),  # kibrit mumu yakıyor (alev yazının altında)
         ("860446", 4.0, 1, {}),                           # yükselen bulut kulesi
     ], {"satir_vuruslari": [0, 2]}),
     ("m14", ["bilgi en temel cevherdir"], 2, [
@@ -120,25 +120,25 @@ BLOKLAR = [
         ("2813743", 22.7, 1, {}),                         # güneşe yükselen kabarcıklar
     ]),
     ("m17", ["insanın temel geliştiricisi", "bilgidir"], 3, [
-        ("1468453", 5.2, 1, {"hiz": 2.2, "cy": 0.62}),    # filizler açılıyor
+        ("4220206509", 5.0, 1, {"hiz": 4.0}),             # büyüyen kristaller
         ("4291583", 9.9, 1, {}),                          # dokuyan eller
         ("5170898", 4.0, 1, {}),                          # yosun ormanında ışık
     ], {"satir_vuruslari": [0, 2]}),
     ("m23", ["insan bilgisi nisbetinde", "bir değer kazanır"], 4, [
         ("1887265", 3.6, 1, {}),                          # altın dolunay
         ("1806209", 15.0, 1, {"hiz": 4.0}),               # büyüyen buz
-        ("4191187471", 3.8, 1, {}),                       # pirinç usturlap
+        ("4191187471", 3.8, 1, {"pozlama": 0.72}),        # pirinç usturlap
         ("1416661", 0.5, 1, {}),                          # turkuaz kaynak, toprak rengi halka
     ]),
     ("m20", ["bilginin değeri", "insandaysa büyük"], 3, [
         ("3114064", 2.0, 1, {}),                          # turuncu damar akışı
         ("4902152", 0.3, 1, {"hiz": 2.0}),                # yazan kalem ucu
-        ("5140121", 1.6, 1, {"hiz": 2.5, "cx": 0.42, "cy": 0.45}),  # dev güneş diski
+        ("5140121", 1.6, 1, {"hiz": 2.5, "z0": 1.15, "z1": 1.5, "ox": 0.60, "oy": 0.40}),  # dev güneş diski (yazının solunda)
     ], {"satir_vuruslari": [0, 1]}),
     ("m26", ["hep değer bilgidedir,", "insanda olan"], 3, [
         ("3679231399", 8.0, 1, {}),                       # Ülker yıldız kümesi
         ("3995211337", 3.0, 1, {}),                       # zümrüt göl, tuz kıyısı
-        ("1737892", 8.5, 1, {}),                          # tek başına yanan mum
+        ("1737892", 8.5, 1, {"z0": 1.6, "z1": 1.9, "ox": 0.63, "oy": 0.42}),  # tek başına yanan mum (alev yazının solunda)
     ], {"satir_vuruslari": [0, 2]}),
     ("m19", ["bilginin “insanda olması”ndan", "değerli ne var"], 4, [
         ("267025", 0.9, 1, {"cy": 0.45}),                 # kızıl denizanası
@@ -163,7 +163,7 @@ BLOKLAR = [
     ("m30", ["öğretmek en yüksek sanattır", "öğrenmek de"], 3, [
         ("3826262727", 0.5, 1, {}),                       # ebru
         ("3705968", 17.0, 1, {}),                         # kitabın üstünde yaşlı el
-        ("2728352", 20.05, 1, {}),                        # filaman yanıyor
+        ("4617623", 13.0, 1, {"hiz": 2.0, "cx": 0.6}),    # güvercin yükseliyor (ikinci kesit)
     ], {"satir_vuruslari": [0, 2]}),
     ("m06", ["öğrenmeyi öğrenmek için;", "öğrenmek"], 3, [
         ("1465102", 0.5, 1, H),                           # rüzgârın kumda yinelediği desen

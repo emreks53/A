@@ -121,24 +121,20 @@ class Film:
             raise RuntimeError(f"klip çözülemedi: {yol} giris={c['giris']}")
         return [np.frombuffer(ham, np.uint8, boy, j * boy).reshape(sh, sw, 3) for j in range(adet)]
 
-    def cekim_karesi(self, i: int, t: float) -> np.ndarray:
-        """i. çekimin film zamanı t'deki karesi: itme + renk uygulanmış, float32. t, çekimin bitişini aşabilir."""
-        c = self.cekimler[i]
-        kareler = self.cekim_kareleri(i)
-        yerel = max(0.0, t - c["t0"])
-        ki = min(len(kareler) - 1, int(round(yerel * self.fps)))
-        src = kareler[ki]
+    def _donustur(self, c: dict, src: np.ndarray, p: float) -> np.ndarray:
+        """Kaynak kareyi çekimin p anındaki (0-1) itme ve kadrajıyla çerçeveye yerleştirir (uint8)."""
         if c.get("ayna"):
             src = src[:, ::-1]
         sh, sw = src.shape[:2]
-        p = yerel / max(1e-6, c["t1"] - c["t0"])
         z0, z1 = c.get("zoom", [1.0, 1.4])
         z = z0 + (z1 - z0) * p                      # doğrusal ölçek: referanstaki gibi yumuşatma yok
         taban = max(self.W / sw, self.H / sh)
         s = taban * z
         pc = min(1.0, p)
-        cx = (0.5 + (c.get("cx", 0.5) - 0.5) * pc) * sw
-        cy = (0.5 + (c.get("cy", 0.5) - 0.5) * pc) * sh
+        # bakış merkezi (ox, oy)'den (cx, cy)'ye kayar; verilmeyen uç diğerine eşittir
+        ox, oy = c.get("ox", 0.5), c.get("oy", 0.5)
+        cx = (ox + (c.get("cx", ox) - ox) * pc) * sw
+        cy = (oy + (c.get("cy", oy) - oy) * pc) * sh
         yar_w, yar_h = self.W / (2 * s), self.H / (2 * s)
         cx = min(max(cx, yar_w), sw - yar_w)
         cy = min(max(cy, yar_h), sh - yar_h)
@@ -146,8 +142,16 @@ class Film:
         M[0, 2] += self.W / 2 - cx
         M[1, 2] += self.H / 2 - cy
         ic = cv2.INTER_CUBIC if s >= 1 else cv2.INTER_AREA
-        out = cv2.warpAffine(np.ascontiguousarray(src), M, (self.W, self.H), flags=ic, borderMode=cv2.BORDER_REFLECT_101)
-        img = out.astype(np.float32) / 255.0
+        return cv2.warpAffine(np.ascontiguousarray(src), M, (self.W, self.H), flags=ic, borderMode=cv2.BORDER_REFLECT_101)
+
+    def cekim_karesi(self, i: int, t: float) -> np.ndarray:
+        """i. çekimin film zamanı t'deki karesi: itme + renk uygulanmış, float32. t, çekimin bitişini aşabilir."""
+        c = self.cekimler[i]
+        kareler = self.cekim_kareleri(i)
+        yerel = max(0.0, t - c["t0"])
+        ki = min(len(kareler) - 1, int(round(yerel * self.fps)))
+        p = yerel / max(1e-6, c["t1"] - c["t0"])
+        img = self._donustur(c, kareler[ki], p).astype(np.float32) / 255.0
         poz = c["pozlama"] if "pozlama" in c else self.oto_pozlama(i)
         if abs(poz - 1.0) > 1e-3:
             img = np.clip(img * poz, 0, 1)
@@ -171,12 +175,26 @@ class Film:
 
     @lru_cache(maxsize=256)
     def oto_pozlama(self, i: int) -> float:
-        """Çok parlak stok çekimleri referanstaki gibi 'tutulmuş' ışığa çeker (ortalama parlaklık hedefi)."""
+        """Çok parlak stok çekimleri referanstaki gibi 'tutulmuş' ışığa çeker.
+
+        İki ölçü: karenin ortalama parlaklığı ve yazının oturduğu orta bandın parlaklığı. Beyaz yazı
+        parlak bir yüzeyin (güneş diski, çiçek, bulut) üstüne düşüyorsa çekim biraz daha kısılır."""
+        c = self.cekimler[i]
         kareler = self.cekim_kareleri(i)
-        orta = kareler[min(len(kareler) - 1, len(kareler) // 3)]
-        y = float((orta[::4, ::4].astype(np.float32) @ np.array([0.2126, 0.7152, 0.0722], np.float32)).mean()) / 255.0
-        hedef = self.k.get("pozlama_hedef", 0.44)
-        return float(min(1.0, max(0.66, hedef / max(y, 1e-3))))
+        agirlik = np.array([0.2126, 0.7152, 0.0722], np.float32)
+        P = self.k.get("pozlama", {})
+        hedef, hedef_bant = P.get("hedef", self.k.get("pozlama_hedef", 0.44)), P.get("bant_hedef", 0.50)
+        y_tum, y_bant = [], []
+        for p in (0.15, 0.5, 0.85):
+            ki = min(len(kareler) - 1, int(round(p * (c["t1"] - c["t0"]) * self.fps)))
+            lum = (self._donustur(c, kareler[ki], p)[::2, ::2].astype(np.float32) @ agirlik) / 255.0
+            h, w = lum.shape
+            y_tum.append(float(lum.mean()))
+            y_bant.append(float(lum[int(h * 0.43):int(h * 0.57), int(w * 0.30):int(w * 0.70)].mean()))
+        poz = min(1.0, max(P.get("alt", 0.66), hedef / max(float(np.mean(y_tum)), 1e-3)))
+        if self.mottolar and self.mottolar[0]["t0"] - 1e-6 <= c["t0"] < self.mottolar[-1]["t1"]:
+            poz = min(poz, max(P.get("bant_alt", 0.66), hedef_bant / max(max(y_bant), 1e-3)))
+        return float(poz)
 
     def cekim_bul(self, t: float) -> int | None:
         for i, c in enumerate(self.cekimler):
