@@ -45,4 +45,5 @@ Referans filmden ölçülen kurallar uygulanır:
 - Aynı klip en fazla iki kez, farklı kesitlerle ve en az 19 vuruş arayla kullanılır.
 - Montaj doruk noktasında krem karta erir; kartta ikinci satır kelime kelime gelir, sonra logo çizilerek kurulur.
 
-Mottoların metni kullanıcının listesinden harfi harfine alınır; yalnızca satır kırılımları seçilmiştir.
+Mottoların metni kullanıcının listesinden alınır; satır kırılımları seçilmiştir. Kullanıcının onayladığı üç yazım
+düzeltmesi vardır: "zekâ" (düzeltme işaretiyle), "nispetinde", "bilgisiyledir".

@@ -8,7 +8,8 @@ Her çekim: (klip_id, giriş_saniyesi, vuruş, {seçenekler})
   seçenekler: hiz (kaynağı hızlandır), cx/cy (itmenin yöneldiği nokta, 0-1), itme (vuruş başına ölçek artışı),
               ox/oy (itmenin başladığı bakış merkezi; z0 > 1 ile kadrajı kaydırır), z0/z1 (ölçek), ayna, pozlama
 Aynı klip en fazla iki kez, farklı kesitlerle ve en az 19 vuruş arayla kullanılır.
-Mottoların metni kullanıcının listesinden harfi harfine alınır; yalnızca satır kırılımları seçilmiştir.
+Mottoların metni kullanıcının listesinden alınır; satır kırılımları seçilmiştir. Kullanıcının onayladığı
+üç yazım düzeltmesi vardır: "zekâ" (düzeltme işaretiyle), "nispetinde", "bilgisiyledir".
 """
 from __future__ import annotations
 
@@ -72,7 +73,7 @@ BLOKLAR = [
         ("2201437", 1.0, 1, {}),                          # parmağı kavrayan bebek eli
         ("3705968", 14.4, 1, {"hiz": 2.0}),               # sayfa çeviren yaşlı el
     ], {"satir_vuruslari": [0, 2]}),
-    ("m18", ["yapay zeka", "beyinleri boşaltırsa olmaz"], 3, [
+    ("m18", ["yapay zekâ", "beyinleri boşaltırsa olmaz"], 3, [
         ("2153111", 3.2, 1, {}),                          # fiber optik
         ("1958278", 10.3, 1, {"hiz": 1.5}),               # MR kesitleri
         ("3101659", 4.0, 1, {"hiz": 2.0}),                # çatlayan kırmızı disk
@@ -81,12 +82,12 @@ BLOKLAR = [
         ("2442110", 9.5, 1, {}),                          # ayın önünde çıplak dallar
         ("4399058", 6.4, 1, {"hiz": 2.0}),                # ufka bakan yolcu
     ]),
-    ("m10", ["bilgisiz insan", "yapay zekayı kullanamaz"], 3, [
+    ("m10", ["bilgisiz insan", "yapay zekâyı kullanamaz"], 3, [
         ("4235760079", 12.5, 1, {}),                      # kum tepeleri
         ("2831083", 6.0, 1, {"itme": 0.2}),               # plazma: iki nöron gibi
         ("4800494", 9.0, 1, {}),                          # çiy damlalı ağ
     ]),
-    ("m11", ["yapay zekayı", "bilgimiz kadar kullanırız"], 3, [
+    ("m11", ["yapay zekâyı", "bilgimiz kadar kullanırız"], 3, [
         ("4189604499", 25.0, 1, {}),                      # camgöbeği lif ağı
         ("4516481", 12.0, 1, {}),                         # kıvılcım patlaması
         ("4183049", 2.0, 1, {}),                          # kumda ışık ağı
@@ -102,7 +103,7 @@ BLOKLAR = [
         ("4160558469", 20.0, 1, {}),                      # gelgitin çizdiği ağaç
         ("4028392", 5.5, 1, {"hiz": 3.0}),                # yapraklanan ağaç
     ]),
-    ("m09", ["yapay zekadansa", "asıl insanın bilmesi lazım"], 4, [
+    ("m09", ["yapay zekâdansa", "asıl insanın bilmesi lazım"], 4, [
         ("5162645", 1.0, 1, {}),                          # yapay ışık noktaları
         ("2284787", 3.2, 1, {}),                          # teleskop başındaki insan
         ("3733184", 8.0, 1, {"cx": 0.56, "cy": 0.58}),    # yazan el
@@ -124,7 +125,7 @@ BLOKLAR = [
         ("4291583", 9.9, 1, {}),                          # dokuyan eller
         ("5170898", 4.0, 1, {}),                          # yosun ormanında ışık
     ], {"satir_vuruslari": [0, 2]}),
-    ("m23", ["insan bilgisi nisbetinde", "bir değer kazanır"], 4, [
+    ("m23", ["insan bilgisi nispetinde", "bir değer kazanır"], 4, [
         ("1887265", 3.6, 1, {}),                          # altın dolunay
         ("1806209", 15.0, 1, {"hiz": 4.0}),               # büyüyen buz
         ("4191187471", 3.8, 1, {"pozlama": 0.72}),        # pirinç usturlap
