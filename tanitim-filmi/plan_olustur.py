@@ -18,9 +18,9 @@ import sys
 
 # --- müzik ızgaraları -------------------------------------------------------------------------
 MUZIKLER = {
-    # Claude bestesi: 96 BPM, vuruş 0,625 sn (24 kare/sn'de tam 15 kare), film 72,5 sn
+    # Claude bestesi (muzik/bestele.py -> muzik/muzik.wav): 96 BPM, vuruş 0,625 sn (24 kare/sn'de tam 15 kare), film 72,5 sn
     "claude": {
-        "muzik": {"dosya": "muzik/kenz-muzik.wav", "bas": 0.0},
+        "muzik": {"dosya": "muzik/muzik.wav", "bas": 0.0},
         "izgara": {"t0": 0.0, "T": 0.625},
     },
     # Shutterstock 1257342 "Emotional Stakes" (kurgulanmış 72,5 sn'lik sürüm): 97,5 BPM, tutti 54,15 sn'de biter
@@ -201,7 +201,8 @@ KART = {
 LOGO = {"klasor": "varliklar/logo", "vurus": 10.4, "isaret_sure": 0.95, "harf_vuruslari": [12, 13, 14, 15], "yukseklik": 0.66}
 SON_VURUS = 24
 
-YAZI = {"font": "varliklar/font/Sedan-Regular.ttf", "punto_1080": 53}
+# Kenz Serif = Sedan Regular; yalnızca "a" ve "e" daha büyük iç boşlukla yeniden çizildi (varliklar/font/kaynak)
+YAZI = {"font": "varliklar/font/KenzSerif-Regular.ttf", "punto_1080": 53}
 
 
 # stok müzikte montaj 88 vuruş (22 ölçü): dört mottodan birer çekim çıkar

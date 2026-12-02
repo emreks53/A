@@ -14,9 +14,10 @@ Stok görüntüler ve render çıktıları depoda **tutulmaz** (lisans ve boyut 
 | `render.py` | Kurgu listesini kare kare render eder: itme, renk, mikro erime, yazı, kart, logo, film dokusu, ses. |
 | `gorunum.py` | Film görünümü: ton eğrisi, renk, halasyon (`grade`) ve gren, titreme, toz (`texture`). |
 | `yazi.py` | Türkçe yazı katmanları (kerning, harf aralığı, alt-piksel ortalama). |
+| `muzik/bestele.py` | Filmin özgün müziği, kod olarak: nota, sentez, miks ve master tek dosyada (numpy / scipy / soundfile; örnek ses yok). `python3 muzik/bestele.py` → `muzik/muzik.wav` (72,5 sn, −16 LUFS). |
 | `araclar/sstk.py` | Shutterstock arama / önizleme indirme yardımcısı (yalnızca okuma). |
 | `araclar/cekim_tablosu.py` | Her çekimden üç kareyle numaralı kontrol tabloları üretir (kurguyu izlemeden gözden geçirmek için). |
-| `varliklar/` | Logo katmanları ve Sedan yazı tipi (SIL OFL). |
+| `varliklar/` | Logo katmanları ve yazı tipi: Kenz Serif (Sedan Regular'ın türevi; "a" ve "e" daha büyük iç boşlukla yeniden çizildi, SIL OFL). Çizim betikleri `varliklar/font/kaynak/` içinde. |
 
 ## Çalıştırma
 
@@ -26,7 +27,8 @@ export KENZ_CALISMA=/yol/calisma                       # içinde footage/preview
 
 python3 plan_olustur.py claude > plan.json
 python3 kurgu.py plan.json kurgu.json                  # özet + uyarılar
-python3 render.py kurgu.json film.mp4 --boyut 1920x1080 --muzik muzik/kenz-muzik.wav
+python3 muzik/bestele.py                               # müziği üretir (birkaç dakika)
+python3 render.py kurgu.json film.mp4 --boyut 1920x1080
 python3 render.py kurgu.json kare.png --kare 12.5      # tek kare önizleme
 python3 araclar/cekim_tablosu.py kurgu.json tablo        # tablo_1.jpg, tablo_2.jpg ...
 ```
