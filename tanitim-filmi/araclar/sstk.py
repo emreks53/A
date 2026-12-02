@@ -7,6 +7,8 @@ All commands are read-only (search / preview download). NEVER call a /licenses e
 Usage:
   sstk.py vsearch "<query>" [--n 40] [--page 1] [--sort relevance|popular|newest] [--dmin 5] [--dmax 60]
       -> prints a table of API-collection videos (id, duration, aspect, description) and caches metadata
+         (every API call is counted in a shared ledger: at most 85 per trailing hour; use --n 100 to get more per call)
+  sstk.py budget                       -> how many API requests were made in the last hour
   sstk.py vdl <id> [<id> ...]          -> download preview mp4(s) of API-collection ids
   sstk.py vdl-url <id> <preview_url>   -> download a preview found through the MCP search tool
   sstk.py sheet <out.jpg> <id> [<id> ...] [--frames 5]
@@ -28,9 +30,37 @@ for d in (PREV, META, MUSIC):
     os.makedirs(d, exist_ok=True)
 
 
+LEDGER = os.path.join(WORK, "footage", "api_istek.log")
+HOURLY_CAP = int(os.environ.get("SSTK_SAATLIK_SINIR", "85"))   # the account allows 100 API requests per hour, shared
+
+
+def _budget():
+    """Shared request ledger: every API call (not CDN downloads) is logged; refuse when the trailing hour is full."""
+    import fcntl
+    now = time.time()
+    with open(LEDGER, "a+") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        f.seek(0)
+        ts = [float(x) for x in f.read().split() if x.strip()]
+        ts = [t for t in ts if now - t < 3600]
+        if len(ts) >= HOURLY_CAP:
+            wait = int(3600 - (now - min(ts))) + 5
+            fcntl.flock(f, fcntl.LOCK_UN)
+            raise SystemExit(f"API BUDGET: {len(ts)} requests in the last hour (cap {HOURLY_CAP}). "
+                             f"Do not retry for about {wait // 60 + 1} min; work on the previews you already have.")
+        ts.append(now)
+        f.seek(0)
+        f.truncate()
+        f.write("\n".join(f"{t:.1f}" for t in ts) + "\n")
+        fcntl.flock(f, fcntl.LOCK_UN)
+    return len(ts)
+
+
 def _get(url, params=None, tries=5):
     if params:
         url = url + "?" + urllib.parse.urlencode(params, doseq=True)
+    if "api.shutterstock.com" in url:
+        _budget()
     last = None
     for i in range(tries):
         try:
@@ -89,6 +119,13 @@ def vsearch(a):
         have = "*" if os.path.exists(os.path.join(PREV, m["id"] + ".mp4")) else " "
         print(f"{have}{m['id']:>11} {str(m['duration']):>5}s  {m['description'][:110]}")
     time.sleep(0.7)
+
+
+def budget(a):
+    now = time.time()
+    ts = [float(x) for x in open(LEDGER).read().split()] if os.path.exists(LEDGER) else []
+    ts = [t for t in ts if now - t < 3600]
+    print(f"API requests in the last hour: {len(ts)} of {HOURLY_CAP}" + (f"; oldest expires in {int(3600 - (now - min(ts))) // 60 + 1} min" if ts else ""))
 
 
 def vdl(a):
@@ -232,6 +269,7 @@ def main():
     s = sp.add_parser("vsearch"); s.add_argument("query"); s.add_argument("--n", type=int, default=40)
     s.add_argument("--page", type=int, default=1); s.add_argument("--sort", default="relevance")
     s.add_argument("--dmin", type=int); s.add_argument("--dmax", type=int); s.set_defaults(fn=vsearch)
+    s = sp.add_parser("budget"); s.set_defaults(fn=budget)
     s = sp.add_parser("vdl"); s.add_argument("ids", nargs="+"); s.set_defaults(fn=vdl)
     s = sp.add_parser("vdl-url"); s.add_argument("id"); s.add_argument("url"); s.set_defaults(fn=vdl_url)
     s = sp.add_parser("sheet"); s.add_argument("out"); s.add_argument("ids", nargs="+")
