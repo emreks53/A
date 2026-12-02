@@ -94,21 +94,23 @@ class Film:
     # ------------------------------------------------------------------ klipler
     @lru_cache(maxsize=4)
     def cekim_kareleri(self, i: int) -> list[np.ndarray]:
+        """Çekimin kareleri. Kaynak her zaman tam sayı kare adımıyla okunur (1, 2, 3 ...): 29,97 veya 25 kare/sn'lik
+        klipler 24'e indirgenirken düzensiz kare atlaması olmaz; hız en yakın tam adıma yuvarlanır."""
         c = self.cekimler[i]
-        hiz = c.get("hiz", 1.0)
-        sure = (c["t1"] - c["t0"]) * hiz + 7.0 / self.fps * hiz   # kesme erimesi için birkaç kare fazladan
         yol = self.klip_yolu(c["klip"])
-        ust = int(self.W * 1.5)
-        vf = []
-        if hiz != 1.0:
-            vf.append(f"setpts=PTS/{hiz}")
-        vf.append(f"fps={self.fps}")
-        vf.append(f"scale='min(iw,{ust})':-2:flags=lanczos")
-        cmd = ["ffmpeg", "-v", "error", "-ss", f"{c['giris']:.3f}", "-i", yol, "-t", f"{sure:.3f}", "-an",
-               "-vf", ",".join(vf), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
-        pr = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
-                             "-of", "csv=p=0", yol], capture_output=True, text=True).stdout.strip().split(",")
+        pr = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                             "stream=width,height,avg_frame_rate", "-of", "csv=p=0", yol],
+                            capture_output=True, text=True).stdout.strip().split(",")
         sw, sh = int(pr[0]), int(pr[1])
+        pay, payda = pr[2].split("/")
+        kaynak_fps = float(pay) / max(1.0, float(payda))
+        adim = max(1, int(round(c.get("hiz", 1.0) * kaynak_fps / self.fps)))
+        adet_hedef = int(math.ceil((c["t1"] - c["t0"]) * self.fps)) + 7      # kesme erimesi için birkaç kare fazladan
+        sure = (adet_hedef * adim + 2) / kaynak_fps
+        ust = int(self.W * 1.5)
+        vf = [f"select='not(mod(n\\,{adim}))'", f"scale='min(iw,{ust})':-2:flags=lanczos"]
+        cmd = ["ffmpeg", "-v", "error", "-ss", f"{c['giris']:.3f}", "-i", yol, "-t", f"{sure:.3f}", "-an",
+               "-vf", ",".join(vf), "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
         if sw > ust:
             sh = int(sh * ust / sw / 2 + 1e-9) * 2
             sw = ust
@@ -149,7 +151,23 @@ class Film:
         poz = c["pozlama"] if "pozlama" in c else self.oto_pozlama(i)
         if abs(poz - 1.0) > 1e-3:
             img = np.clip(img * poz, 0, 1)
-        return gorunum.grade(img, shot_seed=c.get("tohum", i), strength=c.get("guc", 1.0))
+        return self.renk_inceltme(gorunum.grade(img, shot_seed=c.get("tohum", i), strength=c.get("guc", 1.0)))
+
+    def renk_inceltme(self, img: np.ndarray) -> np.ndarray:
+        """Baskı görünümüne yaklaştır: 'video mavisi'ni lacivert/petrole çek, siyahı çok hafif ve nötr kaldır."""
+        R = self.k.get("renk", {})
+        doy, ton, koyu, kaldir = R.get("mavi_doygunluk", 0.78), R.get("mavi_ton", 0.07), R.get("mavi_koyu", 0.05), R.get("siyah", 0.010)
+        r, g, b = img[..., 0], img[..., 1], img[..., 2]
+        w = np.clip((b - np.maximum(r, g)) / (b + 0.06) * 2.4, 0, 1)        # mavinin baskın olduğu yerler
+        lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+        k = (1.0 - (1.0 - doy) * w)[..., None]
+        out = lum[..., None] + (img - lum[..., None]) * k
+        out[..., 1] += ton * w * (out[..., 2] - out[..., 1])                 # petrole doğru
+        out *= (1.0 - koyu * w)[..., None]
+        if kaldir > 0:
+            golge = (1.0 - np.clip(lum * 3.0, 0, 1)) ** 2
+            out += golge[..., None] * np.array([kaldir * 1.15, kaldir * 1.0, kaldir * 0.55], np.float32)
+        return np.clip(out, 0, 1).astype(np.float32)
 
     @lru_cache(maxsize=256)
     def oto_pozlama(self, i: int) -> float:
@@ -184,7 +202,7 @@ class Film:
     def motto_bindir(self, kare: np.ndarray, t: float, carpan: float = 1.0) -> np.ndarray:
         a = self.ya
         olcek = self.H / 1080.0
-        renk = np.asarray(a.get("renk", [1.0, 0.992, 0.972]), np.float32)
+        renk = np.asarray(a.get("renk", [1.0, 1.0, 1.0]), np.float32)
         for m in self.mottolar:
             if not (m["t0"] - 1e-6 <= t < m["t1"] - 1e-6):
                 continue
@@ -195,7 +213,7 @@ class Film:
             if kalan <= 1:
                 op *= 0.94
             op *= carpan
-            if op <= 0.003:
+            if op <= 0.003 and not m.get("satir_zamanlari"):
                 continue
             p = (t - m["t0"]) / max(1e-6, m["t1"] - m["t0"])
             ar0, ar1 = a.get("harf_araligi_em", [0.03, 0.065])
@@ -203,22 +221,35 @@ class Film:
                                     merkez=tuple(m.get("merkez", a.get("merkez", [0.5, 0.5]))),
                                     harf_araligi_em=ar0 + (ar1 - ar0) * p,
                                     satir_araligi=a.get("satir_araligi", 1.36), agirlik=a.get("agirlik"), tam_genislik=True)
-            gs = a.get("golge_sigma_1080", 15) * olcek
+            alfa = kat.alfa
+            if m.get("satir_zamanlari"):
+                # satırlar sırayla belirir (soru-cevap, ek düşünce): her satırın kendi giriş zarfı var
+                alfa = np.zeros_like(kat.alfa)
+                for st, sz in zip(kat.satirlar, m["satir_zamanlari"]):
+                    js = int(round((t - sz) * self.fps))
+                    if js < 0:
+                        continue
+                    ao = giris[js] if js < len(giris) else 1.0
+                    ust = int(max(0, st.y_taban - kat.punto * 1.05))
+                    alt = int(min(alfa.shape[0], st.y_taban + kat.punto * 0.45))
+                    alfa[ust:alt] = kat.alfa[ust:alt] * ao
+                op = (0.94 if kalan <= 1 else 1.0) * carpan
+            gs = a.get("golge_sigma_1080", 22) * olcek
             pay = int(gs * 3) + 2
             y0 = kat.y - pay
-            h = kat.alfa.shape[0] + 2 * pay
+            h = alfa.shape[0] + 2 * pay
             serit = np.zeros((h, self.W), np.float32)
-            serit[pay:pay + kat.alfa.shape[0]] = kat.alfa
+            serit[pay:pay + alfa.shape[0]] = alfa
             ys0, ys1 = max(0, y0), min(self.H, y0 + h)
             serit = serit[ys0 - y0:ys1 - y0]
             bolge = kare[ys0:ys1]
-            hale = np.clip(yazi.bulanik(serit, gs) * a.get("golge_kazanc", 2.2), 0, 1)
+            hale = np.clip(yazi.bulanik(serit, gs) * a.get("golge_kazanc", 2.6), 0, 1)
             # yazının arkasındaki görüntü ne kadar parlaksa hale o kadar koyulaşır (beyaz üstünde beyaz kalmasın)
             lum = bolge @ np.array([0.2126, 0.7152, 0.0722], np.float32)
             arka = float((lum * hale).sum() / (hale.sum() + 1e-6))
-            guc = a.get("golge", 0.20) + a.get("golge_parlak", 0.46) * yumusat((arka - 0.28) / 0.42)
+            guc = a.get("golge", 0.14) + a.get("golge_parlak", 0.40) * yumusat((arka - 0.30) / 0.40)
             bolge = bolge * (1.0 - (hale * (guc * op))[..., None])
-            al = (yazi.bulanik(serit, a.get("yumusaklik_1080", 1.2) * olcek) * (a.get("opaklik", 1.0) * op))[..., None]
+            al = (yazi.bulanik(serit, a.get("yumusaklik_1080", 0.75) * olcek) * (a.get("opaklik", 1.0) * op))[..., None]
             kare[ys0:ys1] = bolge * (1.0 - al) + renk * al
         return kare
 
@@ -268,7 +299,7 @@ class Film:
 
     def kart_alfa(self, t: float) -> float:
         K = self.kart
-        return min(1.0, max(0.0, (t - K["t0"]) / max(1e-6, K["erime"])))
+        return min(1.0, max(0.0, (t - K["t0"] + 1.0 / self.fps) / max(1e-6, K["erime"]))) if t >= K["t0"] - 1e-6 else 0.0
 
     def _kaynat(self, maske: np.ndarray, f: int) -> np.ndarray:
         """Kart yazısının kenarları 3 karede bir hafifçe yeniden çizilir (baskı/el işi hissi)."""
@@ -295,7 +326,7 @@ class Film:
         kare[:] = self.krem
         if t < K["yazi_cikis"] - 1e-6:
             maske = np.zeros((self.H, self.W), np.float32)
-            gir = K.get("kelime_giris_kare", 2)
+            gir = K.get("kelime_giris_kare", 1)
             for km, tk in zip(self.kart_kelime, K["kelime_zamanlari"]):
                 a = min(1.0, (int(round((t - tk) * self.fps)) + 1) / gir) if t >= tk - 1e-6 else 0.0
                 if a > 0:
@@ -337,6 +368,8 @@ class Film:
                 if q > 0:
                     bas = bilgi["tangent_to_ring_clock_deg"] - 4.0
                     bit = bilgi["hexagon_end_clock_deg"] + 6.0
+                    if bit <= bas:            # saat 12'yi aşan yaylar (5. ve 6.)
+                        bit += 360.0
                     out = np.maximum(out, alfa * self._supur(bas, bit, yavasla(q, 2.2), 6.0))
             # altıgen: tepe köşeden iki yana doğru simetrik
             q = (p - 0.46) / 0.50
@@ -344,7 +377,7 @@ class Film:
                 qe = yavasla(q, 2.0)
                 uzak = np.minimum(self.l_aci, 360.0 - self.l_aci)        # tepeden açısal uzaklık 0..180
                 out = np.maximum(out, self.l_altigen * np.clip((qe * 186.0 - uzak) / 6.0, 0, 1))
-        gir = L.get("harf_giris_kare", 3)
+        gir = L.get("harf_giris_kare", 2)
         for alfa, th in zip(self.l_harfler, L["harf_zamanlari"]):
             if t >= th - 1e-6:
                 a = min(1.0, (int(round((t - th) * self.fps)) + 1) / gir)
@@ -384,6 +417,7 @@ def _parca(args):
     W, H = film.W, film.H
     cmd = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(film.fps), "-i", "-",
            "-c:v", "libx264", "-preset", "medium", "-crf", "14", "-pix_fmt", "yuv420p", "-g", "48",
+           "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
            "-x264-params", "keyint=48:min-keyint=1:scenecut=40", yol]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     for f in range(a, b):

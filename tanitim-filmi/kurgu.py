@@ -65,6 +65,8 @@ def main():
             for anahtar in ("merkez", "olcek"):
                 if anahtar in blok:
                     m[anahtar] = blok[anahtar]
+            if "satir_vuruslari" in blok:      # satırlar sırayla belirir (motto başına göre vuruş)
+                m["satir_zamanlari"] = [vurus_zamani(b0 + sv) for sv in blok["satir_vuruslari"]]
             mottolar.append(m)
         cb = b0
         for c in blok["cekimler"]:
