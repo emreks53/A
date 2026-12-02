@@ -2,9 +2,9 @@
 """Kenz Serif: Sedan Regular'ın 'a' ve 'e' harflerini sıfırdan, daha geniş iç boşluklarla yeniden çizer.
 
 Kullanım:
-    python3 ciz.py --cikti cizim.ttf                 # önerilen tasarım
-    python3 ciz.py --varyant b --cikti cizim-b.ttf   # seçenek: Sedan'ın eğik kâsesini koruyan çizim
-    python3 birlestir.py ../Sedan-Regular.ttf cizim.ttf ../KenzSerif-Regular.ttf   # filmde kullanılan font
+    python3 ciz.py --varyant b --cikti cizim-b.ttf   # filmde kullanılan çizim: Sedan'ın eğik kâsesini koruyan
+    python3 ciz.py --cikti cizim.ttf                 # diğer seçenek: yuvarlak kâse, yatay çizgi
+    python3 birlestir.py ../Sedan-Regular.ttf cizim-b.ttf ../KenzSerif-Regular.ttf   # filmde kullanılan font
 
 Yöntem: harfler, bir yazı tasarımcısının kâğıtta yapacağı gibi düğümler (konum + teğet yönü) olarak
 tanımlanır; düğümler arasındaki eğriler Hobby (METAFONT) kuralıyla kübik Bézier'e, oradan cu2qu ile

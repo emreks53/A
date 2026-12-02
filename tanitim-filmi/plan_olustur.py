@@ -201,7 +201,8 @@ KART = {
 LOGO = {"klasor": "varliklar/logo", "vurus": 10.4, "isaret_sure": 0.95, "harf_vuruslari": [12, 13, 14, 15], "yukseklik": 0.66}
 SON_VURUS = 24
 
-# Kenz Serif = Sedan Regular; yalnızca "a" ve "e" daha büyük iç boşlukla yeniden çizildi (varliklar/font/kaynak)
+# Kenz Serif = Sedan Regular; yalnızca "a" ve "e" daha büyük iç boşlukla yeniden çizildi
+# (varliklar/font/kaynak: ciz.py --varyant b; Sedan'ın eğik karnını ve yükselen çizgisini koruyan çizim)
 YAZI = {"font": "varliklar/font/KenzSerif-Regular.ttf", "punto_1080": 53}
 
 
