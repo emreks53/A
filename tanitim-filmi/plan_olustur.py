@@ -21,6 +21,11 @@ MUZIKLER = {
         "muzik": {"dosya": "muzik/kenz-muzik.wav", "bas": 0.0},
         "izgara": {"t0": 0.0, "T": 0.625},
     },
+    # Shutterstock 1257342 "Emotional Stakes" (kurgulanmış 72,5 sn'lik sürüm): 97,5 BPM, tutti 54,15 sn'de biter
+    "stok": {
+        "muzik": {"dosya": "music/edit_1257342_B.wav", "bas": 0.0, "lufs": -16, "kapanis": 1.2},
+        "izgara": {"t0": 0.0, "T": 0.615372},
+    },
 }
 
 G = "giris"
@@ -193,9 +198,30 @@ SON_VURUS = 24
 YAZI = {"font": "varliklar/font/Sedan-Regular.ttf", "punto_1080": 47}
 
 
+def uyarla(bloklar: list, muzik: str) -> tuple[list, int]:
+    """Müziğin yapısına göre küçük kurgu farkları. Dönen: (bloklar, kart sonrası toplam vuruş)."""
+    if muzik != "stok":
+        return bloklar, SON_VURUS
+    # stok parçada montaj 88 vuruş (22 ölçü): açılış 2 vuruşa iner, iki çekim çıkar
+    yeni = []
+    for kimlik, satirlar, vurus, cekimler in bloklar:
+        cekimler = list(cekimler)
+        if kimlik == G:
+            k, g, v, sec = cekimler[0]
+            vurus, cekimler = 2, [(k, g + 1.0, 2, {**sec, "itme": 0.16})]
+        elif kimlik == "m21":
+            k, g, v, sec = cekimler[0]
+            vurus, cekimler = 2, [(k, g, 1, sec), cekimler[1]]
+        elif kimlik == "m25":
+            vurus, cekimler = 3, [cekimler[0]] + cekimler[2:]
+        yeni.append((kimlik, satirlar, vurus, cekimler))
+    return yeni, 26
+
+
 def plan(muzik: str = "claude") -> dict:
     bloklar = []
-    for kimlik, satirlar, vurus, cekimler in BLOKLAR:
+    kaynak, son_vurus = uyarla(BLOKLAR, muzik)
+    for kimlik, satirlar, vurus, cekimler in kaynak:
         b = {"id": kimlik, "vurus": vurus, "cekimler": [dict(klip=k, giris=g, vurus=v, **s) for k, g, v, s in cekimler]}
         if satirlar:
             b["satirlar"] = satirlar
@@ -205,9 +231,9 @@ def plan(muzik: str = "claude") -> dict:
         **MUZIKLER[muzik],
         "montaj": {"ilk_vurus": 0},
         "yazi": YAZI,
-        "acilis": {"t0": 0.0, "t1": 1.3},
+        "acilis": {"t0": 0.0, "t1": 1.3 if muzik == "claude" else 0.9},
         "bloklar": bloklar,
-        "kart": KART, "logo": LOGO, "son_vurus": SON_VURUS, "kapanis_sure": 0.9,
+        "kart": KART, "logo": LOGO, "son_vurus": son_vurus, "kapanis_sure": 0.9,
     }
 
 
