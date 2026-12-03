@@ -57,6 +57,18 @@ def yavasla(x: float, us: float = 3.0) -> float:
     return 1 - (1 - x) ** us
 
 
+# Çizim RGB'si -> oynatıcıda görülen RGB. Film dosyası BT.601 katsayılarıyla kodlanır, oynatıcı BT.709 ile çözer
+# (bkz. _parca); ikisinin bileşkesi bu matristir. Griler değişmez; doygun yeşiller biraz koyulaşır, kırmızılar turuncuya kayar.
+_E601 = np.array([[0.299, 0.587, 0.114], [-0.168736, -0.331264, 0.5], [0.5, -0.418688, -0.081312]])
+_D709 = np.array([[1.0, 0.0, 1.5748], [1.0, -0.187324, -0.468124], [1.0, 1.8556, 0.0]])
+EKRAN = (_D709 @ _E601).astype(np.float32)
+
+
+def ekran_rengi(img: np.ndarray) -> np.ndarray:
+    """Çizilen kareyi (float RGB, 0-1) film dosyasını oynatan birinin göreceği renklere çevirir."""
+    return np.clip(img @ EKRAN.T, 0, 1)
+
+
 def _alfa_oku(yol: str) -> np.ndarray:
     return np.asarray(Image.open(yol).convert("RGBA"), np.float32)[..., 3] / 255.0
 
@@ -102,15 +114,41 @@ class Film:
 
     # ------------------------------------------------------------------ klipler
     @staticmethod
-    def _taramali(yol: str, giris: float, sure: float) -> bool:
-        """Kaynak 'taramalı' diye işaretliyse kullanılan aralık gerçekten taramalı mı? (ffmpeg idet; işaret çoğu kez yanlıştır)"""
+    def _tarama(yol: str, giris: float, sure: float) -> str:
+        """Kaynak 'taramalı' diye işaretliyse kullanılan aralık gerçekte nedir? (ffmpeg idet; işaret çoğu kez yanlıştır)
+        'duz': kare kare çekilmiş; 'taramali': gerçek video taraması; 'telesine': 24 karelik film 3:2 düzeniyle 29,97'ye yayılmış."""
         r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-ss", f"{giris:.3f}", "-i", yol, "-t", f"{max(1.0, sure):.3f}",
                             "-an", "-vf", "idet", "-f", "null", "-"], capture_output=True, text=True).stderr
         m = re.findall(r"Multi frame detection: TFF:\s*(\d+) BFF:\s*(\d+) Progressive:\s*(\d+)", r)
         if not m:
-            return False
+            return "duz"
         tff, bff, duz = (int(x) for x in m[-1])
-        return tff + bff > duz
+        if tff + bff <= duz:
+            return "duz"
+        t = re.findall(r"Repeated Fields: Neither:\s*(\d+) Top:\s*(\d+) Bottom:\s*(\d+)", r)
+        if t:
+            hic, ust, alt = (int(x) for x in t[-1])
+            if ust + alt >= 0.25 * max(1, hic + ust + alt):      # 3:2 düzeninde karelerin %40'ında bir alan yinelenir
+                return "telesine"
+        return "taramali"
+
+    @staticmethod
+    def _tekrarsiz(yol: str, bas: float, sure: float, on: list[str]) -> tuple[list[int], int]:
+        """Aralıktaki karelerden, bir öncekinin yinelemesi olmayanların sıra numaraları ve toplam kare sayısı.
+        (Bazı kaynaklar 24 karelik görüntüyü 30 karelik dosyada her beşinci kareyi yineleyerek taşır: hareket takılır.)
+        Karelerin yarısından çoğu yineleme görünüyorsa sahne durağandır; o zaman hiçbir kare atılmaz."""
+        vf = ",".join(on + ["scale=160:90:flags=area", "format=gray"])
+        ham = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{bas:.3f}", "-i", yol, "-t", f"{sure:.3f}", "-an", "-vf", vf,
+                              "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "gray", "-"], capture_output=True).stdout
+        n = len(ham) // (160 * 90)
+        if n < 3:
+            return list(range(n)), n
+        f = np.frombuffer(ham, np.uint8, n * 160 * 90).reshape(n, 90, 160).astype(np.float32)
+        d = np.abs(np.diff(f, axis=0)).mean((1, 2))
+        tekrar = d < 0.2 * float(np.median(d))
+        if not tekrar.any() or tekrar.mean() > 0.5:
+            return list(range(n)), n
+        return [0] + [j + 1 for j in range(n - 1) if not tekrar[j]], n
 
     @lru_cache(maxsize=4)
     def cekim_kareleri(self, i: int) -> list[np.ndarray]:
@@ -119,22 +157,60 @@ class Film:
         c = self.cekimler[i]
         yol = self.klip_yolu(c["klip"])
         pr = json.loads(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
-                                        "stream=width,height,avg_frame_rate,field_order", "-of", "json", yol],
-                                       capture_output=True, text=True).stdout)["streams"][0]
+                                        "stream=width,height,avg_frame_rate,field_order,pix_fmt:format=duration", "-of", "json", yol],
+                                       capture_output=True, text=True).stdout)
+        klip_sure = float(pr.get("format", {}).get("duration", 0) or 0)
+        pr = pr["streams"][0]
         sw, sh = int(pr["width"]), int(pr["height"])
         pay, payda = pr["avg_frame_rate"].split("/")
         kaynak_fps = float(pay) / max(1.0, float(payda))
         # Hız: kurgu, hepsi 29,97 kare/sn olan önizlemelerle ayarlandı ve orada tam kare adımına yuvarlandı (0,8x; 1,6x; 2,4x ...).
         # Lisanslı dosyaların kare hızı farklıdır (23,976 / 24 / 25 / 30): taslakta görülen gerçek hıza en yakın tam adım seçilir.
         gercek_hiz = max(1, _tam(c.get("hiz", 1.0) * ONIZLEME_FPS / self.fps)) * self.fps / ONIZLEME_FPS
-        adim = max(1, _tam(gercek_hiz * kaynak_fps / self.fps))
+        gorunen = int(round((c["t1"] - c["t0"]) * self.fps))                 # çekimin kendi kareleri
         adet_hedef = int(math.ceil((c["t1"] - c["t0"]) * self.fps)) + 7      # kesme erimesi için birkaç kare fazladan
-        sure = (adet_hedef * adim + 2) / kaynak_fps
+        taslak_aralik = gorunen * gercek_hiz / self.fps                      # taslakta kaynaktan kullanılan süre (sn)
+        # Kare ritmini değiştiren ön süzgeçler: tarama açma, telesine geri alma
+        on: list[str] = []
+        if pr.get("field_order") in ("tt", "bb", "tb", "bt"):
+            tarama = self._tarama(yol, c["giris"], taslak_aralik * 1.5)
+            if tarama == "telesine":      # filmin kendi 23,976 karesine dön: tam çözünürlük, yinelenen kare yok
+                on = ["fieldmatch=order=auto:combmatch=full", "bwdif=mode=send_frame:parity=auto:deint=interlaced", "decimate"]
+                kaynak_fps *= 0.8
+            elif tarama == "taramali":    # gerçekten taramalı kaynak: kare başına bir kare
+                on = ["bwdif=mode=send_frame:parity=auto:deint=all"]
+        secim: list[int] | None = None
+        if c.get("tekrarsiz"):
+            # yinelenen kareleri olan kaynak: yalnızca yeni kareler sayılır
+            a0 = max(0.0, c["giris"] - 0.5)
+            pencere = (c["giris"] - a0) + adet_hedef / self.fps * gercek_hiz * 2.2 + 0.5
+            tekil, n = self._tekrarsiz(yol, a0, pencere, on)
+            fps_e = kaynak_fps * len(tekil) / max(1, n)
+            adim = max(1, _tam(gercek_hiz * fps_e / self.fps))
+            giris = max(a0, c["giris"] - (gorunen * adim / fps_e - taslak_aralik) / 2)
+            u0 = next((u for u, j in enumerate(tekil) if a0 + j / kaynak_fps >= giris - 1e-6), 0)
+            secim = tekil[u0::adim][:adet_hedef]
+            giris, sure = a0, pencere
+            sec = "select='" + "+".join(f"eq(n\\,{j})" for j in secim) + "'"
+        else:
+            adim = max(1, _tam(gercek_hiz * kaynak_fps / self.fps))
+            # Tam adım taslaktaki hızı tutturamıyorsa (ör. 25 karelik dosyada 0,8x yerine 0,96x) fark iki uca eşit dağıtılır:
+            # çekimin ortası taslaktaki anın aynısıdır.
+            giris = max(0.0, c["giris"] - (gorunen * adim / kaynak_fps - taslak_aralik) / 2)
+            kuyruk = 1 if i == len(self.cekimler) - 1 else len(KESME_ERIME)   # sonraki kesmenin erimesinde görünen kareler
+            gerek = (gorunen + kuyruk) * adim / kaynak_fps
+            if klip_sure > 0 and giris + gerek > klip_sure:                   # klibin sonunu aşma
+                giris = max(0.0, klip_sure - gerek)
+            sure = (adet_hedef * adim + 2) / kaynak_fps
+            sec = f"select='not(mod(n\\,{adim}))'"
         ust = int(self.W * 1.5)
-        vf = [f"select='not(mod(n\\,{adim}))'", f"scale='min(iw,{ust})':-2:flags=lanczos"]
-        if pr.get("field_order") in ("tt", "bb", "tb", "bt") and self._taramali(yol, c["giris"], sure):
-            vf.insert(0, "bwdif=mode=send_frame:parity=auto:deint=all")      # gerçekten taramalı kaynak: kare başına bir kare
-        cmd = ["ffmpeg", "-v", "error", "-ss", f"{c['giris']:.3f}", "-i", yol, "-t", f"{sure:.3f}", "-an",
+        # Renk: bütün kaynaklar BT.601 katsayılarıyla çözülür. Kurgu ve renk ayarı, etiketsiz olduğu için böyle çözülen
+        # önizlemelerle yapıldı; "bt709" etiketli lisanslı dosyalar etiketine göre çözülürse onaylanan görüntüden sapar.
+        renk = "in_color_matrix=bt601"
+        if c.get("aralik") in ("tv", "pc"):       # kaynağın parlaklık aralığı etiketi yanlışsa (ör. 16-235 veri, "tam aralık" etiketi)
+            renk += f":in_range={c['aralik']}"
+        vf = on + [sec, f"scale='min(iw,{ust})':-2:flags=lanczos:{renk}", "format=rgb24"]
+        cmd = ["ffmpeg", "-v", "error", "-ss", f"{giris:.3f}", "-i", yol, "-t", f"{sure:.3f}", "-an",
                "-vf", ",".join(vf), "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
         if sw > ust:
             sh = int(sh * ust / sw / 2 + 1e-9) * 2
@@ -460,8 +536,13 @@ def _parca(args):
     cv2.setNumThreads(1)
     film = Film(kurgu, boyut)
     W, H = film.W, film.H
+    # Renk: kareler YCbCr'ye BT.601 katsayılarıyla çevrilir (ffmpeg'in rgb24 girdisi için varsayılanı) ve akış "bt709"
+    # diye etiketlenir; oynatıcılar etikete göre çözer. Onaylanan taslaklar hep böyle üretildi, görüntü oradaki gibi kalır.
+    # Oynatıcının göstereceği renk için bkz. ekran_rengi(); tek kare çıktısı (--kare) onu uygular.
+    tavan = 45 if W * H > 1280 * 720 else 20                # Mbit/sn; H.264 düzeyi buna göre kendiliğinden seçilir (1080p: 4.1)
     cmd = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(film.fps), "-i", "-",
-           "-c:v", "libx264", "-preset", "medium", "-crf", "14", "-pix_fmt", "yuv420p", "-g", "48",
+           "-c:v", "libx264", "-preset", "medium", "-crf", "14", "-maxrate", f"{tavan}M", "-bufsize", f"{tavan * 4 // 3}M",
+           "-pix_fmt", "yuv420p", "-g", "48",
            "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
            "-x264-params", "keyint=48:min-keyint=1:scenecut=40", yol]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
@@ -485,7 +566,7 @@ def main():
     boyut = tuple(int(x) for x in a.boyut.split("x")) if a.boyut else None
     film = Film(a.kurgu, boyut)
     if a.kare is not None:
-        kare = film.kare(int(round(a.kare * film.fps)))
+        kare = ekran_rengi(film.kare(int(round(a.kare * film.fps))))          # filmde görüleceği renklerle
         cv2.imwrite(a.cikti, (kare[..., ::-1] * 255 + 0.5).astype(np.uint8))
         return
     f0, f1 = 0, film.n

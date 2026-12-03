@@ -42,6 +42,27 @@ python3 araclar/cekim_tablosu.py kurgu.json tablo        # tablo_1.jpg, tablo_2.
 
 `footage/lisansli/` klasöründe aynı kimlikle lisanslı (filigransız) dosya varsa önizleme yerine o kullanılır.
 
+### Lisanslı dosyalarla son çizim
+
+Kurgu, hepsi 29,97 kare/sn olan filigranlı önizlemelerle ayarlandı; lisanslı dosyalar ise 23,976 / 24 / 25 / 29,97 / 30
+kare/sn'dir ve kimi taramalı ya da telesinelidir. `render.py` onaylanan taslağı şöyle tutturur:
+
+- **Hız:** kaynak her zaman tam kare adımıyla okunur (hareket pürüzsüz kalır). Tam adım taslaktaki hızı tutturamıyorsa
+  (25 karelik dosyada 0,8x yerine 0,96x gibi) fark çekimin iki ucuna eşit dağıtılır: çekimin ortası taslaktaki anın aynısıdır.
+- **Tarama:** "taramalı" işaretli dosyanın kullanılan aralığı ölçülür (`idet`). Gerçek video taraması açılır (`bwdif`);
+  3:2 telesine geri alınır (`fieldmatch` + `decimate`, yinelenen kare kalmaz); işaret yanlışsa dokunulmaz.
+- **Renk:** bütün kaynaklar önizlemeler gibi BT.601 katsayılarıyla çözülür ("bt709" etiketli dosyalar da), film de aynı
+  katsayılarla kodlanıp "bt709" diye etiketlenir. Onaylanan taslaklar böyle üretildi; görüntü onlardaki gibi kalır.
+  Tek kare çıktısı (`--kare`) ve kontrol tabloları, oynatıcının göstereceği renklerle yazılır (`render.ekran_rengi`).
+- **Çekime özel düzeltmeler** (kurgu defterinde çekimin seçenekleri): `"aralik": "tv"`: dosya "tam aralık" diye
+  etiketli ama verisi 16-235 ise; `"tekrarsiz": True`: dosya 24 karelik görüntüyü kare yineleyerek 30 karede taşıyorsa
+  yinelenen kareler atlanır.
+
+```bash
+python3 araclar/lisansli_indir.py kurgu.json            # hesapta lisanslı dosyaları indirir (yeni lisans almaz)
+python3 render.py kurgu.json film.mp4 --boyut 1920x1080 # ~11 dakika (2 işçi); 1080p'de bit hızı tavanı 45 Mbit/sn
+```
+
 ## Müzik
 
 Müzik kodla bestelendi. Yapım sırasında onu dinleyebilen kimse olmadı: parça kurularak yazıldı ve yalnızca ölçülerek

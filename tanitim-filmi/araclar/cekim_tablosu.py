@@ -32,7 +32,7 @@ def _cekim(args):
     secim = [min(f1 - 1, f0 + 4), (f0 + f1) // 2, max(f0, f1 - 1)]
     out = []
     for f in secim:
-        k = (film.kare(f)[..., ::-1] * 255 + 0.5).astype(np.uint8)
+        k = (render.ekran_rengi(film.kare(f))[..., ::-1] * 255 + 0.5).astype(np.uint8)      # filmde görüleceği renklerle
         out.append(cv2.resize(k, (KW, KH), interpolation=cv2.INTER_AREA))
     T = film.k["izgara"]["T"]
     motto = next((m["id"] for m in film.mottolar if m["t0"] - 1e-6 <= c["t0"] < m["t1"] - 1e-6), "-")

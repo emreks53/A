@@ -78,7 +78,7 @@ def main():
                 z0, z1 = z1, z0
             cek = {"klip": str(c["klip"]), "giris": float(c["giris"]), "t0": t0, "t1": t1, "zoom": [round(z0, 4), round(z1, 4)],
                    "tohum": len(cekimler)}
-            for anahtar in ("cx", "cy", "ox", "oy", "don", "ayna", "hiz", "guc", "pozlama", "yumusak"):
+            for anahtar in ("cx", "cy", "ox", "oy", "don", "ayna", "hiz", "guc", "pozlama", "yumusak", "aralik", "tekrarsiz"):
                 if anahtar in c:
                     cek[anahtar] = c[anahtar]
             cekimler.append(cek)
