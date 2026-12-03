@@ -19,6 +19,7 @@ import argparse
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -36,6 +37,14 @@ import yazi  # noqa: E402
 
 KESME_ERIME = (0.55, 0.27, 0.13, 0.06)        # kesmeden sonraki karelerde eski çekimin ağırlığı
 YAZI_GIRIS = (0.0, 0.02, 0.45, 0.85, 0.94, 0.97)  # motto başladıktan sonraki karelerde opaklık
+
+
+ONIZLEME_FPS = 30000 / 1001     # Shutterstock önizlemelerinin kare hızı; kurgudaki "hiz" değerleri bunlarla ayarlandı
+
+
+def _tam(x: float) -> int:
+    """En yakın tam sayı; tam yarımda aşağı (kaynakta daha kısa aralık kullanılır)."""
+    return int(math.floor(x + 0.5 - 1e-6))
 
 
 def yumusat(x: float) -> float:
@@ -92,23 +101,39 @@ class Film:
         raise FileNotFoundError(f"klip bulunamadı: {klip}")
 
     # ------------------------------------------------------------------ klipler
+    @staticmethod
+    def _taramali(yol: str, giris: float, sure: float) -> bool:
+        """Kaynak 'taramalı' diye işaretliyse kullanılan aralık gerçekten taramalı mı? (ffmpeg idet; işaret çoğu kez yanlıştır)"""
+        r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-ss", f"{giris:.3f}", "-i", yol, "-t", f"{max(1.0, sure):.3f}",
+                            "-an", "-vf", "idet", "-f", "null", "-"], capture_output=True, text=True).stderr
+        m = re.findall(r"Multi frame detection: TFF:\s*(\d+) BFF:\s*(\d+) Progressive:\s*(\d+)", r)
+        if not m:
+            return False
+        tff, bff, duz = (int(x) for x in m[-1])
+        return tff + bff > duz
+
     @lru_cache(maxsize=4)
     def cekim_kareleri(self, i: int) -> list[np.ndarray]:
         """Çekimin kareleri. Kaynak her zaman tam sayı kare adımıyla okunur (1, 2, 3 ...): 29,97 veya 25 kare/sn'lik
         klipler 24'e indirgenirken düzensiz kare atlaması olmaz; hız en yakın tam adıma yuvarlanır."""
         c = self.cekimler[i]
         yol = self.klip_yolu(c["klip"])
-        pr = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
-                             "stream=width,height,avg_frame_rate", "-of", "csv=p=0", yol],
-                            capture_output=True, text=True).stdout.strip().split(",")
-        sw, sh = int(pr[0]), int(pr[1])
-        pay, payda = pr[2].split("/")
+        pr = json.loads(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                                        "stream=width,height,avg_frame_rate,field_order", "-of", "json", yol],
+                                       capture_output=True, text=True).stdout)["streams"][0]
+        sw, sh = int(pr["width"]), int(pr["height"])
+        pay, payda = pr["avg_frame_rate"].split("/")
         kaynak_fps = float(pay) / max(1.0, float(payda))
-        adim = max(1, int(round(c.get("hiz", 1.0) * kaynak_fps / self.fps)))
+        # Hız: kurgu, hepsi 29,97 kare/sn olan önizlemelerle ayarlandı ve orada tam kare adımına yuvarlandı (0,8x; 1,6x; 2,4x ...).
+        # Lisanslı dosyaların kare hızı farklıdır (23,976 / 24 / 25 / 30): taslakta görülen gerçek hıza en yakın tam adım seçilir.
+        gercek_hiz = max(1, _tam(c.get("hiz", 1.0) * ONIZLEME_FPS / self.fps)) * self.fps / ONIZLEME_FPS
+        adim = max(1, _tam(gercek_hiz * kaynak_fps / self.fps))
         adet_hedef = int(math.ceil((c["t1"] - c["t0"]) * self.fps)) + 7      # kesme erimesi için birkaç kare fazladan
         sure = (adet_hedef * adim + 2) / kaynak_fps
         ust = int(self.W * 1.5)
         vf = [f"select='not(mod(n\\,{adim}))'", f"scale='min(iw,{ust})':-2:flags=lanczos"]
+        if pr.get("field_order") in ("tt", "bb", "tb", "bt") and self._taramali(yol, c["giris"], sure):
+            vf.insert(0, "bwdif=mode=send_frame:parity=auto:deint=all")      # gerçekten taramalı kaynak: kare başına bir kare
         cmd = ["ffmpeg", "-v", "error", "-ss", f"{c['giris']:.3f}", "-i", yol, "-t", f"{sure:.3f}", "-an",
                "-vf", ",".join(vf), "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
         if sw > ust:
