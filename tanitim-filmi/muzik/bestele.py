@@ -1,77 +1,166 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-bestele.py  --  "Kenz" marka filmi icin ozgun muzik (yorum A2)
-===============================================================
-Sicak yaylilar + yuvarlak analog synth tuslari, bes katmanli bas temeli, soylenebilir bir tema.
-ORG YOK (kilise orgu, cekmeceli org, flut/principal yiginlari yok), KORO YOK, DAVUL YOK.
+bestele.py  --  "Kenz" marka filmi icin ozgun muzik, yorum A4 = musterinin sectigi A3 + "motivasyon basi" + onarim
+====================================================================================================================
+DEPO NOTU
+  Bu dosya depodaki kopyadir (tanitim-filmi/muzik/bestele.py).  Calisma dizinindeki ozgun betikten farki yalnizca dosya
+  yollari ve bu aciklamadir; ses ureten kod aynidir ve bu kopyanin da ayni md5'i urettigi dogrulanmistir.
+  Dis dosyalar: `bash kaynak_indir.sh` (gu.sf2 -> sf/, davul ornegi -> kaynak/; md5 denetimli) ve
+  `apt install fluidsynth fluid-soundfont-gm`.  Ayni dizindeki oteki yorumlar: bestele_a3.py (musterinin ilk sectigi A3,
+  ciktisi a3/), bestele_a4g.py (bas daha onde, ciktisi a4g/).  Asagida adi gecen olc.py, olc_bas.py, midi_kontrol.py,
+  _qa/ ve _is/ calisma dizininde kalmistir; depodaki olcum betikleri olcum/ altindadir (bagimsiz son olcum).
 
-  * Tek dosya, deterministik (sabit tohumlar), yalnizca numpy / scipy / soundfile.
-  * Hicbir ornek (sample) ya da ag kullanilmaz; butun sesler asagida sentezlenir.
-  * Cikti: muzik.wav  (48 kHz, stereo, 24 bit, tam 72.500 s = 3 480 000 ornek)
+DURUM (B2, kapanis)
+  Bu betik MUSTERIYE GONDERILMIS OLAN muzik.wav dosyasini bayt bayt uretir:
+      md5 bda99725b40c3ea35203d3045b3f0549     (bos onbellekten de dolu onbellekten de; kosullari "BAGIMLILIKLAR"da)
+      72.5 s = 3 480 000 ornek, 48 kHz, stereo, 24 bit PCM; -16.00 LUFS; gercek tepe -1.98 dBFS (teslim siniri <= -1.5);
+      71.5 s'den sonra sayisal sessizlik.
+  Ses DONDURULDU: bu dosyada nota / seviye / suzgec / rastgele dizi degistiren her sey musterideki kayittan FARKLI bir
+  kayit uretir.  Betik bunu kendisi soyler (cizimden sonra md5'i yazar) ve yerindeki teslim dosyasinin ustune farkli
+  bir cizim YAZMAZ (bkz. CALISTIRMA).
+  KIMSE DINLEMEDI: besteci (Claude) duyamaz.  Parca kurularak yazildi ve yalnizca OLCULEREK dogrulandi (olc.py,
+  olc_bas.py, midi_kontrol.py; bagimsiz denetimin kendi betikleri _qa/ altinda).  Sayilar ve bilinen zayifliklar: rapor.md.
 
-Bolumler:   1) IZGARA      tempo / zaman sabitleri (yorum A ile ayni)
-            2) NOTA        eser, okunabilir veri olarak (akorlar, tema, motor desenleri, bas)
-            3) CALGILAR    sentez fonksiyonlari
-            4) ICRA        notayi kanallara yazar
-            5) MIKS        seviye otomasyonu, topluluk korosu, konser salonu (konvolusyon)
-            6) MASTER      23 Hz YG, 120 Hz alti mono, -16 LUFS, tepe siniri, 24 bit yazim
+PARCA
+  96 BPM (vurus 0.625 s, olcu 2.5 s); Do# minor -> Mi major.  Montaj olcu 1-23 (0 - 57.5 s); 57.5 s'de VARIS (Mi major,
+  kok durumu); kart tonlari 60.0 / 61.25 / 62.5 s; logo notalari 65.0 / 65.625 / 66.25 / 66.875 s; son akor 67.5 s.
+  A3 (musterinin sectigi yorum: bestele_A3_ham.py -> muzik_A3_ham.wav; bu iki dosya DEGISTIRILMEZ): kornolar ve sicak
+  yaylilar, yuvarlak analog synth pedleri, arp + yumusak piyano + synth tus "motor", bes katmanli bas temeli ve gercek,
+  soylenebilir bir tema.  A4'te tema, armoni, calgilar, salon, form ve butun isaret zamanlari A3 ile AYNI.
+  ORG YOK: kilise orgu, boru orgu, cekmeceli org, harmonyum, koro ya da org benzeri hicbir ses kullanilmadi.
+  Davul seti yok: vurmali olarak yalnizca varista (57.5 s) TEK bir yumusak vurus var (orkestra bas davulu ornegi, 110 Hz
+  ustu suzulur + sentez derin vurus); ikisi de A3'te vardi.
 
-Form (resim bu izgaraya kesilir; yorum A ile ayni):
-  olcu 1        0.0- 2.5 s  acilis: motor + yumusak yayli pedi (hicbir zaman ciplak saf ton yok)
-  olcu 2-9      2.5-22.5 s  | C#m | C#m | A | A | E | E | B | B |  samimi; olcu 6'da bas + tema parcasi
-  olcu 10-17   22.5-42.5 s  ayni dongu, buyuyerek; TEMA tam olarak; olcu 14 (32.5 s) = "gun dogumu"
-  olcu 18-23   42.5-57.5 s  | C#m | A | E/G# | B | A | Bsus4 -> B |  tema oktav ustte, oktavlarla
-  olcu 24      57.5 s       VARIS: butun hareketli sesler durur, genis Mi major ~1.5 s tutulur, sonra salon
-  60.0 / 61.25 / 62.5 s     kartta uc yumusak telli ton (Si4, Mi5, Sol#5)
-  65.0-67.5 s               logo: Mi4-Si4-Mi5-Sol#5 (yukselen arpej), 67.5'te Mi major
-  71.5 s                    dijital sessizlik;  72.5 s dosya sonu
+A4'te eklenen / degisen (sayilar: rapor.md)
+  * YENI SES "nabiz" (motivasyon basi; musterinin istegi: "alt notada asiri motivasyon verici bir nota ... bastan sona
+    dogru motive hissi artan"): NABIZ verisi (bolum 2).  Olcu 1'den itibaren var; alti kademede sikilasir (olcu basina
+    1 -> 2 -> 4 -> 8 baslangic, son alti olcude 8 - 8 - 8 - 9 - 10 - 12: oktav ciftleri ve auftaktlar), yukselir ve
+    parlaklasir; 57.5 s'de Mi'ye iner ve durur.  Iki katman:
+      - cello ornekleri (GeneralUser GS "Cello", kisa marcato; 220 Hz ustu, her notada yalnizca 1.-4. armonikler:
+        sert ust armonikler suzulur; 110 Hz altindaki notalari bir oktav ustten ciftler),
+      - sentez govde (tam armonik, <= 520 Hz; her kismi ses, nota basinda miksin o frekanstaki fazina HIZALI baslar;
+        sikistirici / ducking yok).  Amac surdurulen baslarla iptallesmemesi; olcum: 116 notanin 114'unde temel frekansta
+        miks artiyor, 2'sinde azaliyor (olcu 13 ve 22'de birer La3), nota icinde de kisa sureli kismi zayiflamalar var
+        (rapor.md, zayifliklar).
+  * BITIRIS TURU (bagimsiz denetimden sonra; durum B2): cello katmani yeniden kuruldu (ses artik govdenin ustunde de
+    izlenir: 150 Hz ustunde mikse kattigi olcu 14-17'de +1.0 LU, 18-21'de +1.5 LU, 22-23'te +1.7 LU); olcu 18'deki dusus
+    kuculdu (denetimin bilesik gostergesi -0.58 -> -0.02); son uc olcu baslangic sayisi ve ses bolgesiyle tirmanmayi
+    surdurur (9 - 10 - 12 baslangic; en tiz nota Do#4 - Mi4 - Fa#4); vuruslar arasi vurgu derinligi geri geldi (3.9 -
+    5.4 dB); varis akorunda Mi6 one alindi (tek osilator) ve inis notasina sentez govdesi eklendi; ana seviye egrisi
+    A3'un olcu olcu yukselisine kalibre edildi (ANA adimlari <= 0.95 dB); son akor ve logo A3 ile ayni, kartlar
+    0.2 dB icinde.
+  * M1: motorun synth tus govdesi artik rastgele fazli degil, ayni notanin arp + piyano ornegine faz-hizali.
+  * M2: acilista (olcu 1-5) gercek tel ornekleri (arp + piyano) one alindi: olcu 2-5'te synth tusun ses yuksekligi
+    payi %67 -> %28, ornek katmanlarinin %13 -> %25 (synth tus hala en buyuk tek katman).
+  * M3: varis akoru kararmiyor (ust yaylilar, parlak ped, Mi6 one); S1: akorun birakmasi kademeli.
+
+HIBRIT YONTEM
+  * GERCEK KAYITLI calgi ornekleri: fluidsynth + SoundFont (banka:program)
+        FluidR3_GM.sf2           : 0:48 Strings, 0:60 French Horns, 0:43 Contrabass, 0:0 Yamaha Grand Piano
+        gu.sf2 (GeneralUser GS)  : 0:48 Fast Strings, 0:60 French Horns, 1:60 Solo French Horn, 0:46 Orchestral Harp,
+                                   0:0 Grand Piano, 0:42 Cello
+    ve VSCO-2-CE'den tek bir orkestra bas davulu vurusu (kaynak/BDrumNewhit_v3_rr1_Sum.wav).
+  * Ornekler "nota bankasi" olarak tek tek KURU basilir (yanki / koro kapali), akordu olculup pitch-bend ile
+    duzeltilir, seviyesi esitlenir; sonra numpy'de ORNEK HASSASIYETINDE izgaraya yerlestirilir ve her notaya
+    seviye / parlaklik / zarf islenir. Ayni olaylar calgi basina bir MIDI dosyasi olarak da yazilir (midi/).
+  * Bas katmanlari 2-4 (saf sinus), pedler, tus govdeleri ve nabiz govdesi numpy'de sentezlenir (tam armonik, ortusmesiz).
+  * Miks, konser salonu yankisi (kendi durtu yanitim) ve master numpy / scipy.
+
+BAGIMLILIKLAR  (uc dis dosya; biri eksikse betik dosyanin adini ve nereden alinacagini soyleyip DURUR)
+  1) FluidR3_GM.sf2     148 398 306 bayt   md5 af289497caf8c76d97fdc67ec8409f05
+        Lisans : MIT ("Licensed under the MIT License": dosyanin INFO alaninda; tam metin Debian paketinin
+                 /usr/share/doc/fluid-soundfont-gm/copyright dosyasinda).  (c) Frank Wen 2000-2002, 2008; Toby Smithe 2008.
+        Kaynak : Debian / Ubuntu paketi fluid-soundfont-gm 3.1-5.3  ->  apt install fluid-soundfont-gm
+                 (/usr/share/sounds/sf2/FluidR3_GM.sf2)
+  2) gu.sf2             32 319 396 bayt    md5 bfe69fe5b2702ef7c12c44bd0d34f8f1
+        = GeneralUser GS 2.0.3 BETA, S. Christian Collins (dosyanin INFO alani; olusturma tarihi 15.10.2024).
+        Lisans : "GeneralUser GS License v2.0": muzik yapiminda, ticari isler dahil, kisitsiz kullanim.  Metin dosyanin
+                 INFO/ICMT alaninda gomulu; diskte AYRI bir lisans dosyasi yok.  Yazarin kendi notu: bazi orneklerin
+                 kokeninden %100 emin degil (bugune dek sikayet almamis).
+        Kaynak : https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/main/GeneralUser-GS.sf2
+                 (yazarin GitHub deposu; 3.12.2026'da indirilen dosya yukaridaki md5 ile bayt bayt ayni).  gu.sf2 adiyla
+                 kaydedilir: kaynak_indir.sh bunu yapar ve md5'i denetler.  Yazarin sitesi: http://www.schristiancollins.com
+  3) kaynak/BDrumNewhit_v3_rr1_Sum.wav    367 124 bayt   md5 eadf241dd061a61d335b08d7499df53e  (44.1 kHz, 16 bit, stereo)
+        Lisans : CC0 1.0 Universal (kaynak/LICENSE: VSCO-2-CE deposunun LICENSE dosyasi, bayt bayt ayni).
+        Kaynak : VS Chamber Orchestra: Community Edition, https://github.com/sgossner/VSCO-2-CE
+                 (depoda Percussion/BDrumNewhit_v3_rr1_Sum.wav).
+  Programlar: fluidsynth 2.3.4 (komut satiri), Python 3.13, numpy 2.5.3, scipy 1.18.1, soundfile 0.14.0 (libsndfile
+  1.2.2), mido 1.3.3.  Bayt bayt ayni md5 BU surumlerle ve yukaridaki dosyalarla dogrulandi; baska surumlerde parca
+  ayni kurulur ama son bitler degisebilir (betik md5'i yazar; ses bankasi dosyasi farkliysa ayrica uyarir).
+
+CALISTIRMA
+  python3 bestele.py                   -> muzik.wav (+ midi/*.mid, _akort.json) betigin yanina; deterministik (ayni md5).
+                                          Yerindeki muzik.wav teslim edilen dosyaysa ve yeni cizim bayt bayt ayni
+                                          DEGILSE ustune yazilmaz: yeni cizim muzik_FARKLI.wav olur, cikis kodu 3.
+  python3 bestele.py --cikti DIZIN     -> butun ciktilar DIZIN'e (dogrulama icin: yerindeki dosyalara dokunmaz)
+  python3 bestele.py --govde           -> ayrica kanal kanal seviye dokumu ve _govde.npy (~1 GB, gecici; olc_bas.py icin)
+  python3 bestele.py --uzerine-yaz     -> yalnizca bilerek yeni bir surum uretirken: teslim dosyasinin ustune yazar
+  Ortam degiskenleri (hepsi istege bagli; bos birakilan tanimsiz sayilir):
+      KENZ_SF_FLUIDR3       FluidR3_GM.sf2 dosyasinin yolu
+      KENZ_SF_GU            GeneralUser GS dosyasinin (gu.sf2) yolu
+      KENZ_MUZIK_KAYNAK     BDrumNewhit_v3_rr1_Sum.wav dosyasini iceren dizin
+      KENZ_MUZIK_ONBELLEK   nota bankasi onbellegi (varsayilan: betigin yanindaki _onbellek/; ~1 GB; silinebilir)
+  Dosya arama sirasi: (a) degisken tanimliysa YALNIZCA o yol; (b) betigin yaninda sf/FluidR3_GM.sf2, sf/gu.sf2 ve
+  kaynak/; (c) yalnizca FluidR3 icin sistem yolu /usr/share/sounds/sf2/FluidR3_GM.sf2.
+  Onbellek anahtari ses bankasinin dosya ADINI icerir (icerigini degil): bir ses bankasini ayni adla baska bir
+  surumle degistirirseniz onbellegi silin.
+  Sure (4 cekirdek): bos onbellekten 41-47 s (--govde ile 51-54 s), dolu onbellekten ~35 s.  Bellek: ~4.8 GB
+  (--govde ile ~7.7 GB).
+
+Bolumler:  1) IZGARA   2) NOTA (eser, okunabilir veri)   3) ORNEKLEYICI (fluidsynth)
+           4) SENTEZ   5) ICRA   6) MIKS   7) MASTER
 """
 import os
 import sys
+import json
+import shutil
+import hashlib
+import subprocess
+import tempfile
 import numpy as np
 import scipy.signal as ss
 from scipy.ndimage import minimum_filter1d
 import soundfile as sf
 
+BURADA = os.path.dirname(os.path.abspath(__file__))
+
 # ----------------------------------------------------------------------------
-# 1) IZGARA
+# 1) IZGARA  (A yorumuyla birebir ayni)
 # ----------------------------------------------------------------------------
 SR = 48000
 BPM = 96
-VURUS = 30000            # 0.625 s  (60/96 * 48000, tam sayi -> ornek hassasiyeti)
+VURUS = 30000            # 0.625 s
 ONALTI = 7500            # 0.15625 s
 OLCU = 120000            # 2.5 s
 N = int(72.5 * SR)       # 3 480 000 ornek
-T_VARIS = 23 * OLCU      # 57.5 s  = olcu 24'un ilk vurusu
+T_VARIS = 23 * OLCU      # 57.5 s
 T_KART = [int(60.0 * SR), int(61.25 * SR), int(62.5 * SR)]
-T_LOGO = [int(65.0 * SR) + i * VURUS for i in range(4)]       # 65.000 65.625 66.250 66.875
+T_LOGO = [int(65.0 * SR) + i * VURUS for i in range(4)]
 T_SON_AKOR = int(67.5 * SR)
 T_SESSIZ = int(71.5 * SR)
-
 HEDEF_LUFS = -16.0
-TAVAN_DB = -2.0          # sinirlayici tavani (ornek tepe); gercek tepe < -1.5 dBFS olmali
+TAVAN_DB = -2.0
 
 
-def olcu_basi(no):
-    """Olcu numarasi (1'den) -> ornek indeksi."""
-    return (no - 1) * OLCU
+def ob(no, vurus=0.0):
+    """Olcu no (1'den) + vurus (0..4, kesirli olabilir) -> ornek indeksi."""
+    return (no - 1) * OLCU + int(round(vurus * VURUS))
 
 
 # ----------------------------------------------------------------------------
 # 2) NOTA  (eser)
 # ----------------------------------------------------------------------------
-# Ton: Do# minor / Mi major (4 diyez), yalnizca diyatonik sesler.
-# Armoni: yalnizca UCLU akorlar (yedili, dokuzlu, on birli yok). Izin verilen tek renk: olcu 23'te
-#         hazirlanip cozulen sus4 (Mi -> Re#).
-# 150 Hz altinda yalnizca kok / besli / oktav; tek istisna bas-1'in kisa gecis sesleri ve olcu 20'de
-# E/G# cevriminin Sol#2'si (derin katmanlar o olcude de kok Mi'de kalir).
-
+# Ton: Do# minor / Mi major. Yalnizca uc sesli akorlar ve acik (sus) sesler.
+#   olcu 1        C#m (acilis)
+#   olcu 2-9      | C#m | C#m | A | A | E | E | B | B |      (samimi)
+#   olcu 10-17    | C#m | C#m | A | A | E | E | B | B |      (buyuyen; olcu 14 = "gun dogumu")
+#   olcu 18-23    | C#m | A | E/G# | B | A | Bsus4 -> B |    (armonik ritim 1 olcu)
+#   olcu 24       E (57.5 s VARIS: kok durumunda, genis dizilim)
 _AD = {'C': 0, 'C#': 1, 'D': 2, 'D#': 3, 'E': 4, 'F': 5, 'F#': 6, 'G': 7, 'G#': 8, 'A': 9, 'A#': 10, 'B': 11}
 
 
 def nn(s):
-    """'C#4' -> MIDI 61."""
     return 12 * (int(s[-1]) + 1) + _AD[s[:-1]]
 
 
@@ -79,1022 +168,1453 @@ def nl(s):
     return [nn(x) for x in s.split()] if s else []
 
 
-# --- TEMA ---------------------------------------------------------------------
-# (olcu, vurus, sure_vurus, nota).  8 olculuk, adim adim yukselen, tek bir sicramasi olan cizgi:
-#   | Mi. Fa# | Sol# - | La. Si | Do# - | SOL#. Fa# | Mi Fa# Sol# | Fa#. Mi | Re# - |
-# Ilk dort olcu Mi4'ten Do#5'e adim adim cikar (C#m -> A); "gun dogumu"nda (olcu 14, Mi major)
-# tek sicrama: Do#5 -> Sol#5 (tam besli yukari); sonra adim adim iner ve bas motifi (Mi Fa# Sol#)
-# oktav ustte yankilanir; Re# (yeden) bir sonraki olcunun Mi'sine cozulur.
-TEMA = [
-    (10, 0, 3, 'E4'), (10, 3, 1, 'F#4'), (11, 0, 4, 'G#4'),
-    (12, 0, 3, 'A4'), (12, 3, 1, 'B4'), (13, 0, 4, 'C#5'),
-    (14, 0, 3, 'G#5'), (14, 3, 1, 'F#5'), (15, 0, 2, 'E5'), (15, 2, 1, 'F#5'), (15, 3, 1, 'G#5'),
-    (16, 0, 3, 'F#5'), (16, 3, 1, 'E5'), (17, 0, 4, 'D#5'),
-]
-# Olcu 6-9: temanin SON yarisi, bir oktav asagida ve cok hafif (once kuyrugu duyulur, sonra tamami)
-TEMA_PARCA = [
-    (6, 0, 3, 'G#4'), (6, 3, 1, 'F#4'), (7, 0, 4, 'E4'),
-    (8, 0, 4, 'F#4'), (9, 0, 4, 'D#4'),
-]
-# Olcu 18-23: tema bir oktav ustte (ve oktavlarla ciftlenir). Armonik ritim ikiye katlandigi icin
-# ilk yari yari degerlerle (noktali dortluk + sekizlik + ikilik), sonra genis degerlerle tirmanir:
-#   | Mi Fa# Sol# | La Si Do# | Si. Do# | Re# - | Mi - | (Mi) Re# FA# |  ->  Mi  (varis)
-# Mi6 olcu 22'den 23'e baglidir: A akorunun beslisi -> Bsus4'un dortlusu (hazirlanmis gecikme),
-# Re#'e cozulur; son vurusta eserin en tiz notasi Fa#6, varista Mi6'ya iner.
-TEMA_YINE = [
-    (18, 0, 1.5, 'E5'), (18, 1.5, 0.5, 'F#5'), (18, 2, 2, 'G#5'),
-    (19, 0, 1.5, 'A5'), (19, 1.5, 0.5, 'B5'), (19, 2, 2, 'C#6'),
-    (20, 0, 3, 'B5'), (20, 3, 1, 'C#6'), (21, 0, 4, 'D#6'),
-    (22, 0, 6, 'E6'), (23, 2, 1, 'D#6'), (23, 3, 1, 'F#6'),
-]
-
-# --- MOTOR desenleri: sayilar "yuva" indeksidir (0 = en pes ses). Her vurus 4'lu grup. -----------
-DESEN = {
-    'ac':        [0, 1, 2, 1,  0, 1, 3, 1,  0, 1, 2, 3,  2, 1, 2, 3],   # uclu (Mi5) ikinci vurusta girer: ciplak besli yok
-    'dalga':     [0, 1, 2, 3,  2, 1, 2, 1,  0, 1, 2, 3,  2, 1, 2, 1],
-    'dalga2':    [0, 1, 2, 3,  2, 1, 2, 1,  0, 1, 2, 3,  2, 3, 2, 1],
-    'genis':     [0, 1, 2, 3,  4, 3, 2, 1,  0, 1, 2, 3,  4, 3, 2, 1],   # 5 yuva, iki vurusluk kemer
-    'genis2':    [0, 1, 2, 3,  4, 3, 2, 3,  0, 1, 2, 3,  4, 3, 2, 1],
-    'merdiven':  [0, 1, 2, 3,  1, 2, 3, 4,  2, 3, 4, 5,  3, 4, 5, 4],   # 6 yuva, her vurus bir basamak
-    'kosu':      [0, 1, 2, 3,  1, 2, 3, 4,  2, 3, 4, 5,  3, 4, 5, 6],   # 7 yuva, varisa kosu
-    # motor II (ust oktav): motor I'in aynasi (ters hareket)
-    'ayna':      [4, 3, 2, 1,  0, 1, 2, 3,  4, 3, 2, 1,  0, 1, 2, 3],
-    'ayna2':     [4, 3, 2, 1,  0, 1, 2, 1,  4, 3, 2, 1,  0, 1, 2, 3],
-}
-
-# --- Olculer --------------------------------------------------------------------
-#  M   : motor I yuvalari (pesten tize)   dM : deseni    bag: akor degisiminden onceki son vurus
-#        (4 onaltilik: inen AKOR sesleri; yalnizca son onaltilik bir sonraki olcunun ilk notasina adimla baglanan
-#        gecis sesi olabilir:  ...Sol# Fa# | Mi,  ...La Fa# | Mi,  ...Mi Do# | Si,  ...Re# Si | Do#.
-#        v1'deki Mi pentatonik inisler La major ustunde Sol#/Si (yedili/dokuzlu parlamasi) veriyordu.)
-#  M2  : motor II yuvalari (olcu 14'ten)  dM2: deseni
-#  ped : alcak yayli pedi, ACIK dizilim (kok - besli/oktav - besli/onlu); 330 Hz altinda uclu araligi yok,
-#        akorun uclusu motorda, temada ve yuksek yaylilarda
-#  ust : yuksek yaylilar (olcu 14'ten);  ikili (a, b) = olcunun iki yarisi
-#  kok : derin bas katmanlarinin koku (bas-2, bas-3, bas-4, hale)
-NOTA = [
-    dict(no=1,  akor='C#m',  M='C#4 G#4 C#5 E5',      dM='ac',     ped='C#3 G#3 E4'),
-    dict(no=2,  akor='C#m',  M='C#4 G#4 C#5 E5',      dM='dalga',  ped='C#3 G#3 E4'),
-    dict(no=3,  akor='C#m',  M='C#4 G#4 C#5 E5',      dM='dalga2', ped='C#3 G#3 E4', bag='E5 C#5 G#4 F#4'),
-    dict(no=4,  akor='A',    M='E4 A4 C#5 E5',        dM='dalga',  ped='A2 E3 C#4'),
-    dict(no=5,  akor='A',    M='E4 A4 C#5 E5',        dM='dalga2', ped='A2 E3 C#4', bag='E5 C#5 A4 F#4'),
-    dict(no=6,  akor='E',    M='E4 G#4 B4 E5',        dM='dalga',  ped='E3 B3 G#4', kok='E'),
-    dict(no=7,  akor='E',    M='E4 G#4 B4 E5',        dM='dalga2', ped='E3 B3 G#4', kok='E', bag='B4 G#4 E4 C#4'),
-    dict(no=8,  akor='B',    M='B3 F#4 B4 D#5',       dM='dalga',  ped='B2 F#3 D#4', kok='B'),
-    dict(no=9,  akor='B',    M='B3 F#4 B4 D#5',       dM='dalga2', ped='B2 F#3 D#4', kok='B', bag='B4 F#4 D#4 B3'),
-    # --- tema tam olarak; yuksek yaylilar COK hafif ve koyu girer (parlaklik olcu 14'e kadar yavasca tirmanir) ---
-    dict(no=10, akor='C#m',  M='C#4 G#4 C#5 E5 G#5',  dM='genis',  ped='C#3 G#3 E4', ust='G#4 C#5 E5', kok='C#'),
-    dict(no=11, akor='C#m',  M='C#4 G#4 C#5 E5 G#5',  dM='genis2', ped='C#3 G#3 E4', ust='G#4 C#5 E5', kok='C#',
-         bag='E5 C#5 G#4 F#4'),
-    dict(no=12, akor='A',    M='E4 A4 C#5 E5 A5',     dM='genis',  ped='A2 E3 C#4', ust='A4 C#5 E5', kok='A'),
-    dict(no=13, akor='A',    M='E4 A4 C#5 E5 A5',     dM='genis2', ped='A2 E3 C#4', ust='A4 C#5 E5', kok='A',
-         bag='E5 C#5 A4 F#4'),
-    # --- gun dogumu: motor II + yuksek yaylilar tam + bas-4 (saf besli) + cello oktavi; tema Sol#5'e sicrar ---
-    dict(no=14, akor='E',    M='E4 G#4 B4 E5 G#5',    dM='genis',  M2='B4 E5 G#5 B5 E6', dM2='ayna',
-         ped='E3 B3 G#4', ust='G#4 B4 E5 B5', kok='E'),
-    dict(no=15, akor='E',    M='E4 G#4 B4 E5 G#5',    dM='genis2', M2='B4 E5 G#5 B5 E6', dM2='ayna2',
-         ped='E3 B3 G#4', ust='G#4 B4 E5 B5', kok='E', bag='B4 G#4 E4 C#4'),
-    # olcu 16'nin ikinci yarisinda yuksek yaylilar Re#5'i birakir: temanin gecis sesi Mi5 ile yarim ses surtunmesi olmasin
-    dict(no=16, akor='B',    M='B3 F#4 B4 D#5 F#5',   dM='genis',  M2='B4 D#5 F#5 B5 D#6', dM2='ayna',
-         ped='B2 F#3 D#4', ust=('F#4 B4 D#5 B5', 'F#4 B4 B5'), kok='B'),
-    dict(no=17, akor='B',    M='B3 F#4 B4 D#5 F#5',   dM='genis2', M2='B4 D#5 F#5 B5 D#6', dM2='ayna2',
-         ped='B2 F#3 D#4', ust='F#4 B4 D#5 B5', kok='B', bag='B4 F#4 D#4 B3'),
-    # --- armonik ritim 1 olcu; tema oktav ustte; bas-3 (en derin oktav) girer ---
-    dict(no=18, akor='C#m',  M='C#4 G#4 C#5 E5 G#5',  dM='genis',  M2='C#5 E5 G#5 C#6 E6', dM2='ayna',
-         ped='C#3 G#3 E4', ust='G#4 C#5 E5', kok='C#'),
-    dict(no=19, akor='A',    M='E4 A4 C#5 E5 A5',     dM='genis2', M2='C#5 E5 A5 C#6 E6', dM2='ayna2',
-         ped='A2 E3 C#4', ust='A4 C#5 E5', kok='A'),
-    # --- her sey oktavlarla: motor II = motor I + oktav, merdiven desenleri ---
-    dict(no=20, akor='E/G#', M='G#3 B3 E4 G#4 B4 E5', dM='merdiven', M2='G#4 B4 E5 G#5 B5 E6', dM2='merdiven',
-         ped='E3 B3 G#4', ust='G#4 B4 E5', kok='E'),
-    dict(no=21, akor='B',    M='F#3 B3 D#4 F#4 B4 D#5', dM='merdiven', M2='F#4 B4 D#5 F#5 B5 D#6', dM2='merdiven',
-         ped='B2 F#3 D#4', ust='F#4 B4 D#5', kok='B'),
-    dict(no=22, akor='A',    M='A3 C#4 E4 A4 C#5 E5', dM='merdiven', M2='A4 C#5 E5 A5 C#6 E6', dM2='merdiven',
-         ped='A2 E3 C#4', ust='A4 C#5 E5', kok='A'),
-    # olcu 23: 4-3 gecikmesi pedin ust sesinde de (Mi4 -> Re#4), temadaki Mi6 -> Re#6 ile birlikte
-    dict(no=23, akor='Bsus4>B', M=('F#3 B3 E4 F#4 B4 E5 F#5', 'F#3 B3 D#4 F#4 B4 D#5 F#5'), dM='kosu',
-         M2=('F#4 B4 E5 F#5 B5 E6 F#6', 'F#4 B4 D#5 F#5 B5 D#6 F#6'), dM2='kosu',
-         ped=('B2 F#3 E4', 'B2 F#3 D#4'), ust=('B4 E5 F#5', 'B4 D#5 F#5'), kok='B'),
-]
-# ped seslerinin agirliklari: kok tam, besli ve onlu biraz geride (kok one cikar; 300-400 Hz'te puruz az)
-PED_AGIRLIK = (1.0, 0.60, 0.70)      # olcu 1-5: ped ayni zamanda bas
-PED2_AGIRLIK = (0.0, 0.50, 0.80)     # olcu 6+: kok celloda ve basta; ped yalnizca besli + onlu calar (ayni perdede iki
-#                                      akortsuz grup 5-10 s'lik vurularla seviyeyi 2 dB gezdiriyordu)
-# baglilar(): bu olculerin basinda tutulan sesler yeniden baslar (doku / parlaklik basamagi)
-UST_KES = (14, 18, 20)
-
-# --- BAS TEMELI (bes katman) --------------------------------------------------------
-# Her akor koku R icin tek bir harmonik dizi kurulur; taban frekansi f_t = f(bas-1) / 4:
-#   bas-3 = 1 x f_t  (yalnizca >= 27 Hz ise gercek ses: La0 27.5, Si0 30.9; Do#/Mi icin yalnizca bileske ton)
-#   bas-2 = 2 x f_t  (Do#1 34.6, Mi1 41.2, La1 55.0, Si1 61.7 Hz)  yuvarlak, saf
-#   bas-4 = 3 x f_t  (bas-2'nin tam 3:2 ustu saf besli; bas-2 ile birlikte 1 x f_t bileske tonunu verir)
-#   bas-1 = 4 x f_t  (Do#2 69.3, Mi2 82.4, La2 110, Si2 123.5 Hz)  duyulan bas cizgisinin TEMELI (kilitli saf sinus)
-#   hale  = YAYLI BAS: bas-1 cizgisini calan kontrbas grubu (tam harmonik dizi 1/k, ~700 Hz alcak geciren, bes
-#           akortsuz kaynak, hafif vibrato; temeli yok, 125 Hz ustu) + olcu 14'ten itibaren bir oktav ustte cello
-#           grubu ('cel'). Telefon hoparlorunde derinligi bu katman tasir. (v1'deki yalnizca-oktav/besli kismi
-#           sesleri -- org mikstur dizilimi -- kaldirildi.)
-# 125 Hz altindaki butun temeller saf oranlarda (2:1, 3:2, 4:1, 5:4) ve mutlak-zaman fazinda kilitli sinuslerdir
-# -> pes bolgede vuru ya da iptal yok. Ustundeki her sey yayli toplulugudur (duragan degil).
-BAS1_NOTA = {'C#': 'C#2', 'E': 'E2', 'A': 'A2', 'B': 'B2'}
-# bas-1 cizgisi: (olcu, vurus, sure_vurus, nota). Gecis sesleri yalnizca bu katmanda, diyatonik ve adimla.
-BAS1 = [
-    # kokler; akor degisiminden once bas akorun bir baska sesine gecer (Mi -> Sol# -> | Si,  Si -> Fa# -> | Do#).
-    # Bu sesler akor sesidir ve kokun harmonik dizisinden SAF olarak alinir (Sol#2 = 5 x Mi0, Fa#2 = 3 x Si0).
-    # v1'deki akor disi gecis sesleri (La2 / Sol#2 / Fa#2: yedili-dokuzlu parlamalari, paralel oktav/besli) yok.
-    (6, 0, 6, 'E2'), (7, 2, 2, 'G#2'),
-    (8, 0, 6, 'B2'), (9, 2, 2, 'F#2'),
-    (10, 0, 8, 'C#2'),
-    (12, 0, 8, 'A2'),
-    (14, 0, 6, 'E2'), (15, 2, 2, 'G#2'),
-    (16, 0, 6, 'B2'), (17, 2, 2, 'F#2'),
-    (18, 0, 4, 'C#2'),
-    (19, 0, 4, 'A2'),
-    # olcu 20-23: yumusak atakli dortlukler (derin katmanlar tutar); olcu 20 = E/G#
-    (20, 0, 1, 'G#2'), (20, 1, 1, 'G#2'), (20, 2, 1, 'G#2'), (20, 3, 1, 'G#2'),
-    (21, 0, 1, 'B2'), (21, 1, 1, 'B2'), (21, 2, 1, 'B2'), (21, 3, 1, 'B2'),
-    (22, 0, 1, 'A2'), (22, 1, 1, 'A2'), (22, 2, 1, 'A2'), (22, 3, 1, 'A2'),
-    (23, 0, 1, 'B2'), (23, 1, 1, 'B2'), (23, 2, 1, 'B2'), (23, 3, 1, 'B2'),
-]
-# katmanlarin girisi (olcu) -- derinlik yukselis boyunca ASAGI dogru buyur
-KATMAN_GIRIS = {'bas1': 6, 'bas2': 10, 'bas4': 14, 'bas3': 18, 'hale': 6, 'cel': 6}
-# Bas yigininin sabit fazlari (kismi ses no -> radyan): tepe/RMS oranini en aza indiren rastgele arama
-# (cevrim disi, tohum 7, 30 000 deneme) sonucu; yalnizca dalga bicimini belirler, perdeyi degil.
-BAS_FAZ = {1: 2.603, 2: 4.674, 3: 5.418, 4: 3.716, 5: 3.716, 8: 0.540, 12: 4.948, 16: 1.240, 20: 4.602, 24: 2.763,
-           6: 1.9, 10: 0.7, 32: 3.3}
-
-# --- Varis akoru (57.5 s): kok durumunda Mi major, genis dizilim Mi1 ... Mi6 ----------------
-# 57.5 s'den sonra her sey tek bir harmonik dizinin (Mi0 = 20.6 Hz) uyeleridir: Mi = 2^n, Si = 3 x 2^n, Sol# = 5 x 2^n.
-# Tutulan ve cinlayan butun seslerde Sol# saf buyuk uclu (5:4, esit duzenden -13.7 cent), Si saf besli (3:2, +2.0 cent).
-SAF_E = {4: 0.0, 8: -13.69, 11: 1.96}
-
-
-_AKOR_KOK = {'C#m': (1, True), 'A': (9, False), 'E': (4, False), 'E/G#': (4, False), 'B': (11, False), 'Bsus4>B': (11, False)}
-
-
-def saf_akor(m, akor, uclu=True):
-    """Tutulan bir sesin akor icindeki yerine gore saf akort sapmasi (cent): besli +1.96 (3:2), dortlu -1.96 (4:3),
-    major akorun uclusu -13.69 (5:4; yalnizca uclu=True ise). Kok, minor uclu ve akor disi sesler esit duzende kalir.
-    Amac: tutulan sesler, yayli basin SAF harmonikleriyle (3., 5.) saniyeler suren vurular yapmasin."""
-    kok, minor = _AKOR_KOK[akor]
-    d = (m - kok) % 12
-    if d == 7:
-        return 1.96
-    if d == 5:
-        return -1.96
-    if d == 4 and not minor and uclu:
-        return -13.69
-    return 0.0
-
-
-def saf_e(m):
-    """Mi major akorunun sesi icin saf akort sapmasi (cent)."""
-    return SAF_E.get(m % 12, 0.0)
-
-
-VARIS = dict(
-    akor='E',
-    yayli='E3 B3 E4 G#4 B4 E5 G#5 B5 E6',        # tam akor: Sol#4 (0.85) ve Sol#5 (1.0) -- acik besli degil
-    korno='E3 B3 E4 G#4 B4',
-    tel='E4 B4 E5 G#5 B5 E6',
-    isik='E3 B3 E4 G#4 B4 E5 G#5',               # "ardisik isik": tutulan akor sonerken kalan yumusak yayli akoru
-    kok='E',
-)
-# Varis akorunda korno ve telli seslerin baslangic fazlari bu tohumdan gelir. Akor saf akortlu oldugu icin cakisan
-# kismi sesler arasindaki faz iliskisi sabittir; tohum, tutma suresince seviyenin en duz kaldigi denemeden secildi
-# (_varis_tohum.py: 16 tohum denendi; secilen 1: ilk 1.5 s'de anlik ses yuksekligi dususu en az (2.1 dB), tepe/RMS dusuk).
-VARIS_TOHUM = int(os.environ.get('KENZ_VARIS_TOHUM', '1'))
-# --- Kart (60.0 / 61.25 / 62.5 s): uc yumusak telli ton, yukselen Mi major arpeji --------------
-KART_TONLARI = ['B4', 'E5', 'G#5']
-# --- Logo (65.0-67.5 s): K, E, N, Z = Mi4 Si4 Mi5 Sol#5 (yukselen Mi major arpeji; Sol#5 = temanin doruk notasi);
-#     67.5'te Mi major (tepede Si5). Yalnizca akor sesleri: notalar ust uste cinlarken ikili/kume olusmaz.
-LOGO_NOTALARI = ['E4', 'B4', 'E5', 'G#5']
-LOGO_AKORU = dict(yayli='E3 B3 E4 G#4 B4 G#5', tel='E4 B4 E5 G#5 B5', kok='E')
-
-# --- Dinamik (dB, olcu baslarinda; aradaki degerler dogrusal) ----------------
-# Her kanalin "fader" egrisi. Yukselis sinirlayiciyla degil, bu egrilerle ve giren katmanlarla yapilir.
-# Bolum basamaklari (olcu 10, 14, 20) BU satirlardadir; ANA yalnizca yumusak bir duzeltmedir (asagida).
-# 24. deger olcu 23'un SONUDUR (57.5 s): yaylilarda son olcu boyunca +1 dB'lik kresendo varisa tasir.
-_ = None
-DINAMIK = {
-    #           1     2     3     4     5     6     7     8     9    10    11    12    13    14    15    16    17    18    19    20    21    22    23    24
-    'motor':  [2.5,   8.2,   8.6,   9.1,   9.6,   9.6,   8.5,   8.8,   9.1,   6.3,   6.3,   6.6,   6.8,   8.5,   8.5,   9.0,   9.0,  10.0,  10.5,  13.1,  14.2,  14.0,  13.5,  13.5],
-    'tel':    [_,     _,     _,     _,     _,  -6.0,  -4.0,  -2.0,  -1.0,   1.0,   1.5,   2.0,   2.5,   8.3,   8.3,   8.8,   9.3,  10.3,  10.8,  12.6,  13.7,  13.5,  13.0,  13.0],
-    'motor2': [_,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,   5.3,   5.8,   6.3,   6.8,   8.3,   8.8,  10.6,  11.7,  11.5,  11.0,  11.0],
-    'ped':    [-2.0,   2.7,   3.6,   4.6,   5.1,   2.5,   2.5,   2.5,   2.5,   2.0,   2.0,   2.5,   2.5,   1.8,   1.8,   2.3,   2.3,   3.8,   4.3,   5.6,   6.7,   6.5,   6.0,   7.0],
-    'ust':    [_,     _,     _,     _,     _,     _,     _,     _,     _,  -8.0,  -7.0,  -6.0,  -5.0,  -1.2,  -0.7,  -0.2,   0.3,   1.8,   2.3,   3.6,   4.7,   4.5,   4.0,   5.0],
-    'korno':  [_,     _,     _,     _,     _,   3.0,   4.2,   4.8,   5.2,   8.5,   8.5,   9.0,   9.5,  14.3,  13.9,  14.0,  14.0,  15.0,  15.3,  16.6,  17.7,  18.5,  17.5,  18.0],
-    'tyay':   [_,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,   7.1,   7.2,   7.3,   7.3,  10.6,  11.1,  12.4,  13.5,  14.3,  13.8,  14.3],
-    'bas1':   [_,     _,     _,     _,     _,  -8.5,  -5.5,  -4.5,  -3.5,  -0.5,   0.0,   0.5,   1.0,   7.3,   7.3,   7.8,   7.8,  10.3,  10.8,  15.3,  16.4,  16.2,  15.7,  15.7],
-    'bas2':   [_,     _,     _,     _,     _,     _,     _,     _,     _,  -3.0,  -2.0,  -1.0,   0.0,   7.8,   7.8,   8.3,   8.3,   8.8,   9.3,  13.8,  14.9,  14.7,  14.2,  14.2],
-    'bas4':   [_,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,   3.8,   4.8,   5.8,   5.8,   7.8,   8.3,  12.3,  13.4,  13.2,  12.7,  12.7],
-    'bas3':   [_,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,   5.8,   6.8,  11.8,  13.4,  13.7,  13.7,  13.7],
-    'hale':   [_,     _,     _,     _,     _, -10.5,  -7.0,  -5.5,  -4.5,  -2.5,  -2.0,  -1.5,  -1.0,   4.3,   4.3,   4.8,   5.3,   7.8,   8.3,  12.8,  14.4,  14.7,  14.7,  15.7],
-    'cel':    [_,     _,     _,     _,     _,  -1.5,   0.5,   1.5,   2.0,   2.0,   2.5,   3.0,   3.5,   7.0,   7.0,   7.5,   8.0,   9.0,   9.5,  13.3,  14.9,  15.2,  15.2,  16.2],
-    'timp':   [_,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,     _,   1.0,   0.0,   1.0],
-}
-# Basamak: bu olculerin basinda fader bir onceki olcu boyunca rampa yapmaz; onceki degerde kalir ve olcu cizgisinde
-# 60 ms'de yeni degere gecer (yeni katman girerken eslik bir adim geri cekilir; giristen once seviye sarkmaz).
-BASAMAK = {'motor': (10,), 'ped': (6, 10)}
-# Ana fader: butun montaj kanallarina birlikte uygulanan YUMUSAK duzeltme (dB). Degerler olcu ORTALARINA
-# baglidir (aradaki degerler dogrusal) ve hicbir zaman olcuden olcuye zikzak yapmaz: v1'de olcu baslarina bagli
-# ve olcu olcu kalibre edilmis tablo, her iki olcude bir 4-5 dB'lik seviye salinimi (pompalama) uretiyordu.
-#       1    2    3    4    5    6    7    8    9   10   11   12   13   14   15   16   17   18   19   20   21   22   23   24
-ANA = [1.7, 1.7, 1.6, 1.5, 1.5, 1.5, 1.5, 1.5, 1.4, 1.0, 1.0, 0.8, -0.4, -2.0, -2.2, -2.3, -2.3, -4.2, -4.3, -4.8, -4.9, -5.0, -6.0, -6.0]
-
-# Filtre kesimleri (Hz), olcu olcu acilir: motor tuslari (330 Hz'lik notaya gore), alcak yayli pedi
-KESIM_M = [820, 880, 900, 930, 950, 1300, 1350, 1400, 1450, 1900, 1950, 2000, 2050,
-           2000, 2050, 2100, 2150, 2400, 2500, 2800, 2900, 3000, 3100]
-KESIM_PED = [650, 700, 720, 760, 780, 1050, 1100, 1150, 1200, 1500, 1550, 1600, 1650,
-             1700, 1750, 1800, 1850, 2100, 2200, 2400, 2500, 2600, 2700]
-# yuksek yaylilar: olcu 10-13 koyu ve hafif; olcu 14'te acilir; dorukta 5.5-6.5 kHz (parlaklik HARMONIKLERDEN gelir)
-KESIM_UST = {10: 2300, 11: 2450, 12: 2650, 13: 2900, 14: 4200, 15: 4400, 16: 4600, 17: 4800, 18: 5200, 19: 5500,
-             20: 5800, 21: 6000, 22: 6300, 23: 6500}
-# tema seslendirme "hiz"i (0..1): korno parlakligi ve seviyesi
-HIZ_PARCA, HIZ_TEMA, HIZ_GUNES, HIZ_YINE = 0.34, 0.66, 0.80, 0.92
-HAVA = 0.12             # yaylilarin 'yay havasi' (3-9 kHz gurultu) seviyesi: yalnizca cok hafif bir doku
-
-
-def hava_carpani(no):
-    """Yay havasi olcu 10'da %15'ten baslar, olcu 18'de tam seviyeye ulasir (tislama gibi girmesin)."""
-    return float(min(1.0, max(0.15, 0.15 + 0.85 * (no - 10) / 8.0)))
-
-# --- Miks: kanal kazanci (dB), salon gonderimi (dogrusal), hangi salon -----------------
-MIKS = {
-    #          kazanc_dB  gonderim  salon
-    'motor':  (2.5,   0.13, 'orta'),      # ortadaki tuslar: dar salon (yalin pasajlarda sol/sag dengesi kaymasin)
-    'tel':    (2.0,   0.16, 'salon'),
-    'motor2': (4.5,   0.20, 'salon'),
-    'ped':    (-3.5,  0.30, 'orta'),      # olcu 1-5 (bas yokken ped ayni zamanda bastir: 95 Hz YG)
-    'ped2':   (-3.5,  0.30, 'salon'),     # olcu 6'dan itibaren (135 Hz YG: La2/Si2 kokleri kilitli bas sinusleriyle vuru yapmasin)
-    'ust':    (2.0,   0.38, 'salon'),
-    'korno':  (2.0,   0.28, 'tema'),      # tema: daha dar salon (sol/sag dengesi kaymasin)
-    'tyay':   (8.5,   0.34, 'tema'),
-    'bas1':   (0.0,   0.00, 'salon'),     # kilitli sinusler kuru
-    'bas2':   (-4.0,  0.00, 'salon'),
-    'bas4':   (-3.5,  0.00, 'salon'),
-    'bas3':   (-4.0,  0.00, 'salon'),
-    'hale':   (3.0,   0.12, 'salon'),     # yayli bas (kontrbas grubu)
-    'cel':    (0.0,   0.16, 'salon'),     # cello grubu, bas cizgisinin bir oktav ustu
-    'timp':   (5.0,   0.15, 'salon'),
-    'varis':  (12.0,  0.17, 'uzun'),      # varis akoru
-    'vbas':   (4.5,   0.03, 'uzun'),
-    'kart':   (-2.0,  0.34, 'uzun'),
-    'logo':   (3.7,   0.38, 'logo'),
-    'lbas':   (2.7,   0.03, 'logo'),
-}
-# Yan (S) sinyal kazanci: yayli gruplari sahnede biraz daha genis (mono toplam degismez)
-GENIS = {'ped2': 1.35, 'ust': 1.35, 'tyay': 1.35, 'tel': 1.2, 'motor2': 1.15}
-# kanal -> DINAMIK satiri (ayni fader'i paylasan kanallar)
-DINAMIK_ES = {'ped2': 'ped'}
-
-
-# ----------------------------------------------------------------------------
-# 3) CALGILAR
-# ----------------------------------------------------------------------------
 def hz(m):
     return 440.0 * 2.0 ** ((m - 69) / 12.0)
+
+
+AKOR = {1: 'C#m', 2: 'C#m', 3: 'C#m', 4: 'A', 5: 'A', 6: 'E', 7: 'E', 8: 'B', 9: 'B',
+        10: 'C#m', 11: 'C#m', 12: 'A', 13: 'A', 14: 'E', 15: 'E', 16: 'B', 17: 'B',
+        18: 'C#m', 19: 'A', 20: 'E/G#', 21: 'B', 22: 'A', 23: 'Bsus4>B'}
+
+# --- TEMA -------------------------------------------------------------------
+# (olcu, vurus, sure_vurus, nota).  Motif: uzun nota + yukari adim + uzun nota.
+# Ayni uc ses (Mi-Fa#-Sol#) once Do# minorde (olcu 10), sonra bir oktav ustte Mi majorde
+# (olcu 14, gun dogumu) duyulur; tek anlamli sicrama Si3 -> Mi4 (tam dortlu) tam o andadir.
+TEMA = [
+    (10, 0, 3, 'E3'), (10, 3, 1, 'F#3'), (11, 0, 4, 'G#3'),
+    (12, 0, 3, 'A3'), (12, 3, 1, 'B3'), (13, 0, 2, 'C#4'), (13, 2, 2, 'B3'),
+    (14, 0, 3, 'E4'), (14, 3, 1, 'F#4'), (15, 0, 4, 'G#4'),
+    (16, 0, 3, 'F#4'), (16, 3, 1, 'E4'), (17, 0, 4, 'D#4'),
+]
+# Olcu 6-9: temanin ikinci yarisi, tek korno, cok hafif (on duyum)
+TEMA_PARCA = [(6, 0, 3, 'E4'), (6, 3, 1, 'F#4'), (7, 0, 4, 'G#4'),
+              (8, 0, 3, 'F#4'), (8, 3, 1, 'E4'), (9, 0, 4, 'D#4')]
+# Olcu 18-23: tema bir oktav ustte (ana ses), oktav alti ile ciftlenir; dort olcude sikistirilmis
+# tema + iki olculuk tirmanis; parcanin en tiz notasi Mi6 olcu 23'te (4-3 gecikmesi), varista Mi6.
+TEMA_DORUK = [
+    (18, 0, 2, 'E4'), (18, 2, 1, 'F#4'), (18, 3, 1, 'G#4'),
+    (19, 0, 2, 'A4'), (19, 2, 1, 'B4'), (19, 3, 1, 'C#5'),
+    (20, 0, 2, 'E5'), (20, 2, 1, 'F#5'), (20, 3, 1, 'G#5'),
+    (21, 0, 3, 'F#5'), (21, 3, 1, 'G#5'),
+    (22, 0, 2, 'A5'), (22, 2, 1, 'B5'), (22, 3, 1, 'C#6'),
+    (23, 0, 2, 'E6'), (23, 2, 2, 'D#6'),
+]
+
+# --- MOTOR (kesintisiz onaltilik arpej) ---------------------------------------
+# Yuvalar (pesten tize akor sesleri); desenlerdeki sayilar yuva indeksidir.
+# x.5 = iki yuva arasindaki gecis notasi: akorun pentatonik komsusu (yedili / tritona olusturmaz).
+MOTOR_YUVA = {   # acik dizilim: kok - besli - oktav - onlu; uclu yalnizca ~500 Hz ustunde (pes ucluler bulandirir)
+    'I':   {'C#m': 'C#4 G#4 C#5 E5 G#5', 'A': 'A3 E4 A4 C#5 E5', 'E': 'B3 E4 B4 E5 G#5',
+            'B': 'B3 F#4 B4 D#5 F#5', 'Bacik': 'B3 F#4 B4 F#5 B5'},
+    'II':  {'C#m': 'C#4 G#4 C#5 E5 G#5 C#6', 'A': 'A3 E4 A4 C#5 E5 A5', 'E': 'E4 B4 E5 G#5 B5 E6',
+            'B': 'B3 F#4 B4 D#5 F#5 B5', 'Bacik': 'B3 F#4 B4 F#5 B5 B5'},
+    'III': {'C#m': 'C#4 G#4 C#5 E5 G#5 C#6', 'A': 'E4 A4 C#5 E5 A5 C#6', 'E/G#': 'B3 E4 B4 E5 G#5 B5',
+            'B': 'B3 F#4 B4 D#5 F#5 B5', 'Bsus4': 'B3 F#4 B4 E5 F#5 B5'},
+}
+MOTOR_DESEN = {
+    'ac':   [0, 2, 0, 2,  0, 2, 1, 2,  0, 1, 2, 1,  0, 1, 2, 3],     # acilis: besli -> +uclu -> +oktav
+    'd1':   [0, 1, 2, 3,  2, 1, 2, 1,  0, 1, 2, 3,  2, 1, 2, 1],
+    'd1b':  [0, 1, 2, 3,  2, 1, 2, 1,  0, 1, 2, 3,  2, 3, 2, 1],
+    'd2':   [0, 1, 2, 3,  4, 3, 2, 1,  0, 1, 2, 3,  4, 3, 2, 1],
+    'd2b':  [0, 1, 2, 3,  4, 3, 2, 1,  0, 2, 3, 4,  3, 2, 1, 2],
+    'd3':   [0, 1, 2, 3,  1, 2, 3, 4,  2, 3, 4, 3,  2, 1, 2, 1],
+    'd3b':  [0, 1, 2, 3,  1, 2, 3, 4,  2, 3, 4, 3.5,  3, 2.5, 2, 1.5],  # son vurusta inen dizi
+    'g1':   [0, 1, 2, 3,  2, 3, 4, 5,  4, 3, 2, 3,  4, 3, 2, 1],
+    'g1b':  [0, 1, 2, 3,  2, 3, 4, 5,  4, 3.5, 3, 2.5,  2, 1.5, 1, 0.5],  # iki vurusluk inen dizi
+    'z1':   [0, 1, 2, 3,  2, 3, 4, 5,  3, 4, 5, 4,  3, 2, 3, 2],
+    'z2':   [0, 1, 2, 3,  2, 3, 4, 5,  4, 3.5, 3, 2.5,  2, 3, 4, 5],
+    'kosu': [0, 1, 2, 3,  1, 2, 3, 4,  2, 3, 4, 5,  3, 4, 4.5, 5],   # varisa kosu
+}
+# olcu -> (bolum, desen); olcu 8 ve 16'nin son vurusunda Re# yok (tema Mi'den gecer), olcu 23 iki akor
+MOTOR_PLAN = {1: ('I', 'ac'), 2: ('I', 'd1'), 3: ('I', 'd1b'), 4: ('I', 'd1'), 5: ('I', 'd1b'),
+              6: ('I', 'd2'), 7: ('I', 'd2b'), 8: ('I', 'd2'), 9: ('I', 'd2b'),
+              10: ('II', 'd3'), 11: ('II', 'd3b'), 12: ('II', 'd3'), 13: ('II', 'd3b'),
+              14: ('II', 'g1'), 15: ('II', 'g1b'), 16: ('II', 'g1'), 17: ('II', 'g1b'),
+              18: ('III', 'z1'), 19: ('III', 'z2'), 20: ('III', 'z1'), 21: ('III', 'z2'),
+              22: ('III', 'z1'), 23: ('III', 'kosu')}
+
+# Motorun "sol eli": her vurusta yumusak bir pes nota (bas notasi, oktav oktav degisir: pes - tiz - pes - tiz).
+# Kesmeler vurusa dustugu icin vurus boylece yumusak ama acik duyulur (davul / nabiz sesi yok).
+SOL_EL = {'C#m': ('C#3', 'C#4'), 'A': ('A2', 'A3'), 'E': ('E3', 'E4'), 'B': ('B2', 'B3'),
+          'E/G#': ('G#2', 'G#3'), 'Bsus4': ('B2', 'B3')}
+
+# --- PED (tutulan akorlar): orta yaylilar + analog synth ped -------------------
+PED = {1: 'C#4 G#4', 2: 'C#4 G#4', 3: 'C#4 G#4', 4: 'A3 E4', 5: 'A3 E4',     # olcu 1-9: yalnizca kok + besli (acik besli; ucluyu motor verir)
+       6: 'E4 B4', 7: 'E4 B4', 8: 'B3 F#4', 9: 'B3 F#4',                  # olcu 10'dan sonra acik dizilimli uc ses (altili / besli)
+       10: 'C#4 G#4 E5', 11: 'C#4 G#4 E5', 12: 'C#4 A4 E5', 13: 'C#4 A4 E5',
+       14: 'B3 G#4 E5', 15: 'B3 G#4 E5', 16: 'B3 F#4 B4', 17: 'B3 F#4 D#5',
+       18: 'C#4 G#4 E5', 19: 'C#4 A4 E5', 20: 'B3 G#4 E5', 21: 'B3 F#4 D#5',
+       22: 'C#4 A4 E5', 23: ('B3 F#4 E5', 'B3 F#4 D#5')}       # 23: Bsus4 -> B (ust seste 4-3)
+# Tiz yaylilar: gun dogumunda (olcu 14) girer; acik besli/oktav
+TIZ = {14: 'B4 B5', 15: 'B4 B5', 16: 'B4 B5', 17: 'B4 B5',
+       18: 'C#5 G#5', 19: 'C#5 A5', 20: 'B4 B5', 21: 'B4 B5', 22: 'C#5 A5', 23: 'B4 B5'}
+# Kornolar olcu 22-23'te temayi yaylilara birakip armoniyi tutar
+KORNO_ARMONI = {22: 'A3 E4', 23: 'B3 F#4'}
+
+# --- BAS TEMELI (bes katman) ----------------------------------------------------
+# Katman 1 (duyulan bas cizgisi; kontrbas + cello ornekleri): (olcu, vurus, sure_vurus, nota)
+#   Cizgi en kucuk hareketle yurur ve temaya ters hareket eder:
+#   Mi2 - Si2 | Do#3 - La2 - Mi2 - Si2 | Do#3 - La2 - Sol#2 - Si2 - La2 - Si2 || Mi2
+#   Gecis notalari (yalnizca katman 1): olcu 11 Si2, 13 Fa#2, 15 Sol#2, 18 Si2.
+BAS1 = [(6, 0, 4, 'E2'), (7, 0, 4, 'E2'), (8, 0, 4, 'B2'), (9, 0, 4, 'B2'),
+        (10, 0, 4, 'C#3'), (11, 0, 3, 'C#3'), (11, 3, 1, 'B2'),
+        (12, 0, 4, 'A2'), (13, 0, 4, 'A2'),                  # S4: olcu 13'un son vurusundaki Fa#2 kalkti (adim adim degildi; Si3 ile kume yapiyordu)
+        (14, 0, 4, 'E2'), (15, 0, 3, 'E2'), (15, 3, 1, 'G#2'),
+        (16, 0, 4, 'B2'), (17, 0, 4, 'B2')]
+for _no, _n4 in ((18, 'C#3 C#3 C#3 B2'), (19, 'A2 A2 A2 A2'), (20, 'G#2 G#2 G#2 G#2'),
+                 (21, 'B2 B2 B2 B2'), (22, 'A2 A2 A2 A2'), (23, 'B2 B2 B2 B2')):
+    for _i, _s in enumerate(_n4.split()):            # olcu 18-23: yumusak atakli dortlukler
+        BAS1.append((_no, _i, 1, _s))
+# Derin katmanlar (sentez, saf sinus, faz-uyumlu): (ilk olcu, olcu sayisi, katman-1 perdesi f1)
+#   K2 = f1/2 (oktav alti)      K3 = f1/4 (>= 27 Hz ise)      K4 = 3/4 f1 (K2'nin tam 3:2 saf beslisi)
+#   Do#: 69.3 / 34.6 / 103.9 Hz   La: 55 / 27.5 / 82.5   Si: 61.7 / 30.9 / 92.6   Sol#: 51.9 (yalniz K2)
+#   Mi : 41.2 / (Mi0 = 20.6 Hz yok: K2 + K4 = 41.2 + 61.8 Hz'in fark tonu 20.6 Hz "akustik bas") / 61.8
+DERIN = [  # (olcu, kac_olcu, f1 notasi, K2, K3, K4)   True/False = katman acik mi
+    (10, 2, 'C#3', True, False, False), (12, 2, 'A2', True, False, False),
+    (14, 2, 'E2', True, False, True), (16, 2, 'B2', True, False, True),
+    (18, 1, 'C#3', True, True, True), (19, 1, 'A2', True, True, True),
+    (20, 1, 'G#2', True, False, False),          # E/G#: Sol#'in beslisi Re# akora yabanci -> K3/K4 susar
+    (21, 1, 'B2', True, True, True), (22, 1, 'A2', True, True, True), (23, 1, 'B2', True, True, True),
+]
+
+# --- MOTIVASYON BASI ("nabiz") ---------------------------------------------------
+# Musterinin istegi: "alt notada asiri motivasyon verici bir nota ... bastan sona dogru motive hissi artan".
+# Okuma: bastan sona KADEME KADEME yogunlasan, surukleyici bir pes yayli cizgisi (cello / kontrbas marcato-spiccato
+# ornekleri + yuvarlak, tam armonik bir sentez govdesi). Tek bir motif buyur:
+#     kok  ->  kok-besli / kok-oktav  ->  kok-besli-oktav-besli (dortluk)  ->  ayni kemer sekizliklerle
+#     ->  oktav ciftleri + her akor degisimine tirmanan uc sekizlik auftakt  ->  son olcude onaltiliklarla kosu  ->  Mi
+# olcu -> (izgara adimi [vurus], 'adimlar').  Adim:  NOTA  |  NOTA+NOTA (cift ses: ilk nota ana ses)  |  - (onceki nota surer)  |  . (sus)
+#   * Guclu vuruslarda yalnizca kok / besli / oktav. Gecis ve auftakt notalari yalnizca ust bas oktavinda (>= 100 Hz), en cok bir sekizlik.
+#   * Tema ile paralel oktav / besli yok (olc_bas.py nota verisinden denetler): tema adim adim tirmandigi icin auftaktlar
+#     ya akor seslerinden yukselen arpejdir ya da hedef kokun BESLISINE tirmanip koke dominant-tonik sicramasiyla iner.
+#   * Olcu 10-13 ve 18-19'da cizgi temanin (Mi3-Do#4) ALTINDA kalir.
+NABIZ = {
+    1:  (4.0, 'C#2+C#3'),                                                   # tek, derin, yumusak vurus
+    2:  (4.0, 'C#3+C#2'), 3: (4.0, 'C#3+C#2'), 4: (4.0, 'A2'), 5: (4.0, 'A2'),   # sakin kalp atisi: olcude 1
+    6:  (2.0, 'E2 B2'), 7: (2.0, 'E2 E3'), 8: (2.0, 'B2 B2'), 9: (2.0, 'B2 F#3'),  # ikilikler: kok -> besli / oktav
+    10: (1.0, 'C#2 G#2 C#3 G#2'), 11: (1.0, 'C#2 G#2 C#3 B2'),                # dortlukler: kok-besli-oktav kemeri (temanin altinda); 11/4: Si2 = secilen kaydin kendi gecis notasi (Do#3-Si2-La2 adim adim)
+    12: (1.0, 'A2 E3 A2 E3'), 13: (1.0, 'A2 A3 E3 E3'),                      # 13 bir oncekinden yuksek (La3 temanin Do#4'unun altinda; tema Si3'e inince Mi3)
+    14: (0.5, 'E2 B2 E3 B2 E2 B2 E3 B2'), 15: (0.5, 'E2 B2 E3 B2 E2 B2 E3 B3'),      # gun dogumu: ayni kemer sekizliklerle
+    16: (0.5, 'B2 F#3 B3 F#3 B2 F#3 B3 F#3'), 17: (0.5, 'B2 F#3 B3 F#3 B2 F#3 B3 F#3'),
+    # Olcu 18-23 (son kademeler): vuruslarda OKTAV CIFTI (ust ses ana ses, alt oktav agirlik), her olcu bir oncekinden yuksek ve sik:
+    #   en tiz nota  Do#4 - La3 - Si3 - Do#4 - Mi4 - Fa#4 (olcu 18'in tepesi olcu 17'nin Si3'unun ustunde; 19'dan sonra her olcu daha yuksek) ;
+    #   olcu basina baslangic  8 - 8 - 8 - 9 - 10 - 12
+    18: (0.5, 'C#3+C#2 G#3 C#4 G#3 C#3+C#2 C#3 B2 E3'),      # Do# minor: kok-besli; 4. vurus Si2 (secilen kaydin gecis notasi), auftakt Mi3 -> La (dominant-tonik)
+    19: (0.5, 'A3+A2 E3 A3 E3 E3+A2 A2 E3 F#3'),             # auftakt: La2-Mi3-Fa#3 -> Sol# (adim adim); 3. vurusta tema Si'de: ust ses Mi3
+    20: (0.5, 'G#3+G#2 B3 E3 B3 G#3+G#2 B3 E3 G#3'),         # E/G#: Sol#2 secilen kaydin kendi bas notasi; cift artik saf oktav (Sol#2+Mi3 kucuk altilisi vuru yapiyordu)
+    21: (0.25, 'B3+B2 - F#3 - B3 - F#3 - B3+B2 - B2 - F#3 - B3 C#4'),          # auftakt onaltilikla Do#4'e cikar -> La (tema yukari, bas asagi: ters hareket)
+    22: (0.25, 'A3+A2 - E3 - A3 - E3 - A3+A2 - E3 - A3 B3 C#4 E4'),            # dort onaltilik adim adim tirmanir: La3-Si3-Do#4-Mi4 -> Si (Mi = Bsus4'un asili sesi)
+    23: (0.25, 'B3+B2 - F#3 - B3 - E4 - B2 F#3 B3 D#4 F#3 B3 D#4 F#4'),        # Bsus4: Si-Fa#-Si-Mi; B: iki yukselen onaltilik dalga, Fa#4'te biter -> (varis) Mi: tema Re#6->Mi6 cikar, bas Fa#->Mi iner (ters hareket)
+}
+NABIZ_VARIS = 'E2 E3'            # 57.5 s: cizgi varis akoruyla birlikte Mi'ye iner ve butun hareketli seslerle birlikte durur
+# Seviye (dB) ve parlaklik (0..1), olcu olcu (basamakli: her kademe bir oncekinden, son sekiz olcude her olcu bir oncekinden yuksek)
+#             1      2      3      4      5      6      7      8      9     10    11    12    13    14    15    16    17    18    19    20    21    22    23
+NABIZ_DB = [-28.8, -22.5, -22.5, -19.5, -17.9, -15.9, -15.2, -14.4, -13.8, -10.1, -9.8, -9.4, -9.0, -4.7, -4.4, -4.1, -3.9, -3.6, -3.3, -3.0, -2.6, -2.3, -2.0]
+NABIZ_PARLAK = [0.00, 0.12, 0.12, 0.14, 0.14, 0.16, 0.18, 0.20, 0.22, 0.42, 0.44, 0.47, 0.50, 0.58, 0.60, 0.61, 0.62, 0.89, 0.90, 0.91, 0.92, 0.94, 0.97]
+NABIZ_YAY_DB = 15.0              # cello katmani govdeye gore parlaklikla one gelir (0 -> +15 dB): yay basinci artar (eskiden +5: ses 250 Hz ustunde izlenemiyordu)
+NABIZ_ARM = (4.5, 2.6)           # cello katmaninda nota basina alcak geciren (4. derece): temel frekansin 4.5 kati; akorun beslisinde 2.6 kati
+NABIZ_BESLI_DB = 4.0             # 150 Hz altindaki akor beslisinin govdesi bu kadar dB geride (pes besli + tutulan kok = puruz)
+NABIZ_KOK = {'C#m': 1, 'A': 9, 'E': 4, 'B': 11, 'E/G#': 4, 'Bsus4>B': 11}      # akor koku (ses sinifi): saf besli akordu icin
+
+# --- VARIS (57.5 s): Mi major, kok durumu, Mi1 ... Mi6 ----------------------------
+# Acik dizilim: peste yalnizca kok / besli / oktav; ucluyu (Sol#) Sol#5 tasir (Sol#4 cok hafif) -> genis, aydinlik, temiz
+VARIS = dict(
+    yayli_orta='E3 B3 E4 B4', yayli_tiz='E5 G#5 B5 E6', korno='E3 B3 E4 G#4 B4',
+    ped='E3 B3 E4 B4 E5', ped_tiz='G#5 B5 E6', telli='E2 B2 E3 B3 E4 B4 E5 G#5 B5 E6',
+    piri='G#5 B5 E6',                # M3: parlak piyano (motorun ust oktav piriltisinin devami): temanin cozuldugu Mi6 en ustte
+    bas1='E2', bas1_cello='E3',
+)
+# varis katmanlarinin birakmasi: kanal -> (birakma ani s, inis dB, tutus egimi dB/s).  S1: eskiden hepsi 59.0 s'de, 45 dB, duz tutus
+VARIS_PED_TIZ_DB = (0.7, -4.8, 10.9)     # parlak ped: Sol#5, Si5, Mi6 (Mi6 tek osilator: ayni sayi ~4.8 dB daha az enerji)
+VARIS_NABIZ_GOVDE_DB = 0.5               # varis notasinin (Mi2 + Mi3) sentez govdesi
+VARIS_BIRAK = {'varis_yay': (58.85, 28.0, 0.8), 'varis_nabiz': (58.85, 28.0, 0.0), 'varis_korno': (59.00, 30.0, 1.2),
+               'varis_hale': (58.4, 30.0, 0.8), 'varis_kb': (59.12, 32.0, 0.0), 'varis_k34': (59.12, 40.0, 0.0)}
+# --- KART tonlari (60.0 / 61.25 / 62.5): yukselen, sicak, cok hafif -----------------
+KART_NOTALARI = ['B3', 'E4', 'G#4']
+# --- LOGO (65.000 / 65.625 / 66.250 / 66.875) ve 67.5'te tonik akor ------------------
+LOGO_NOTALARI = ['E4', 'B4', 'F#5', 'G#5']
+LOGO_AKORU = dict(ped='E3 B3 E4 B4', telli='E3 B3 E4 B4', bas='E2')     # acik besli; ucluyu cinlayan Sol#5 (logo notasi) verir
+
+# --- DINAMIK (dB, olcu baslarinda; arasi dogrusal) -----------------------------------
+#            1     2     3     4     5     6     7     8     9    10    11    12    13    14    15    16    17    18    19    20    21    22    23    24
+DINAMIK = {
+    'motor': [-9.0, -4.0, -4.0, -4.0, -4.0, -3.5, -3.5, -3.0, -3.0, -1.5, -1.5, -1.0, -1.0, -1.0, -1.0, -0.5, -0.5, 1.0, 1.0, 1.5, 1.5, 2.0, 2.5, 2.5],
+    # motorun ornek katmanlari (arp, piyano) basta geride, synth tus onde: acilis temiz ve yuvarlak; sonra gercek teller one gelir
+    # M2: ornek katmanlari (arp, piyano) olcu 1'den itibaren duyulur (eskiden -13 / -8 dB geride), synth tus altta govde (eskiden -6 / -1)
+    'motor_o': [-16.0, -4.5, -4.5, -4.5, -4.0, -3.5, -3.5, -3.0, -3.0, -3.0, -3.0, -2.0, -2.0, -1.0, -1.0, -0.5, -0.5, 1.0, 1.0, 1.5, 1.5, 2.0, 2.5, 2.5],
+    # M1: tus govdesi artik orneklerle AYNI FAZDA toplandigi icin (eskiden rastgele faz: ortalamada guc toplami) ayni toplam motor
+    #     seviyesi icin daha az govde yeter; degerler, motorun toplam seviyesi kademe kademe secilen yorumdakine esit olacak sekilde olculdu
+    'motor_s': [-7.5, -4.2, -4.2, -5.0, -5.0, -6.0, -6.0, -5.5, -5.5, -6.0, -6.0, -5.5, -5.5, -8.0, -8.0, -7.5, -7.5, -8.5, -8.5, -8.5, -8.5, -8.0, -7.5, -7.5],
+    'ped':   [-10.0, -6.0, -6.0, -5.5, -5.5, -5.0, -5.0, -4.5, -4.5, -3.5, -3.5, -3.0, -3.0, -1.0, -1.0, -0.5, -0.5, 0.0, 0.0, 0.5, 0.5, 1.0, 1.5, 1.5],
+    # S5: tiz yaylilar / synth olcu 18-19'da +2.5 dB (tema bir oktav inerken parlaklik cukuru olmasin); oteki olculer 'ped' ile ayni
+    'tiz':   [0.0] * 13 + [-1.0, -1.0, -0.5, -0.5, 2.5, 2.5, 1.5, 1.0, 1.0, 1.5, 1.5],
+    'tema':  [0.0] * 9 + [2.5, 2.5, 3.0, 3.0, 2.5, 2.5, 2.5, 2.5, 3.3, 3.8, 4.3, 4.8, 5.3, 5.8, 5.8],     # olcu 18-23 +0.8 dB: tema, yeni bas sesine karsi yerini korur
+    # ('bas' artik yalnizca derin sinusleri tasir; olcu 18-23 +0.8 dB: yeni ses toplam enerjiyi artirdi, 20-60 Hz payi %6-10'da kalsin)
+    'bas':   [0.0] * 5 + [-6.0, -6.0, -5.0, -5.0, -3.5, -3.5, -3.0, -3.0, -1.5, -1.5, -1.0, -1.0, 0.8, 0.8, 1.3, 1.3, 1.8, 2.3, 2.3],
+    'hale':  [0.0] * 5 + [-9.0, -9.0, -8.0, -8.0, -7.0, -7.0, -6.0, -6.0, -4.0, -4.0, -3.5, -3.5, -2.0, -1.5, -1.0, 0.0, 1.0, 2.0, 2.0],
+    # katman 1 (tutulan kontrbas): secilen kayittaki egrinin 0.7 dB alti (onarim turunda 1.5-2 dB altindaydi; 60-120 Hz secilen kayda gore 1.8 dB
+    # dusmustu). Motivasyon basina yer seviye duzeniyle acilir.
+    # Kompresor / ducking yok: yer, seviye duzeniyle acilir. Derin sinusler (katman 2-4) 'bas' egrisinde, degismedi.
+    'bas1':  [0.0] * 5 + [-6.7, -6.7, -5.7, -5.7, -4.2, -4.2, -3.7, -3.7, -2.2, -2.2, -1.7, -1.7, -0.7, -0.7, -0.2, -0.2, 0.3, 0.8, 0.8],
+    'nabiz': [0.0] * 24,       # motivasyon basinin seviyesi nota nota NABIZ_DB'den gelir (basamakli), burada duz
+}
+# Ana fader (olcu basi, dB): olculen olcu-olcu ses yuksekligini hedef egriye oturtur
+#       1    2    3    4    5    6    7    8    9   10   11   12   13   14   15   16   17   18   19   20   21   22   23   24
+ANA = [-0.47, -1.42, -1.20, -2.15, -2.47, -1.52, -1.89, -2.52, -1.72, -2.67, -2.98, -3.40, -2.95, -2.00, -2.56, -1.81, -1.91, -2.78, -3.67, -2.72, -3.41, -2.74, -1.79, -1.79]
+# Parlaklik (0..1, olcu basi): motorun ve pedin filtresi; olcu 14'te belirgin basamak
+PARLAK = [0.00, 0.05, 0.05, 0.08, 0.08, 0.14, 0.14, 0.18, 0.18, 0.26, 0.26, 0.30, 0.30,
+          0.58, 0.60, 0.64, 0.66, 0.76, 0.80, 0.88, 0.92, 0.96, 1.00, 1.00]
+
+# --- MIKS: kanal -> (kazanc dB, yanki gonderimi, salon) --------------------------------
+MIKS = {
+    'motor_arp':  (1.7, 0.15, 'salon'),      # (+1.2 dB: vurgular yumusayinca motorun toplam seviyesi secilen yorumdaki yerinde kalsin)
+    'motor_pno':  (1.7, 0.14, 'salon'),
+    'motor_syn':  (-2.3, 0.12, 'salon'),     # M1: faz hizali govde; seviye DINAMIK['motor_s'] ile birlikte olculerek ayarlandi
+    'motor_ust':  (-6.0, 0.25, 'salon'),
+    'motor_sol':  (0.0, 0.10, 'salon'),
+    'ped_syn':    (-13.0, 0.22, 'salon'),
+    'ped_yay':    (-15.0, 0.26, 'salon'),
+    'ped_korno':  (-10.0, 0.25, 'salon'),
+    'tiz_syn':    (-14.0, 0.28, 'salon'),
+    'tiz_yay':    (-13.0, 0.30, 'salon'),
+    'tema_korno': (-1.5, 0.26, 'salon'),
+    'tema_yay':   (-6.0, 0.28, 'salon'),
+    'tema_ust':   (-4.0, 0.28, 'salon'),
+    'tema_syn':   (-3.0, 0.26, 'salon'),
+    'bas1':       (9.0, 0.06, 'salon'),
+    'bas_derin':  (0.5, 0.00, 'salon'),
+    'bas_hale':   (1.0, 0.08, 'salon'),
+    'nabiz_y':    (13.0, 0.12, 'salon'),     # motivasyon basi: cello ornekleri (220 Hz ustu)
+    'nabiz_g':    (9.0, 0.02, 'salon'),     # motivasyon basi: sentez govdesi (70-250 Hz), neredeyse kuru
+    'varis':      (-5.3, 0.19, 'uzun'),      # S1: uzun salona gonderim 0.15 -> 0.19 (akor ucurumdan degil salona duser)
+    'varis_korno': (-5.3, 0.19, 'uzun'),
+    'varis_k34':  (3.4, 0.00, 'uzun'),
+    'varis_kb':   (4.5, 0.03, 'uzun'),      # 2.4 -> 4.5 dB: varista 60-250 Hz 23. olcunun 3-5 dB altina dusuyordu
+    'varis_yay':  (-9.2, 0.18, 'uzun'),      # M3: -11 -> -8.6 dB (varis kararmasin; yayli ornekleri puruzlu oldugu icin olculu)
+    'varis_tel':  (-3.0, 0.20, 'uzun'),
+    'varis_bas':  (0.9, 0.03, 'uzun'),       # M3: Mi1 sinusu +4 -> +1.5 dB (tepe payi ust seslere kalir; hala en derin an)
+    'varis_hale': (-4.6, 0.05, 'uzun'),
+    'varis_vur':  (0.4, 0.03, 'uzun'),
+    'varis_nabiz': (2.5, 0.15, 'uzun'),     # motivasyon basinin varis notasi (cello marcato Mi2 + Mi3)
+    'kart':       (-4.25, 0.28, 'kart'),       # -0.6 dB: normalizasyon kazanci degisti; kart tonlarinin mutlak seviyesi secilen kayittaki gibi kalsin
+    'logo':       (7.8, 0.10, 'logo'),        # -0.5 dB: ayni gerekce (logo tonlari mutlak seviyede A3 ile ayni)
+    'logo_akor':  (-10.3, 0.10, 'logo'),
+}
+GRUP = {'motor_arp': 'motor_o', 'motor_pno': 'motor_o', 'motor_syn': 'motor_s', 'motor_ust': 'motor', 'motor_sol': 'motor',
+        'ped_syn': 'ped', 'ped_yay': 'ped', 'ped_korno': 'ped', 'tiz_syn': 'tiz', 'tiz_yay': 'tiz',
+        'tema_korno': 'tema', 'tema_yay': 'tema', 'tema_ust': 'tema', 'tema_syn': 'tema',
+        'bas1': 'bas1', 'bas_derin': 'bas', 'bas_hale': 'hale', 'nabiz_y': 'nabiz'}
+# akor sesleri (ses sinifi) olcu olcu: motorda gecis notalarini ayirmak icin
+_PC = {'C#m': {1, 4, 8}, 'A': {9, 1, 4}, 'E': {4, 8, 11}, 'B': {11, 3, 6}, 'E/G#': {4, 8, 11}, 'Bsus4>B': {11, 3, 4, 6}}
+AKOR_SESLERI = {no: _PC[a] for no, a in AKOR.items()}
+
+# ----------------------------------------------------------------------------
+# 3) ORNEKLEYICI  (fluidsynth nota bankasi)
+# ----------------------------------------------------------------------------
+# DIS DOSYALAR (uc tane; boyut / md5 / lisans / kaynak: dosyanin basindaki BAGIMLILIKLAR).  Arama sirasi:
+#   (a) ortam degiskeni tanimliysa YALNIZCA o yol   (b) betigin yanindaki sf/ ve kaynak/   (c) yalnizca FluidR3 icin sistem yolu
+_BDAVUL_AD = 'BDrumNewhit_v3_rr1_Sum.wav'
+TESLIM_MD5 = 'bda99725b40c3ea35203d3045b3f0549'       # musteriye gonderilen muzik.wav (A4, durum B2)
+
+
+def _dis_yol(ortam, yanindaki, mutlak, dizin_icinde=None):
+    """-> (yol, bakilan yerler).  Ortam degiskeni tanimliysa yalnizca o (dizin_icinde verilmisse degisken bir DIZINDIR);
+    degilse once betigin yanindaki, sonra mutlak yol.  Hicbiri yoksa ilk aday doner; kaynak_denetle() acik bir iletiyle durdurur."""
+    v = os.environ.get(ortam, '').strip()
+    if v:
+        v = os.path.abspath(os.path.expanduser(v))
+        adaylar = [os.path.join(v, dizin_icinde) if dizin_icinde else v]
+    else:
+        adaylar = [yanindaki] + ([mutlak] if os.path.abspath(mutlak) != os.path.abspath(yanindaki) else [])
+    for a in adaylar:
+        if os.path.isfile(a):
+            return a, adaylar
+    return adaylar[0], adaylar
+
+
+FR3, _FR3_BAKILAN = _dis_yol('KENZ_SF_FLUIDR3', os.path.join(BURADA, 'sf', 'FluidR3_GM.sf2'),
+                             '/usr/share/sounds/sf2/FluidR3_GM.sf2')                               # FluidR3_GM, MIT lisansi (Frank Wen)
+GU, _GU_BAKILAN = _dis_yol('KENZ_SF_GU', os.path.join(BURADA, 'sf', 'gu.sf2'),
+                           os.path.join(BURADA, 'sf', 'gu.sf2'))                                     # GeneralUser GS 2.0.3 BETA
+BDAVUL, _BDAVUL_BAKILAN = _dis_yol('KENZ_MUZIK_KAYNAK', os.path.join(BURADA, 'kaynak', _BDAVUL_AD),
+                                   os.path.join(BURADA, 'kaynak', _BDAVUL_AD),
+                                   dizin_icinde=_BDAVUL_AD)                                        # VSCO-2-CE, CC0
+ONBELLEK = os.path.abspath(os.path.expanduser(os.environ.get('KENZ_MUZIK_ONBELLEK', '').strip()
+                                              or os.path.join(BURADA, '_onbellek')))
+CIKTI = BURADA           # ciktilarin yazildigi dizin; main() '--cikti DIZIN' ile degistirir
+# ad -> (yol, bakilan yerler, ortam degiskeni, boyut, md5, nereden alinir, betigin yaninda nereye konur)
+DIS_DOSYA = {
+    'FluidR3_GM.sf2 (FluidR3 GM ses bankasi, MIT)': (
+        FR3, _FR3_BAKILAN, 'KENZ_SF_FLUIDR3', 148398306, 'af289497caf8c76d97fdc67ec8409f05',
+        'Debian / Ubuntu paketi fluid-soundfont-gm:  apt install fluid-soundfont-gm  (-> /usr/share/sounds/sf2/FluidR3_GM.sf2)',
+        os.path.join('sf', 'FluidR3_GM.sf2')),
+    'gu.sf2 (GeneralUser GS 2.0.3 BETA ses bankasi, S. Christian Collins, GeneralUser GS License v2.0)': (
+        GU, _GU_BAKILAN, 'KENZ_SF_GU', 32319396, 'bfe69fe5b2702ef7c12c44bd0d34f8f1',
+        'bash kaynak_indir.sh  (ya da elle: https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/main/GeneralUser-GS.sf2  -> gu.sf2 adiyla kaydedin)',
+        os.path.join('sf', 'gu.sf2')),
+    _BDAVUL_AD + ' (VSCO-2-CE orkestra bas davulu vurusu, CC0 1.0)': (
+        BDAVUL, _BDAVUL_BAKILAN, 'KENZ_MUZIK_KAYNAK', 367124, 'eadf241dd061a61d335b08d7499df53e',
+        'bash kaynak_indir.sh  (ya da elle: https://github.com/sgossner/VSCO-2-CE , depoda Percussion/' + _BDAVUL_AD + ')',
+        os.path.join('kaynak', _BDAVUL_AD)),
+}
+_DENETLENDI = False
+
+
+def _md5(yol):
+    h = hashlib.md5()
+    with open(yol, 'rb') as f:
+        for b in iter(lambda: f.read(1 << 20), b''):
+            h.update(b)
+    return h.hexdigest()
+
+
+def kaynak_denetle():
+    """Uc dis dosya, fluidsynth ve mido yerinde mi?  Eksik varsa TEK bir acik iletiyle durur: hangi dosya, nerelere
+    bakildi, nereden alinir, nereye konur."""
+    global _DENETLENDI
+    if _DENETLENDI:
+        return
+    eksik = []
+    for ad, (yol, bakilan, ortam, _boyut, _ozet, nereden, koy) in DIS_DOSYA.items():
+        if not os.path.isfile(yol):
+            tanimli = bool(os.environ.get(ortam, '').strip())
+            eksik.append('  EKSIK DOSYA   : %s\n'
+                         '    bakilan yer : %s%s\n'
+                         '    nereden     : %s\n'
+                         '    nereye      : %s  (ya da %s ortam degiskeniyle %s verin)'
+                         % (ad, '  |  '.join(bakilan), '   [%s tanimli: yalnizca oraya bakildi]' % ortam if tanimli else '',
+                            nereden, os.path.join(BURADA, koy), ortam,
+                            'dosyanin bulundugu dizini' if ortam == 'KENZ_MUZIK_KAYNAK' else 'dosyanin yolunu'))
+    if shutil.which('fluidsynth') is None:
+        eksik.append('  EKSIK PROGRAM : fluidsynth (2.3.4 ile dogrulandi)\n    nereden     : apt install fluidsynth')
+    try:
+        import mido  # noqa: F401
+    except ImportError:
+        eksik.append('  EKSIK MODUL   : mido (1.3.3 ile dogrulandi)\n    nereden     : pip install mido')
+    if eksik:
+        raise SystemExit('bestele.py DURDU: muzigi kurmak icin gereken %d sey bulunamadi; hicbir dosya yazilmadi.\n' % len(eksik)
+                         + '\n'.join(eksik))
+    _DENETLENDI = True
+
+
+def kaynak_surum_uyarisi():
+    """Teslim edilen kayit BAGIMLILIKLAR'daki dosyalarla cizildi.  Bulunan dosya baska bir surumse UYARIR (durmaz):
+    parca ayni kurulur ama cikti bayt bayt ayni olmayabilir."""
+    for ad, (yol, _bakilan, _ortam, boyut, ozet, _nereden, _koy) in DIS_DOSYA.items():
+        if os.path.getsize(yol) != boyut or _md5(yol) != ozet:
+            print('UYARI: %s\n       %s teslim edilen kaydin cizildigi dosya DEGIL (beklenen %d bayt, md5 %s):\n'
+                  '       cikti teslim edilen muzik.wav ile bayt bayt ayni olmayabilir.' % (ad, yol, boyut, ozet), file=sys.stderr)
+
+
+FS_GECIKME = 64          # fluidsynth: nota olayi bir sonraki 64 ornekli blokta baslar (olculdu)
+
+# ad -> (soundfont, banka, program, tur, kuyruk_s, mono mu, stereo genislik)
+#   tur 'sus' = tutulan (seviye 0.4-2.0 s RMS'ine gore esitlenir), 'tel' = cekilen/vurulan (ilk 0.4 s)
+CALGILAR = {
+    'yayli':  (FR3, 0, 48, 'sus', 1.0, False, 0.80),   # FluidR3_GM "Strings" (topluluk)
+    'yayli2': (GU, 0, 48, 'sus', 1.0, False, 1.00),    # GeneralUser GS "Fast Strings"
+    'korno':  (FR3, 0, 60, 'sus', 0.6, False, 0.90),   # FluidR3_GM "French Horns" (grup)
+    'korno1': (GU, 1, 60, 'sus', 0.6, True, 0.0),      # GeneralUser GS "Solo French Horn"
+    'korno2': (GU, 0, 60, 'sus', 0.6, False, 1.00),    # GeneralUser GS "French Horns" (grup; en temiz spektrum)
+    'kbas':   (FR3, 0, 43, 'sus', 0.6, True, 0.0),     # FluidR3_GM "Contrabass"
+    'arp':    (GU, 0, 46, 'tel', 3.2, True, 0.0),      # GeneralUser GS "Orchestral Harp"
+    'piyano': (GU, 0, 0, 'tel', 3.5, True, 0.0),       # GeneralUser GS "Grand Piano" (dusuk hiz = yumusak)
+    'piyano2': (FR3, 0, 0, 'tel', 3.0, True, 0.0),     # FluidR3_GM "Yamaha Grand Piano" (ust oktav piriltisi: biraz hava)
+    'cello':  (GU, 0, 42, 'sus', 0.4, True, 0.0),      # GeneralUser GS "Cello" (motivasyon basi: kisa marcato / spiccato notalar)
+}
+
+
+def _fs_bas(sf2, banka, prog, notalar, kuyruk, egim=None):
+    """notalar: [(midi, hiz, sure_s)]. Her nota ayri bir yuvaya basilir; (2, n) dizileri doner.
+    1 tik = 1 ms; yuvalar 4 ms'nin (= 192 ornek = 3 fluidsynth blogu) kati -> ornek hassasiyeti."""
+    kaynak_denetle()
+    import mido
+    anahtar = hashlib.md5(repr((os.path.basename(sf2), banka, prog, notalar, kuyruk, egim)).encode()).hexdigest()[:20]
+    os.makedirs(ONBELLEK, exist_ok=True)
+    dosya = os.path.join(ONBELLEK, anahtar + '.npz')
+    if os.path.exists(dosya):
+        z = np.load(dosya)
+        return [z['n%d' % i].astype(np.float64) for i in range(len(notalar))]
+    mid = mido.MidiFile(ticks_per_beat=500)
+    tr = mido.MidiTrack()
+    mid.tracks.append(tr)
+    tr.append(mido.MetaMessage('set_tempo', tempo=500000, time=0))
+    tr.append(mido.Message('control_change', control=0, value=banka, time=0))
+    tr.append(mido.Message('program_change', program=prog, time=0))
+    t, son, bas, olay = 1000, 0, [], []
+    for i, (p, v, d) in enumerate(notalar):
+        dm = int(round(d * 1000))
+        b = 0 if egim is None else int(round(-egim[i] / 200.0 * 8192))       # sent -> pitch bend (+-200 sent)
+        olay.append((t - 8, 'bend', max(-8191, min(8191, b)), 0))
+        olay.append((t, 'on', p, v))
+        olay.append((t + dm, 'off', p, 0))
+        bas.append(t)
+        t = (t + dm + int(kuyruk * 1000) + 15) // 4 * 4
+    for (tt, k, p, v) in olay:
+        if k == 'bend':
+            tr.append(mido.Message('pitchwheel', pitch=p, time=tt - son))
+        else:
+            tr.append(mido.Message('note_on' if k == 'on' else 'note_off', note=p, velocity=v, time=tt - son))
+        son = tt
+    tr.append(mido.Message('control_change', control=120, value=0, time=t + 500 - son))
+    with tempfile.TemporaryDirectory() as td:
+        mf, wf = os.path.join(td, 'b.mid'), os.path.join(td, 'b.wav')
+        mid.save(mf)
+        r = subprocess.run(['fluidsynth', '-ni', '-g', '1.0', '-r', str(SR), '-R', '0', '-C', '0',
+                            '-o', 'synth.polyphony=256', '-O', 'float', '-T', 'wav', '-F', wf, sf2, mf],
+                           capture_output=True, text=True)
+        if not os.path.exists(wf):
+            raise RuntimeError('fluidsynth basarisiz: ' + r.stderr[-500:])
+        x, sr = sf.read(wf, always_2d=True, dtype='float64')
+        assert sr == SR
+    out = []
+    for s, (p, v, d) in zip(bas, notalar):
+        a = s * 48 + FS_GECIKME
+        b = a + int((d + kuyruk) * SR)
+        seg = x[a:b].T.copy()
+        if seg.shape[1] < b - a:
+            seg = np.pad(seg, ((0, 0), (0, b - a - seg.shape[1])))
+        out.append(seg)
+    np.savez(dosya, **{'n%d' % i: o.astype(np.float32) for i, o in enumerate(out)})
+    return out
+
+
+def _sent_olc(mono, midi, harmonikler=(1, 2)):
+    """Akort sapmasi (sent): temel ve 2. armonik cevresindeki +-45 sentlik bantlarin guc agirlik merkezi."""
+    nfft = len(mono)
+    S = np.abs(np.fft.rfft(mono * np.hanning(nfft))) ** 2
+    f = np.fft.rfftfreq(nfft, 1.0 / SR)
+    f0 = hz(midi)
+    pay, payda = 0.0, 0.0
+    for k in harmonikler:
+        b = (f > k * f0 * 2 ** (-45 / 1200.0)) & (f < k * f0 * 2 ** (45 / 1200.0))
+        if b.sum() < 3 or S[b].sum() <= 0:
+            continue
+        fm = (f[b] * S[b]).sum() / S[b].sum()
+        w = np.sqrt(S[b].sum())
+        pay += w * 1200 * np.log2(fm / (k * f0))
+        payda += w
+    return pay / payda if payda > 0 else 0.0
+
+
+class Calgi:
+    """Bir soundfont sesi: istenen (perde, hiz) notalarini basar, akordunu ve seviyesini esitler."""
+
+    def __init__(self, ad):
+        self.ad = ad
+        (self.sf2, self.banka, self.prog, self.tur, self.kuyruk, self.mono, self.genislik) = CALGILAR[ad]
+        self.istek = {}          # (midi, hiz) -> en uzun sure (s)
+        self.nota = {}
+        self.sent = {}
+
+    def iste(self, midi, hiz, sure_s):
+        k = (int(midi), int(hiz))
+        self.istek[k] = max(self.istek.get(k, 0.0), float(sure_s))
+
+    def hazirla(self):
+        if not self.istek:
+            return
+        anahtarlar = sorted(self.istek)
+        # 1. gecis: kalibrasyon (akort olcumu) -- 2.6 s'lik notalar
+        kal = _fs_bas(self.sf2, self.banka, self.prog, [(p, v, 2.6) for (p, v) in anahtarlar], self.kuyruk)
+        sent = []
+        for (p, v), x in zip(anahtarlar, kal):
+            m = x.mean(axis=0)
+            if self.tur == 'sus':
+                c = _sent_olc(m[int(0.5 * SR):int(2.5 * SR)], p)
+            else:
+                c = _sent_olc(m[int(0.03 * SR):int(1.2 * SR)], p, harmonikler=(1,))
+            sent.append(float(np.clip(c, -25, 25)))
+        # 2. gecis: gercek notalar, akort duzeltmesi pitch-bend ile
+        notalar = [(p, v, round(self.istek[(p, v)] + 0.05, 2)) for (p, v) in anahtarlar]
+        ham = _fs_bas(self.sf2, self.banka, self.prog, notalar, self.kuyruk, egim=sent)
+        for (p, v), x, c in zip(anahtarlar, ham, sent):
+            if self.mono:
+                m = x.mean(axis=0)
+                x = np.vstack([m, m])
+            else:
+                mid, yan = (x[0] + x[1]) / 2, (x[0] - x[1]) / 2
+                # sol/sag dengesi esitlenir (bazi ornekler tusa gore kayik), genislik daraltilir
+                gl, gr = np.sqrt(np.mean(x[0] ** 2) + 1e-20), np.sqrt(np.mean(x[1] ** 2) + 1e-20)
+                yan = (x[0] / gl - x[1] / gr) * 0.5 * np.sqrt(gl * gr)
+                x = np.vstack([mid + self.genislik * yan, mid - self.genislik * yan])
+            if self.tur == 'sus':
+                seg = x[:, int(0.4 * SR):int(min(2.0, self.istek[(p, v)]) * SR)]
+                if seg.shape[1] < 2000:
+                    seg = x[:, :int(self.istek[(p, v)] * SR)]
+            else:
+                seg = x[:, :int(0.4 * SR)]
+            rms = np.sqrt(np.mean(seg ** 2) + 1e-20)
+            self.nota[(p, v)] = x * (0.1 / rms)
+            self.sent[(p, v)] = c
+
+    def al(self, midi, hiz):
+        return self.nota[(int(midi), int(hiz))]
+
+
+# ----------------------------------------------------------------------------
+# 4) SENTEZ  (numpy)
+# ----------------------------------------------------------------------------
+def zarf(n, atak, birak):
+    """Yukseltilmis-kosinus atak ve birakma (tik olmasin)."""
+    e = np.ones(n)
+    na = max(2, min(int(atak * SR), n // 2))
+    nb = max(2, min(int(birak * SR), n - na))
+    e[:na] = 0.5 - 0.5 * np.cos(np.pi * np.arange(na) / na)
+    e[n - nb:] *= 0.5 + 0.5 * np.cos(np.pi * (np.arange(nb) + 1) / nb)
+    return e
+
+
+def ag2(x):
+    return 1.0 / np.sqrt(1 + x ** 4)
+
+
+def synth_ped(m, sure, fc, atak=0.6, birak=1.0, tohum=0, det=6.0, sonum=None, tek=False):
+    """Yuvarlak analog synth pedi: 3 hafif akortsuz osilator (testere, 1/k^1.25), 2 kutuplu AG filtre.
+    Toplamsal kurulur -> ortusme yok, kismi sesler tam armonik. Stereo (2, n)."""
+    r = np.random.RandomState(7000 + tohum)
+    f0 = hz(m)
+    n = sure + int(birak * SR)
+    t = np.arange(n) / SR
+    out = np.zeros((2, n))
+    # tek=True: tek osilator, ortada (uc akortsuz osilatorun rastgele fazli toplami tutulan tek bir notada seviyeyi dalgalandirir)
+    for dk, pan in (((0.0, 0.0),) if tek else ((-1.0, -0.9), (0.13, 0.0), (0.92, 0.9))):
+        f = f0 * 2 ** ((dk * det + r.uniform(-1, 1) * det / 8.0) / 1200)
+        vib = 0.0012 * np.sin(2 * np.pi * (4.3 + 0.7 * r.rand()) * t + r.uniform(0, 6.28))
+        faz = 2 * np.pi * f * (t + np.cumsum(vib) / SR) + r.uniform(0, 6.28)
+        K = max(1, int(min(7000.0, 5.0 * fc) // f))
+        y = np.zeros(n)
+        for k in range(1, K + 1):
+            y += (1.0 / k ** 1.25) * (1 if k % 2 else -1) * ag2(k * f / fc) * np.sin(k * faz)
+        th = (pan + 1) * np.pi / 4
+        out[0] += np.cos(th) * y
+        out[1] += np.sin(th) * y
+    e = zarf(n, atak, birak)
+    if sonum:
+        e = e * np.exp(-np.maximum(t - sure / SR * 0.0, 0) / sonum)
+    return out * e * 0.5 * (f0 / 330.0) ** -0.25
+
+
+def synth_tus(m, sure_s, tau, parlak=0.5, atak=0.010, rng=None, us=1.35, det=2.5, faz_ref=None):
+    """Sicak analog 'tus' / cekme sesi: tam armonik kismi sesler (1/k^us), tizler daha cabuk soner,
+    +-det sentlik iki katman (det = 0: tek, vurusuz). Yumusak atak. Mono.
+    faz_ref verilirse (ayni notanin ornek katmanlari, mono): her kismi ses, ornekteki ayni frekansin FAZINDA baslar ->
+    tus govdesi orneklere her notada eklenir (rastgele ya da sabit bir faz farkiyla goturmez)."""
+    f0 = hz(m)
+    n = int(sure_s * SR)
+    t = np.arange(n) / SR
+    y = np.zeros(n)
+    K = max(2, int(min(6000.0, (3.0 + 9.0 * parlak) * f0, 5500.0) // f0))
+    if faz_ref is not None:
+        for k in range(1, K + 1):
+            a = (1.0 / k ** us) * (0.35 + 0.65 * parlak if k > 1 else 1.0)
+            faz, _ = faz_olc(faz_ref, 0, k * f0, min(len(faz_ref), int(0.080 * SR)))
+            y += 2.0 * a * np.exp(-t / (tau / k ** 0.65)) * np.cos(2 * np.pi * k * f0 * t + faz)
+        return 0.5 * y * zarf(n, atak, min(0.25, sure_s / 3)) * (f0 / 440.0) ** -0.30
+    for sgn in ((-1.0, 1.0) if det > 0 else (0.0, 0.0)):       # det = 0: tek osilator (kuyrukta vuru / dalgalanma olmaz)
+        f = f0 * 2 ** (sgn * det / 1200)
+        ph = rng.uniform(0, 2 * np.pi) if (rng is not None and det > 0) else 0.0
+        for k in range(1, K + 1):
+            a = (1.0 / k ** us) * (0.35 + 0.65 * parlak if k > 1 else 1.0)
+            y += a * np.exp(-t / (tau / k ** 0.65)) * np.sin(k * (2 * np.pi * f * t + ph))
+    return 0.5 * y * zarf(n, atak, min(0.25, sure_s / 3)) * (f0 / 440.0) ** -0.30
+
+
+def nabiz_zarfi(n, atak, tau, birak=0.025):
+    """Marcato / spiccato zarfi: yukseltilmis-kosinus atak (12-30 ms: yumusak ama belirgin), ustel sonum, kisa birakma."""
+    t = np.arange(n) / SR
+    e = np.exp(-t / tau)
+    na = max(2, min(int(atak * SR), n // 2))
+    nb = max(2, min(int(birak * SR), n - na))
+    e[:na] *= 0.5 - 0.5 * np.cos(np.pi * np.arange(na) / na)
+    e[n - nb:] *= 0.5 + 0.5 * np.cos(np.pi * (np.arange(nb) + 1) / nb)
+    return e
+
+
+NABIZ_GOVDE_K = 6          # govdenin kismi ses sayisi (ust siniri ayrica ~520 Hz)
+
+
+def nabiz_govde_gen(f0, parlak):
+    """Govdenin kismi ses genlikleri: 1/k^us (us: 2.2 -> 1.2, parlaklikla acilir); 5. armonik bastirilir (minor akorda
+    kokun 5. armonigi Mi# olur ve Mi ile surtusur); yuva agirligi 1/(1+(f/180)^4): govde ~70-250 Hz'de yasar,
+    ustunu cello ornegi tasir. -> [(k, genlik)]"""
+    us = 2.2 - 1.0 * parlak
+    kose = 145.0 if f0 < 108.0 else 180.0      # La2'nin altindaki notalarda (Do#2, Mi2, Sol#2) 2.-4. kismi sesler ~3-6 dB koyu: 80-100 Hz arayla
+    out = []                                   # dizilen kismi sesler puruz yapiyordu; bu notalarin tanimini bir oktav ustteki cello tasir
+    for k in range(1, NABIZ_GOVDE_K + 1):
+        fk = k * f0
+        if fk > 520.0:
+            break
+        out.append((k, k ** -us * (0.25 if k == 5 else 1.0) / (1.0 + (fk / kose) ** 4)))
+    r = np.sqrt(sum(a * a for (_, a) in out))            # perdeye gore yari esitleme: pes notalar (Do#2) tiz notalardan (Si3)
+    return [(k, a / np.sqrt(r)) for (k, a) in out]        # ~6 dB guclu kalir (agirlik), 13 dB degil (olcu olcu seviye oynamasin)
+
+
+def faz_olc(ref, t0, f, n):
+    """ref[t0:t0+n] icinde f frekansli bilesenin fazi (cos referansli) ve genligi: Hann pencereli tek frekans izdusumu."""
+    seg = ref[t0:t0 + n]
+    k = np.arange(len(seg))
+    w = np.hanning(len(seg))
+    c = np.sum(seg * w * np.exp(-2j * np.pi * f * k / SR))
+    return float(np.angle(c)), float(2 * abs(c) / (w.sum() + 1e-12))
+
+
+def sinus_katman(f, bas, n, atak, birak_n, faz_t0=0.0):
+    """Saf sinus; faz, nota basindan olculen zamana gore (butun katmanlar ayni anda sifir fazda baslar)."""
+    t = (np.arange(n) + faz_t0) / SR
+    y = np.sin(2 * np.pi * f * t)
+    e = np.ones(n)
+    na = int(atak * SR)
+    e[:na] = 0.5 - 0.5 * np.cos(np.pi * np.arange(na) / na)
+    e[n - birak_n:] *= 0.5 + 0.5 * np.cos(np.pi * (np.arange(birak_n) + 1) / birak_n)
+    return y * e
+
+
+def vurus_sesi(f_son=41.2034, sure_s=2.2):
+    """Varis vurusu: kece tokmakli bas davul benzeri derin, yumusak ton. Perde 2.1x'ten f_son'a (Mi1) kayar;
+    kayma bittikten sonra K2 sinusuyle ayni fazdadir (birbirini goturmez)."""
+    n = int(sure_s * SR)
+    t = np.arange(n) / SR
+    f = f_son * (1.0 + 1.1 * np.exp(-t / 0.035))
+    faz = 2 * np.pi * np.cumsum(f) / SR
+    faz -= (faz[-1] - 2 * np.pi * f_son * t[-1])            # asimptotik olarak sin(2 pi f_son t)
+    y = np.sin(faz) * np.exp(-t / 0.55)
+    return y * zarf(n, 0.010, 0.4)
+
+
+# ----------------------------------------------------------------------------
+# 5) ICRA
+# ----------------------------------------------------------------------------
+class Kanal:
+    def __init__(self):
+        self.x = np.zeros((2, N))
+
+    def ekle(self, bas, sig, pan=0.0, kazanc=1.0):
+        if bas < 0:
+            sig = sig[..., -bas:]
+            bas = 0
+        if sig.ndim == 1:
+            n = min(len(sig), N - bas)
+            if n <= 0:
+                return
+            th = (pan + 1) * np.pi / 4
+            self.x[0, bas:bas + n] += kazanc * np.cos(th) * sig[:n] * np.sqrt(2) * 0.7071
+            self.x[1, bas:bas + n] += kazanc * np.sin(th) * sig[:n] * np.sqrt(2) * 0.7071
+        else:
+            n = min(sig.shape[1], N - bas)
+            if n <= 0:
+                return
+            gl = np.cos((pan + 1) * np.pi / 4) * np.sqrt(2)
+            gr = np.sin((pan + 1) * np.pi / 4) * np.sqrt(2)
+            self.x[0, bas:bas + n] += kazanc * gl * sig[0, :n]
+            self.x[1, bas:bas + n] += kazanc * gr * sig[1, :n]
 
 
 def db(v):
     return 10 ** (v / 20.0)
 
 
-def zarf(n, atak, birak):
-    """Yukseltilmis-kosinus atak ve birakma rampalari (tik sesi olmasin diye)."""
-    e = np.ones(n)
-    na = max(2, int(atak * SR))
-    nb = max(2, int(birak * SR))
-    na = min(na, n // 2)
-    nb = min(nb, n - na)
-    e[:na] = 0.5 - 0.5 * np.cos(np.pi * np.arange(na) / na)
-    e[n - nb:] *= 0.5 + 0.5 * np.cos(np.pi * (np.arange(nb) + 1) / nb)
-    return e
-
-
-def ag(x, derece):
-    """Rezonanssiz (Butterworth) alcak geciren genligi, x = f/fc.  derece 2 -> 12 dB/okt, 3 -> 18, 4 -> 24."""
-    return 1.0 / np.sqrt(1.0 + x ** (2 * derece))
-
-
-def harmonik_sin(faz, K):
-    """k = 1..K icin sin(k*faz): Chebyshev yinelemesi (np.sin'den ~3 kat hizli)."""
-    c2 = 2.0 * np.cos(faz)
-    s0 = np.zeros_like(faz)
-    s1 = np.sin(faz)
-    for k in range(1, K + 1):
-        yield k, s1
-        s0, s1 = s1, c2 * s1 - s0
-
-
-# ---- Yumusak analog tus (motor): ucgen/yumusak testere, rezonanssiz AG filtre, nota basi zarf -----
-# Iki hafif akortsuz osilator (+-0.35 Hz, ayni fazda baslar). Filtre her notada acik baslar ve ~70 ms'de kapanir;
-# genlik 12 ms'de yukselir, yuvarlak bir sonumle tutma seviyesine iner, uzun birakma (pedal gibi).
-# Org gibi "kapili, duz tepeli" nota YOK: her nota sonumlenir.
-def tus(m, sure, fc0, rng, zarf_mik=1.2, tau_f=0.07, det_hz=0.35, atak=0.009, tau_d=0.12, tut=0.30, birak=0.14,
-        sonum=None, faz0=None, cent=0.0):
-    f0 = hz(m) * 2 ** (cent / 1200.0)
-    n = sure + int(birak * SR)
-    t = np.arange(n) / SR
-    fc = np.minimum(fc0 * (1.0 + zarf_mik * np.exp(-t / tau_f)), 4600.0)
-    y = np.zeros(n)
-    ph0 = rng.uniform(0, 2 * np.pi) if faz0 is None else faz0    # iki osilator ayni fazda baslar (atak her notada ayni dolulukta),
-    for sgn in (-1.0, 1.0):                         # sonra +-0.35 Hz ile yavasca ayrilir (hafif, canli bir hareket)
-        f = f0 + sgn * det_hz * rng.uniform(0.8, 1.2)
-        K = max(1, min(int(4500.0 // f), int(4.5 * fc.max() // f) + 1, 40))
-        for k, s in harmonik_sin(2 * np.pi * f * t + ph0, K):
-            a = (1.0 / k ** 1.35) * (0.70 if k % 2 == 0 else 1.0)       # ucgen ile testere arasi
-            y += a * ag((k * f) / fc, 3) * s
-    g = tut + (1 - tut) * np.exp(-t / tau_d)
-    if sonum:
-        g = g * np.exp(-t / sonum)
-    return 0.5 * y * g * zarf(n, atak, birak) * (f0 / 440.0) ** -0.30
-
-
-# ---- Telli (arp / kece cekicli piyano arasi): tam harmonik kismi sesler, tizler cabuk soner ------
-# Cekme noktasi tarak filtresi (beta), cift sonum (hizli + yavas), 6-8 ms yumusak atak.
-# Inharmoniklik YOK (can/metal tinisi olmasin): kismi sesler tam k x f0.
-def telli(m, sure_s, tau1, rng, parlak=1.0, atak=0.007, beta=0.15, us=1.45, birak=0.25, yavas=3.2, cent=0.0):
-    f0 = hz(m) * 2 ** (cent / 1200.0)
-    n = int(sure_s * SR)
-    t = np.arange(n) / SR
-    K = max(2, min(int(5000.0 // f0), 16))
-    y = np.zeros(n)
-    for k, s in harmonik_sin(2 * np.pi * f0 * t, K):
-        a = abs(np.sin(k * np.pi * beta)) / k ** us * parlak ** (k - 1)
-        tk = tau1 / (1.0 + 0.50 * (k - 1))
-        y += a * (0.72 * np.exp(-t / tk) + 0.28 * np.exp(-t / (yavas * tk))) * s
-    return y * zarf(n, atak, birak) * (f0 / 440.0) ** -0.25 / abs(np.sin(np.pi * beta))
-
-
-# ---- Yayli toplulugu (analog "string ensemble"): nota basina 3 ya da 5 akortsuz testere + vibrato ------
-# Ust harmonikler ataktan sonra gelir (parlaklik seviyeyi izler). `atla`: cikarilacak harmonikler.
-# hava > 0: yay havasi (3-9 kHz bandinda, zarfi izleyen cok hafif gurultu).
-# cent  : saf akort sapmasi.   dim_db: tutma suresi (tut) boyunca diminuendo (yay basinci azalir; duz blok degil).
-# esitle: kaynaklar rastgele fazla basladigi icin nota seviyeleri birkac dB dagilir; True ise notanin tutulan
-#         bolumunun RMS'i, kaynaklarin "ortalama" (faz-bagimsiz) toplamina esitlenir -> her nota ayni dolulukta.
-# ilk   : ilk calinan harmonik (yayli basta 2: temel kilitli sinuse birakilir).
-def yayli(m, sure, fc, atak=0.30, birak=0.8, tohum=0, det=8.0, vib_c=4.0, derece=3, pan_gen=0.8,
-          tut=None, sonum=None, atla=(), hava=0.0, ilk=1, us=1.0, nosc=3, cent=0.0, dim_db=0.0, esitle=False,
-          kabar=0.0, agir=None, faz_kat=1.0, tarak=None):
-    r = np.random.RandomState(9000 + tohum)
-    f0 = hz(m) * 2 ** (cent / 1200.0)
-    n = sure + int(birak * SR)
-    t = np.arange(n) / SR
-    e = zarf(n, atak, birak)
-    if kabar:                                            # hafif "messa di voce": notanin ortasina dogru kabarir
-        u = np.clip(t / max(sure / SR, 1e-3), 0, 1)
-        e = e * (1.0 - kabar + kabar * np.sin(np.pi * u ** 0.7))
-    if dim_db and tut:
-        e = e * 10 ** (-dim_db / 20.0 * np.clip(t / tut, 0, 1))
-    if sonum:
-        e = e * np.exp(-np.maximum(t - (tut or 0.0), 0.0) / sonum)
-    le = np.log(np.maximum(e, 1e-5))
-    e2, e3 = np.exp(0.45 * le), np.exp(0.9 * le)       # ust harmonikler icin ek zarf (gec gelir, erken gider)
-    out = np.zeros((2, n))
-    ham = np.zeros((2, n)) if esitle else None
-    vd = (2 ** (vib_c / 1200.0) - 1.0) * (1.0 - np.exp(-t / 0.5))
-    osc = ((-1.0, -1.0), (0.13, 0.0), (0.91, 1.0)) if nosc == 3 else \
-        ((-1.0, -1.0), (-0.45, -0.5), (0.13, 0.0), (0.55, 0.5), (0.91, 1.0))        # 5 kaynak: daha duzgun topluluk
-    # agir: kaynak agirliklari. Pes seslerde ortadaki kaynak baskin (1.0) ve digerleri hafif tutulur: esit agirlikli
-    # akortsuz kaynaklar 250 Hz altinda saniyeler suren derin vurular (olcu icinde 2-3 dB seviye gezinmesi) yapar.
-    if agir is not None:                               # baskin kaynak TAM perdede (akortsuzluk ve sapma yok)
-        osc = ((-1.0, -1.0), (-0.5, -0.5), (0.0, 0.0), (0.5, 0.5), (1.0, 1.0))
-    agir = (1.0,) * len(osc) if agir is None else agir
-    p_beklenen = 0.0
-    for (dk, pk), w_k in zip(osc, agir):
-        pan = pk * pan_gen
-        sapma = r.uniform(-1, 1) * det / 8.0
-        f = f0 * 2 ** ((dk * det + (sapma if dk else 0.0)) / 1200)
-        vib = vd * np.sin(2 * np.pi * (4.7 + 0.9 * r.rand()) * t + r.uniform(0, 6.28))
-        faz0 = r.uniform(0, 6.28)
-        faz = 2 * np.pi * f * (t + np.cumsum(vib) / SR) + faz_kat * faz0
-        K = max(1, min(int(12000.0 // f), int(5.0 * fc // f) + 1, 64))
-        y1 = np.zeros(n)
-        y2 = np.zeros(n)
-        y3 = np.zeros(n)
-        for k, s in harmonik_sin(faz, K):
-            if k < ilk or k in atla:
-                continue
-            a = w_k * (1.0 / k ** us) * ag(k * f / fc, derece)
-            if tarak:                                    # yay konumu taragi: |sin(k pi beta)|
-                a *= abs(np.sin(k * np.pi * tarak)) / abs(np.sin(np.pi * tarak))
-            p_beklenen += 0.5 * a * a
-            if k <= 2:
-                y1 += a * s
-            elif k <= 6:
-                y2 += a * s
-            else:
-                y3 += a * s
-        y = e * (y1 + e2 * y2 + e3 * y3)
-        th = (pan + 1) * np.pi / 4
-        out[0] += np.cos(th) * y
-        out[1] += np.sin(th) * y
-        if esitle:
-            ham[0] += np.cos(th) * (y1 + y2 + y3)
-            ham[1] += np.sin(th) * (y1 + y2 + y3)
-    if esitle:
-        a0, a1 = min(int(0.03 * SR), sure // 4), min(sure, int(3.0 * SR))
-        if a1 - a0 > int(0.04 * SR):
-            p_olc = np.sum(ham[:, a0:a1] ** 2) / (a1 - a0)
-            out *= float(np.clip(np.sqrt(p_beklenen / max(p_olc, 1e-12)), 0.6, 1.8))
-    if hava > 0:
-        g = r.standard_normal((2, n))
-        g = ss.sosfilt(ss.butter(2, [3000.0, 9000.0], 'band', fs=SR, output='sos'), g, axis=-1)
-        out += hava * g * (e * e3)[None, :]
-    return out * 0.45 * np.sqrt(3.0 / float(np.sum(np.square(agir)))) * (f0 / 330.0) ** -0.30
-
-
-# ---- Korno benzeri ses (tema): testere, hiza bagli AG filtre, ~450 Hz'te genis yumusak formant ------
-# Iki kaynak AYNI frekansta ve ayni fazda baslar; yalnizca vibratolari bagimsizdir (hiz / faz). Boylece temel
-# hicbir notada iptal olmaz (v1'de +-3.5 cent akortsuz uc kaynak rastgele fazla basliyor, bazi notalarin temeli
-# 6-12 dB dusuyordu); ust harmonikler vibrato farkiyla hafifce canlanir. 80 ms atak, hafif "messa di voce".
-def korno(m, sure, hiz, rng, atak=0.08, birak=0.16, tut=None, sonum=None, cent=0.0, dim_db=0.0, vib_c=4.5, kabar=0.08):
-    f0 = hz(m) * 2 ** (cent / 1200.0)
-    n = sure + int(birak * SR)
-    t = np.arange(n) / SR
-    e = zarf(n, atak, birak)
-    u = np.clip(t / max(sure / SR, 1e-3), 0, 1)
-    e = e * (1.0 - kabar + kabar * np.sin(np.pi * u ** 0.7))
-    if dim_db and tut:
-        e = e * 10 ** (-dim_db / 20.0 * np.clip(t / tut, 0, 1))
-    if sonum:
-        e = e * np.exp(-np.maximum(t - (tut or 0.0), 0.0) / sonum)
-    fc = np.clip(f0 * (1.5 + 3.2 * hiz * e), 380.0, 2800.0)
-    vd = (2 ** (vib_c / 1200.0) - 1.0) * np.clip((t - 0.30) / 0.5, 0, 1)
-    y = np.zeros(n)
-    faz0 = rng.uniform(0, 6.28)
-    for g in (1.0, 0.45):
-        vib = vd * np.sin(2 * np.pi * (4.8 + 0.6 * rng.rand()) * t + rng.uniform(0, 6.28))
-        faz = 2 * np.pi * f0 * (t + np.cumsum(vib) / SR) + faz0
-        K = max(1, min(int(10000.0 // f0), int(3.2 * fc.max() // f0) + 1, 40))
-        for k, s in harmonik_sin(faz, K):
-            form = 1.0 + 0.45 * np.exp(-(np.log2(k * f0 / 450.0)) ** 2 / (2 * 0.6 ** 2))
-            y += g * (form / k) * ag(k * f0 / fc, 4) * s
-    return 0.42 * (1.26 / 1.45) * y * e * (0.55 + 0.45 * hiz) * (f0 / 440.0) ** -0.20
-
-
-# ---- Bas yigini: mutlak-zaman fazli saf sinus kismi sesleri ------------------------------------
-def bas_kismi(f_taban, p, bas, n):
-    """p x f_taban frekansli kismi ses; faz mutlak zamana ve BAS_FAZ[p]'ye bagli (her zaman es fazli)."""
-    tabs = (bas + np.arange(n)) / SR
-    return np.sin(2 * np.pi * p * f_taban * tabs + BAS_FAZ.get(p, 0.0))
-
-
-def f_taban(kok):
-    """Akor koku ('C#', 'E', 'A', 'B') -> yiginin taban frekansi = f(bas-1) / 4."""
-    return hz(nn(BAS1_NOTA[kok])) / 4.0
-
-
-# Yay konumu (tel boyunun orani): 0.36 = klavye ustunde (sul tasto), yuvarlak ton. 3. ve 8. harmonik ~11 dB geride kalir:
-# kok oktavlari (2., 4.) besliden (3., 6.) belirgin olur, telefon hoparlorunde KOK okunur; dizi yine tamdir (org miksturu degil).
-YAY_KONUMU = 0.36
-PES_AGIR = (0.12, 0.18, 1.0, 0.18, 0.12)       # pes yaylilar: ortadaki kaynak baskin (seviye +-1.5 dB icinde kalir)
-
-
-def kilitli_p(m, kok):
-    """Bas notasi -> kokun harmonik dizisindeki kismi ses numarasi (Mi2 = 4, Sol#2 = 5 x Mi0, Fa#2 = 3 x Si0 ...)."""
-    oran = hz(m) / f_taban(kok)
-    p = int(round(oran))
-    assert abs(oran / p - 1.0) < 0.012, (m, kok, oran)       # saf oran esit duzenden en cok ~14 cent sapar
-    return p
-
-
-def bas1_notasi(kok, p, bas, sure, atak=0.06, birak=0.16, vurgu=1.0, sonum=None, tut=None, kabar=0.0):
-    """bas-1: kilitli saf sinus (p x f_taban). Govdesi (ust harmonikler) yayli bas katmanindadir."""
-    n = sure + int(birak * SR)
-    y = bas_kismi(f_taban(kok), p, bas, n)
-    e = zarf(n, atak, birak)
-    t = np.arange(n) / SR
-    if kabar:
-        u = np.clip(t / max(sure / SR, 1e-3), 0, 1)
-        e = e * (1.0 - kabar + kabar * np.sin(np.pi * u ** 0.7))
-    if sonum:
-        e = e * np.exp(-np.maximum(t - (tut or 0.0), 0.0) / sonum)
-    return vurgu * y * e
-
-
-def yayli_bas(m, sure, fc, tohum, atak=0.22, birak=0.45, cent=0.0, oktav=0, **kw):
-    """Yayli bas (hale): kontrbas grubu -- tam harmonik dizi (1/k), ~700 Hz alcak geciren (12 dB/okt), bes akortsuz
-    kaynak, hafif vibrato. oktav=0: bas-1 perdesi, temel CALINMAZ (kilitli sinus tasir). oktav=1: cello grubu,
-    bir oktav ustte, temeliyle (139-247 Hz)."""
-    # Akortsuzluk (cent) bas perdesine gore: pes notada daha genis (vuru 1-2 Hz olsun, saniyelerce surmesin).
-    # Kontrbas ve cello AYNI tohumla calinir ve cellonun kaynak fazlari kontrbasinkilerin 2 (ya da 4) katidir: cellonun
-    # k. harmonigi kontrbasin 2k. harmonigiyle her kaynakta es fazlidir (oktav ciftlemesi birbirini iptal etmez).
-    det = 5.0 * max(1.0, 330.0 / (2.0 * hz(m))) ** 0.5
-    return yayli(m + 12 * oktav, sure, fc, atak=atak, birak=birak, tohum=tohum, det=det, vib_c=2.5, derece=2,
-                 pan_gen=0.30, nosc=5, ilk=1 if oktav else 2, cent=cent, esitle=True, agir=PES_AGIR, faz_kat=float(2 ** oktav),
-                 tarak=YAY_KONUMU, **kw)
-
-
-# ---- Timpani / kece tokmakli vurus: yalnizca oktav ve besli kismi sesleri (2:3:4:6), bas yiginiyla es fazli
-def timpani(kok, bas, vurgu=1.0, uzun=1.0):
-    ft = f_taban(kok)
-    n = int(1.6 * uzun * SR)
-    t = np.arange(n) / SR
-    y = np.zeros(n)
-    for p, a, tau in ((4, 1.0, 0.60), (6, 0.45, 0.40), (8, 0.30, 0.30), (12, 0.10, 0.18)):
-        y += a * np.exp(-t / (tau * uzun)) * bas_kismi(ft, p, bas, n)
-    return vurgu * y * zarf(n, 0.009, 0.3)
-
-
-# ----------------------------------------------------------------------------
-# 4) ICRA  (notayi kanallara yaz)
-# ----------------------------------------------------------------------------
-class Kanal:
-    """Stereo kanal (bus)."""
-
-    def __init__(self):
-        self.x = np.zeros((2, N))
-
-    def ekle(self, bas, sig, pan=0.0, kazanc=1.0):
-        if sig.ndim == 1:
-            n = min(len(sig), N - bas)
-            if n <= 0:
-                return
-            th = (pan + 1) * np.pi / 4
-            self.x[0, bas:bas + n] += kazanc * np.cos(th) * sig[:n]
-            self.x[1, bas:bas + n] += kazanc * np.sin(th) * sig[:n]
-        else:
-            n = min(sig.shape[1], N - bas)
-            if n <= 0:
-                return
-            self.x[:, bas:bas + n] += kazanc * sig[:, :n]
-
-
-def yarim(o, anahtar, yari):
-    """Olcunun birinci (0) ya da ikinci (1) yarisindaki perdeler."""
-    v = o.get(anahtar, '')
-    return nl(v[yari] if isinstance(v, tuple) else v)
-
-
-def baglilar(anahtar, kes=()):
-    """Ardisik yarim olculerde ayni perde suruyorsa tek uzun nota yap -> (midi, ilk_yarim, yarim_sayisi).
-    kes: bu olculerin basinda butun acik notalar kapanir ve yeniden baslar."""
-    olcu = {o['no']: o for o in NOTA}
-    acik, sonuc = {}, []
-    kes_h = {2 * (no - 1) for no in kes}
-    for h in range(0, 48):
-        no = h // 2 + 1
-        simdi = set(yarim(olcu[no], anahtar, h % 2)) if no in olcu else set()
-        for m in list(acik):
-            if m not in simdi or h in kes_h:
-                sonuc.append((m, acik[m], h - acik[m]))
-                del acik[m]
-        for m in simdi:
-            if m not in acik:
-                acik[m] = h
-    return sorted(sonuc, key=lambda x: (x[1], x[0]))
-
-
-YARIM = OLCU // 2
-
-
-def icra():
-    rng = np.random.RandomState(20261202)        # motor
-    rng_t = np.random.RandomState(3000)          # tema
-    rng_z = np.random.RandomState(2200)          # timpani
-    rng_v = np.random.RandomState(VARIS_TOHUM)   # varis akoru (korno / telli fazlari)
-    rng_k = np.random.RandomState(6000)          # kart
-    rng_l = np.random.RandomState(6500)          # logo
-    K = {ad: Kanal() for ad in MIKS}
-    olcu = {o['no']: o for o in NOTA}
-
-    # ---- MOTOR I + telli ciftleme: olcu 1-23, kesintisiz onaltilik ----------------------------
-    def motor(kanal, anahtar, d_anahtar, kaz, pan_gen, tel_kanal=None, tel_kaz=0.060, tel_ilk=6):
-        for o in NOTA:
-            if anahtar not in o:
-                continue
-            no = o['no']
-            b0 = olcu_basi(no)
-            desen = DESEN[o[d_anahtar]]
-            bag = nl(o.get('bag', '')) if anahtar == 'M' else []
-            for i, s in enumerate(desen):
-                yuva = yarim(o, anahtar, i // 8)
-                ny = len(yuva)
-                gecis = bool(bag) and i >= 12
-                m = bag[i - 12] if gecis else yuva[min(s, ny - 1)]
-                # vurgu: olcu basi > vurus > digerleri  (resim her vurusta kesilir)
-                v = 4.0 if i == 0 else (3.5 if i % 4 == 0 else 0.0)
-                if gecis and i == 15:
-                    v -= 1.5                                  # gecis sesi hafif
-                if no == 1:                                   # acilis: sessizlikten kresendo
-                    v += -8.0 + 8.0 * i / 15.0
-                dv = float(np.clip(rng.normal(0.0, 0.8), -1.6, 1.6))     # dogal seviye oynamasi (zamanlama degil): +-1.6 dB
-                if i % 4 == 0:
-                    dv *= 0.4                                 # vurus notalari daha kararli (vurus seviyesi dalgalanmasin)
-                    if no < 14:
-                        v += 0.20 * 20.0 * np.log10(hz(m) / 440.0)    # pes vurus notasi one cikmasin (tus: f^-0.30)
-                v += dv
-                f0 = hz(m)
-                fc0 = max(KESIM_M[no - 1] * (f0 / 330.0) ** 0.6, 1.9 * f0)
-                fc0 *= 2 ** (0.10 * dv) * rng.uniform(0.94, 1.06) * (1.12 if i % 4 == 0 else 1.0)   # nota basi parlaklik
-                # faz0=0: tus, ayni notayi calan telli ciftlemeyle ayni fazda baslar (rastgele fazda bazi notalarin temeli
-                # birbirini goturuyor, vurus seviyeleri 3 dB oynuyordu). Olcu 14'ten itibaren atak daha parlak.
-                sig = tus(m, ONALTI, fc0, rng, zarf_mik=1.7 if no >= 14 else 1.2, faz0=0.0)
-                egim = (f0 / 440.0) ** 0.20 if no >= 14 else 1.0      # tus()'un pes vurgusunu (-0.30) azaltir
-                pan = pan_gen * (min(s, ny - 1) / max(1, ny - 1) - 0.5) * 2.0 * (1.0 if (no % 2 or pan_gen < 0.5) else -1.0)
-                K[kanal].ekle(b0 + i * ONALTI, sig, pan, kaz * db(v) * egim)
-                if tel_kanal and no >= tel_ilk:
-                    # telli ciftleme: vuruslarda belirgin, aralarda hafif (motorun parcasi, ayri bir nabiz sesi degil).
-                    # Olcu 14'ten itibaren (yaylilar ve tema one gectiginde) vuruslar 2 dB daha belirgin, aralar 1.5 dB.
-                    vt = v + (0.0 if i % 4 == 0 else -6.0)
-                    if no >= 14:
-                        vt += (3.0 if no >= 20 else 2.0) if i % 4 == 0 else 1.5
-                    sg = telli(m, 0.9, 0.28 if no >= 14 else 0.38, rng, parlak=0.82 + 0.007 * (no - 6), atak=0.006,
-                               us=1.30 if no >= 14 else 1.45)
-                    K[tel_kanal].ekle(b0 + i * ONALTI, sg, -6.0 * pan * (1.0 if no % 2 else -1.0), tel_kaz * db(vt) * ((f0 / 440.0) ** 0.45 if no >= 14 else 1.0))
-
-    motor('motor', 'M', 'dM', 0.105, 0.08, tel_kanal='tel')
-    motor('motor2', 'M2', 'dM2', 0.085, 0.85)
-
-    # ---- Alcak yayli pedi ve yuksek yaylilar: ortak sesler olcu cizgisini asarak baglanir -------------
-    def ped_derece(m, no0, h0):
-        """Ped sesinin akordaki yeri: 0 = kok, 1 = besli, 2 = uclu/onlu (ya da gecikme sesi)."""
-        yuva = sorted(yarim(olcu[no0], 'ped', h0 % 2))
-        return min(yuva.index(m), 2)
-
-    # Ped: kok - besli - ONLU (uclu ustte): tam akor, acik besli degil. Pes sesler ortada, ust ses genis.
-    for j, (m, h0, kac) in enumerate(baglilar('ped')):
-        b0 = h0 * YARIM
-        no0 = h0 // 2 + 1
-        son = (h0 + kac == 46)                       # 57.5'te biten notalar kisa birakilir (kisaltilmaz)
-        ilkn = (h0 == 0)
-        sig = yayli(m, kac * YARIM - (0 if son else int(0.10 * SR)), KESIM_PED[no0 - 1],
-                    atak=1.1 if ilkn else (0.45 if no0 < 14 else 0.32), birak=0.09 if son else 0.7,
-                    tohum=j, det=7.0 * max(1.0, 330.0 / hz(m)) ** 0.5, vib_c=3.0, derece=3, cent=saf_akor(m, olcu[no0]['akor']),
-                    pan_gen=1.0 * min(1.0, hz(m) / 330.0), nosc=5, esitle=True, agir=PES_AGIR)
-        ag_ = (PED_AGIRLIK if no0 < 6 else PED2_AGIRLIK)[ped_derece(m, no0, h0)]
-        if ag_ > 0:
-            K['ped' if no0 < 6 else 'ped2'].ekle(b0, sig, 0.0, 0.105 * ag_)
-
-    for j, (m, h0, kac) in enumerate(baglilar('ust', kes=UST_KES)):
-        b0 = h0 * YARIM
-        no0 = h0 // 2 + 1
-        son = (h0 + kac == 46)
-        sig = yayli(m, kac * YARIM - (0 if son else int(0.12 * SR)), KESIM_UST[no0],
-                    atak=0.9 if no0 < 14 else (0.40 if no0 < 18 else 0.28), birak=0.09 if son else 0.8,
-                    tohum=200 + j, det=9.0, vib_c=5.0, derece=2, pan_gen=0.95, hava=HAVA * hava_carpani(no0),
-                    nosc=5, esitle=True)
-        K['ust'].ekle(b0, sig, 0.0, 0.085)
-
-    # ---- TEMA -----------------------------------------------------------------------------------
-    def tema_cal(liste, hiz_f, korno_kaz=1.0, yay_kaz=0.0, oktav_alt=False, yay_alt_kaz=0.0):
-        for j, (no, vur, sure_v, ad) in enumerate(liste):
-            b0 = olcu_basi(no) + int(round(vur * VURUS))
-            sure = int(round(sure_v * VURUS))
-            m = nn(ad)
-            hiz = hiz_f(no)
-            son = (b0 + sure >= T_VARIS)
-            bk = 0.07 if son else 0.16
-            mk = m - 12 if oktav_alt else m
-            ct = saf_akor(m, olcu[no]['akor'], uclu=False) if sure_v >= 2 else 0.0    # uzun notada akorun beslisi saf (+2 cent)
-            kisa = 1.19 if sure_v <= 1 else 1.0        # dortluk ve sekizlik gecis notalari +1.5 dB (uzun notalarin arasinda kaybolmasin)
-            if korno_kaz > 0:
-                sig = korno(mk, sure, hiz, rng_t, atak=0.08 if sure_v > 1 else 0.06, birak=bk, cent=ct)
-                K['korno'].ekle(b0, sig, 0.0, 0.16 * korno_kaz * kisa)
-            if yay_kaz > 0:
-                fcy = 2800.0 + 1450.0 * hiz
-                sig = yayli(m, sure, fcy, atak=0.10 if sure_v > 1 else 0.07, birak=0.10 if son else 0.30,
-                            tohum=500 + 7 * j + no, det=7.0, vib_c=6.0, derece=2, pan_gen=0.95,
-                            hava=HAVA * hava_carpani(no), nosc=5, esitle=True, us=1.35, cent=ct)
-                K['tyay'].ekle(b0, sig, 0.0, 0.11 * yay_kaz * kisa * (hz(m) / 660.0) ** 0.35)   # tiz notalar zayiflamasin (tirmanis)
-            if yay_alt_kaz > 0:
-                sig = yayli(m - 12, sure, 2600.0 + 1400.0 * hiz, atak=0.10 if sure_v > 1 else 0.07,
-                            birak=0.10 if son else 0.30, tohum=800 + 7 * j + no, det=7.0, vib_c=5.0, derece=2,
-                            pan_gen=0.8, nosc=5, esitle=True, cent=ct)
-                K['tyay'].ekle(b0, sig, 0.0, 0.11 * yay_alt_kaz * kisa)
-
-    # Bolumler arasi seviye farki burada (DINAMIK['korno'] duzgun bir egri; nota ortasinda basamak yapmaz)
-    tema_cal(TEMA_PARCA, lambda no: HIZ_PARCA, korno_kaz=0.62)
-    tema_cal([q for q in TEMA if q[0] < 14], lambda no: HIZ_TEMA)
-    tema_cal([q for q in TEMA if q[0] >= 14], lambda no: HIZ_GUNES, yay_kaz=1.15)          # gun dogumu: yaylilar unison
-    tema_cal(TEMA_YINE, lambda no: HIZ_YINE, korno_kaz=0.60, oktav_alt=True, yay_kaz=1.55, yay_alt_kaz=0.4)  # oktavlarla
-
-    # ---- BAS: bes katman ----------------------------------------------------------------------------
-    # bas-1 (duyulan cizgi): kilitli sinus temel + yayli bas (hale) + olcu 14'ten itibaren cello oktavi
-    for jb, (no, vur, sure_v, ad) in enumerate(BAS1):
-        b0 = olcu_basi(no) + int(round(vur * VURUS))
-        sure = int(round(sure_v * VURUS))
-        m = nn(ad)
-        kok = olcu[no]['kok']
-        p = kilitli_p(m, kok)
-        cent = 1200.0 * np.log2(p * f_taban(kok) / hz(m))        # saf akort (Sol#2: -13.7, Fa#2: +2.0 cent)
-        kok_degil = (p != 4)
-        dortluk = no >= 20
-        son = (b0 + sure >= T_VARIS)
-        fcb = 520.0 + 8.0 * (no - 6)                             # yayli bas olcu olcu biraz acilir (520 -> 656 Hz)
-        minor = olcu[no]['akor'].startswith('C#m')
-        atla = (5, 10) if minor else ()       # minor akorda kokun 5. harmonigi (buyuk uclu) akorun kucuk uclusuyle surtunur
-        # cello: bas cizgisinin bir oktav ustu; olcu 20'de (E/G#) kokte kalir (Mi3): telefon hoparlorunde kok duyulsun
-        mc, centc = nn(BAS1_NOTA[kok]), 0.0               # cello her zaman KOKTE (bas cizgisi Sol#/Fa#'a gecse de): telefonda kok duyulur
-        okt_c = 2 if hz(mc) * 2 < 150.0 else 1            # cello temeli telefon bandinda (>= 150 Hz): Do# icin Do#4
-        kaz_c = 1.25 if okt_c == 2 else 1.0
-        if dortluk:
-            # yumusak atakli dortlukler: 70 ms atak, vurus icinde hafif sonum, sonraki notayla ortusen birakma
-            vg = 1.0 if vur == 0 else 0.92
-            sig = bas1_notasi(kok, p, b0, sure, atak=0.07, birak=0.07 if son else 0.22, sonum=0.9, tut=0.10, vurgu=vg)
-            yb = yayli_bas(m, sure - (0 if son else int(0.03 * SR)), fcb, 300 + jb, atak=0.07,
-                           birak=0.08 if son else 0.25, cent=cent, tut=0.10, sonum=1.1, atla=atla)
-            yc = yayli_bas(mc, sure - (0 if son else int(0.03 * SR)), fcb + 300.0, 300 + jb, oktav=okt_c, atak=0.07,
-                           birak=0.08 if son else 0.25, cent=centc, tut=0.10, sonum=1.1, atla=atla)
-        else:
-            vg = 0.88 if kok_degil else 1.0
-            sig = bas1_notasi(kok, p, b0, sure, atak=0.08, birak=0.26, vurgu=vg, kabar=0.10)
-            yb = yayli_bas(m, sure - int(0.06 * SR), fcb, 300 + jb, atak=0.25, birak=0.45, cent=cent, kabar=0.06, atla=atla)
-            yc = yayli_bas(mc, sure - int(0.06 * SR), fcb + 300.0, 300 + jb, oktav=okt_c, atak=0.30, birak=0.45,
-                           cent=centc, kabar=0.06, atla=atla)
-        K['bas1'].ekle(b0, sig, 0.0, 0.20)
-        K['hale'].ekle(b0, yb, 0.0, 0.17 * vg)
-        K['cel'].ekle(b0, yc, 0.0, 0.12 * vg * kaz_c)
-
-    # derin katmanlar (bas-2, bas-4, bas-3): akor koku degisene kadar tutar, birakma bir sonrakinin
-    # atagiyla ortusur (temel hic kesilmez)
-    bolut = []                                          # (kok, ilk_olcu, olcu_sayisi)
-    for o in NOTA:
-        if 'kok' not in o:
-            continue
-        if bolut and bolut[-1][0] == o['kok'] and bolut[-1][1] + bolut[-1][2] == o['no']:
-            bolut[-1] = (bolut[-1][0], bolut[-1][1], bolut[-1][2] + 1)
-        else:
-            bolut.append((o['kok'], o['no'], 1))
-    for j, (kok, no0, kac) in enumerate(bolut):
-        b0 = olcu_basi(no0)
-        son = (no0 + kac == 24)
-        sure = kac * OLCU
-        bk = 0.08 if son else 0.35
-        n = sure + int(bk * SR)
-        ud = np.clip(np.arange(n) / float(sure), 0, 1)
-        e = zarf(n, 0.085, bk) * (0.93 + 0.07 * np.sin(np.pi * ud ** 0.7))        # yay gibi hafif kabarir (duz pedal degil)
-        ft = f_taban(kok)
-        son_no = no0 + kac - 1
-        if son_no >= KATMAN_GIRIS['bas2']:
-            K['bas2'].ekle(b0, e * bas_kismi(ft, 2, b0, n), 0.0, 0.22)
-        if son_no >= KATMAN_GIRIS['bas4']:
-            K['bas4'].ekle(b0, e * bas_kismi(ft, 3, b0, n), 0.0, 0.070)
-        if son_no >= KATMAN_GIRIS['bas3'] and ft >= 27.0:
-            K['bas3'].ekle(b0, e * bas_kismi(ft, 1, b0, n), 0.0, 0.20)
-
-    # ---- Timpani: olcu 22 (La) ve 23'te (Si) cok yumusak, buyuyen tremolo (otuzikilik izgarada) ------------
-    for no, kok in ((22, 'A'), (23, 'B')):
-        b0 = olcu_basi(no)
-        for i in range(32):
-            ilerleme = ((no - 22) * 32 + i) / 63.0
-            v = -15.0 + 13.0 * ilerleme ** 0.8 + rng_z.uniform(-0.6, 0.6)
-            K['timp'].ekle(b0 + i * (ONALTI // 2), timpani(kok, b0 + i * (ONALTI // 2), uzun=0.45), 0.0, 0.050 * db(v))
-
-    # ---- VARIS (57.5 s): tek akor, tek harmonik dizi (Mi0'in 2, 3, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64. kismi sesleri).
-    # Yaylilar gibi sekillenir, blok gibi degil: 60 ms'de TAM seviyeyle iner (sonradan kabarmaz), ~1.5 s tutulurken
-    # 2.5 dB diminuendo yapar, genis gecikmeli vibrato; sonra kesilmez, yay kaldirilir gibi yavasca soner.
-    t0 = T_VARIS
-    TUT = 1.5
-    DIM = 2.0
-    for q, m in enumerate(nl(VARIS['yayli'])):
-        agirlik = {4: 1.15, 8: 1.00, 11: 0.55}[m % 12] * (0.6 if m == nn('G#4') else 1.0) * (0.75 if m >= nn('E6') else 1.0) * \
-            (0.85 if m >= nn('B5') else 1.0)                     # kok guclu, besli geride (Mi'lerin 3. harmonigi zaten Si), Sol#4 hafif / Sol#5 tam
-        alt = m < nn('B4')
-        sig = yayli(m, int((5.4 if alt else 4.6) * SR), 3000.0 if alt else 4500.0, atak=0.06, birak=0.9, tohum=1000 + q,
-                    det=7.0, vib_c=9.0, derece=2, pan_gen=0.85 * min(1.0, hz(m) / 330.0), tut=TUT,
-                    sonum=0.65 if (alt or m % 12 == 8) else 0.5, dim_db=DIM, hava=0.0 if alt else HAVA, nosc=5, cent=saf_e(m))
-        K['varis'].ekle(t0, sig, 0.0, 0.165 * agirlik)
-    for q, m in enumerate(nl(VARIS['korno'])):
-        sig = korno(m, int(4.4 * SR), 0.85, rng_v, atak=0.06, birak=0.8, tut=TUT, sonum=0.45, cent=saf_e(m), dim_db=DIM,
-                    vib_c=6.0, kabar=0.0)
-        K['varis'].ekle(t0, sig, (-0.25, 0.25, -0.12, 0.12, 0.0)[q], 0.14 * {4: 1.0, 8: 0.55, 11: 0.5}[m % 12])
-    for q, m in enumerate(nl(VARIS['tel'])):
-        sig = telli(m, 2.6, 0.60, rng_v, parlak=0.86, atak=0.008, yavas=2.2, birak=0.6, cent=saf_e(m))
-        K['varis'].ekle(t0, sig, (-0.3, 0.3, -0.15, 0.15, -0.05, 0.05)[q], 0.085 * (0.7 if m % 12 == 8 else 1.0))
-        sig = tus(m, int(1.2 * SR), 2600.0, rng_v, tau_d=0.5, tut=0.25, birak=1.0, sonum=1.0, cent=saf_e(m))
-        K['varis'].ekle(t0, sig, (0.3, -0.3, 0.15, -0.15, 0.05, -0.05)[q], 0.055)
-    # "ardisik isik": cok hafif, koyu, TAM akor (uclusuyle); tutulan akor sonerken altindan cikar, morendo
-    for q, m in enumerate(nl(VARIS['isik'])):
-        sig = yayli(m, int(5.0 * SR), 1300.0, atak=1.1, birak=0.85, tohum=1100 + q, det=6.0, vib_c=5.0, derece=3,
-                    pan_gen=0.3 * min(1.0, hz(m) / 330.0), tut=TUT, sonum=0.7, nosc=5, cent=saf_e(m))
-        K['varis'].ekle(t0, sig, 0.0, 0.036 * (1.2 if m % 12 == 8 else 1.0))
-    # bas: bes katmanin hepsi, en dolu hali (eserin en derin ani); 45 ms atak, yaylilarla birlikte diminuendo
-    ft = f_taban('E')
-    nvb = int(5.6 * SR)
-    tv = np.arange(nvb) / SR
-    ev = zarf(nvb, 0.045, 1.0) * 10 ** (-1.5 / 20.0 * np.clip(tv / TUT, 0, 1)) * np.exp(-np.maximum(tv - TUT, 0.0) / 0.50)
-    K['vbas'].ekle(t0, ev * bas_kismi(ft, 2, t0, nvb), 0.0, 0.33)                    # bas-2  Mi1 41.2 Hz
-    K['vbas'].ekle(t0, ev * bas_kismi(ft, 3, t0, nvb), 0.0, 0.085)                   # bas-4  Si1 61.8 Hz (saf besli)
-    K['vbas'].ekle(t0, ev * bas_kismi(ft, 1, t0, nvb), 0.0, 0.25)                    # bas-3  Mi0 20.6 Hz (gercek temel)
-    K['vbas'].ekle(t0, ev * bas_kismi(ft, 4, t0, nvb), 0.0, 0.29)                    # bas-1  Mi2 82.4 Hz
-    yb = yayli_bas(nn('E2'), int(4.6 * SR), 900.0, 390, atak=0.06, birak=0.9, tut=TUT, sonum=0.65, dim_db=DIM)
-    K['vbas'].ekle(t0, yb, 0.0, 0.30)
-    yc = yayli_bas(nn('E2'), int(4.6 * SR), 1150.0, 390, oktav=1, atak=0.06, birak=0.9, tut=TUT, sonum=0.65, dim_db=DIM)
-    K['vbas'].ekle(t0, yc, 0.0, 0.17)
-    # yumusak, derin vurus: kece tokmak (Mi2 timpani + Mi1 "bas davul" kismi sesi, yiginla es fazli) + boguk gumleme
-    K['vbas'].ekle(t0, timpani('E', t0, uzun=1.5), 0.0, 0.20)
-    nd = int(0.9 * SR)
-    td = np.arange(nd) / SR
-    K['vbas'].ekle(t0, np.exp(-td / 0.28) * zarf(nd, 0.012, 0.3) * bas_kismi(ft, 2, t0, nd), 0.0, 0.14)
-    gum = ss.sosfilt(ss.butter(2, [38.0, 140.0], 'band', fs=SR, output='sos'), rng_v.standard_normal(int(0.25 * SR)))
-    gum *= np.exp(-np.arange(len(gum)) / (0.045 * SR)) * zarf(len(gum), 0.010, 0.05)
-    K['vbas'].ekle(t0, gum, 0.0, 0.20)
-
-    # ---- KART: 60.0 / 61.25 / 62.5 s -- uc yumusak telli ton (alt oktavla ciftli, govdeli; saf akortlu) -------
-    for q, (tk, ad) in enumerate(zip(T_KART, KART_TONLARI)):
-        if '--kartsiz' in sys.argv:           # olcum: akorun kendi kuyrugu (kart tonlari olmadan)
-            break
-        m = nn(ad)
-        c = saf_e(m)
-        g = 4.5 * (1.5, 1.5, 1.7)[q]
-        K['kart'].ekle(tk, telli(m, 2.4, 0.42, rng_k, parlak=0.84, atak=0.005, yavas=1.9, cent=c), 0.0, 0.030 * g)
-        K['kart'].ekle(tk, telli(m - 12, 2.4, 0.48, rng_k, parlak=0.80, atak=0.006, yavas=1.9, cent=c), 0.0,
-                       0.013 * g * (1.0, 1.0, 0.4)[q])      # uclunun (Sol#) alt oktavi hafif
-        K['kart'].ekle(tk, tus(m, int(0.5 * SR), 2000.0, rng_k, tau_d=0.4, tut=0.2, birak=1.2, sonum=0.8, faz0=0.0, cent=c),
-                       0.0, 0.011 * g)
-
-    # ---- LOGO: 65.000 / 65.625 / 66.250 / 66.875 s, sonra 67.5'te Mi major ---------------------------------
-    for q, (tl, ad) in enumerate(zip(T_LOGO, LOGO_NOTALARI)):
-        m = nn(ad)
-        c = saf_e(m)
-        g = (1.0, 0.95, 0.92, 0.90)[q]
-        K['logo'].ekle(tl, telli(m, 3.0, 0.65, rng_l, parlak=0.86, atak=0.0045, yavas=2.4, cent=c), 0.0, 0.210 * g)
-        if nn('B3') <= m - 12 and m % 12 != 8:      # alt oktav ciftlemesi: 245 Hz ustunde ve uclu (Sol#) haric
-            K['logo'].ekle(tl, telli(m - 12, 3.0, 0.72, rng_l, parlak=0.82, atak=0.006, yavas=2.4, cent=c), 0.0, 0.080 * g)
-        K['logo'].ekle(tl, tus(m, int(0.5 * SR), 2300.0, rng_l, tau_d=0.4, tut=0.2, birak=1.2, sonum=0.8, faz0=0.0, cent=c),
-                       0.0, 0.080 * g)
-    t1 = T_SON_AKOR
-    for q, m in enumerate(nl(LOGO_AKORU['tel'])):
-        K['logo'].ekle(t1, telli(m, 2.8, 0.60, rng_l, parlak=0.85, atak=0.005, yavas=2.2, birak=0.5, cent=saf_e(m)), 0.0,
-                       0.065 * (0.75 if m % 12 == 8 else 1.0))
-    for q, m in enumerate(nl(LOGO_AKORU['yayli'])):
-        sig = yayli(m, int(2.6 * SR), 1500.0, atak=0.06, birak=0.6, tohum=1200 + q, det=6.0, vib_c=3.5, derece=3,
-                    pan_gen=0.35 * min(1.0, hz(m) / 330.0), tut=0.6, sonum=0.45, nosc=5, cent=saf_e(m))
-        K['logo'].ekle(t1, sig, 0.0, 0.052 * (0.7 if m % 12 == 8 else 1.0))
-    ftl = f_taban(LOGO_AKORU['kok'])
-    nlb = int(3.2 * SR)
-    tb = np.arange(nlb) / SR
-    el = zarf(nlb, 0.07, 0.8) * np.exp(-np.maximum(tb - 0.7, 0.0) / 0.55)
-    K['lbas'].ekle(t1, el * bas_kismi(ftl, 2, t1, nlb), 0.0, 0.085)                  # bas-2 (Mi1) hafif
-    K['lbas'].ekle(t1, bas1_notasi('E', 4, t1, int(2.4 * SR), atak=0.07, birak=0.6, tut=0.7, sonum=0.55), 0.0, 0.10)
-    yb = yayli_bas(nn('E2'), int(2.4 * SR), 700.0, 395, atak=0.07, birak=0.6, tut=0.7, sonum=0.55)
-    K['lbas'].ekle(t1, yb, 0.0, 0.06)                                                # bas-1'in yayli govdesi (telefon)
-    return K
-
-
-# ----------------------------------------------------------------------------
-# 5) MIKS
-# ----------------------------------------------------------------------------
-def egri(tablo, merkez=False, basamak=()):
-    """Olcu dB tablosundan ornek-basi kazanc egrisi (dB'de dogrusal). merkez=False: degerler olcu BASLARINDA;
-    merkez=True: olcu ORTALARINDA (ANA fader). basamak: bu olculerde onceki deger olcu cizgisine kadar tutulur."""
-    ilk = next(i for i, v in enumerate(tablo) if v is not None)
-    val = [tablo[ilk] if v is None else v for v in tablo]
-    tx = [olcu_basi(i + 1) + (OLCU / 2.0 if merkez else 0.0) for i in range(24)]
-    for no in basamak:
-        tx.append(olcu_basi(no) - 0.06 * SR)
-        val.append(val[no - 2])
-    sira = np.argsort(tx)
-    g = np.interp(np.arange(N), np.array(tx, dtype=float)[sira], np.array(val, dtype=float)[sira])
-    return 10 ** (g / 20.0)
-
-
-def mod_gecikme(x, taban_ms, derinlik_ms, hiz, faz, derinlik2_ms=0.0, hiz2=0.0):
-    idx = np.arange(len(x), dtype=np.float64)
-    d = taban_ms + derinlik_ms * np.sin(2 * np.pi * hiz * idx / SR + faz)
-    if derinlik2_ms:
-        d = d + derinlik2_ms * np.sin(2 * np.pi * hiz2 * idx / SR + 1.7 * faz)
-    return np.interp(idx - d * SR / 1000.0, idx, x, left=0.0)
-
-
-def topluluk(x, islak=0.5):
-    """Yayli 'ensemble' korosu: 3 module gecikme hatti, 120 derece fazli."""
-    y = np.zeros_like(x)
-    mono = x.mean(axis=0)
-    hat = [mod_gecikme(mono, 5.2, 1.1, 0.63, f, 0.22, 5.9) for f in (0.0, 2.094, 4.189)]
-    y[0] = (1 - 0.45 * islak / 0.5) * x[0] + islak * hat[0] + 0.6 * islak * hat[1]
-    y[1] = (1 - 0.45 * islak / 0.5) * x[1] + islak * hat[2] + 0.6 * islak * hat[1]
-    return y
-
-
-# --- Konser salonu durtu yaniti ----------------------------------------------------------------------
-# Ussel sonumlu gurultu; sonum suresi (RT60) frekansa gore SUREKLI degisir (oktav bantlari, kosinus-kare
-# gecisli -> toplamlari 1). Tizler cabuk soner (karanlik, ipeksi kuyruk). Peslerde dar, tizlerde genis.
-# On gecikme 30 ms, yogun ve duzensiz erken yansimalar (tarak etkisi yok).
-_RT_MERKEZ = [31.5, 63.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0, 16000.0]
-_RT_CARPAN = [0.80, 0.92, 1.02, 1.06, 1.04, 1.00, 0.84, 0.60, 0.38, 0.24]
-_RT_EGIM = [0.45, 0.75, 0.95, 1.00, 1.00, 0.95, 0.82, 0.60, 0.36, 0.18]     # baslangic spektrumu (karanlik)
-
-
-def salon_ir(rt_orta, uzunluk, on_gecikme=0.030, tohum=11, genislik=1.0):
-    """Tek (mono) sonumlu gurultu yaniti h kurulur; sol ve sag kanal ayni GENLIK spektrumunu tasir, yalnizca
-    fazlari farklidir:  H_L = H e^{+j th/2},  H_R = H e^{-j th/2}.  th(f): frekans boyunca yumusak rastgele faz,
-    peslerde ~0 (dar, mono), tizlerde genis. Boylece tutulan her ton iki kanalda ESIT enerjiyle cinlar (yalin
-    pasajlarda sol/sag dengesi kaymaz), kanallar arasi korelasyon ise e^{-w^2/2} ile ayarlanir."""
-    r = np.random.RandomState(tohum)
-    n = int(uzunluk * SR)
-    t = np.arange(n) / SR
-    W = np.fft.rfft(r.standard_normal(n))
-    lf = np.log2(np.maximum(np.fft.rfftfreq(n, 1.0 / SR), 1.0))
-    h = np.zeros(n)
-    nb = len(_RT_MERKEZ)
-    for i, fc in enumerate(_RT_MERKEZ):
-        d = lf - np.log2(fc)
-        mask = np.where(np.abs(d) < 1.0, np.cos(np.pi * d / 2.0) ** 2, 0.0)
-        if i == 0:
-            mask = np.where(d < 0, 1.0, mask)
-        if i == nb - 1:
-            mask = np.where(d > 0, 1.0, mask)
-        h += np.fft.irfft(W * mask, n) * 10 ** (-3.0 * t / (rt_orta * _RT_CARPAN[i])) * _RT_EGIM[i]
-    h *= (1.0 - np.exp(-t / 0.022))                           # daginik alanin yumusak kurulusu
-    # erken yansimalar: 9-95 ms arasinda 26 duzensiz, yumusatilmis vurus (toplam enerjinin ~%14'u)
-    e = np.zeros(n)
-    for k in range(26):
-        p_ = int((0.009 + 0.086 * r.rand() ** 1.3) * SR)
-        e[p_] += r.choice([-1.0, 1.0]) * np.exp(-p_ / (0.045 * SR))
-    yum = np.hanning(13)
-    e = np.convolve(e, yum / yum.sum(), mode='same')
-    h = h + e * np.sqrt(0.16 * np.sum(h ** 2) / np.sum(e ** 2))
-    h *= 0.5 + 0.5 * np.cos(np.pi * np.clip((t - (uzunluk - 0.4)) / 0.4, 0, 1))        # ucu yumusat
-    D = int(on_gecikme * SR)
-    nbuf = D + n + int(0.06 * SR)
-    buf = np.zeros(nbuf)
-    buf[D:D + n] = h
-    H = np.fft.rfft(buf)
-    f = np.fft.rfftfreq(nbuf, 1.0 / SR)
-    g = r.standard_normal(len(f))
-    cek = np.hanning(int(2 * 40.0 / f[1]) | 1)                # ~40 Hz'lik yumusatma -> ~+-12 ms dagilma
-    g = np.convolve(g, cek / np.sqrt(np.sum(cek ** 2)), mode='same')
-    w = genislik * np.interp(np.log2(np.maximum(f, 1.0)), np.log2([60.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0]),
-                             [0.08, 0.22, 0.60, 1.00, 1.35, 1.55, 1.65])
-    th = w * g
-    ir = np.vstack([np.fft.irfft(H * np.exp(0.5j * th), nbuf), np.fft.irfft(H * np.exp(-0.5j * th), nbuf)])
-    ir /= np.sqrt(np.sum(ir ** 2, axis=1, keepdims=True))     # kanal basina birim enerji
-    return ir
-
-
-def yanki(gonderim, ir, faz=None):
-    """Salon: (faz verilirse) gonderim hafifce module edilmis bir gecikmeden gecer (+-0.8 ms, 0.45 Hz; yalnizca montaj
-    salonlarinda), sonra konvolusyon. Boylece tutulan bir tonun salon donusu kuru sesle SABIT bir faz iliskisinde kalmaz: sol/sag dengesi
-    kaymaz (v1'de tutulan korno notalarinda 1.9 dB'ye varan kayma) ve kuyrukta duragan 'oda modu' olusmaz."""
-    g = gonderim
-    g = ss.sosfilt(ss.butter(2, 140.0, 'high', fs=SR, output='sos'), g, axis=-1)     # pesler salona gitmez
-    out = np.zeros((2, N))
-    for ch in range(2):
-        gm = g[ch] if faz is None else mod_gecikme(g[ch], 5.0, 0.8, 0.45, faz)     # iki kanalda ayni: genislik degismez
-        out[ch] = ss.fftconvolve(gm, ir[ch])[:N]
+def nabiz_notalari():
+    """NABIZ verisini cozer -> [dict(t0, n (ornek), no, vurus, izgara, sure_vurus, sesler=[(midi, f0, dB)], vurgu_db)]
+    Akort: kokler esit tamperaman (bas katmanlariyla ayni), akorun beslisi kokun tam 3/2 kati (K4 sinusleriyle ayni perde)."""
+    out = []
+    for no in sorted(NABIZ):
+        izgara, metin = NABIZ[no]
+        adimlar = metin.split()
+        assert abs(len(adimlar) * izgara - 4.0) < 1e-9, 'olcu %d: adim sayisi yanlis' % no
+        kok = NABIZ_KOK[AKOR[no]]
+        i = 0
+        while i < len(adimlar):
+            a = adimlar[i]
+            j = i + 1
+            while j < len(adimlar) and adimlar[j] == '-':
+                j += 1
+            if a not in ('.', '-'):
+                vurus = i * izgara
+                sure = (j - i) * izgara
+                sesler = []
+                for q, ad in enumerate(a.split('+')):
+                    m = nn(ad)
+                    f0 = hz(m - 7) * 1.5 if (m - kok) % 12 == 7 else hz(m)
+                    sesler.append((m, f0, 0.0 if q == 0 else (-5.5 if no >= 18 else -3.5)))   # son kademelerde ust oktav ana ses, alt oktav agirlik (-5.5 dB)
+                # vurgu: olcu basi en guclu, 3. vurus, sonra 2. ve 4. vurus; vurus disi sekizlik / onaltilik hafif
+                if izgara >= 2.0:
+                    v = 0.0
+                elif vurus == 0:
+                    v = 0.0
+                elif vurus == 2.0:
+                    v = -1.0
+                elif vurus == int(vurus):
+                    v = -2.0
+                elif vurus * 2 == int(vurus * 2):
+                    v = -5.5                                             # vurus disi sekizlik (eskiden -5: olculen vurgu derinligi 1-3 dB'de kaliyordu)
+                else:
+                    v = -7.0
+                if 18 <= no <= 22 and vurus >= 2.5:                       # auftakt: sonraki olcuye tirmanan kresendo (vurus disi notalar yine vurusun altinda kalir)
+                    v = {2.5: -5.5, 3.0: -2.0, 3.25: -4.5, 3.5: -3.5, 3.75: -2.5}[vurus]
+                if no == 23:                                             # son olcu: kosu boyunca kresendo; kosunun zayif notalari daha az geri cekilir
+                    v = {-5.5: -4.5, -7.0: -5.0}.get(v, v)               # (telefon bandinda da her nota ayri bir baslangic olarak olculsun)
+                    v += -2.0 + 3.0 * vurus / 4.0
+                out.append(dict(t0=ob(no, vurus), n=int(round(sure * VURUS)), no=no, vurus=vurus, izgara=izgara,
+                                sure=sure, sesler=sesler, vurgu=v))
+            i = j
     return out
 
 
-RT_SALON = 3.0          # montaj salonu, orta bant RT60 (s): buyuk konser salonu (katedral degil)
-RT_UZUN = 2.8           # varis akorunun salonu (v1: 3.6 s; kuyruk kilise hizinda sonuyordu)
-DONUS_DB = {'salon': -4.5, 'orta': -4.5, 'tema': -4.5, 'uzun': 0.0, 'logo': 0.0}      # salon donus seviyeleri (dB)
-MONTAJ = ('motor', 'tel', 'motor2', 'ped', 'ped2', 'ust', 'korno', 'tyay', 'bas1', 'bas2', 'bas4', 'bas3', 'hale',
-          'cel', 'timp')
+def nabiz_par(sure):
+    """Nota degerine gore zarf: (atak s, sonum sabiti s, en uzun ses suresi s). Kademe yukseldikce atak belirginlesir."""
+    if sure >= 4.0:
+        return 0.030, 0.55, 1.90
+    if sure >= 2.0:
+        return 0.026, 0.45, 1.22
+    if sure >= 1.0:
+        return 0.022, 0.28, 0.615
+    if sure >= 0.5:
+        return 0.016, 0.19, 0.304
+    return 0.012, 0.11, 0.150
 
 
-def miks(K):
+def motor_notalari():
+    """Motorun 23 olculuk nota dizisi: [(ornek, midi, olcu, adim)]."""
+    def gecis(alt, ust, akor_adi):
+        """alt < ust iki akor sesi arasindaki gecis notasi: akorun pentatonik komsulari (major akorda 2. ve 6.,
+        minor akorda 4. ve 7. derece) icinden ust sese en yakin olan. Boylece gecis notalari hic buyuk yedili,
+        tritona ya da dominant yedili olusturmaz; uygun ses yoksa alt ses yinelenir."""
+        kok = {'C#m': 1, 'A': 9, 'E': 4, 'B': 11, 'E/G#': 4, 'Bsus4': 11, 'Bacik': 11}[akor_adi]
+        izinli = {5, 10} if akor_adi == 'C#m' else {2, 9}
+        for m in range(ust - 1, alt, -1):
+            if (m - kok) % 12 in izinli:
+                return m
+        return alt
+    out = []
+    for no in range(1, 24):
+        bolum, desen = MOTOR_PLAN[no]
+        akor = AKOR[no]
+        for i, s in enumerate(MOTOR_DESEN[desen]):
+            a = akor
+            if akor == 'Bsus4>B':
+                a = 'Bsus4' if i < 8 else 'B'
+            if no in (8, 16) and i >= 12:
+                a = 'Bacik'                      # tema Mi'den gecerken Re# calinmaz
+            yuva = nl(MOTOR_YUVA[bolum][a])
+            if s == int(s):
+                m = yuva[int(s)]
+            else:
+                lo, hi = yuva[int(np.floor(s))], yuva[int(np.ceil(s))]
+                m = gecis(lo, hi, a)
+            out.append((ob(no) + i * ONALTI, m, no, i))
+    return out
+
+
+def baglilar(tablo, ilk, son):
+    """Olcu->nota tablosundan, ardisik olculerde suren perdeleri tek uzun nota yapar.
+    Deger demet ise olcu iki yariya bolunur. -> [(midi, baslangic_ornek, bitis_ornek)]"""
+    dilimler = []
+    for no in range(ilk, son + 1):
+        v = tablo.get(no)
+        if v is None:
+            continue
+        if isinstance(v, tuple):
+            dilimler.append((ob(no), ob(no, 2), set(nl(v[0]))))
+            dilimler.append((ob(no, 2), ob(no + 1), set(nl(v[1]))))
+        else:
+            dilimler.append((ob(no), ob(no + 1), set(nl(v))))
+    acik, sonuc = {}, []
+    onceki_bitis = None
+    for (a, b, kume) in dilimler:
+        if onceki_bitis is not None and a != onceki_bitis:
+            for m in list(acik):
+                sonuc.append((m, acik.pop(m), onceki_bitis))
+        for m in list(acik):
+            if m not in kume:
+                sonuc.append((m, acik.pop(m), a))
+        for m in kume:
+            if m not in acik:
+                acik[m] = a
+        onceki_bitis = b
+    for m in list(acik):
+        sonuc.append((m, acik.pop(m), onceki_bitis))
+    return sorted(sonuc, key=lambda x: (x[1], x[0]))
+
+
+def olcu_degeri(tablo, ornek):
+    """Olcu basi tablosundan (24 deger) verilen ornekteki dogrusal ara deger."""
+    return float(np.interp(ornek, [ob(i + 1) for i in range(len(tablo))], tablo))
+
+
+def icra(midi_yaz=True):
+    kaynak_denetle()
+    rng = np.random.RandomState(20261203)
+    C = {ad: Calgi(ad) for ad in CALGILAR}
+    K = {ad: Kanal() for ad in MIKS}
+    isler = []            # ertelenmis yerlestirmeler: ornekler basildiktan sonra calisir
+    midi_olay = {}        # calgi adi -> [(ornek, midi, hiz, sure_ornek)]  (belgeleme icin MIDI)
+
+    def sus(kanal, calgi, t0, t1, midi, kaz_db=0.0, pan=0.0, atak=0.08, birak=0.25, on_cek=0.0,
+            sekil=None, hiz=90, kes_hz=None):
+        """Tutulan ornek nota: [t0, t1) + birakma. on_cek: yavas atakli ornekler vurustan once baslar."""
+        sure = (t1 - t0) / SR + on_cek
+        C[calgi].iste(midi, hiz, sure + birak + 0.05)
+        midi_olay.setdefault(calgi, []).append((t0, midi, hiz, t1 - t0))
+
+        def yap():
+            x = C[calgi].al(midi, hiz)
+            n = min(x.shape[1], int((sure + birak) * SR))
+            e = zarf(n, atak, birak)
+            if sekil is not None:
+                tn = np.arange(n) / max(1, n - 1)
+                e = e * db(np.interp(tn, sekil[0], sekil[1]))
+            xs = x[:, :n]
+            if kes_hz:
+                xs = ss.sosfilt(ss.butter(4, kes_hz, 'low', fs=SR, output='sos'), xs, axis=-1)
+            K[kanal].ekle(t0 - int(on_cek * SR), xs * e, pan, db(kaz_db))
+        isler.append(yap)
+
+    def tel(kanal, calgi, t0, midi, hiz, kaz_db=0.0, pan=0.0, tau=None, uzun=1.4, kes_hz=None):
+        """Cekilen / vurulan ornek nota; tau ile ek ustel sonum, kes_hz ile nota basi parlaklik."""
+        C[calgi].iste(midi, hiz, uzun)
+        midi_olay.setdefault(calgi, []).append((t0, midi, hiz, int(0.25 * SR)))
+
+        def yap():
+            x = C[calgi].al(midi, hiz)
+            n = min(x.shape[1], int((uzun + 0.3) * SR))
+            y = x[0, :n].copy()
+            t = np.arange(n) / SR
+            e = zarf(n, 0.002, 0.3)
+            if tau:
+                e = e * np.exp(-t / tau)
+            if kes_hz:
+                y = ss.lfilter(*ss.butter(1, min(kes_hz, 20000.0), 'low', fs=SR), y)
+            K[kanal].ekle(t0, y * e, pan, db(kaz_db))
+        isler.append(yap)
+
+    # ============ MOTOR: olcu 1-23, kesintisiz onaltilik =====================================
+    notalar = motor_notalari()
+    ort = {}
+    for (t0, m, no, i) in notalar:
+        ort.setdefault(no, []).append(m)
+    ort = {no: float(np.mean(v)) for no, v in ort.items()}
+    for (t0, m, no, i) in notalar:
+        p = olcu_degeri(PARLAK, t0)
+        akor_sesi = (m % 12) in AKOR_SESLERI[no]
+        # M1: seviyeler artik deterministik oldugu icin vurgular yumusatildi (+5 / +4 -> +3.5 / +2 dB): vurus "hafifce ama acikca" duyulur
+        vurgu = 3.5 if i == 0 else (2.0 if i % 4 == 0 else (0.0 if i % 2 == 0 else -1.0))
+        if i == 0 and 2 <= no <= 5:
+            vurgu += 1.0                                  # acilista olcu basi 1 dB daha belirgin (yukselisi ana fader degil calgi tasisin)
+        if no == 1:
+            vurgu += -8.0 + 8.0 * i / 15.0               # acilis: sessizlikten kresendo
+        oyn = float(np.clip(rng.normal(0, 0.8), -1.5, 1.5))    # dogal seviye oynamasi (+-1.5 dB)
+        v_db = vurgu + oyn
+        parl = rng.uniform(0.8, 1.25)                     # nota basi parlaklik oynamasi
+        gen = 0.30 + 0.35 * max(0.0, 1.0 - p / 0.30)        # S10: acilista motor daha genis yayilir (ilk 22.5 s neredeyse monoydu)
+        pan = float(np.clip(gen * (m - ort[no]) / 12.0 + rng.uniform(-0.03, 0.03), -0.55, 0.55))
+        tau = (0.24 - 0.06 * p) * (1.0 if akor_sesi else 0.6)   # gecis notalari kisa: adim adim sesler ust uste binmesin
+        hiz_arp = int(np.clip(round((64 + 4 * vurgu + 2 * oyn) / 6.0) * 6, 40, 100))
+        hiz_pno = int(np.clip(round((58 + 10 * p + 3 * vurgu) / 6.0) * 6, 30, 84))     # M2: piyano bastan itibaren daha dolu calinir (46 -> 58)
+        if m <= nn('B5'):
+            tel('motor_arp', 'arp', t0, m, hiz_arp, v_db, pan, tau=tau, uzun=1.0,
+                kes_hz=(3600 + 9000 * p) * parl)                                  # M2: ornek katmanlari acilir (2200 -> 3600 Hz)
+        tel('motor_pno', 'piyano', t0, m, hiz_pno, v_db, -pan * 0.6, tau=tau, uzun=1.0,
+            kes_hz=(3000 + 8000 * p) * parl)                                      # M2: (1700 -> 3000 Hz)
+        # M1 (seviye piyangosu): eskiden +-2.5 sentlik iki osilator RASTGELE fazla basliyordu; vuru suresi notadan uzun
+        # oldugu icin her nota rastgele bir seviyede donuyordu (std 3.4-5.1 dB). Artik tek fazli (det = 0): her nota yazilan seviyede.
+        rng.uniform(0, 2 * np.pi); rng.uniform(0, 2 * np.pi)      # eski iki faz cekilip atilir: oteki oynamalar secilen yorumla ayni kalir
+        # M2 (sinuse yakin acilis): tus govdesine gercek armonikler (2. armonik ~ -11 dB, 3. ~ -16 dB; eskiden -20 dB ve 3 kismi ses)
+        # M1: govde, ayni notanin arp + piyano ornekleri yerlestikten SONRA, onlarin fazinda sentezlenir (ertelenmis is)
+        def tus_yap(t0=t0, m=m, tau=tau, p=p, pan=pan, kaz=0.42 * db(v_db + (1.0 if i % 4 == 0 else 0.0))):
+            ref = (K['motor_arp'].x[:, t0:t0 + int(0.080 * SR)] + K['motor_pno'].x[:, t0:t0 + int(0.080 * SR)]
+                   + K['motor_syn'].x[:, t0:t0 + int(0.080 * SR)]).sum(axis=0)
+            sig = synth_tus(m, 0.8, tau=tau * 0.9, parlak=0.40 + 0.25 * p, atak=0.008, rng=None, us=1.5, det=0.0, faz_ref=ref)
+            K['motor_syn'].ekle(t0, sig, pan * (0.5 + 0.4 * max(0.0, 1.0 - p / 0.30)), kaz)
+        isler.append(tus_yap)
+        if m + 12 <= nn('B5') and ((no >= 14 and i % 2 == 0) or (no >= 10 and i % 4 == 0)):   # ust oktav piriltisi: olcu 10'dan vuruslarda, 14'ten sekizliklerde
+            tel('motor_ust', 'piyano2', t0, m + 12, 66, v_db + ((1.5 if i == 0 else 2.0) if i % 4 == 0 else -5.0) - (3.0 if no < 14 else 0.0),   # +1.5 / +2: yumusatilan vurgu piriltiyi geri cekmesin (secilen kayittaki seviye)
+                 -pan * 1.6, tau=0.20, uzun=0.9, kes_hz=12000 * parl)
+        # sol el: her vurusta kok / besli (olcu 2'den itibaren)
+        if i % 4 == 0 and no >= 2:
+            a = AKOR[no]
+            if a == 'Bsus4>B':
+                a = 'Bsus4'
+            ms = nn(SOL_EL[a][(i // 4) % 2])
+            if no in (10, 11, 18):
+                ms = nn('C#4')                               # S3: Do# minorun kalin olculerinde sol el yalnizca Do#4 (Do#3'u artik motivasyon basi veriyor)
+            g = (1.5 if i == 0 else 0.0) + oyn * 0.5 + (3.5 if 10 <= no <= 13 else (2.0 if no >= 14 else 0.0))
+            tel('motor_sol', 'piyano', t0, ms, 60, g, 0.05, tau=0.30, uzun=1.2, kes_hz=2000 + 3000 * p)
+            tel('motor_sol', 'arp', t0, ms, 76, g - 1.0, -0.05, tau=0.30, uzun=1.2, kes_hz=3000 + 3000 * p)
+
+    # ============ PED: analog synth + kornolar + yaylilar; akor degisiminde yeniden calinir ============
+    araliklar, bas_no = [], 1
+    for no in range(2, 25):                                # ayni akorun suren olculeri tek aralik
+        if no == 24 or AKOR[no] != AKOR[bas_no]:
+            araliklar.append((bas_no, no - 1))
+            bas_no = no
+    kokler = {'C#m': 1, 'A': 9, 'E': 4, 'B': 11, 'E/G#': 4, 'Bsus4>B': 11}
+    j = 0
+    for (n0, n1) in araliklar:
+        kok = kokler[AKOR[n0]]
+        for (m, a, b) in baglilar(PED, n0, n1):
+            j += 1
+            no = a // OLCU + 1
+            p = olcu_degeri(PARLAK, a)
+            son = (b >= T_VARIS)
+            ilk = (a == 0)
+            agr = 0.0 if m % 12 == kok else -5.0             # kok one cikar (telefon hoparlorunde de kok okunur)
+            sig = synth_ped(m, b - a - (0 if son else int(0.06 * SR)), 800 + 1700 * p,          # M2: ped de acilir (480 -> 800 Hz)
+                            atak=1.4 if ilk else (0.5 if no < 14 else 0.30), birak=0.06 if son else 0.32, tohum=j)
+            K['ped_syn'].ekle(a, sig, 0.0, 0.5 * db(agr))
+            if no >= 10:                                      # yaylilar tam tema ile girer
+                sus('ped_yay', 'yayli2', a, b, m, kaz_db=agr, pan=0.0, atak=0.45, birak=0.07 if son else 0.30)
+                sus('ped_yay', 'yayli', a, b, m, kaz_db=agr - 5.0, pan=0.0, atak=0.45, birak=0.07 if son else 0.30)
+            if no >= 6 and m <= nn('A4'):                     # korno pedi (olcu 6'dan): alttaki sesler
+                sus('ped_korno', 'korno2', a, b, m, kaz_db=agr, pan=0.08, atak=0.30, birak=0.07 if son else 0.30)
+        for (m, a, b) in baglilar(TIZ, n0, n1):
+            j += 1
+            son = (b >= T_VARIS)
+            p = olcu_degeri(PARLAK, a)
+            sig = synth_ped(m, b - a - (0 if son else int(0.06 * SR)), 900 + 1500 * p, atak=1.0 if a == ob(14) else 0.35,
+                            birak=0.06 if son else 0.32, tohum=500 + j, det=5.0)
+            K['tiz_syn'].ekle(a, sig, 0.0, 0.5)
+            sus('tiz_yay', 'yayli2', a, b, m, kaz_db=0.0 if m < nn('A5') else -2.0, pan=-0.20,
+                atak=1.0 if a == ob(14) else 0.35, birak=0.07 if son else 0.30)
+            sus('tiz_yay', 'yayli', a, b, m, kaz_db=-4.0, pan=0.20, atak=1.0 if a == ob(14) else 0.35,
+                birak=0.07 if son else 0.30)
+        for (m, a, b) in baglilar(KORNO_ARMONI, n0, n1):
+            sus('tema_korno', 'korno2', a, b, m, kaz_db=-4.0 if m % 12 == kok else -7.0, pan=0.0, atak=0.10,
+                birak=0.07 if b >= T_VARIS else 0.25)
+
+    # ============ TEMA ===============================================================================
+    def tema_cal(liste, oktav, kanallar, kaz=0.0, ust_sinir=None):
+        """kanallar: [(kanal, calgi, kaz_db, pan, atak, on_cek)]"""
+        for q, (no, v0, sv, ad) in enumerate(liste):
+            m = nn(ad) + 12 * oktav
+            if ust_sinir is not None and m > ust_sinir:
+                continue
+            a, b = ob(no, v0), ob(no, v0 + sv)
+            son = (b >= T_VARIS)
+            uzun = sv >= 3
+            sekil = ([0, 0.45, 1.0], [-1.0, 0.6, -0.8]) if uzun else None      # uzun notalar nefes alir
+            for (kanal, calgi, kdb, pan, atak, on_cek) in kanallar:
+                sus(kanal, calgi, a, b + (0 if son else int(0.03 * SR)), m, kaz_db=kaz + kdb, pan=pan, atak=atak,
+                    birak=0.07 if son else 0.18, on_cek=on_cek, sekil=sekil)
+
+    def tema_synth(liste, oktav, kaz_db, fc0, fc1, kanal='tema_syn'):
+        for q, (no, v0, sv, ad) in enumerate(liste):
+            a, b = ob(no, v0), ob(no, v0 + sv)
+            m = nn(ad) + 12 * oktav
+            fc = max(fc0 + (fc1 - fc0) * (no - 10) / 13.0, 2.2 * hz(m))
+            sig = synth_ped(m, b - a, fc, atak=0.07, birak=0.06 if b >= T_VARIS else 0.20, tohum=900 + 31 * oktav + q, det=4.0)
+            K[kanal].ekle(a, sig, 0.0, 0.5 * db(kaz_db))
+
+    KORNOLAR = [('tema_korno', 'korno2', 0.0, -0.08, 0.06, 0.0), ('tema_korno', 'korno', -3.0, 0.10, 0.07, 0.0),
+                ('tema_korno', 'korno1', -4.0, 0.0, 0.06, 0.0)]
+    # on duyum (olcu 6-9): tek korno, uzakta
+    tema_cal(TEMA_PARCA, 0, [('tema_korno', 'korno1', -8.0, -0.05, 0.10, 0.0), ('tema_korno', 'korno2', -12.0, 0.05, 0.12, 0.0)])
+    # tam tema (olcu 10-17): kornolar + cello bolgesinde yaylilar, Mi3 oktavi
+    tema_cal(TEMA, 0, KORNOLAR + [('tema_yay', 'yayli2', 0.0, 0.14, 0.14, 0.04), ('tema_yay', 'yayli', -3.0, -0.14, 0.14, 0.04)])
+    tema_synth(TEMA, 0, -6.0, 700.0, 900.0)
+    # gun dogumu (olcu 14-17): ust oktav katilir (yaylilar + sicak synth)
+    gd = [x for x in TEMA if x[0] >= 14]
+    tema_cal(gd, 1, [('tema_ust', 'yayli2', -3.0, -0.18, 0.16, 0.04), ('tema_ust', 'yayli', -6.0, 0.18, 0.16, 0.04)])
+    tema_synth(gd, 1, -3.0, 2200.0, 2200.0)
+    # doruk (olcu 18-23): ana ses Mi4'ten Mi6'ya (sicak synth + yaylilar, Do#5'e kadar kornolar da)
+    tema_cal(TEMA_DORUK, 0, [('tema_ust', 'yayli2', 0.0, -0.18, 0.10, 0.03), ('tema_ust', 'yayli', -3.0, 0.18, 0.10, 0.03)])
+    tema_cal(TEMA_DORUK, 0, [('tema_korno', 'korno2', -1.0, 0.0, 0.06, 0.0)], ust_sinir=nn('C#5'))
+    tema_synth(TEMA_DORUK, 0, 0.0, 2200.0, 3400.0)
+    #   oktav alti: kornolar (Sol#4'e kadar) + yaylilar + synth
+    tema_cal([x for x in TEMA_DORUK if x[0] == 18], -1, KORNOLAR, kaz=-3.0)       # S3: olcu 18'de alt oktav kornolari 4 dB geride (en puruzlu olcuydu)
+    tema_cal([x for x in TEMA_DORUK if 19 <= x[0] <= 21], -1, KORNOLAR, kaz=-1.0)  # S5: olcu 19-21'de 2 dB geride (parlaklik cukuru)
+    tema_cal(TEMA_DORUK, -1, [('tema_yay', 'yayli2', 0.0, 0.14, 0.10, 0.03), ('tema_yay', 'yayli', -3.0, -0.14, 0.10, 0.03)])
+    tema_synth(TEMA_DORUK, -1, -5.0, 1000.0, 1300.0)
+
+    # ============ BAS: katman 1 (kontrbas + cello ornekleri) =========================================
+    for (no, v0, sv, ad) in BAS1:
+        m = nn(ad)
+        a, b = ob(no, v0), ob(no, v0 + sv)
+        son = (b >= T_VARIS)
+        dortluk = (no >= 18)
+        # S3: Do#3 kontrbas orneginin 5. / 6. armonigi temelinden guclu (Mi#5 = 691 Hz, akorun Mi5'ine surter) -> 380 Hz'de suzulur
+        sus('bas1', 'kbas', a, b, m, kaz_db=0.0, pan=0.0, atak=0.06 if dortluk else 0.08,
+            birak=0.07 if son else (0.16 if dortluk else 0.30), on_cek=0.03,
+            sekil=([0, 0.25, 1.0], [0.0, 0.5, -1.5]) if dortluk else None, kes_hz=380.0 if ad == 'C#3' else None)
+        sus('bas1', 'yayli', a, b, m, kaz_db=-7.0, pan=0.10, atak=0.09, birak=0.07 if son else 0.30, on_cek=0.03)
+        # hale: (1) cellolar bas cizgisini bir oktav ustten ciftler (150-500 Hz'de kok),
+        #       (2) kontrbas katman-2 perdesinde (temeli miksajda suzulur; 2.-5. armonikleri kalir)
+        bh = ob(13, 2) if no == 13 else b                    # S4: olcu 13'te hale yalnizca 1.-2. vurusta (temanin Si3'u La3 / Do#4 arasinda sikismasin)
+        sus('bas_hale', 'yayli2', a, bh, m + 12, kaz_db=1.5 if ad == 'C#3' else 0.0, pan=0.12, atak=0.08, birak=0.07 if son else 0.22, on_cek=0.03)   # S3: Do# takviyesi +3 -> +1.5
+        sus('bas_hale', 'korno2', a, bh, m + 12, kaz_db=0.5 if ad == 'C#3' else -1.0, pan=0.0, atak=0.07, birak=0.07 if son else 0.22)              # S3: +2 -> +0.5
+        if no >= 14:
+            sus('bas_hale', 'kbas', a, b, m - 12, kaz_db=-3.0, pan=0.0, atak=0.08,
+                birak=0.07 if son else 0.25, on_cek=0.03)
+
+    # ============ BAS: katman 2-4 (saf sinus, faz-uyumlu, saf oranlar 2:1 / 4:1 / 3:2) ================
+    for q, (no, kac, ad, k2, k3, k4) in enumerate(DERIN):
+        f1 = hz(nn(ad))
+        a, b = ob(no), ob(no + kac)
+        son = (b >= T_VARIS)
+        bn = int(0.07 * SR) if son else int(0.35 * SR)
+        n = (b - a) + (0 if son else bn)                         # birakmalar sonraki notanin atagina biner
+        y = np.zeros(n)
+        if k2:
+            y += 1.00 * sinus_katman(f1 / 2.0, a, n, 0.07, bn)
+        if k3 and f1 / 4.0 >= 27.0:
+            y += 0.90 * sinus_katman(f1 / 4.0, a, n, 0.09, bn) * (db(-3.0) if no == 18 else 1.0)
+        if k4:
+            y += 0.20 * sinus_katman(f1 * 0.75, a, n, 0.08, bn)
+        K['bas_derin'].ekle(a, y, 0.0, 0.25)
+
+    # ============ MOTIVASYON BASI: cello marcato / spiccato (220 Hz ustu); govdesi miks asamasinda sentezlenir ============
+    rn = np.random.RandomState(4242)                       # ayri rastgele dizi: secilen yorumun nota oynamalari degismez
+    HP_NABIZ = ss.butter(4, 220.0, 'high', fs=SR, output='sos')   # (eskiden 2. derece 150 Hz: govde ile cello 120-250 Hz'de ust uste biniyor, ayni nota farkli seviyede cikiyordu)
+
+    def nabiz_yay(t0, midi, n, atak, tau, fc, kaz_db, hiz=112, arm=4.5):
+        """Tutulan cello orneginden kisa nota: ornek, yayin oturdugu yerden (zarfin %30'una vardigi an - 10 ms) okunur,
+        kendi atagimiz (12-30 ms) ve ustel sonum islenir. 220 Hz alti suzulur (govdeyi faz-uyumlu sentez tasir),
+        220 Hz ustu enerjisi nota nota esitlenir (ornek bolgesine gore seviye oynamaz). arm = notayi izleyen alcak
+        geciren (temel frekansin kati): nota yalnizca ilk dort armonigini tasir (akorun beslisinde ilk ikisini); 5. ve
+        ustu armonikler (tema ve pedlerle vuru yapan, dalga bicimini sivrilten kisim) suzulur. fc = yay basinci (parlaklik)."""
+        C['cello'].iste(midi, hiz, n / SR + 0.45)
+        midi_olay.setdefault('cello', []).append((t0, midi, hiz, n))
+
+        def yap():
+            x = C['cello'].al(midi, hiz)[0]
+            e3 = np.sqrt(np.convolve(x ** 2, np.ones(144) / 144.0, 'same'))
+            ofs = max(0, int(np.argmax(e3 > 0.30 * e3[:int(0.6 * SR)].max())) - int(0.010 * SR))
+            xh = ss.sosfilt(HP_NABIZ, x)
+            xh = xh * (0.1 / (np.sqrt(np.mean(xh[ofs:ofs + int(0.25 * SR)] ** 2)) + 1e-12))
+            sos = ss.butter(2, fc, 'low', fs=SR, output='sos')
+            # notayi izleyen suzgec: cello katmani notanin 1.-4. armonigini tasir (oktav, onikili, cift oktav: akorla uyumlu); 5. ve
+            # ustu armonikler (minor akorda kokun 5. armonigi Mi#, 7. armonik...) miksle surtusup puruz yapiyordu ve dalga tepesini sivriltiyordu
+            xh = ss.sosfilt(ss.butter(4, arm * hz(midi), 'low', fs=SR, output='sos'), xh)
+            y = ss.sosfilt(sos, xh)[ofs:ofs + n]
+            K['nabiz_y'].ekle(t0, y * nabiz_zarfi(len(y), atak, tau), 0.0, db(kaz_db))
+        isler.append(yap)
+
+    nabiz = nabiz_notalari()
+    for nt in nabiz:
+        atak, tau, uzun = nabiz_par(nt['sure'])
+        n = min(nt['n'] - int(0.006 * SR), int(uzun * SR))
+        p = NABIZ_PARLAK[nt['no'] - 1]
+        oyn = float(np.clip(rn.normal(0, 0.4), -0.8, 0.8))     # dogal seviye oynamasi (+-0.8 dB)
+        parl = rn.uniform(0.93, 1.08)                          # nota basi yay basinci oynamasi
+        nt.update(ns=n, atak=atak, tau=tau, parlak=p, parl=parl, db=NABIZ_DB[nt['no'] - 1] + nt['vurgu'] + oyn)
+        # cello katmani: 100 Hz altindaki notalarda (Do#2, Mi2) cellolar basi bir OKTAV USTTEN ciftler (orkestradaki cello + kontrbas
+        # gibi): pes cello orneginin 2.-6. armonikleri 70-80 Hz arayla dizilir ve puruz yapar; temeli zaten sentez govdesi tasir.
+        cl = {}
+        kok = NABIZ_KOK[AKOR[nt['no']]]
+        for (m, f0, d) in nt['sesler']:
+            mc = m + 12 if m < nn('A2') else m
+            cl[mc] = max(cl.get(mc, -99.0), d)
+        for mc, d in cl.items():
+            # akorun BESLISI olan notalarda 3. armonik (akorun dokuzlusu: Mi majorde Si'nin Fa#'i) de kisilir: vurus disi beslilerde
+            # olculen puruz artisi (x1.3-1.5) buradan geliyordu
+            nabiz_yay(nt['t0'], mc, n, atak, tau, (550.0 + 1700.0 * p) * parl, nt['db'] + d + NABIZ_YAY_DB * p,
+                      arm=NABIZ_ARM[1] if (mc - kok) % 12 == 7 else NABIZ_ARM[0])   # yay basinci: 550 -> 2250 Hz (eskiden 450 -> 1450)
+
+    # ============ VARIS (57.5 s) =======================================================================
+    t0 = T_VARIS
+    tut = int(6.9 * SR)       # ornekler uzun basilir; ~1.5 s tutus ve sonraki sonum miksteki zarflarla verilir
+    for q, m in enumerate(nl(VARIS['korno'])):                   # govde: kornolar (temiz, sicak); kok onde
+        g = {4: 0.0, 11: -4.0, 8: -5.0}[m % 12] - (3.0 if m == nn('B4') else 0.0) + (3.5 if m == nn('E4') else 0.0)   # M3: kok besliden guclu, Sol#4 duyulur
+        sus('varis_korno', 'korno2', t0, t0 + tut, m, kaz_db=g, pan=-0.2 + 0.1 * q, atak=0.070, birak=0.3)
+        sus('varis_korno', 'korno', t0, t0 + tut, m, kaz_db=g - 4.0, pan=0.2 - 0.1 * q, atak=0.070, birak=0.3)
+    for q, m in enumerate(nl(VARIS['yayli_orta'])):               # yaylilar: 1.5 s sonra yay kalkar (ayri zarf)
+        g = {4: -1.0, 11: -4.0}[m % 12]
+        sus('varis_yay', 'yayli2', t0, t0 + tut, m, kaz_db=g, pan=(-0.3, 0.3, -0.15, 0.15)[q], atak=0.070, birak=0.3)
+    for q, m in enumerate(nl(VARIS['yayli_tiz'])):
+        sus('varis_yay', 'yayli2', t0, t0 + tut, m, kaz_db=(1.0, 3.0, 1.0, 2.0)[q], pan=-0.25 + 0.16 * q, atak=0.070, birak=0.3)   # M3: ust yaylilar one (eskiden -5 / -3 / -6 / -5)
+    for q, m in enumerate(nl(VARIS['ped'])):
+        gp = {4: -1.0, 11: -4.0}[m % 12] - (5.0 if m == nn('B4') else 0.0)               # M3: Si4 geri (kok besliden guclu)
+        sig = synth_ped(m, tut, 3400.0, atak=0.070, birak=0.3, tohum=300 + q, det=2.0)   # M3: parlak ped 2400 -> 3400 Hz; det 4 -> 2 sent (dalgalanma azalir)
+        K['varis_korno'].ekle(t0, sig, 0.0, 0.5 * db(gp))                                # parlak ped: tutustan sonra kornolarla susar
+        sig = synth_ped(m, tut, 650.0, atak=0.070, birak=0.3, tohum=350 + q, det=1.2)    # koyu, yuvarlak ped: kuyrugu tasir (det 3 -> 1.2 sent: celeste gibi dalgalanmaz)
+        K['varis'].ekle(t0, sig, 0.0, 0.5 * db(gp))
+    for q, m in enumerate(nl(VARIS['ped_tiz'])):                 # tiz sesler: sicak synth (uclu burada)
+        # Mi6 (temanin cozuldugu nota): TEK osilator -> seviyesi tutus boyunca sabit (uc osilatorle 16-17 dB dalgalaniyordu), olculu one
+        sig = synth_ped(m, tut, 4500.0, atak=0.070, birak=0.3, tohum=390 + q, det=0.0 if q == 2 else 2.0, tek=(q == 2))   # M3: 3600 -> 4500 Hz
+        K['varis_korno'].ekle(t0, sig, 0.0, 0.5 * db(VARIS_PED_TIZ_DB[q]))               # M3: Sol#5 ve Mi6 one (eskiden -1 / -6 / -2)
+        sig = synth_ped(m, tut, 1.3 * hz(m), atak=0.070, birak=0.3, tohum=395 + q, det=0.0 if q == 2 else 1.2, tek=(q == 2))   # kuyrukta yalnizca temeller
+        K['varis'].ekle(t0, sig, 0.0, 0.5 * db((-3.0, -9.0, -5.0)[q]))
+    for q, m in enumerate(nl(VARIS['piri'])):                    # M3: parlak piyano vurusu ust seslerde (hava; motorun piriltisi surer)
+        tel('varis_tel', 'piyano2', t0, m, 72, (-2.0, -3.0, 3.0)[q], pan=(-0.25, 0.25, 0.0)[q], tau=1.6, uzun=3.0, kes_hz=12000)
+    for q, m in enumerate(nl(VARIS['telli'])):                   # vurulan akor: pesler arp (yuvarlak), ustler piyano
+        g = 3.0 - 0.3 * q
+        if m >= nn('E4'):
+            tel('varis_tel', 'piyano', t0, m, 84, g, pan=-0.3 + 0.085 * q, tau=1.8, uzun=3.4, kes_hz=9000)
+        if m <= nn('E4'):
+            tel('varis_tel', 'arp', t0, m, 94, g + 1.0, pan=0.3 - 0.085 * q, tau=1.8, uzun=3.0, kes_hz=9000)
+    for q, m in enumerate(nl('E4 B4 E5 G#5')):                   # baslangici keskinlestiren sicak tus katmani (5 ms atak, temel agirlikli)
+        sig = synth_tus(m, 2.5, tau=0.9, parlak=0.1, atak=0.005, rng=rng, us=2.5, det=0.0)
+        K['varis_tel'].ekle(t0, sig, 0.0, 0.42 * db(4.0))
+    # bas: bes katman en dolu halinde
+    sus('varis_kb', 'kbas', t0, t0 + tut, nn('E2'), kaz_db=0.0, atak=0.07, birak=0.3)
+    sus('varis_hale', 'kbas', t0, t0 + tut, nn('E1'), kaz_db=0.0, atak=0.04, birak=0.3)       # hale (temeli suzulur)
+    for m in nl(VARIS['bas1_cello']):
+        sus('varis_hale', 'yayli2', t0, t0 + tut, m, kaz_db=-3.0, pan=0.1, atak=0.04, birak=0.3)
+        sus('varis_hale', 'korno2', t0, t0 + tut, m, kaz_db=-2.0, pan=0.0, atak=0.04, birak=0.3)
+
+    for m in nl(NABIZ_VARIS):                                    # motivasyon basi varis akoruyla birlikte Mi'ye iner (marcato) ve durur
+        sus('varis_nabiz', 'cello', t0, t0 + tut, m, kaz_db=0.0 if m == nn('E2') else -3.0, pan=0.0, atak=0.020, birak=0.3,
+            hiz=112, sekil=([0, 0.03, 0.25, 1.0], [0.0, 0.0, -5.0, -9.0]))
+
+    def varis_bas_sentez():
+        f1 = hz(nn('E2'))
+        n = tut
+        bn = int(0.3 * SR)
+        y = 1.00 * sinus_katman(f1 / 2.0, t0, n, 0.080, bn)               # K2: Mi1 41.2 Hz (kuyrugu da tasir)
+        K['varis_bas'].ekle(t0, y, 0.0, 0.25 * db(3.0))
+        y = 0.22 * sinus_katman(f1 * 0.75, t0, n, 0.080, bn)              # K4: Si1 61.8 Hz (3:2) -> fark tonu Mi0 (20.6 Hz)
+        y += 0.22 * sinus_katman(f1 / 4.0, t0, n, 0.08, bn)               # K3: gercek Mi0 20.6 Hz, cok hafif (bas payi el verdigince)
+        K['varis_k34'].ekle(t0, y, 0.0, 0.25 * db(3.0))                   # K3/K4 tutustan sonra cabuk cekilir: kuyruk saf Mi kalir
+        K['varis_vur'].ekle(t0, vurus_sesi(f1 / 2.0), 0.0, 0.25 * db(3.0))   # yumusak derin vurus (sentez)
+    isler.append(varis_bas_sentez)
+
+    def bas_davulu():
+        """VSCO-2-CE orkestra bas davulu (CC0), yumusak vurus; 110 Hz ustu suzulur, 0.6 s'de soner.
+        (Dosya yoksa eskiden sessizce atlaniyordu = farkli bir kayit; artik kaynak_denetle() acik bir iletiyle durdurur.)"""
+        x, sr0 = sf.read(BDAVUL, always_2d=True, dtype='float64')
+        m = x.mean(axis=1)
+        m = ss.resample_poly(m, 160, 147)                                   # 44.1 -> 48 kHz
+        m = ss.sosfilt(ss.butter(4, 110.0, 'low', fs=SR, output='sos'), m)
+        ilk = int(np.argmax(np.abs(m) > 0.02 * np.abs(m).max()))
+        m = m[max(0, ilk - 96):][:int(0.6 * SR)]
+        m = m * zarf(len(m), 0.002, 0.35)
+        m = m / (np.sqrt(np.mean(m[:int(0.1 * SR)] ** 2)) + 1e-12) * 0.1
+        K['varis_vur'].ekle(t0 - 96, m, 0.0, db(-1.0))
+    isler.append(bas_davulu)
+
+    # ============ KART tonlari (60.0 / 61.25 / 62.5) ===================================================
+    # piyano (armonik govde) + arp (yuvarlak temel); ayni notada tek kismi-ses kaynagi -> vuru / puruz yok
+    for q, (tk, ad) in enumerate(zip(T_KART, KART_NOTALARI)):
+        m = nn(ad)
+        pan = (-0.08, 0.0, 0.08)[q]
+        tel('kart', 'piyano', tk, m, 84, (1.0, 0.0, 0.0)[q], pan=pan, tau=0.60, uzun=2.6, kes_hz=7000)
+        tel('kart', 'arp', tk, m, 78, -5.0, pan=-pan, tau=0.60, uzun=2.6, kes_hz=7000)
+        # sicak tus govdesi: tam armonik kismi sesler (2. armonik -7 dB, 3. -11 dB ...), tek osilator, 6 ms atak
+        sig = synth_tus(m, 2.2, tau=0.55, parlak=1.0, atak=0.006, rng=rng, us=1.2, det=0.0)
+        K['kart'].ekle(tk, sig, 0.0, 0.42 * db(-9.0))
+
+    # ============ LOGO (65.000 / 65.625 / 66.250 / 66.875) + 67.5 tonik akor ===============================
+    for q, (tl, ad) in enumerate(zip(T_LOGO, LOGO_NOTALARI)):
+        m = nn(ad)
+        pan = (-0.08, -0.03, 0.03, 0.08)[q]
+        tau = (1.4, 1.3, 0.45, 1.6)[q]                  # Fa#5 kisa: Sol#5 ile ust uste binip buyuk ikili olusturmasin
+        tiz = m >= nn('F#5')                             # tiz notalarda piyano ornegi gec acilir: govdeyi synth tus tasir
+        ng = (1.5, 0.0, -0.5, -2.5)[q]                   # nota seviyeleri: dort nota esit yukseklikte duyulsun (olculdu)
+        tel('logo', 'piyano', tl, m, 84, ng + (-4.0 if tiz else -1.0), pan=pan, tau=tau, uzun=3.4, kes_hz=8000)
+        tel('logo', 'arp', tl, m, 88, ng - 4.0, pan=-pan, tau=tau, uzun=3.0, kes_hz=7000)
+        sig = synth_tus(m, 2.8, tau=tau * 0.7, parlak=1.0, atak=0.006, rng=rng, us=1.2, det=0.0)   # sicak tus govdesi (tam armonik)
+        K['logo'].ekle(tl, sig, 0.0, 0.42 * db(ng + (-6.0 if tiz else -9.0)))
+    t1 = T_SON_AKOR
+    for q, m in enumerate(nl(LOGO_AKORU['ped'])):
+        g = {4: 0.0, 11: -3.0}[m % 12]
+        sig = synth_ped(m, int(1.6 * SR), 900.0, atak=0.03, birak=1.6, tohum=400 + q, det=3.0)     # secilen kayittaki degerler (det 3 sent, -3 dB): onarim turundaki degisiklik dalgalanmayi artirmisti
+        K['logo_akor'].ekle(t1, sig, 0.0, 0.5 * db(g - 3.0))
+        if m != nn('B3'):                                # kornolar: Mi3 - Mi4 - Si4 (oktav + besli; pes dortlu yok)
+            sus('logo_akor', 'korno1', t1, t1 + int(1.5 * SR), m, kaz_db=g - 2.0, pan=(0.25, 0.0, 0.1, -0.25)[q], atak=0.06, birak=1.5)
+        sig = synth_tus(m, 2.6, tau=1.0, parlak=0.3, atak=0.006, rng=rng, us=2.0, det=0.0)       # cabuk, yuvarlak baslangic
+        K['logo_akor'].ekle(t1, sig, 0.0, 0.42 * db(g - 1.0))
+    for q, m in enumerate(nl(LOGO_AKORU['telli'])):
+        tel('logo_akor', 'piyano' if m == nn('E4') else 'arp', t1, m, 78, 6.0 - 0.5 * q, pan=-0.2 + 0.1 * q, tau=1.4, uzun=3.2, kes_hz=7000)
+    sus('logo_akor', 'kbas', t1, t1 + int(1.4 * SR), nn(LOGO_AKORU['bas']), kaz_db=-4.0, atak=0.05, birak=1.4)   # katman 1
+
+    def logo_bas():
+        n = int(1.4 * SR) + int(1.5 * SR)
+        y = sinus_katman(hz(nn('E1')), t1, n, 0.06, int(1.5 * SR))                                        # katman 2
+        K['logo_akor'].ekle(t1, y, 0.0, 0.25 * db(2.0))
+    isler.append(logo_bas)
+
+    # ---- ornekleri bas, yerlestir ---------------------------------------------------------------------
+    for c in C.values():
+        c.hazirla()
+    for is_ in isler:
+        is_()
+    if midi_yaz:
+        midi_disari(midi_olay)
+    return K, C, nabiz
+
+
+def midi_disari(midi_olay):
+    """Belgeleme / dis dogrulama icin: calgi basina bir MIDI dosyasi (96 BPM, 480 tik; onaltilik = 120 tik
+    = tam 7500 ornek). Miksteki kanallar bu olaylardan nota bankasi ile kurulur (bkz. rapor)."""
+    import mido
+    klasor = os.path.join(CIKTI, 'midi')
+    os.makedirs(klasor, exist_ok=True)
+    for ad, olaylar in midi_olay.items():
+        sf2, banka, prog = CALGILAR[ad][:3]
+        mid = mido.MidiFile(ticks_per_beat=480)
+        tr = mido.MidiTrack()
+        mid.tracks.append(tr)
+        tr.append(mido.MetaMessage('track_name', name=ad, time=0))
+        tr.append(mido.MetaMessage('set_tempo', tempo=625000, time=0))
+        tr.append(mido.Message('control_change', control=0, value=banka, time=0))
+        tr.append(mido.Message('program_change', program=prog, time=0))
+        ev = []
+        for (t0, m, v, d) in olaylar:
+            a = int(round(t0 / 62.5))
+            b = int(round((t0 + d) / 62.5))
+            ev.append((a, 1, m, v))
+            ev.append((max(a + 1, b), 0, m, 0))
+        ev.sort()
+        son = 0
+        for (tt, on, m, v) in ev:
+            tr.append(mido.Message('note_on' if on else 'note_off', note=m, velocity=v, time=tt - son))
+            son = tt
+        mid.save(os.path.join(klasor, ad + '.mid'))
+
+
+# ----------------------------------------------------------------------------
+# 6) MIKS
+# ----------------------------------------------------------------------------
+def olcu_egri(tablo):
+    return np.interp(np.arange(N), [ob(i + 1) for i in range(len(tablo))], tablo)
+
+
+def salon_ir(rt_nokta, uzunluk, on_gecikme=0.022, tohum=11, erken=0.9):
+    """Konser salonu durtu yaniti. Kuyruk: STFT duzleminde frekansa surekli bagli sonum (RT60(f)) verilmis
+    Gauss gurultusu -> bant kenari yok, duzgun kuyruk. Orta/yan yapi: pesler ortada, tizler genis.
+    Bas: seyrek erken yansimalar (salon duvarlari). rt_nokta: [(Hz, RT60 s), ...]"""
+    r = np.random.RandomState(tohum)
+    n = int(uzunluk * SR)
+    fx = np.array([p[0] for p in rt_nokta], dtype=float)
+    rx = np.array([p[1] for p in rt_nokta], dtype=float)
+    out = []
+    for kanal in ('m', 's'):
+        w = r.standard_normal(n)
+        f, t, Z = ss.stft(w, fs=SR, nperseg=1024, noverlap=768)
+        rt = np.interp(np.log(np.maximum(f, 20.0)), np.log(fx), rx)
+        Z = Z * 10 ** (-3.0 * t[None, :] / rt[:, None])
+        if kanal == 's':
+            gen = np.interp(np.log(np.maximum(f, 20.0)), np.log([100.0, 250.0, 1000.0, 4000.0]), [0.10, 0.55, 0.95, 1.1])
+            Z = Z * gen[:, None]
+        else:
+            Z = Z * (1.0 / np.sqrt(1 + (f[:, None] / 9000.0) ** 4))
+        _, y = ss.istft(Z, fs=SR, nperseg=1024, noverlap=768)
+        out.append(y[:n])
+    m, s = out
+    tt = np.arange(n) / SR
+    kur = 1.0 - np.exp(-tt / 0.030)                        # daginik alanin kurulusu
+    ir = np.vstack([m + s, m - s]) * kur
+    ir /= np.sqrt(np.sum(ir ** 2, axis=1, keepdims=True))
+    er = np.zeros((2, n))
+    for ch in range(2):
+        for k in range(9):                                  # erken yansimalar 9-95 ms
+            p = int((0.009 + 0.0105 * k + r.uniform(0, 0.007)) * SR)
+            er[ch, p] += r.choice([-1.0, 1.0]) * 0.80 ** k
+    er = ss.sosfilt(ss.butter(1, 5000.0, 'low', fs=SR, output='sos'), er, axis=-1)
+    er /= np.sqrt(np.sum(er ** 2, axis=1, keepdims=True))
+    ir = ir + erken * 0.35 * er
+    ir *= (0.5 + 0.5 * np.cos(np.pi * np.clip((tt - (uzunluk - 0.4)) / 0.4, 0, 1)))
+    ir = np.concatenate([np.zeros((2, int(on_gecikme * SR))), ir], axis=1)
+    ir /= np.sqrt(np.sum(ir ** 2, axis=1, keepdims=True))
+    return ir
+
+
+def yanki(gonderim, ir):
+    g = np.vstack([0.8 * gonderim[0] + 0.2 * gonderim[1], 0.2 * gonderim[0] + 0.8 * gonderim[1]])
+    out = np.zeros((2, N))
+    for ch in range(2):
+        out[ch] = ss.fftconvolve(g[ch], ir[ch])[:N]
+    return out
+
+
+def ag(x, fc, derece=2):
+    return ss.sosfilt(ss.butter(derece, fc, 'low', fs=SR, output='sos'), x, axis=-1)
+
+
+def yg(x, fc, derece=2):
+    return ss.sosfilt(ss.butter(derece, fc, 'high', fs=SR, output='sos'), x, axis=-1)
+
+
+def can_eq(x, f0, q, kazanc_db):
+    A = 10 ** (kazanc_db / 40.0)
+    w0 = 2 * np.pi * f0 / SR
+    al = np.sin(w0) / (2 * q)
+    b = [1 + al * A, -2 * np.cos(w0), 1 - al * A]
+    a = [1 + al / A, -2 * np.cos(w0), 1 - al / A]
+    return ss.lfilter(np.array(b) / a[0], np.array(a) / a[0], x, axis=-1)
+
+
+def raf(x, f0, kazanc_db):
+    """Yuksek raf (RBJ, S = 0.7)."""
+    A = 10 ** (kazanc_db / 40.0)
+    w0 = 2 * np.pi * f0 / SR
+    al = np.sin(w0) / 2 * np.sqrt((A + 1 / A) * (1 / 0.7 - 1) + 2)
+    c = np.cos(w0)
+    b = [A * ((A + 1) + (A - 1) * c + 2 * np.sqrt(A) * al), -2 * A * ((A - 1) + (A + 1) * c), A * ((A + 1) + (A - 1) * c - 2 * np.sqrt(A) * al)]
+    a = [(A + 1) - (A - 1) * c + 2 * np.sqrt(A) * al, 2 * ((A - 1) - (A + 1) * c), (A + 1) - (A - 1) * c - 2 * np.sqrt(A) * al]
+    return ss.lfilter(np.array(b) / a[0], np.array(a) / a[0], x, axis=-1)
+
+
+def kanal_isle(ad, x):
+    """Kanal EQ'su: sicak, yuvarlak; 250-500 Hz yigilmasi acilir, 2-6 kHz yumusak tutulur, 6 kHz ustune biraz hava."""
+    if ad == 'ped_yay':
+        x = can_eq(ag(yg(x, 180.0, 2), 4000.0, 2), 350.0, 0.8, -3.0)
+    elif ad == 'ped_korno':
+        x = can_eq(ag(yg(x, 150.0, 2), 3000.0, 1), 350.0, 0.8, -3.0)
+    elif ad == 'tiz_yay':
+        x = raf(can_eq(yg(x, 300.0, 2), 3000.0, 0.9, -3.0), 7000.0, 10.0)
+    elif ad == 'tema_yay':
+        x = can_eq(ag(yg(x, 110.0, 2), 4500.0, 2), 350.0, 0.8, -2.0)
+    elif ad == 'tema_ust':
+        x = raf(can_eq(yg(x, 200.0, 2), 3200.0, 0.9, -4.0), 7000.0, 10.0)
+    elif ad == 'tema_korno':
+        x = can_eq(can_eq(ag(yg(x, 110.0, 2), 5000.0, 1), 330.0, 0.8, -3.0), 1400.0, 0.8, 2.0)
+    elif ad == 'tema_syn':
+        x = yg(x, 150.0, 2)
+    elif ad == 'bas1':
+        x = ag(yg(x, 45.0, 2), 600.0, 2)
+    elif ad in ('bas_hale', 'varis_hale'):
+        x = ag(yg(x, 110.0, 4), 520.0, 2)                 # temel suzulur: yalnizca ust armonikler ("hale")
+    elif ad in ('bas_derin',):
+        x = ag(x, 160.0, 4)
+    elif ad in ('motor_arp', 'motor_pno', 'motor_syn'):
+        x = raf(yg(x, 140.0, 2), 5000.0, 4.0)
+    elif ad == 'motor_ust':
+        x = raf(yg(x, 300.0, 2), 6000.0, 6.0)
+    elif ad == 'motor_sol':
+        x = yg(x, 70.0, 2)
+    elif ad in ('ped_syn', 'tiz_syn'):
+        x = can_eq(yg(x, 160.0, 2), 350.0, 0.8, -3.0)
+    elif ad == 'varis':
+        x = can_eq(yg(x, 70.0, 2), 330.0, 0.8, -2.0)
+    elif ad == 'varis_korno':
+        x = can_eq(can_eq(yg(x, 70.0, 2), 330.0, 0.8, -2.0), 1500.0, 0.8, 3.0)     # M3: tutus katmaninda 1-2 kHz acik kalir
+    elif ad == 'varis_k34':
+        x = ag(x, 200.0, 2)
+    elif ad == 'varis_yay':
+        x = raf(can_eq(yg(x, 90.0, 2), 1500.0, 0.8, 2.0), 7000.0, 7.5)       # M3: 3 kHz kesmesi yerine 1.5 kHz'de +2 dB; hava rafi +6 -> +7.5 dB
+    elif ad in ('varis_bas', 'varis_kb'):
+        x = ag(x, 500.0, 2)
+    elif ad == 'varis_vur':
+        x = ag(x, 300.0, 2)
+    elif ad in ('kart', 'logo', 'logo_akor', 'varis_tel'):
+        x = yg(x, 35.0, 2)
+    elif ad == 'varis_nabiz':
+        x = ag(yg(x, 60.0, 2), 3500.0, 1)
+    return x
+
+
+def varis_zarfi(tt, hizli=25.0, egim=4.0, t_birak=59.0, sabit=0.48, tutus_egim=0.0):
+    """Varis akoru: t_birak'a kadar (~1.5 s) tutulur (tutus_egim dB/s ile hafifce soner: org gibi duz durmaz); sonra bir inis
+    ('sabit' s zaman sabitli, 'hizli' dB) ve 'egim' dB/s'lik duzgun, tekduze bir sonumle salona birakilir.
+    S1: zaman sabiti 0.25 -> 0.48 s, katmanlar ayni anda degil KADEMELI birakir (t_birak katman katman farkli)."""
+    d = np.maximum(tt - t_birak, 0.0)
+    h = np.clip(tt - 57.8, 0.0, max(0.0, t_birak - 57.8))
+    return db(-hizli * (1.0 - np.exp(-d / sabit)) - egim * d - tutus_egim * h)
+
+
+def miks(K, nabiz=None):
     kuru = np.zeros((2, N))
-    gon_ = {ad: np.zeros((2, N)) for ad in DONUS_DB}
-    govdeler = {}
-    ana = egri(ANA, merkez=True)
+    gon_ = {'salon': np.zeros((2, N)), 'uzun': np.zeros((2, N)), 'kart': np.zeros((2, N)), 'logo': np.zeros((2, N))}
+    govde = {}
     tt = np.arange(N) / SR
-    # 57.5 s'de butun hareketli sesler durur: montaj kanallari 80 ms'de kapanir (kuru sinyal)
-    kapi = 0.5 + 0.5 * np.cos(np.pi * np.clip((tt - 57.5) / 0.08, 0, 1))
+    ana = db(np.interp(np.arange(N), [(i + 0.5) * OLCU for i in range(24)], ANA))     # olcu ortalarinda
+    # montaj kanallari 57.5 s'de 70 ms'de kapanir: butun hareketli sesler durur
+    kes = 0.5 + 0.5 * np.cos(np.pi * np.clip((tt - 57.5) / 0.07, 0, 1))
+    vz = varis_zarfi(tt)
     for ad, (kaz, gon, salon) in MIKS.items():
-        x = K[ad].x
-        if ad in ('ped', 'ped2', 'ust', 'tyay'):
-            x = topluluk(x, islak=0.5 if ad != 'tyay' else 0.35)
-        if ad == 'ped':                  # olcu 1-5: ped ayni zamanda bas; 95 Hz alti yok
-            x = ss.sosfilt(ss.butter(2, 95.0, 'high', fs=SR, output='sos'), x, axis=-1)
-        if ad == 'ped2':                 # olcu 6+: 150 Hz alti kilitli bas sinuslerine birakilir (vuru olmasin)
-            x = ss.sosfilt(ss.butter(4, 135.0, 'high', fs=SR, output='sos'), x, axis=-1)
-        if ad in ('hale', 'cel'):        # yayli basin 125 Hz alti yok (temeller kilitli sinuslerde)
-            x = ss.sosfilt(ss.butter(2, 125.0, 'high', fs=SR, output='sos'), x, axis=-1)
-        if ad in GENIS:
-            o_, y_ = 0.5 * (x[0] + x[1]), 0.5 * (x[0] - x[1]) * GENIS[ad]
-            x = np.vstack([o_ + y_, o_ - y_])
-        satir = DINAMIK_ES.get(ad, ad)
-        if satir in DINAMIK:
-            x = x * egri(DINAMIK[satir], basamak=BASAMAK.get(satir, ()))[None, :]
-        if ad in MONTAJ:
-            x = x * (ana * kapi)[None, :]
-        x = x * 10 ** (kaz / 20.0)
-        govdeler[ad] = x
+        if ad == 'nabiz_g':
+            continue                                         # govde asagida, oteki kanallar hazir olunca sentezlenir
+        x = kanal_isle(ad, K[ad].x)
+        if ad in GRUP:
+            x = x * (db(olcu_egri(DINAMIK[GRUP[ad]])) * ana * kes)[None, :]
+        if ad in ('varis', 'varis_bas'):
+            x = x * vz[None, :]
+        # yaylar, kornolar, kontrbas susar (kuyrugu koyu synth pedi ve Mi1 sinusu tasir); S1: once yaylar, sonra kornolar, en son baslar
+        if ad in VARIS_BIRAK:
+            tb, hz_, tg = VARIS_BIRAK[ad]
+            x = x * varis_zarfi(tt, hizli=hz_, egim=8.0, t_birak=tb, tutus_egim=tg)[None, :]
+        if ad == 'varis_tel':                                # vurulan akor da susturucuyla yumusakca kisilir
+            x = x * varis_zarfi(tt, hizli=14.0, egim=3.0)[None, :]
+        gl, gr = np.sqrt(np.mean(x[0] ** 2) + 1e-20), np.sqrt(np.mean(x[1] ** 2) + 1e-20)
+        dn = float(np.clip((gr / gl) ** 0.5, 0.8, 1.25))          # kanal sol/sag dengesi ortalanir
+        x = x * np.array([[dn], [1.0 / dn]])
+        x = x * db(kaz)
+        govde[ad] = x
         kuru += x
         gon_[salon] += gon * x
-    # Varis aninda montaj salonlarinin donusu 0.35 s icinde ~22 dB cekilir: onceki armoninin (Si major: Re#, Fa#)
-    # kuyrugu yeni akoru bulandirmasin; akorun kendi salonu devralir.
-    cek = (1.0 - 0.92 * (0.5 - 0.5 * np.cos(np.pi * np.clip((tt - 57.5) / 0.35, 0, 1))))[None, :]
-    islak = yanki(gon_['salon'], salon_ir(RT_SALON, 4.0, on_gecikme=0.025, tohum=11, genislik=2.0), faz=0.0) * db(DONUS_DB['salon']) * cek
-    ir_dar = salon_ir(RT_SALON, 4.0, on_gecikme=0.025, tohum=23, genislik=1.0)          # ayni salon, dar yerlesim
-    islak_orta = yanki(gon_['orta'], ir_dar, faz=1.0) * db(DONUS_DB['orta']) * cek
-    islak_tema = yanki(gon_['tema'], ir_dar, faz=2.2) * db(DONUS_DB['tema']) * cek
-    islak_uzun = yanki(gon_['uzun'], salon_ir(RT_UZUN, 4.2, on_gecikme=0.034, tohum=39, genislik=0.35)) * db(DONUS_DB['uzun'])
-    islak_logo = yanki(gon_['logo'], salon_ir(RT_SALON, 4.0, tohum=65, genislik=0.5)) * db(DONUS_DB['logo'])
-    govdeler['islak'] = islak + islak_orta
-    govdeler['islak_tema'] = islak_tema
-    govdeler['islak_uzun'] = islak_uzun + islak_logo
-    return kuru + islak + islak_orta + islak_tema + islak_uzun + islak_logo, govdeler
+    # ---- motivasyon basinin GOVDESI: tam armonik, ~70-250 Hz. Her notanin kismi sesleri, o anda mikste AYNI frekansta
+    #      ne varsa (tutulan kontrbas, sinus katmanlari, sol el, cello ornegi, onceki nabiz notasi) onunla AYNI FAZDA baslar:
+    #      faz olculur (tek frekans izdusumu), sentez o fazla kurulur -> nabiz her notada mikse EKLENIR, hicbir sey goturmez;
+    #      seviye "piyangosu" olmaz. Kompresor / ducking yok.
+    kaz, gon, salon = MIKS['nabiz_g']
+    g = np.zeros(N)
+    if nabiz:
+        ref = kuru.mean(axis=0).copy()
+        kendi = govde['nabiz_y'].mean(axis=0)                # notanin kendi cello katmani (notalar ust uste binmez)
+        for nt in sorted(nabiz, key=lambda d: d['t0']):
+            n, t0 = nt['ns'], nt['t0']
+            tn = np.arange(n) / SR
+            y = np.zeros(n)
+            kok = NABIZ_KOK[AKOR[nt['no']]]
+            for (m, f0, d) in nt['sesler']:
+                # 150 Hz altindaki BESLI (Mi akorunda Si2, Do# minorde Sol#2): govdesi 4 dB geride. Tutulan kok (Mi2 82 Hz / Mi3 165 Hz)
+                # ile arasi 35-41 Hz'dir ve bu kayitta puruz olarak olculur (olcu 6, 10, 14, 15); notanin tanimini cello katmani tasir
+                if (m - kok) % 12 == 7 and f0 < 150.0:
+                    d = d - NABIZ_BESLI_DB
+                for (k, a) in nabiz_govde_gen(f0, nt['parlak']):
+                    # 150 Hz altinda miksin fazi (tutulan baslar goturulmesin); ustunde notanin kendi cello ornegi agir basar
+                    # (govde + cello her notada ayni toplanir: ayni nota ayni seviyede cikar)
+                    r2 = ref[t0:t0 + n] + (3.0 * kendi[t0:t0 + n] if k * f0 >= 150.0 else 0.0)
+                    faz, _ = faz_olc(r2, 0, k * f0, min(n, int(0.25 * SR)))
+                    y += db(d) * a * np.exp(-tn / (nt['tau'] / k ** 0.6)) * np.cos(2 * np.pi * k * f0 * tn + faz)
+            y *= 0.25 * db(kaz + nt['db']) * ana[t0] * nabiz_zarfi(n, nt['atak'], 1e9)
+            g[t0:t0 + n] += y
+            ref[t0:t0 + n] += y
+    x = np.vstack([g, g])
+    govde['nabiz_g'] = x
+    kuru += x
+    gon_[salon] += gon * x
+    # ---- varis notasinin GOVDESI (Mi2 + Mi3): cizgi boyunca oldugu gibi tam armonik, <= 520 Hz, varis miksindeki ayni frekansla
+    #      (kontrbas, hale, cello ornegi) AYNI FAZDA; cello ornegiyle ayni marcato sekli ve ayni birakma. Inis notasi duyulur,
+    #      varista 60-250 Hz 23. olcunun altina dusmez.
+    if nabiz:
+        t0, n = T_VARIS, int(3.0 * SR)
+        tn = np.arange(n) / SR
+        ref = kuru.mean(axis=0)
+        gec = int(0.10 * SR)                                  # faz, ataklar oturduktan sonra olculur (57.60-57.90 s)
+        y = np.zeros(n)
+        for (m, d) in ((nn('E2'), 0.0), (nn('E3'), -3.0)):
+            f0 = hz(m)
+            for (k, a) in nabiz_govde_gen(f0, 1.0):
+                faz, _ = faz_olc(ref, t0 + gec, k * f0, int(0.30 * SR))
+                y += db(d) * a * np.cos(2 * np.pi * k * f0 * (tn - gec / SR) + faz)
+        sekil = db(np.interp(tn, [0.0, 0.03, 0.25, 1.0], [0.0, 0.0, -5.0, -9.0]))
+        tb, hz_, tg = VARIS_BIRAK['varis_nabiz']
+        y *= 0.25 * db(VARIS_NABIZ_GOVDE_DB) * sekil * nabiz_zarfi(n, 0.025, 1e9) * varis_zarfi(t0 / SR + tn, hizli=hz_, egim=8.0, t_birak=tb, tutus_egim=tg)
+        x = np.zeros((2, N))
+        x[:, t0:t0 + n] = y
+        govde['varis_nabiz'] = govde['varis_nabiz'] + x
+        kuru += x
+        gon_['uzun'] += 0.03 * x
+    # konser salonu (montaj): RT60 ~2.1 s orta, tizlerde kisa
+    ir_salon = salon_ir([(60, 2.2), (250, 2.2), (500, 2.2), (1000, 2.1), (2000, 1.9), (4000, 1.5), (8000, 1.1), (16000, 0.7)],
+                        3.2, tohum=11)
+    islak = raf(yanki(gon_['salon'], ir_salon), 6000.0, 4.0)
+    # varista montaj salonunun donusu 0.30 s'de kapatilir: Si majorun (Re#, Fa#) kuyrugu Mi akoruna karismasin
+    islak = islak * (0.5 + 0.5 * np.cos(np.pi * np.clip((tt - 57.5) / 0.30, 0, 1)))[None, :]
+    # varis akoru: uzun salon
+    ir_uzun = salon_ir([(60, 4.0), (250, 4.0), (500, 3.9), (1000, 3.7), (2000, 3.1), (4000, 2.3), (8000, 1.5), (16000, 0.9)],
+                       5.8, on_gecikme=0.030, tohum=39, erken=0.6)
+    islak_uzun = yanki(gon_['uzun'], ir_uzun)
+    ir_logo = salon_ir([(60, 2.4), (250, 2.5), (500, 2.5), (1000, 2.4), (2000, 2.0), (4000, 1.5), (8000, 1.1), (16000, 0.7)],
+                       3.4, tohum=65)
+    islak_kart = yanki(gon_['kart'], ir_logo)
+    islak_logo = yanki(gon_['logo'], ir_logo)
+    # logo sessizlikten girsin: logo disindaki her sey 64.2-64.95 s arasinda sifira cekilir (fader)
+    son_fader = 0.5 + 0.5 * np.cos(np.pi * np.clip((tt - 64.2) / 0.75, 0, 1))
+    x = (kuru - govde['logo'] - govde['logo_akor'] + islak + islak_uzun + islak_kart) * son_fader[None, :] + govde['logo'] + govde['logo_akor'] + islak_logo
+    govde['islak_salon'] = islak
+    govde['islak_uzun'] = islak_uzun
+    govde['islak_kart'] = islak_kart
+    govde['islak_logo'] = islak_logo
+    return x, govde
 
 
 # ----------------------------------------------------------------------------
-# 6) MASTER
+# 7) MASTER
 # ----------------------------------------------------------------------------
 def k_agirlik(x):
-    """ITU-R BS.1770 K-agirliklama (48 kHz katsayilari)."""
     b1 = [1.53512485958697, -2.69169618940638, 1.19839281085285]
     a1 = [1.0, -1.69065929318241, 0.73248077421585]
     b2 = [1.0, -2.0, 1.0]
@@ -1103,7 +1623,6 @@ def k_agirlik(x):
 
 
 def lufs_butunlesik(x):
-    """BS.1770-4 butunlesik ses yuksekligi: 400 ms blok, %75 ortusme, -70 mutlak / -10 LU goreli kapi."""
     y = k_agirlik(x)
     blok, adim = int(0.4 * SR), int(0.1 * SR)
     cs = np.concatenate([np.zeros((2, 1)), np.cumsum(y ** 2, axis=1)], axis=1)
@@ -1116,7 +1635,7 @@ def lufs_butunlesik(x):
 
 
 def sinirla(x, tavan_db):
-    """Ileri bakisli seffaf tepe sinirlayici (yalnizca emniyet; yukselisi duzlestirmemeli)."""
+    """Ileri bakisli seffaf tepe sinirlayici (yalnizca emniyet)."""
     tavan = 10 ** (tavan_db / 20.0)
     tepe = np.max(np.abs(x), axis=0)
     gerek = np.minimum(1.0, tavan / np.maximum(tepe, 1e-9))
@@ -1133,23 +1652,27 @@ def gercek_tepe_db(x):
 
 
 def master(x):
-    # 23 Hz yuksek geciren (2. derece): 27.5-35 Hz temelleri yasar, DC ve ses alti gider.
-    # Baska master EQ'su ve alcak geciren YOK: ton dengesi calgilarda ve mikste kuruldu.
+    # 23 Hz ustu geciren (2. derece): 27-35 Hz temelleri yasar; DC yok
     x = ss.sosfilt(ss.butter(2, 23.0, 'high', fs=SR, output='sos'), x, axis=-1)
-    # 120 Hz alti mono ve ortada: yan (S) sinyale 120 Hz sifir-fazli yuksek geciren
-    orta, yan = 0.5 * (x[0] + x[1]), 0.5 * (x[0] - x[1])
+    # 120 Hz alti mono ve ortada: yan kanal 120 Hz'den yuksek gecirilir (sifir fazli)
+    orta, yan = (x[0] + x[1]) / 2, (x[0] - x[1]) / 2
     yan = ss.sosfiltfilt(ss.butter(2, 120.0, 'high', fs=SR, output='sos'), yan)
     x = np.vstack([orta + yan, orta - yan])
     x = x - x.mean(axis=1, keepdims=True)
-    # emniyet: ilk 2 ms'de sifirdan cik; 71.0-71.5 s arasinda sifira in, sonrasi tam sessizlik
-    nf = int(0.002 * SR)
-    x[:, :nf] *= (0.5 - 0.5 * np.cos(np.pi * np.arange(nf) / nf))
-    f0_, f1_ = int(71.0 * SR), T_SESSIZ
-    x[:, f0_:f1_] *= 0.5 + 0.5 * np.cos(np.pi * np.arange(f1_ - f0_) / (f1_ - f0_))
-    x[:, f1_:] = 0.0
+    # sol/sag dengesi: 2.5 s'lik bloklarda olculen kayma, yavas ve yumusak bir denge duzeltmesiyle ortalanir (+-1.5 dB sinir)
+    nb = N // OLCU
+    oran = np.array([np.log(np.sqrt((np.mean(x[1, i * OLCU:(i + 1) * OLCU] ** 2) + 1e-12) /
+                                    (np.mean(x[0, i * OLCU:(i + 1) * OLCU] ** 2) + 1e-12))) for i in range(nb)])
+    oran = np.clip(np.convolve(np.pad(oran, 1, mode='edge'), [0.25, 0.5, 0.25], 'valid'), -0.17, 0.17)
+    egri = np.interp(np.arange(N), (np.arange(nb) + 0.5) * OLCU, oran)
+    x = np.vstack([x[0] * np.exp(egri / 2), x[1] * np.exp(-egri / 2)])
+    f0, f1 = int(71.0 * SR), T_SESSIZ
+    x[:, f0:f1] *= 0.5 + 0.5 * np.cos(np.pi * np.arange(f1 - f0) / (f1 - f0))
+    x[:, f1:] = 0.0
+    x[:, 0] = 0.0
     gr, oran = 0.0, 0.0
     y = x
-    for _i in range(5):                      # kazanc <-> sinirlayici birkac turda oturur
+    for _i in range(4):
         l = lufs_butunlesik(y)
         x = x * 10 ** ((HEDEF_LUFS - l) / 20.0)
         y, gr, oran = sinirla(x, TAVAN_DB)
@@ -1157,42 +1680,64 @@ def master(x):
 
 
 def main():
-    burada = os.path.dirname(os.path.abspath(__file__))
-    gd = os.path.join(burada, '_govde')
-    if '--oku' in sys.argv and os.path.isdir(gd):          # gelistirme: kanallari diskten oku (yalnizca miks degisti)
-        K = {}
-        for ad in MIKS:
-            K[ad] = Kanal()
-            K[ad].x = np.load(os.path.join(gd, ad + '.npy')).astype(np.float64)
-    else:
-        K = icra()
-        if '--yaz' in sys.argv:
-            os.makedirs(gd, exist_ok=True)
-            for ad in MIKS:
-                np.save(os.path.join(gd, ad + '.npy'), K[ad].x.astype(np.float32))
-    x, govdeler = miks(K)
+    global CIKTI
+    import argparse
+    ap = argparse.ArgumentParser(prog='bestele.py', description='"Kenz" film muzigi, yorum A4 (durum B2): muzik.wav dosyasini kurar. '
+                                 'Ayrinti, bagimliliklar ve ortam degiskenleri: dosyanin basindaki aciklama.')
+    ap.add_argument('--cikti', metavar='DIZIN', help='ciktilarin (muzik.wav, _akort.json, midi/, _govde.*) yazilacagi dizin; '
+                    'varsayilan: betigin yani.  Dogrulama cizimleri icin kullanin: yerindeki dosyalara dokunmaz')
+    ap.add_argument('--govde', action='store_true', help='ayrica kanal kanal seviye dokumu ve _govde.npy / _govde.txt (~1 GB, gecici; olc_bas.py icin)')
+    ap.add_argument('--uzerine-yaz', dest='uzerine_yaz', action='store_true',
+                    help='cizim farkli ciksa bile yerindeki TESLIM EDILMIS muzik.wav dosyasinin ustune yaz (yalnizca bilerek yeni surum uretirken)')
+    sec = ap.parse_args()
+    kaynak_denetle()
+    kaynak_surum_uyarisi()
+    if sec.cikti:
+        CIKTI = os.path.abspath(os.path.expanduser(sec.cikti))
+    os.makedirs(CIKTI, exist_ok=True)
+    K, C, nabiz = icra()
+    x, govde = miks(K, nabiz)
     y, gr, oran = master(x)
     assert y.shape == (2, N)
-    sf.write(os.path.join(burada, '_muzik_kartsiz.wav' if '--kartsiz' in sys.argv else 'muzik.wav'), y.T, SR, subtype='PCM_24')
-    print('muzik.wav yazildi: %.3f s, LUFS %.2f, ornek tepe %.2f dBFS, gercek tepe %.2f dBFS, '
+    # once gecici ada yazilir, md5'i alinir, sonra yerine konur: yarim kalmis bir muzik.wav olusmaz
+    hedef = os.path.join(CIKTI, 'muzik.wav')
+    gecici = hedef + '.yaziliyor'
+    sf.write(gecici, y.T, SR, subtype='PCM_24', format='WAV')
+    ozet = _md5(gecici)
+    eski = _md5(hedef) if os.path.isfile(hedef) else None
+    korundu = (eski == TESLIM_MD5 and ozet != TESLIM_MD5 and not sec.uzerine_yaz)
+    if korundu:                                    # yerindeki dosya musteriye gonderilen dosya, yeni cizim ondan farkli: ustune yazilmaz
+        hedef = os.path.join(CIKTI, 'muzik_FARKLI.wav')
+    if eski == ozet:
+        os.remove(gecici)                          # yerindeki dosya zaten bayt bayt bu cizim: dokunulmaz (tarihi de degismez)
+    else:
+        os.replace(gecici, hedef)
+    print('%s yazildi: %.3f s, LUFS %.2f, ornek tepe %.2f dBFS, gercek tepe %.2f dBFS, '
           'sinirlayici en cok %.2f dB (orneklerin %% %.3f\'inde >0.1 dB)'
-          % (N / SR, lufs_butunlesik(y), 20 * np.log10(np.abs(y).max()), gercek_tepe_db(y), gr, 100 * oran))
-    if '--govde' in sys.argv:                # gelistirme: kanal kanal seviye dokumu
-        def rmsdb(a, t0, t1):
-            s = a[:, int(t0 * SR):int(t1 * SR)]
-            return 20 * np.log10(np.sqrt(np.mean(s ** 2)) + 1e-12)
+          % (os.path.basename(hedef), N / SR, lufs_butunlesik(y), 20 * np.log10(np.abs(y).max()), gercek_tepe_db(y), gr, 100 * oran))
+    print('md5 %s  -> teslim edilen A4 dosyasiyla %s%s' % (ozet, 'AYNI' if ozet == TESLIM_MD5 else 'AYNI DEGIL (teslim edilen: %s)' % TESLIM_MD5,
+                                                           '; yerindeki dosya zaten buydu, dokunulmadi' if eski == ozet else ''))
+    if korundu:
+        print('UYARI: %s teslim edilen dosyadir ve yeni cizim ondan FARKLI: ustune yazilmadi, yeni cizim %s olarak kaydedildi.\n'
+              '       (Bilerek yeni bir surum uretiyorsaniz: --uzerine-yaz ya da --cikti DIZIN.)'
+              % (os.path.join(CIKTI, 'muzik.wav'), hedef), file=sys.stderr)
+    with open(os.path.join(CIKTI, '_akort.json'), 'w') as f:
+        json.dump({ad: {'%d/%d' % k: round(v, 2) for k, v in c.sent.items()} for ad, c in C.items()}, f, indent=1)
+    if sec.govde:
+        yk = {ad: k_agirlik(a) for ad, a in govde.items()}
+        yk['TOPLAM'] = k_agirlik(x)
         bol = [('o1', 0, 2.5), ('o2-5', 2.5, 12.5), ('o6-9', 12.5, 22.5), ('o10-13', 22.5, 32.5), ('o14-17', 32.5, 42.5),
-               ('o18-19', 42.5, 47.5), ('o20-23', 47.5, 57.5), ('varis', 57.5, 59.0), ('kart', 60, 63), ('logo', 65, 69)]
-        print('%-10s' % 'kanal' + ''.join('%8s' % b[0] for b in bol))
-        tum = dict(govdeler)
-        tum['TOPLAM'] = x
-        for ad, a in tum.items():
-            print('%-10s' % ad + ''.join('%8.1f' % rmsdb(a, b[1], b[2]) for b in bol))
-        if '--govde-yaz' in sys.argv:
-            os.makedirs(gd, exist_ok=True)
-            kaz = 10 ** ((HEDEF_LUFS - lufs_butunlesik(x)) / 20.0)
-            for ad, a in govdeler.items():
-                np.save(os.path.join(gd, 'miks_' + ad + '.npy'), (a * kaz).astype(np.float32))
+               ('o18-19', 42.5, 47.5), ('o20-23', 47.5, 57.5), ('varis', 57.5, 59.0), ('kart', 60, 64), ('logo', 65, 69)]
+        print('K-agirlikli seviye (LUFS benzeri, master oncesi)')
+        print('%-12s' % 'kanal' + ''.join('%8s' % b[0] for b in bol))
+        for ad, a in yk.items():
+            print('%-12s' % ad + ''.join('%8.1f' % (-0.691 + 10 * np.log10(np.mean(a[:, int(b[1] * SR):int(b[2] * SR)] ** 2) * 2 + 1e-12))
+                                         for b in bol))
+        np.save(os.path.join(CIKTI, '_govde.npy'), np.stack([govde[k].astype(np.float32) for k in govde]))
+        with open(os.path.join(CIKTI, '_govde.txt'), 'w') as f:
+            f.write('\n'.join(govde.keys()))
+    if korundu:
+        sys.exit(3)
 
 
 if __name__ == '__main__':

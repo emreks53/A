@@ -5,3 +5,10 @@ __pycache__/
 *.liste.txt
 *.wav
 muzik/_*
+muzik/sf/
+muzik/kaynak/
+muzik/midi/
+muzik/a3/
+muzik/a4g/
+*.indiriliyor
+*.yaziliyor
