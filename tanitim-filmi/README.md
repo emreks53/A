@@ -22,6 +22,7 @@ Stok görüntüler ve render çıktıları depoda **tutulmaz** (lisans ve boyut 
 | `muzik/rapor.md`, `muzik/rapor_a4g.md` | A4 ve A4g'nin ölçüm raporları ve bilinen zayıflıkları. |
 | `araclar/sstk.py` | Shutterstock arama / önizleme indirme yardımcısı (yalnızca okuma). |
 | `araclar/koleksiyon.py` | Kurgudaki bütün klipleri Shutterstock hesabında tek koleksiyonda toplar ve hepsinin abonelik planında olduğunu denetler. Lisanslamaz; lisanslamayı hesap sahibi yapar. |
+| `araclar/lisansli_indir.py` | Kurgudaki kliplerin hesapta **zaten lisanslanmış** filigransız dosyalarını `footage/lisansli/` altına indirir. Yeni lisans almaz (yalnızca lisans listesini okur ve var olan lisansın indirme bağlantısını ister); indirmenin hak harcamadığını ilk dosyada doğrular. |
 | `araclar/cekim_tablosu.py` | Her çekimden üç kareyle numaralı kontrol tabloları üretir (kurguyu izlemeden gözden geçirmek için). |
 | `varliklar/` | Logo katmanları ve yazı tipi: Kenz Serif (Sedan Regular'ın türevi; "a" ve "e" daha büyük iç boşlukla yeniden çizildi, SIL OFL). Çizim betikleri `varliklar/font/kaynak/` içinde. |
 
