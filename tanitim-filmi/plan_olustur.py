@@ -18,9 +18,10 @@ import sys
 
 # --- müzik ızgaraları -------------------------------------------------------------------------
 MUZIKLER = {
-    # Claude bestesi (muzik/bestele.py -> muzik/muzik.wav): 96 BPM, vuruş 0,625 sn (24 kare/sn'de tam 15 kare), film 72,5 sn
+    # Claude bestesi, seçilen yorum A4g (muzik/bestele_a4g.py -> muzik/a4g/muzik.wav; bas önde): 96 BPM, vuruş 0,625 sn
+    # (24 kare/sn'de tam 15 kare), film 72,5 sn.  Öteki yorumlar için: render.py ... --muzik muzik/muzik.wav
     "claude": {
-        "muzik": {"dosya": "muzik/muzik.wav", "bas": 0.0},
+        "muzik": {"dosya": "muzik/a4g/muzik.wav", "bas": 0.0},
         "izgara": {"t0": 0.0, "T": 0.625},
     },
     # Shutterstock 1257342 "Emotional Stakes" (kurgulanmış 72,5 sn'lik sürüm): 97,5 BPM, tutti 54,15 sn'de biter
@@ -37,12 +38,12 @@ H = {"itme": 0.62}     # hızlı itme sınıfı (referansta %100 -> %175): açı
 #   blok seçenekleri: satir_vuruslari = her satırın belireceği vuruş (motto başına göre)
 # Toplam 92 vuruş = 23 ölçü; kart 57,5 sn'de (müzikte varış akoru).
 BLOKLAR = [
-    # açılış: karanlıktan tam tutulma; elmas yüzük parlarken ilk satır, göz açılırken ikinci satır gelir
+    # açılış: karanlıktan tam tutulma; elmas yüzük parlarken ilk satır, bulutsu tutuşurken ikinci satır gelir
     ("m01", ["insanlık uyan", "tüketimden üretime geç"], 5, [
         ("2852164", 2.5, 2, {"hiz": 1.6, "itme": 0.10}),  # tam tutulma -> elmas yüzük
         ("1525571", 7.8, 1, {"hiz": 2.4, "z0": 1.15, "z1": 1.77, "oy": 0.44, "cy": 0.44, "pozlama": 1.25}),  # güneş dünyanın kenarından doğuyor
-        ("2899663", 0.4, 1, {"cx": 0.58, **H}),           # göz açılıyor
-        ("3738452", 0.7, 1, {"pozlama": 0.8, **H}),       # çamura biçim veren eller
+        ("1220350", 2.6, 1, {"hiz": 4.0, "z0": 1.1, "z1": 1.72, "oy": 0.61, "cy": 0.71, "pozlama": 0.85}),  # yıldız alanında tutuşan altın bulutsu (yazının üstünde)
+        ("1567717", 16.3, 1, {"hiz": 1.0, **H}),          # yakından Dünya: Karadeniz, Anadolu, Doğu Akdeniz
     ], {"satir_vuruslari": [1, 3]}),
     ("m15", ["bilgi bilen", "bilgi üretir"], 2, [
         ("1768568", 5.5, 1, {"pozlama": 0.65, **H}),      # Orion bulutsusu
@@ -70,8 +71,8 @@ BLOKLAR = [
     ("m08", ["bilgi en büyük sermaye,", "ama insanda olursa"], 4, [
         ("2504198", 3.0, 1, {"z0": 1.45, "z1": 1.85, "ox": 0.72, "oy": 0.52}),  # potadan dökülen erimiş maden
         ("2304002", 15.0, 1, {}),                         # yukarıdan ekili tarlalar
-        ("2201437", 1.0, 1, {"pozlama": 0.92}),           # parmağı kavrayan bebek eli
-        ("3705968", 14.4, 1, {"hiz": 2.0}),               # sayfa çeviren yaşlı el
+        ("3259102", 7.0, 1, {"hiz": 2.0, "z0": 1.3, "z1": 1.7, "ox": 0.6, "oy": 0.63}),  # gece yüzünde şehir ışıkları
+        ("1764341", 0.5, 1, {"hiz": 1.6}),                # sarmal galaksi (M81): mor kollar, sıcak çekirdek
     ], {"satir_vuruslari": [0, 2]}),
     ("m18", ["yapay zekâ", "beyinleri boşaltırsa olmaz"], 3, [
         ("2153111", 3.2, 1, {}),                          # fiber optik
@@ -106,13 +107,13 @@ BLOKLAR = [
     ("m09", ["yapay zekâdansa", "asıl insanın bilmesi lazım"], 4, [
         ("5162645", 1.0, 1, {}),                          # yapay ışık noktaları
         ("2284787", 3.2, 1, {}),                          # teleskop başındaki insan
-        ("3733184", 8.0, 1, {"cx": 0.56, "cy": 0.58, "pozlama": 1.0}),  # yazan el
+        ("1567738", 7.4, 1, {"hiz": 2.0, "z0": 1.1, "z1": 1.5, "ox": 0.42}),  # Ay'ın ardından çıkan Dünya (yazı Ay yüzeyinde)
         ("3116035", 3.4, 1, {"pozlama": 0.65}),           # büyüteç altında çiçekler
     ], {"satir_vuruslari": [0, 1]}),
     ("m04", ["niye öğreneyim ki", "kendin için"], 3, [
-        ("3454493", 1.0, 1, {}),                          # göz gibi Helix bulutsusu
-        ("2899663", 3.6, 1, {"cx": 0.58}),                # açık göz
-        ("2303525", 1.3, 1, {"hiz": 2.0, "pozlama": 1.15}),  # açılan eller gökyüzünü gösteriyor
+        ("3454493", 1.0, 1, {}),                          # Helix bulutsusu: turuncu halka, mavi çekirdek
+        ("3260296", 6.2, 1, {"hiz": 2.0, "z0": 1.12, "z1": 1.52, "oy": 0.44}),  # kara delik: yığılma diski ve jetler (çekirdek yazının altında)
+        ("1761461", 4.0, 1, {"hiz": 2.4, "pozlama": 0.65}),  # yörüngeden kasırga sarmalı
     ], {"satir_vuruslari": [0, 1]}),
     ("m16", ["insanın zevkten çok", "bilgiye ihtiyacı var"], 4, [
         ("2186164", 5.0, 1, {"pozlama": 0.8}),            # denizde güneş yansıması
@@ -122,7 +123,7 @@ BLOKLAR = [
     ]),
     ("m17", ["insanın temel geliştiricisi", "bilgidir"], 3, [
         ("2576324", 0.3, 1, {"hiz": 10.0, "z0": 1.05, "z1": 1.45, "ox": 0.53}),  # siyah üstünde açan sarı zambak
-        ("4291583", 9.9, 1, {}),                          # dokuyan eller
+        ("1921342", 1.5, 1, {"hiz": 1.6, "z0": 1.25, "z1": 1.65, "oy": 0.43, "pozlama": 1.1}),  # yandan galaksi: parlayan çekirdek (yazı koyu toz şeridinde)
         ("5170898", 4.0, 1, {"z0": 1.3, "z1": 1.7, "ox": 0.33, "pozlama": 0.8}),  # yosun ormanında ışık
     ], {"satir_vuruslari": [0, 2]}),
     ("m23", ["insan bilgisi nispetinde", "bir değer kazanır"], 4, [
@@ -133,7 +134,7 @@ BLOKLAR = [
     ]),
     ("m20", ["bilginin değeri", "insandaysa büyük"], 3, [
         ("3458702", 0.8, 1, {}),                          # turkuaz sığlıkta mercanlar
-        ("4902152", 0.3, 1, {"hiz": 2.0}),                # yazan kalem ucu
+        ("1567714", 18.0, 1, {"hiz": 2.0, "pozlama": 0.75}),  # siyahın içinde bütün Dünya: Afrika, Arabistan, Akdeniz
         ("5140121", 1.6, 1, {"hiz": 2.5, "z0": 1.15, "z1": 1.5, "ox": 0.60, "oy": 0.40, "cx": 0.54}),  # dev güneş diski (yazının solunda)
     ], {"satir_vuruslari": [0, 1]}),
     ("m26", ["hep değer bilgidedir,", "insanda olan"], 3, [
@@ -143,8 +144,8 @@ BLOKLAR = [
     ], {"satir_vuruslari": [0, 1]}),
     ("m19", ["bilginin “insanda olması”ndan", "değerli ne var"], 4, [
         ("267025", 0.9, 1, {"cy": 0.45}),                 # kızıl denizanası
-        ("2201437", 6.0, 1, {"pozlama": 0.92}),           # bebek eli (ikinci kesit)
-        ("3738452", 20.5, 1, {}),                         # çamuru saran eller (ikinci kesit)
+        ("3454493", 13.0, 1, {"hiz": 1.6}),               # Helix bulutsusu (ikinci kesit): mavi düzlem, turuncu kenar
+        ("4015153", 10.1, 1, {"hiz": 1.0, "z0": 1.5, "z1": 1.8, "ox": 0.53, "oy": 0.667}),  # karanlıkta tek başına küçük Dünya (yazının üstünde)
         ("3713327", 5.6, 1, {"z0": 1.2, "z1": 1.6, "ox": 0.59, "pozlama": 0.8}),  # su altından güneş
     ]),
     ("m21", ["insan bilginin cennetidir"], 2, [
@@ -158,12 +159,12 @@ BLOKLAR = [
     ("m28", ["insanın özelleştirici özelliği", "öğrenmesidir"], 4, [
         ("1328053", 0.4, 1, {"hiz": 2.0, "z0": 1.6, "z1": 2.0, "ox": 0.31, "oy": 0.68, "pozlama": 0.85}),  # fırtına göğünde gökkuşağı: tayf
         ("2773571", 2.0, 1, {"hiz": 2.0, "z0": 1.25, "z1": 1.7, "pozlama": 1.1}),  # açık denizde tek başına adacıklar
-        ("3733184", 19.0, 1, {"cx": 0.56, "cy": 0.58, "pozlama": 1.0}),  # yazan el (yakın)
+        ("1921342", 9.0, 1, {"hiz": 1.6}),                # aynı galaksinin toz şeridi (ikinci kesit)
         ("2359817", 4.0, 1, {}),                          # karla kaplı krater
     ]),
     ("m30", ["öğretmek en yüksek sanattır", "öğrenmek de"], 3, [
-        ("3705968", 17.0, 1, {}),                         # kitabın üstünde yaşlı el
-        ("3923945", 19.6, 1, {"pozlama": 0.88}),          # ebru: battal desen, fırça
+        ("1768568", 12.0, 1, {"hiz": 1.0, "z0": 1.25, "z1": 1.65, "ox": 0.4, "oy": 0.6, "pozlama": 0.85}),  # Orion bulutsusunun kalbi (ikinci kesit)
+        ("3923945", 19.6, 1, {"z0": 1.35, "z1": 1.7, "ox": 0.36, "pozlama": 0.88}),  # ebru: battal desen (fırçayı tutan el kadraj dışında)
         ("1061434", 9.75, 1, {"cx": 0.42, "cy": 0.4}),    # kanat açıp yükselen martı
     ]),
     ("m06", ["öğrenmeyi öğrenmek için;", "öğrenmek"], 3, [
