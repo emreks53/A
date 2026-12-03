@@ -14,12 +14,12 @@ Stok görüntüler ve render çıktıları depoda **tutulmaz** (lisans ve boyut 
 | `render.py` | Kurgu listesini kare kare render eder: itme, renk, mikro erime, yazı, kart, logo, film dokusu, ses. |
 | `gorunum.py` | Film görünümü: ton eğrisi, renk, halasyon (`grade`) ve gren, titreme, toz (`texture`). |
 | `yazi.py` | Türkçe yazı katmanları (kerning, harf aralığı, alt-piksel ortalama). |
-| `muzik/bestele.py` | Filmin özgün müziği, kod olarak (yorum **A4**): nota, örnekleyici, sentez, miks ve master tek dosyada. Gerçek çalgı örnekleri (fluidsynth + iki ses bankası) ile numpy sentezi birlikte kullanılır. `python3 muzik/bestele.py` → `muzik/muzik.wav` (72,5 sn, 48 kHz / 24 bit, −16 LUFS); her çalıştırmada bayt bayt aynı dosya. |
-| `muzik/bestele_a4g.py` | Aynı beste, bas sesi belirgin biçimde önde (yorum **A4g**) → `muzik/a4g/muzik.wav`. |
+| `muzik/bestele.py` | Filmin özgün müziği, kod olarak (yorum **A5** = A4 + yeni bitiş): nota, örnekleyici, sentez, miks ve master tek dosyada. Gerçek çalgı örnekleri (fluidsynth + iki ses bankası) ile numpy sentezi birlikte kullanılır. `python3 muzik/bestele.py` → `muzik/muzik.wav` (72,5 sn, 48 kHz / 24 bit, −16 LUFS); her çalıştırmada bayt bayt aynı dosya. |
+| `muzik/bestele_a4g.py` | Aynı beste, bas sesi belirgin biçimde önde (yorum **A5g** = A4g + yeni bitiş; **filmde kullanılan**) → `muzik/a4g/muzik.wav`. |
 | `muzik/bestele_a3.py` | Bas sesi eklenmeden önce seçilen kayıt (yorum **A3**) → `muzik/a3/muzik.wav`; ölçümlerde karşılaştırma dosyası. |
 | `muzik/kaynak_indir.sh` | Müziğin dış ses dosyalarını (bir ses bankası, bir bas davulu örneği) indirir ve md5 ile denetler. |
 | `muzik/olcum/` | Müziği dinlemeden denetleyen ölçüm betikleri: teslim ölçüleri, işaret anları, bas sesinin katkısı, riskler. |
-| `muzik/rapor.md`, `muzik/rapor_a4g.md` | A4 ve A4g'nin ölçüm raporları ve bilinen zayıflıkları. |
+| `muzik/rapor.md`, `muzik/rapor_a4g.md`, `muzik/rapor_a5.md` | A4, A4g ve yeni bitişin (A5 / A5g) ölçüm raporları ve bilinen zayıflıkları. |
 | `araclar/sstk.py` | Shutterstock arama / önizleme indirme yardımcısı (yalnızca okuma). |
 | `araclar/koleksiyon.py` | Kurgudaki bütün klipleri Shutterstock hesabında tek koleksiyonda toplar ve hepsinin abonelik planında olduğunu denetler. Lisanslamaz; lisanslamayı hesap sahibi yapar. |
 | `araclar/lisansli_indir.py` | Kurgudaki kliplerin hesapta **zaten lisanslanmış** filigransız dosyalarını `footage/lisansli/` altına indirir. Yeni lisans almaz (yalnızca lisans listesini okur ve var olan lisansın indirme bağlantısını ister); indirmenin hak harcamadığını ilk dosyada doğrular. |
@@ -66,22 +66,26 @@ python3 render.py kurgu.json film.mp4 --boyut 1920x1080 # ~11 dakika (2 işçi);
 ## Müzik
 
 Müzik kodla bestelendi. Yapım sırasında onu dinleyebilen kimse olmadı: parça kurularak yazıldı ve yalnızca ölçülerek
-doğrulandı (raporlar: `muzik/rapor.md`, `muzik/rapor_a4g.md`). Son kararı dinleyen kişi verir.
+doğrulandı (raporlar: `muzik/rapor.md`, `muzik/rapor_a4g.md`, `muzik/rapor_a5.md`). Son kararı dinleyen kişi verir.
 
 ```bash
 apt install fluidsynth fluid-soundfont-gm              # fluidsynth 2.3.4 ve FluidR3_GM.sf2
 pip install numpy scipy soundfile mido
 bash muzik/kaynak_indir.sh                             # gu.sf2 → muzik/sf/, bas davulu örneği → muzik/kaynak/
 
-python3 muzik/bestele.py                               # A4  → muzik/muzik.wav       md5 bda99725b40c3ea35203d3045b3f0549
-python3 muzik/bestele_a4g.py                           # A4g → muzik/a4g/muzik.wav   md5 83317b6795c98df478829379ddff382b
+python3 muzik/bestele.py                               # A5  → muzik/muzik.wav       md5 2c709ea9beb3891c231434fd7bf3dc26
+python3 muzik/bestele_a4g.py                           # A5g → muzik/a4g/muzik.wav   md5 92c288efbaf08c985f3e328a363a536e   (filmdeki müzik)
 python3 muzik/bestele_a3.py                            # A3  → muzik/a3/muzik.wav    md5 2ea8fc2827713d99df353d0b5180bf99
-python3 render.py kurgu.json film.mp4 --muzik muzik/a4g/muzik.wav    # filmi başka bir yorumla denemek için
+python3 render.py kurgu.json film.mp4 --muzik muzik/muzik.wav        # filmi başka bir yorumla denemek için
 ```
 
 - **A3:** seçilen kayıt. Kornolar, sıcak yaylılar, yuvarlak synth pedleri, arp + piyano "motor", beş katmanlı bas, söylenebilir bir tema.
 - **A4:** A3 + baştan sona sıklaşan, yükselen ve parlaklaşan bas sesi (ölçüde 1 notadan 8–12 notaya); 57,5. saniyede Mi'ye iner.
 - **A4g:** A4 ile aynı notalar; bas belirgin biçimde önde, eşlik sesleri geride.
+- **A5 / A5g:** A4 / A4g'nin 56,25. saniyeye kadarki bölümü aynen; ondan sonrası yeniden yazıldı ("motivasyon + epik"):
+  varıştan önce yükselen arp ve yumuşak davul, varışta açılan akor, kart kelimelerinde yükselen üç akorluk bir cümle
+  (La - Si - Do diyez minör 7), logo çizilirken gerilim, harflerde çıkan dört nota ve tam bir Mi majör son akor.
+  Eski A4 / A4g betikleri depo geçmişindedir (md5 bda99725…, 83317b67…).
 - Üçünde de işaret anları aynıdır: varış 57,5 sn; kart kelimeleri 60,0 / 61,25 / 62,5 sn; logo 65,0–66,875 sn; son akor 67,5 sn.
 - Org, koro ve davul seti yoktur; tek vurmalı ses varıştaki yumuşak bas davulu vuruşudur.
 - md5 değerleri yukarıdaki sürümlerle (fluidsynth 2.3.4, numpy 2.5, scipy 1.18) doğrulandı; başka sürümlerde parça aynı kurulur, son bitler değişebilir.

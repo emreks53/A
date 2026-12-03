@@ -18,7 +18,7 @@ import sys
 
 # --- müzik ızgaraları -------------------------------------------------------------------------
 MUZIKLER = {
-    # Claude bestesi, seçilen yorum A4g (muzik/bestele_a4g.py -> muzik/a4g/muzik.wav; bas önde): 96 BPM, vuruş 0,625 sn
+    # Claude bestesi, seçilen yorum A5g = A4g + yeni bitiş (muzik/bestele_a4g.py -> muzik/a4g/muzik.wav; bas önde): 96 BPM, vuruş 0,625 sn
     # (24 kare/sn'de tam 15 kare), film 72,5 sn.  Öteki yorumlar için: render.py ... --muzik muzik/muzik.wav
     "claude": {
         "muzik": {"dosya": "muzik/a4g/muzik.wav", "bas": 0.0},
@@ -47,7 +47,7 @@ BLOKLAR = [
     ], {"satir_vuruslari": [1, 3]}),
     ("m15", ["bilgi bilen", "bilgi üretir"], 2, [
         ("1768568", 5.5, 1, {"pozlama": 0.65, **H}),      # Orion bulutsusu
-        ("1468453", 5.2, 1, {"hiz": 2.2, "cy": 0.62, **H}),  # filizler açılıyor
+        ("1468453", 5.08, 1, {"hiz": 2.2, "cy": 0.62, **H}),  # filizler açılıyor (son kare: tomurcuk yazıya girmeden)
     ]),
     ("m07", ["sıralama bilgiye göreymiş"], 2, [
         ("2845678", 0.3, 1, {"hiz": 1.5, "z0": 1.2, "z1": 1.82, "oy": 0.35, "pozlama": 0.9}),  # yıldız izleri: her yıldız aynı çizgiyi çiziyor
@@ -75,8 +75,8 @@ BLOKLAR = [
         ("1764341", 0.5, 1, {"hiz": 1.6}),                # sarmal galaksi (M81): mor kollar, sıcak çekirdek
     ], {"satir_vuruslari": [0, 2]}),
     ("m18", ["yapay zekâ", "beyinleri boşaltırsa olmaz"], 3, [
-        ("2153111", 3.2, 1, {}),                          # fiber optik
-        ("1958278", 10.3, 1, {"hiz": 1.5, "pozlama": 0.65}),  # MR kesitleri
+        ("2153111", 3.2, 1, {"z0": 1.2, "z1": 1.5, "ox": 0.4245, "oy": 0.583, "cx": 0.41, "cy": 0.6}),  # fiber optik (beyaz uçlar yazının sağında kalır)
+        ("1958278", 10.3, 1, {"hiz": 1.0, "pozlama": 0.65}),  # MR kesitleri (11,1. sn'den sonra göz yuvaları görünür: hız ve giriş artırılmaz)
         ("3101659", 4.0, 1, {"hiz": 2.0}),                # çatlayan kırmızı disk
     ], {"satir_vuruslari": [0, 1]}),
     ("m03", ["bilmeyen doğruyu soramaz"], 2, [
@@ -91,7 +91,7 @@ BLOKLAR = [
     ("m11", ["yapay zekâyı", "bilgimiz kadar kullanırız"], 3, [
         ("2017183", 2.0, 1, {"pozlama": 0.75}),           # yukarıdan köpük damarları: canlı ağ
         ("4516481", 12.0, 1, {"z0": 1.35, "z1": 1.7, "oy": 0.30}),  # kıvılcım patlaması (yazının altında)
-        ("4183049", 2.0, 1, {}),                          # kumda ışık ağı
+        ("4183049", 2.0, 1, {"tekrarsiz": True}),         # kumda ışık ağı (dosya 5 karede 3 yeni resim taşıyor)
     ]),
     ("m12", ["insan, bilgileri kadar", "geniş düşünür"], 3, [
         ("2302880", 5.0, 1, {}),                          # atmosfer çizgisi altında bulutlar
@@ -100,7 +100,7 @@ BLOKLAR = [
     ]),
     ("m13", ["beyni genişleten de", "güçlendiren de bilgidir"], 4, [
         ("1584127", 4.0, 1, {"z0": 1.3, "z1": 1.7, "ox": 0.45, "oy": 0.4}),  # tek nöron, siyah üstünde
-        ("2370587", 9.5, 1, {"hiz": 1.2, "pozlama": 0.82}),  # suda açılan mürekkep
+        ("2370587", 9.5, 1, {"hiz": 1.2, "pozlama": 0.82, "aralik": "tv"}),  # suda açılan mürekkep (dosyanın aralık etiketi yanlış)
         ("920791", 9.0, 1, {"hiz": 2.0, "z0": 1.15, "z1": 1.55, "oy": 0.48, "pozlama": 0.72}),  # çıplak ağaç tacı: dallanma
         ("4028392", 5.5, 1, {"hiz": 3.0}),                # yapraklanan ağaç
     ]),
@@ -108,11 +108,11 @@ BLOKLAR = [
         ("5162645", 1.0, 1, {}),                          # yapay ışık noktaları
         ("2284787", 3.2, 1, {}),                          # teleskop başındaki insan
         ("1567738", 7.4, 1, {"hiz": 2.0, "z0": 1.1, "z1": 1.5, "ox": 0.42}),  # Ay'ın ardından çıkan Dünya (yazı Ay yüzeyinde)
-        ("3116035", 3.4, 1, {"pozlama": 0.65}),           # büyüteç altında çiçekler
+        ("3116035", 3.4, 1, {"pozlama": 0.65, "z0": 1.17, "z1": 1.46, "ox": 0.575, "oy": 0.425, "cx": 0.5, "cy": 0.5}),  # büyüteç altında çiçekler (sol alt köşedeki parmak ucu kadraj dışında)
     ], {"satir_vuruslari": [0, 1]}),
     ("m04", ["niye öğreneyim ki", "kendin için"], 3, [
         ("3454493", 1.0, 1, {}),                          # Helix bulutsusu: turuncu halka, mavi çekirdek
-        ("3260296", 6.2, 1, {"hiz": 2.0, "z0": 1.12, "z1": 1.52, "oy": 0.44}),  # kara delik: yığılma diski ve jetler (çekirdek yazının altında)
+        ("3260296", 6.2, 1, {"hiz": 2.0, "z0": 1.2, "z1": 1.52, "ox": 0.417, "oy": 0.44, "cx": 0.39, "cy": 0.44, "pozlama": 0.957}),  # kara delik: yığılma diski ve jetler (yazı jetin solundaki karanlıkta)
         ("1761461", 4.0, 1, {"hiz": 2.4, "pozlama": 0.65}),  # yörüngeden kasırga sarmalı
     ], {"satir_vuruslari": [0, 1]}),
     ("m16", ["insanın zevkten çok", "bilgiye ihtiyacı var"], 4, [
@@ -124,7 +124,7 @@ BLOKLAR = [
     ("m17", ["insanın temel geliştiricisi", "bilgidir"], 3, [
         ("2576324", 0.3, 1, {"hiz": 10.0, "z0": 1.05, "z1": 1.45, "ox": 0.53}),  # siyah üstünde açan sarı zambak
         ("1921342", 1.5, 1, {"hiz": 1.6, "z0": 1.25, "z1": 1.65, "oy": 0.43, "pozlama": 1.1}),  # yandan galaksi: parlayan çekirdek (yazı koyu toz şeridinde)
-        ("5170898", 4.0, 1, {"z0": 1.3, "z1": 1.7, "ox": 0.33, "pozlama": 0.8}),  # yosun ormanında ışık
+        ("5170898", 4.0, 1, {"z0": 1.3, "z1": 1.7, "ox": 0.33, "pozlama": 0.8, "tekrarsiz": True}),  # yosun ormanında ışık
     ], {"satir_vuruslari": [0, 2]}),
     ("m23", ["insan bilgisi nispetinde", "bir değer kazanır"], 4, [
         ("1887265", 3.6, 1, {}),                          # altın dolunay
@@ -138,7 +138,7 @@ BLOKLAR = [
         ("5140121", 1.6, 1, {"hiz": 2.5, "z0": 1.15, "z1": 1.5, "ox": 0.60, "oy": 0.40, "cx": 0.54}),  # dev güneş diski (yazının solunda)
     ], {"satir_vuruslari": [0, 1]}),
     ("m26", ["hep değer bilgidedir,", "insanda olan"], 3, [
-        ("3953411", 20.3, 1, {"z0": 1.0, "z1": 1.62, "cy": 0.42}),  # yıldız alanında açık leylak bulutsu
+        ("3953411", 20.3, 1, {"z0": 1.0, "z1": 1.62, "cy": 0.42, "tekrarsiz": True}),  # yıldız alanında açık leylak bulutsu
         ("3656318", 22.0, 1, {"hiz": 2.0, "z0": 1.0, "z1": 1.62, "cx": 0.4, "cy": 0.6}),  # turkuaz denizde ada kıyısı
         ("1737892", 8.5, 1, {"z0": 1.6, "z1": 1.9, "ox": 0.63, "oy": 0.42}),  # tek başına yanan mum (alev yazının solunda)
     ], {"satir_vuruslari": [0, 1]}),
@@ -158,14 +158,14 @@ BLOKLAR = [
     ]),
     ("m28", ["insanın özelleştirici özelliği", "öğrenmesidir"], 4, [
         ("1328053", 0.4, 1, {"hiz": 2.0, "z0": 1.6, "z1": 2.0, "ox": 0.31, "oy": 0.68, "pozlama": 0.85}),  # fırtına göğünde gökkuşağı: tayf
-        ("2773571", 2.0, 1, {"hiz": 2.0, "z0": 1.25, "z1": 1.7, "pozlama": 1.1}),  # açık denizde tek başına adacıklar
+        ("2773571", 2.0, 1, {"hiz": 2.0, "z0": 1.25, "z1": 1.7, "oy": 0.56, "pozlama": 1.1}),  # açık denizde tek başına adacıklar (yazı iki adanın arasındaki suda)
         ("1921342", 9.0, 1, {"hiz": 1.6}),                # aynı galaksinin toz şeridi (ikinci kesit)
         ("2359817", 4.0, 1, {}),                          # karla kaplı krater
     ]),
     ("m30", ["öğretmek en yüksek sanattır", "öğrenmek de"], 3, [
         ("1768568", 12.0, 1, {"hiz": 1.0, "z0": 1.25, "z1": 1.65, "ox": 0.4, "oy": 0.6, "pozlama": 0.85}),  # Orion bulutsusunun kalbi (ikinci kesit)
         ("3923945", 19.6, 1, {"z0": 1.35, "z1": 1.7, "ox": 0.36, "pozlama": 0.88}),  # ebru: battal desen (fırçayı tutan el kadraj dışında)
-        ("1061434", 9.75, 1, {"cx": 0.42, "cy": 0.4}),    # kanat açıp yükselen martı
+        ("1061434", 9.75, 1, {"cx": 0.35, "cy": 0.4}),    # kanat açıp yükselen martı (son karede kuş bütün)
     ]),
     ("m06", ["öğrenmeyi öğrenmek için;", "öğrenmek"], 3, [
         ("1465102", 0.5, 1, H),                           # rüzgârın kumda yinelediği desen
@@ -179,7 +179,7 @@ BLOKLAR = [
     ("m24", ["insanlık bilgiye akacak", "her türlü"], 3, [
         ("2158016", 8.2, 1, {"hiz": 1.5, **H}),           # kıvrılan nehir
         ("2596478", 4.0, 1, H),                           # kayaların arasından akan beyaz su
-        ("3561797", 4.6, 1, {"pozlama": 0.8, **H}),       # kuma yayılan gelgit
+        ("3561797", 4.4, 1, {"pozlama": 0.8, **H}),       # kuma yayılan gelgit (köpük çekim bitmeden yazıya varmaz)
     ], {"satir_vuruslari": [0, 1]}),
     # doruk: kızıl bulutsunun içinden ileri, çift hızda dört görüntü, ufka bakan insan, sonra dünyanın kenarında sabah karta erir
     ("m25", ["insanlığın istikbali", "insanların bilgisiyledir"], 4, [
@@ -188,7 +188,7 @@ BLOKLAR = [
         ("3734795", 3.8, 0.5, {"hiz": 2.0, **H}),         # su altından köpük ve güneş
         ("1338388", 0.5, 0.5, H),                         # yeşim suda buz parçaları
         ("4399058", 8.5, 0.5, {"z0": 1.2, "z1": 1.6, "oy": 0.38}),  # ufka bakan insan
-        ("132244", 8.3, 1, {"hiz": 1.3, "z0": 1.2, "z1": 1.7, "ox": 0.6, "oy": 0.44, "cx": 0.68, "cy": 0.38, "pozlama": 0.95}),  # atmosfer çizgisi, bulutların üstünde sabah
+        ("132244", 8.3, 1, {"hiz": 1.3, "z0": 1.2, "z1": 1.7, "ox": 0.6, "oy": 0.47, "cx": 0.68, "cy": 0.534, "pozlama": 0.85}),  # atmosfer çizgisi, bulutların üstünde sabah
     ]),
 ]
 
