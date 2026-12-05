@@ -1,5 +1,7 @@
-/* end · 94.35–100.0 · photoreal ending: Risale-i Nur Külliyatı + Kur'an (Blender/Cycles frames) and the source.
-   Frames: ending/frames/0001.png … 0180.png (1080x1920, 30 fps) rendered by ending/render_final.sh. */
+/* end · 94.35–100.0 · photoreal ending: the user's Shutterstock AI photograph (two hands holding "İman ve Küfür
+   Muvazeneleri" and the Qur'an in a spring meadow), colours made exact by ending/finish_iman.py (Risale #D68661,
+   Qur'an #144173 with white ornaments and calligraphy), given a slow camera move by ending/photo_motion.py, and the
+   source as a caption. Frames: ending/frames/frame_0001.png … frame_0180.png (1080x1920, 30 fps). */
 (function () {
   const E = window.E;
   const N = 180;
@@ -28,20 +30,22 @@
       }
     },
     overlay(ctx, lt) {
-      // source title, upper calm area of the photograph
-      const ink = '#3A2622', gold = '#9A7432';
+      // source, as a caption over the calm sunlit meadow just above the two books (the tree tops above are too busy):
+      // cream letters with a soft dark halo (no box), a fine gold rule between the lines
+      const cream = '#FFF8EC', gold = '#E8C77E';
       const cx = E.W / 2;
       const a1 = E.ep(lt, 0.9, 1.7, 'outCubic');
       const a2 = E.ep(lt, 1.15, 2.0, 'outCubic');
       const a3 = E.ep(lt, 1.5, 2.3, 'outCubic');
       const r1 = E.ep(lt, 1.0, 2.1, 'inOutCubic');
-      const fadeEnd = 1 - E.ep(lt, 5.55, 5.9, 'inOutSine') * 0; // hold to the last frame
+      const Y1 = 905, YR = 940, Y2 = 1018, Y3 = 1090;
       const halo = (draw) => {
         ctx.save();
-        ctx.filter = 'blur(14px)';
-        ctx.globalAlpha *= 0.55;
-        ctx.fillStyle = 'rgba(252,247,238,1)';
-        ctx.strokeStyle = 'rgba(252,247,238,1)';
+        ctx.filter = 'blur(12px)';
+        ctx.globalAlpha *= 0.62;
+        ctx.fillStyle = 'rgba(18,30,12,1)';
+        ctx.strokeStyle = 'rgba(18,30,12,1)';
+        ctx.lineWidth = 6;
         draw(true);
         ctx.restore();
         draw(false);
@@ -50,41 +54,36 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
       // line 1: RİSALE-İ NUR (letterspaced small caps)
-      ctx.globalAlpha = a1 * fadeEnd;
+      ctx.globalAlpha = a1;
       ctx.font = '600 34px "EB Garamond"';
-      const spaced = 'RİSALE-İ NUR'.split('').join('  ');
       if ('letterSpacing' in ctx) ctx.letterSpacing = `${(1 - a1) * 6 + 7}px`;
-      halo((h) => { ctx.fillStyle = h ? ctx.fillStyle : gold; ctx.fillText('RİSALE-İ NUR', cx, 300 - (1 - a1) * 10); });
+      halo((h) => { if (h) { ctx.strokeText('RİSALE-İ NUR', cx, Y1 - (1 - a1) * 10); } else ctx.fillStyle = gold; ctx.fillText('RİSALE-İ NUR', cx, Y1 - (1 - a1) * 10); });
       if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-      // ornament rules
-      ctx.globalAlpha = fadeEnd;
+      // ornament rule
+      ctx.globalAlpha = 1;
       const rw = 210 * r1;
-      ctx.strokeStyle = gold;
-      ctx.lineWidth = 1.6;
-      ctx.lineCap = 'round';
-      for (const s of [-1, 1]) {
-        ctx.beginPath();
-        ctx.moveTo(cx + s * 22, 334);
-        ctx.lineTo(cx + s * (22 + rw), 334);
-        ctx.stroke();
-      }
-      if (r1 > 0.1) {
+      for (const pass of [0, 1]) {
         ctx.save();
-        ctx.translate(cx, 334);
-        ctx.rotate(Math.PI / 4);
-        ctx.globalAlpha = E.clamp(r1 * 2) * fadeEnd;
-        ctx.fillStyle = gold;
-        ctx.fillRect(-5.5, -5.5, 11, 11);
+        if (!pass) { ctx.filter = 'blur(6px)'; ctx.globalAlpha = 0.5; ctx.strokeStyle = 'rgba(18,30,12,1)'; ctx.lineWidth = 4; }
+        else { ctx.strokeStyle = gold; ctx.lineWidth = 1.8; }
+        ctx.lineCap = 'round';
+        for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(cx + sg * 22, YR); ctx.lineTo(cx + sg * (22 + rw), YR); ctx.stroke(); }
+        if (r1 > 0.1) {
+          ctx.translate(cx, YR); ctx.rotate(Math.PI / 4);
+          ctx.globalAlpha *= E.clamp(r1 * 2);
+          ctx.fillStyle = pass ? gold : 'rgba(18,30,12,1)';
+          ctx.fillRect(-5.5, -5.5, 11, 11);
+        }
         ctx.restore();
       }
       // line 2: book title
-      ctx.globalAlpha = a2 * fadeEnd;
-      ctx.font = '500 72px "EB Garamond"';
-      halo((h) => { if (!h) ctx.fillStyle = ink; ctx.fillText('İman ve Küfür Muvazeneleri', cx, 424 - (1 - a2) * 12); });
+      ctx.globalAlpha = a2;
+      ctx.font = '500 70px "EB Garamond"';
+      halo((h) => { if (h) ctx.strokeText('İman ve Küfür Muvazeneleri', cx, Y2 - (1 - a2) * 12); else ctx.fillStyle = cream; ctx.fillText('İman ve Küfür Muvazeneleri', cx, Y2 - (1 - a2) * 12); });
       // line 3: page
-      ctx.globalAlpha = a3 * fadeEnd;
-      ctx.font = '500 italic 52px "Cormorant Garamond"';
-      halo((h) => { if (!h) ctx.fillStyle = '#5A3F35'; ctx.fillText('sf. 155', cx, 500 - (1 - a3) * 10); });
+      ctx.globalAlpha = a3;
+      ctx.font = '500 italic 54px "Cormorant Garamond"';
+      halo((h) => { if (h) ctx.strokeText('sf. 155', cx, Y3 - (1 - a3) * 10); else ctx.fillStyle = cream; ctx.fillText('sf. 155', cx, Y3 - (1 - a3) * 10); });
       ctx.restore();
     },
     sfx(shot) {
