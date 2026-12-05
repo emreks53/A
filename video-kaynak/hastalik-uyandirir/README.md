@@ -8,6 +8,7 @@ Cycles ile fotoğraf gerçekçiliğinde işlendi (`books/build_nook.py`) ve deri
 kayması gibi canlandırıldı.
 
 Uygulamadaki kopya: `public/videolar/hastalik-uyandirir.mp4` (720×1280).
+Tam çözünürlüklü kopya: `hastalik-uyandirir_1080x1920.mp4` (1080×1920, GitHub'ın 100 MB sınırına sığsın diye crf 22).
 
 **Bağlayıcı kurallar:** `VIDEO-KURALLARI.md` (mecazı maddileştirmemek, Allah ile ilgili hiçbir şeyi görselleştirmemek,
 kelime anlamlarının birbirinin yerine geçmesi, son sahne ve ses kuralları). `STYLE.md`'nin üstündedir.
