@@ -53,7 +53,7 @@ export default {
   // kapanışa sade bir çapraz geçişle girilir (beyaz 'nur' parlaması yok)
   filmYok: true,
   sesler: [
-    { t: 110.45, tur: 'whoosh', guc: 0.12, sure: 1.2 },
+    { t: 110.0, tur: 'whoosh', guc: 0.12, sure: 1.1 }, // tepesi geçişin ortasında (110,55); yazı fırçasından ayrı duyulur
     { t: YAZI0, tur: 'firca', guc: 0.25 },
   ],
   hazirla() {
@@ -163,7 +163,7 @@ export default {
     // kaynak
     const giris = (k) => an(t, YAZI0 + k * 0.28, 0.8, ease.outCubic);
     const dy = (k) => (1 - giris(k)) * 18;
-    const y0 = ust ? 180 : 1500; // üstte: son satır (243. Sayfa) karenin üst dörtte birinde kalır
+    const y0 = ust ? 205 : 1500; // üstte: yazı gökte, sol üstteki dalın yapraklarından uzak; köprünün çok üstünde
     yaziCiz(ctx, 'Risale-i Nur', W / 2, y0 + dy(0), { font: '600 60px "Cormorant Garamond"', renk: '#EFE4D2', harfAra: 2.5, alfa: giris(0) });
     // ince yaldız ayraç
     const ay = giris(1);
