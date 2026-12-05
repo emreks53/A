@@ -14,9 +14,9 @@ export const ZAMAN = [
   { ad: 's08', bas: 67.2, son: 82.9 },
   { ad: 's09', bas: 82.5, son: 96.5 },
   { ad: 's10', bas: 96.1, son: 110.9 },
-  { ad: 'kapanis', bas: 110.3, son: 117.0 },
+  { ad: 'kapanis', bas: 110.3, son: 115.3 }, // kapanış 5 sn
 ];
-export const TOPLAM_SURE = 117.0;
+export const TOPLAM_SURE = 115.3;
 
 function yerTutucu(ad, hata) {
   return {

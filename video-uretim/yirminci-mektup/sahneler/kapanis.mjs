@@ -1,4 +1,5 @@
-// Kapanış (110,3–117): gerçekçi Risale-i Nur Külliyatı ve Kur'an-ı Kerim (Blender/Cycles fotoğrafı) ve kaynak.
+// Kapanış (110,3–115,3; 5 sn): kullanıcının yapay zekâyla ürettiği fotoğraf (kapanis/kareler/ai.png: gece Boğaz Köprüsü
+// önünde Mektubat ve Kur'an-ı Kerim) ve kaynak. ai.* yoksa eski Blender/Cycles kareleri kullanılır.
 // İki kare aynı kameradan: biri Kur'an'a, biri önde yatan Mektubat'a odaklı. Gerçek kamera gibi: çok yavaş itme,
 // hafif el salınımı, odak kaydırma (arka → ön), ışık huzmesinde süzülen toz zerreleri, film greni, köşe kararması.
 // Kaynak yazısı: Risale-i Nur / Mektubat / Yirminci Mektup / 243. Sayfa.
@@ -23,8 +24,8 @@ const AI_AYAR = (() => {
 
 const T0 = 110.3; // sahne başı
 const ODAK0 = 111.15, ODAK1 = 113.3; // odak kaydırma
-const YAZI0 = 111.7; // kaynak yazısının girişi
-const SON = 117.0;
+const YAZI0 = 111.2; // kaynak yazısının girişi (geçiş 110,9'da biter)
+const SON = 115.3;
 
 let gren = null;
 const toz = [];
@@ -160,7 +161,7 @@ export default {
     ctx.restore();
 
     // kaynak
-    const giris = (k) => an(t, YAZI0 + k * 0.32, 0.9, ease.outCubic);
+    const giris = (k) => an(t, YAZI0 + k * 0.28, 0.8, ease.outCubic);
     const dy = (k) => (1 - giris(k)) * 18;
     const y0 = ust ? 180 : 1500; // üstte: son satır (243. Sayfa) karenin üst dörtte birinde kalır
     yaziCiz(ctx, 'Risale-i Nur', W / 2, y0 + dy(0), { font: '600 60px "Cormorant Garamond"', renk: '#EFE4D2', harfAra: 2.5, alfa: giris(0) });

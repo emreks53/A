@@ -6,7 +6,7 @@ modeli (tema uzay değil, metnin manası). Üslup: Atölye Stil Kataloğu **S-23
 polyester çizim filminde renkli kalem: arka yüzden buğulu açık renk, önde saten kalem taraması, yerel rengin koyu
 kalemiyle kontur).
 
-- Çıktı: `cikti/yirminci-mektup.mp4` — 1080 × 1920 (9:16, Shorts), 30 fps, 117 sn, H.264 (iki geçiş, ~6,5 Mbps) +
+- Çıktı: `cikti/yirminci-mektup.mp4` — 1080 × 1920 (9:16, Shorts), 30 fps, 115,3 sn (kapanış 5 sn: kullanıcının yapay zekâ fotoğrafı, kapanis/kareler/ai.png), H.264 (iki geçiş, ~6,5 Mbps) +
   AAC 192 kbps, 95 MB. `cikti/kapak.jpg` ve `cikti/onizleme.jpg` örnek kareler.
 - Sahneler: s01 yaratılış ağacı ve en yüce meyve → iman nuru; s02 mertebe merdiveni, makam kemeri, nurun içinde
   marifet deseni; s03 cin ve ins, madalyon, muhabbet gülü; s04 ruh ışığı, kalp, saf su, nektar ve altın halkalar;

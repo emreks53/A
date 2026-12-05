@@ -1,7 +1,7 @@
 #!/bin/bash
 # Videonun tamamını üretir: ses efektleri + miks, kare kare görüntü, birleştirme.
 # Çıktı: cikti/yirminci-mektup.mp4 (1080 × 1920, 30 fps, H.264 + AAC)
-# Kapanış fotoğrafları kapanis/kareler/ altında olmalı (kapanis/sahne.py ile Blender'da üretilir).
+# Kapanış fotoğrafı kapanis/kareler/ai.(png|jpg) (yapay zekâ fotoğrafı); yoksa Blender kareleri (kapanis/sahne.py).
 # Bellek sınırlı kalsın diye görüntü sahne sahne (her bölüm ISCI süreçle) render edilip birleştirilir.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -9,7 +9,8 @@ mkdir -p cikti/bolumler
 PY=${PY:-python3}
 ISCI=${ISCI:-4}
 node ses/sesler.mjs
-$PY ses/sentez.py veri/sesler.json veri/ses.mp3 cikti/ses-miks.wav 117
+TOPLAM=$(node -e "import('./sahneler/index.mjs').then(m=>console.log(m.TOPLAM_SURE))")
+$PY ses/sentez.py veri/sesler.json veri/ses.mp3 cikti/ses-miks.wav "$TOPLAM"
 # bölüm sınırları: her sahnenin başı (çakışmalar önceki bölüme değil, yeni sahnenin bölümüne düşer)
 SINIRLAR=$(node -e "import('./sahneler/index.mjs').then(m=>{const s=m.ZAMAN.map(z=>z.bas);s.push(m.TOPLAM_SURE);console.log(s.join(' '))})")
 read -ra S <<< "$SINIRLAR"
