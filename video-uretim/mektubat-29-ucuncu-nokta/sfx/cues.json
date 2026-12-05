@@ -1,5 +1,5 @@
 {
- "duration": 59.6,
+ "duration": 62.6,
  "note": "v3 (client rules): all times VIDEO seconds; level relative (1.0 = normal SFX level, itself far below the voice). Soft, natural, quiet: no thunder, no crunch, no bites, no chimes/glints, no magic swells, no clock ticks.",
  "ambience": [
   {
@@ -126,14 +126,14 @@
   {
    "type": "meadow",
    "from": 54.6,
-   "to": 59.0,
+   "to": 62.0,
    "level": 0.2,
    "desc": "closing photograph by the Bosphorus: soft breeze, distant birds"
   },
   {
    "type": "garden_stream",
    "from": 54.8,
-   "to": 59.0,
+   "to": 62.0,
    "level": 0.1,
    "desc": "very faint water at the shore"
   }

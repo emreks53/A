@@ -147,8 +147,8 @@ function drawEndTitles(o, t) {
   const ink = dark ? '#3A2A1F' : '#FBF3E3';
   const halo = dark ? 'rgba(255,246,232,0.75)' : 'rgba(10,22,38,0.62)';
   o.shadowColor = halo; o.shadowBlur = 22;
-  o.globalAlpha = a1; o.fillStyle = ink; o.font = '600 78px "Cormorant Garamond"'; o.letterSpacing = `${(9 - 4 * a1).toFixed(1)}px`;
-  o.fillText('RİSALE-İ NUR', W / 2, 360 + TDY + (1 - a1) * 16);
+  o.globalAlpha = a1; o.fillStyle = ink; o.font = '600 88px "Cormorant Garamond"'; o.letterSpacing = `${(4 - 2.5 * a1).toFixed(1)}px`;
+  o.fillText('Risale-i Nur', W / 2, 360 + TDY + (1 - a1) * 16);
   // thin gold rule with a small diamond
   const rw = 220 * a2; o.shadowBlur = 0; o.globalAlpha = a2; o.fillStyle = dark ? '#A9792E' : '#E7C77E';
   o.fillRect(W / 2 - rw - 14, 402 + TDY, rw, 2.2); o.fillRect(W / 2 + 14, 402 + TDY, rw, 2.2);

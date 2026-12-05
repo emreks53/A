@@ -1,6 +1,6 @@
 # Mektubat · 29. Mektup · Üçüncü Nokta: guaj animasyon (dikey kısa video)
 
-**Video:** `mektubat-29-ucuncu-nokta.mp4`: 1080×1920 (9:16), 30 fps, H.264 + AAC, 59,6 sn.
+**Video:** `mektubat-29-ucuncu-nokta.mp4`: 1080×1920 (9:16), 30 fps, H.264 + AAC, 62,6 sn.
 
 Bu, ikinci sürümdür. Kullanıcının yeni kuralları (`../KURALLAR.md`) ve kaynaklı tasvir rehberi (`../GORSEL_REHBER.md`)
 esas alınarak baştan düzenlendi.
@@ -25,8 +25,8 @@ esas alınarak baştan düzenlendi.
 - **Kapanış:** Kullanıcının Shutterstock yapay zekâsıyla ürettiği görsel (`endcard/shutterstock_orijinal.png`),
   kullanıcının isteğiyle **hiçbir düzeltme yapılmadan** kullanıldı: Boğaz kıyısında, elde tutulan Mektubat ve
   Kur'an-ı Kerim.
-  - Görsel yalnızca 1080×1920 kareye ölçeklendi (`engine/endphoto/photo.jpg`); kırpma, renk değişikliği ve kamera
-    hareketi yoktur.
+  - Görsel yalnızca ölçeklendi (`engine/endphoto/photo.jpg`); kırpma ve renk değişikliği yoktur. Kapanış 8 saniye
+    sürer ve görüntüye çok çok yavaş yaklaşılır (%4).
   - Üstüne yalnızca kaynak yazısı gelir: "Risale-i Nur · Mektubat · sf. 502", denizin sakin yüzeyinde.
   - Ses: kıyıda hafif rüzgâr ve çok kısık su sesi.
 
@@ -45,14 +45,14 @@ esas alınarak baştan düzenlendi.
 | 35,6 – 42,0 | Bâki bir lambayı, bir dakika yaşayacak ve sönecek bir lamba ile mübadele etmek gibidir. | Temsil sahnesi: rafta pirinç fener ve kısa bir mum. Eller ikisini değiş tokuş eder. Mum hızla erir ve söner, oda kararır. Kadran, halka ve parıltı yoktur. |
 | 42,0 – 51,8 | İşte bu sırra binaen ehl-i velayet, hizmet ve meşakkat ve musibet ve külfeti hoş görüyorlar, nazlanmıyorlar, şekva etmiyorlar. | Bulutlu bir akşamüstü dağ yolu. Adam sırtında yük, elinde ibrikle yürür ve kuru fidanı sular. Yol dikleşir, fırtına çıkar, yük ıslanır; adam sakin yürümeyi sürdürür. Uzakta yol alan başka insanlar görünür. |
 | 51,8 – 54,6 | اَلْحَمْدُ لِلّٰهِ عَلٰى كُلِّ حَالٍ diyorlar. | Zirvede, fırtına sürerken adam yükünü indirir ve dua eder. Kamera göz hizasında ve sabittir. Arapça ifade sade fildişi yazıyla kadrajın alt bölümünde, Türkçe manasının üstünde durur. |
-| 54,6 – 59,6 | — | Boğaz kıyısında ellerde Risale-i Nur (Mektubat) ve Kur'an-ı Kerim; ekranda "Risale-i Nur · Mektubat · sf. 502". |
+| 54,6 – 62,6 | — | Boğaz kıyısında ellerde Risale-i Nur (Mektubat) ve Kur'an-ı Kerim; ekranda "Risale-i Nur · Mektubat · sf. 502". |
 
 ## Yeniden üretim
 
 - `engine/`: Canvas2D ile çizim, ardından WebGL ile guaj bitirme katmanı (kâğıt, boya kabartısı, kırık kenar).
   Headless Chromium (Playwright) ile render edilir.
   - Kare önizleme: `node preview.mjs <klasör> <saniye…> --tl=./timeline.js`
-  - Video: `node render.mjs cikti.mp4 --tl=./timeline.js --from=0 --to=59.6 --workers=2`
+  - Video: `node render.mjs cikti.mp4 --tl=./timeline.js --from=0 --to=62.6 --workers=2`
   - Sahneler:
     - `scenes/world3.js` + `scenes/world3_env.js` (dünya, berzah, âhiret);
     - `scenes/lamps.js` (lamba temsili);

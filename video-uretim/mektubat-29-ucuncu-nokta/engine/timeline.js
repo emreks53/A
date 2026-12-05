@@ -3,7 +3,7 @@ import { W, H } from './core.js';
 import * as world from './scenes/world3.js';
 import * as endcard from './scenes/endcard_photo.js';
 import { drawOverlay as overlay, setScene } from './overlay.js';
-export const DURATION = 59.6;
+export const DURATION = 62.6;   // the closing photograph holds for 8 s
 let lamps = null, mountain = null;
 const SEG = { worldEnd: 35.6, lampsEnd: 42.0, mountainEnd: endcard.T0 };
 let off = null;
