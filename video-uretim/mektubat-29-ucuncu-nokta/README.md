@@ -22,17 +22,13 @@ esas alınarak baştan düzenlendi.
 - **Kelime manaları:** Eski kelimelerin manası, kelime okunmaya başladığı anda ekranda belirir. Kutu kullanılmaz,
   kelimenin aslı yazılmaz. Yeni mana gelirken eskisi gider. Zamanlama, wav2vec2 CTC ile kelime kelime yapılan
   hizalamaya dayanır.
-- **Kapanış:** Kullanıcının Shutterstock yapay zekâsıyla ürettiği görsel kullanıldı
-  (`endcard/shutterstock_orijinal.png`): Boğaz kıyısında, elde tutulan Mektubat ve Kur'an-ı Kerim.
-  - `endcard/kapak_duzelt.py` görseli şöyle düzeltir:
-    - Kur'an kapağındaki yapay zekâ harf taklidini siler ve yerine doğrulanmış beyaz "القرآن الكريم" ile
-      altına italik "Kur'ân-ı Kerîm" yazar.
-    - Kur'an kapağını #144173'e ayarlar ve işlemeleri beyaza çevirir.
-    - Risale'nin rengini #D68661'e ayarlar; kabartmalar ve gölgeler korunur.
-  - `scenes/endcard_photo.js`, düzeltilmiş görseli (`engine/endphoto/photo.jpg`) kamerayla çekilmiş gibi yavaş
-    bir yaklaşma ve hafif el titreşimiyle gösterir.
-  - "Risale-i Nur · Mektubat · sf. 502" yazısı denizin sakin yüzeyinde durur. Bu sahnede ses olarak kıyıda
-    hafif rüzgâr ve çok kısık su sesi duyulur.
+- **Kapanış:** Kullanıcının Shutterstock yapay zekâsıyla ürettiği görsel (`endcard/shutterstock_orijinal.png`),
+  kullanıcının isteğiyle **hiçbir düzeltme yapılmadan** kullanıldı: Boğaz kıyısında, elde tutulan Mektubat ve
+  Kur'an-ı Kerim.
+  - Görsel yalnızca 1080×1920 kareye ölçeklendi (`engine/endphoto/photo.jpg`); kırpma, renk değişikliği ve kamera
+    hareketi yoktur.
+  - Üstüne yalnızca kaynak yazısı gelir: "Risale-i Nur · Mektubat · sf. 502", denizin sakin yüzeyinde.
+  - Ses: kıyıda hafif rüzgâr ve çok kısık su sesi.
 
 ## Sahne akışı
 
