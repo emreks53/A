@@ -8,7 +8,7 @@
 (function () {
   const E = window.E;
 
-  E.TOTAL = 100.0; // seconds (narration ends 93.87, photoreal ending to 100)
+  E.TOTAL = 99.367; // seconds (narration ends 93.87; the closing photograph is on screen for 5 s from 94.367)
 
   E.SHOTS = [
     { id: 's01', start: 0.0,   trans: null },
@@ -31,7 +31,7 @@
     { id: 's18', start: 82.45, trans: { type: 'cut' } },
     { id: 's19', start: 86.4,  trans: { type: 'cut' } },
     { id: 's20', start: 90.55, trans: { type: 'fade', dur: 0.5 } },
-    { id: 'end', start: 94.35, trans: { type: 'fade', dur: 1.0 } },
+    { id: 'end', start: 94.367, trans: { type: 'fade', dur: 0.5 } },
   ];
   E.SHOTS.forEach((s, i) => {
     const next = E.SHOTS[i + 1];

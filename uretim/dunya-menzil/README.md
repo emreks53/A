@@ -1,6 +1,6 @@
 # Dünya Menzil — "İman ve Küfür Muvazeneleri" (sf. 155) videosu
 
-`dunya-menzil.mp4`: 1080×1920 (9:16), 30 fps, 100 sn, H.264 + AAC. Seslendirme A. Köseoğlu (RNK Neşriyat);
+`dunya-menzil.mp4`: 1080×1920 (9:16), 30 fps, 99,4 sn, H.264 + AAC. Seslendirme A. Köseoğlu (RNK Neşriyat);
 arka planda müzik yok, ses efektleri yumuşak, konuşmanın ~20 dB altında ve konuşma sırasında ayrıca kısılır.
 
 - Stil: Atölye Stil Kataloğu **S-001 Suluboya**, Kurzgesagt anlatım modeliyle (her cümlenin manası, okunduğu
@@ -8,19 +8,17 @@ arka planda müzik yok, ses efektleri yumuşak, konuşmanın ~20 dB altında ve 
   altyazıları), `engine/props-*.js` (ortak öğeler), `scenes/s01–s20.js` (sahneler), `docs/STORYBOARD.md`.
 - Eski kelimelerin bugünkü karşılıkları (`data/plan.js` → `E.GLOSSES`) kelimenin ilk sesi okunduğu anda çıkar;
   zamanlar sesin metne zorla hizalanmasından gelir (`tools/align.py`, `data/words.json`, ±0,04 sn).
-- Kapanış: Risale-i Nur kitapları ve Kur'an-ı Kerim; Shutterstock yapay zekâsıyla üretilmiş ultra gerçekçi bir okuma
-  köşesi fotoğrafı. `ending/finish_photo.py` renkleri birebir yapar (Risale #D68661, Kur'an #144173), kapaktaki beyaz
-  hat ve işlemeleri, sırt başlıklarını ve açık sayfadaki metni perspektifle yerleştirir; `ending/photo_motion.py`
-  derinlik haritasıyla kamera hareketi verir. (Eski Blender kapanışı `ending/build_scene.py` olarak duruyor.)
+- Kapanış: kullanıcının gönderdiği Shutterstock yapay zekâ fotoğrafı (kır manzarasında iki elde İman ve Küfür
+  Muvazeneleri ile Kur'an-ı Kerim), hiçbir değişiklik yapılmadan (yalnızca 1080×1920'e ölçeklenerek) 5 sn ekranda;
+  ilk 0,5 sn son sahnenin döndüğü kâğıttan açılır. `tools/assemble_final.sh` ekler (`ending/photo/kir-manzarasi_kaynak.png`).
 
 ## Yeniden üretmek
 
 ```bash
 cd uretim/dunya-menzil
 python3 tools/make_words.py                      # data/words.json -> data/words.js
-python3 ending/finish_photo.py FOTO.png ending/photo_spec.json ending/photo_final.png   # renk + yazılar
-python3 ending/photo_motion.py ending/photo_final.png <kare klasörü>                   # 180 kare kamera hareketi
-ln -s <kare klasörü> ending/frames
-tools/render_all.sh /tmp/cikti 3                 # suluboya kareleri + ses efektleri + birleştirme
+node tools/render.cjs video --frames 0:2831 --out /tmp/anim.mp4     # suluboya kısmı (0–94,37 sn)
+node tools/render.cjs sfx --out /tmp/cues.json && python3 tools/sfx.py /tmp/cues.json data/ses.mp3 /tmp/mix.wav --total 99.367
+tools/assemble_final.sh /tmp/anim.mp4 /tmp/mix.wav dunya-menzil.mp4   # + kapanış fotoğrafı (değiştirilmeden, 5 sn)
 node tools/render.cjs shot s05 --n 12 --out /tmp/onizleme   # tek sahne önizlemesi
 ```
