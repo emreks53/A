@@ -18,9 +18,9 @@ export async function draw(ctx, t) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (im) {
     const u = clamp((t - T0) / (59.6 - T0));
-    // push-in 1.00 → 1.065 (ease-in-out), towards a point slightly below centre (the books), plus a tiny slow drift
+    // push-in 1.00 → 1.065 (ease-in-out), towards the books, plus a tiny slow handheld drift
     const z = lerp(1.0, 1.065, E.inOutSine(u));
-    const fx = 0.5 + 0.004 * noise1(t * 0.35, 3), fy = 0.56 + 0.003 * noise1(t * 0.3, 7);
+    const fx = 0.5 + 0.004 * noise1(t * 0.35, 3), fy = 0.62 + 0.003 * noise1(t * 0.3, 7);   // towards the books
     const s = Math.max(W / im.width, H / im.height) * z;
     const dw = im.width * s, dh = im.height * s;
     const x = W * 0.5 - dw * fx, y = H * 0.5 - dh * fy + (dh - H) * (fy - 0.5);

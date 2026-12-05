@@ -22,10 +22,17 @@ esas alınarak baştan düzenlendi.
 - **Kelime manaları:** Eski kelimelerin manası, kelime okunmaya başladığı anda ekranda belirir. Kutu kullanılmaz,
   kelimenin aslı yazılmaz. Yeni mana gelirken eskisi gider. Zamanlama, wav2vec2 CTC ile kelime kelime yapılan
   hizalamaya dayanır.
-- **Kapanış:** Shutterstock yapay zekâ görseliyle yapılacak (`endcard/shutterstock_prompt.txt`).
-  - Görsel `engine/endphoto/photo.jpg` olarak konunca `scenes/endcard_photo.js` onu yavaş bir kamera
-    yaklaşmasıyla gösterir.
-  - Görsel gelene kadar kapanış, sade krem zemin üzerinde "Risale-i Nur · Mektubat · sf. 502" yazısıdır.
+- **Kapanış:** Kullanıcının Shutterstock yapay zekâsıyla ürettiği görsel kullanıldı
+  (`endcard/shutterstock_orijinal.png`): Boğaz kıyısında, elde tutulan Mektubat ve Kur'an-ı Kerim.
+  - `endcard/kapak_duzelt.py` görseli şöyle düzeltir:
+    - Kur'an kapağındaki yapay zekâ harf taklidini siler ve yerine doğrulanmış beyaz "القرآن الكريم" ile
+      altına italik "Kur'ân-ı Kerîm" yazar.
+    - Kur'an kapağını #144173'e ayarlar ve işlemeleri beyaza çevirir.
+    - Risale'nin rengini #D68661'e ayarlar; kabartmalar ve gölgeler korunur.
+  - `scenes/endcard_photo.js`, düzeltilmiş görseli (`engine/endphoto/photo.jpg`) kamerayla çekilmiş gibi yavaş
+    bir yaklaşma ve hafif el titreşimiyle gösterir.
+  - "Risale-i Nur · Mektubat · sf. 502" yazısı denizin sakin yüzeyinde durur. Bu sahnede ses olarak kıyıda
+    hafif rüzgâr ve çok kısık su sesi duyulur.
 
 ## Sahne akışı
 
@@ -42,7 +49,7 @@ esas alınarak baştan düzenlendi.
 | 35,6 – 42,0 | Bâki bir lambayı, bir dakika yaşayacak ve sönecek bir lamba ile mübadele etmek gibidir. | Temsil sahnesi: rafta pirinç fener ve kısa bir mum. Eller ikisini değiş tokuş eder. Mum hızla erir ve söner, oda kararır. Kadran, halka ve parıltı yoktur. |
 | 42,0 – 51,8 | İşte bu sırra binaen ehl-i velayet, hizmet ve meşakkat ve musibet ve külfeti hoş görüyorlar, nazlanmıyorlar, şekva etmiyorlar. | Bulutlu bir akşamüstü dağ yolu. Adam sırtında yük, elinde ibrikle yürür ve kuru fidanı sular. Yol dikleşir, fırtına çıkar, yük ıslanır; adam sakin yürümeyi sürdürür. Uzakta yol alan başka insanlar görünür. |
 | 51,8 – 54,6 | اَلْحَمْدُ لِلّٰهِ عَلٰى كُلِّ حَالٍ diyorlar. | Zirvede, fırtına sürerken adam yükünü indirir ve dua eder. Kamera göz hizasında ve sabittir. Arapça ifade sade fildişi yazıyla kadrajın alt bölümünde, Türkçe manasının üstünde durur. |
-| 54,6 – 59,6 | — | Kapanış görseli; ekranda "Risale-i Nur · Mektubat · sf. 502". |
+| 54,6 – 59,6 | — | Boğaz kıyısında ellerde Risale-i Nur (Mektubat) ve Kur'an-ı Kerim; ekranda "Risale-i Nur · Mektubat · sf. 502". |
 
 ## Yeniden üretim
 

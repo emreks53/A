@@ -138,25 +138,26 @@ function regionLum(x, y, w, h) {
   let s = 0, n = 0; for (let i = 0; i < d.length; i += 4 * 11) { s += (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255; n++; }
   return s / n;
 }
+const TDY = 470;   // the titles sit on the calm water of the closing photograph (clear of the books, the hands and the branches)
 function drawEndTitles(o, t) {
   const a1 = E.outCubic(invlerp(55.15, 55.95, t)), a2 = E.outCubic(invlerp(55.6, 56.4, t));
   if (a1 <= 0) return;
-  const dark = regionLum(200, 280, 680, 320) > 0.58;   // light wall → dark ink, mid/dark wall → ivory
+  const dark = regionLum(240, 280 + TDY, 600, 300) > 0.58;   // light background → dark ink, mid/dark → ivory
   o.save(); o.textAlign = 'center'; o.textBaseline = 'alphabetic';
   const ink = dark ? '#3A2A1F' : '#FBF3E3';
-  const halo = dark ? 'rgba(255,246,232,0.75)' : 'rgba(28,18,10,0.6)';
-  o.shadowColor = halo; o.shadowBlur = 20;
-  o.globalAlpha = a1; o.fillStyle = ink; o.font = '600 84px "Cormorant Garamond"'; o.letterSpacing = `${(10 - 4 * a1).toFixed(1)}px`;
-  o.fillText('RİSALE-İ NUR', W / 2, 360 + (1 - a1) * 16);
+  const halo = dark ? 'rgba(255,246,232,0.75)' : 'rgba(10,22,38,0.62)';
+  o.shadowColor = halo; o.shadowBlur = 22;
+  o.globalAlpha = a1; o.fillStyle = ink; o.font = '600 78px "Cormorant Garamond"'; o.letterSpacing = `${(9 - 4 * a1).toFixed(1)}px`;
+  o.fillText('RİSALE-İ NUR', W / 2, 360 + TDY + (1 - a1) * 16);
   // thin gold rule with a small diamond
-  const rw = 230 * a2; o.shadowBlur = 0; o.globalAlpha = a2; o.fillStyle = dark ? '#A9792E' : '#E7C77E';
-  o.fillRect(W / 2 - rw - 14, 404, rw, 2.2); o.fillRect(W / 2 + 14, 404, rw, 2.2);
-  o.save(); o.translate(W / 2, 405); o.rotate(Math.PI / 4); o.fillRect(-6, -6, 12, 12); o.restore();
-  o.shadowColor = halo; o.shadowBlur = 18; o.fillStyle = ink; o.letterSpacing = '1px';
-  o.font = 'italic 600 74px "Cormorant Garamond"';
-  o.fillText('Mektubat', W / 2, 492 + (1 - a2) * 14);
-  o.font = '500 46px "Cormorant Garamond"'; o.letterSpacing = '3px';
-  o.fillText('sf. 502', W / 2, 560 + (1 - a2) * 14);
+  const rw = 220 * a2; o.shadowBlur = 0; o.globalAlpha = a2; o.fillStyle = dark ? '#A9792E' : '#E7C77E';
+  o.fillRect(W / 2 - rw - 14, 402 + TDY, rw, 2.2); o.fillRect(W / 2 + 14, 402 + TDY, rw, 2.2);
+  o.save(); o.translate(W / 2, 403 + TDY); o.rotate(Math.PI / 4); o.fillRect(-6, -6, 12, 12); o.restore();
+  o.shadowColor = halo; o.shadowBlur = 20; o.fillStyle = ink; o.letterSpacing = '1px';
+  o.font = 'italic 600 70px "Cormorant Garamond"';
+  o.fillText('Mektubat', W / 2, 486 + TDY + (1 - a2) * 14);
+  o.font = '500 44px "Cormorant Garamond"'; o.letterSpacing = '3px';
+  o.fillText('sf. 502', W / 2, 550 + TDY + (1 - a2) * 14);
   o.restore();
 }
 

@@ -124,11 +124,18 @@
    "level": 0.14
   },
   {
-   "type": "room_tone",
+   "type": "meadow",
    "from": 54.6,
    "to": 59.0,
-   "level": 0.16,
-   "desc": "quiet room for the closing photograph"
+   "level": 0.2,
+   "desc": "closing photograph by the Bosphorus: soft breeze, distant birds"
+  },
+  {
+   "type": "garden_stream",
+   "from": 54.8,
+   "to": 59.0,
+   "level": 0.1,
+   "desc": "very faint water at the shore"
   }
  ],
  "events": [
