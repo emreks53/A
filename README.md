@@ -222,6 +222,10 @@ vardır; yalnız klavyeyle odaklanınca belirir, dokunmatik ekranda hiç görün
 hizmetine (Cloudflare Stream, Bunny vb.) taşınmalı; `video` alanına tam adres yazılabilecek şekilde
 genişletilir.
 
+`videolar-1080/` klasöründe videoların indirilmek için 1080×1920 kopyaları durur. Bu klasör uygulamaya girmez
+(yalnız `public/` paketlenir). GitHub 100 MB'tan büyük dosyayı kabul etmediği için bu kopyalar o sınırın
+altında kalacak kalitede kodlanır.
+
 ### Paylaşılan bağlantının uygulamada açılması
 
 - **Web sitesi:** `main` dalı GitHub Pages'te yayınlanınca bağlantılar hemen çalışır (önizleme + videoya
