@@ -17,8 +17,10 @@ Stil: Atölye Stil Kataloğu **S-057 Suluboya Kalemi** — resmin yarısı ısla
 | `mix.py` | Anlatıcı (dokunulmaz) + kısık efektler (anlatıcının ~30 dB altı), müzik yok |
 | `assemble.sh` | Kareler + miks → 1080×1920 ana video ve 720×1280 uygulama sürümü, kapak/önizleme |
 
-Kapanıştaki kitaplar Blender (bpy 5.3, Cycles) ile ayrı render edilir; `sc_books.py` kahraman kareyi
-yavaş kamera itişi ve film greniyle kullanır, künyeyi üstüne yazar.
+Kapanış: kullanıcının yapay zekâyla ürettiği görsel (`kapanis/kapanis-gorseli.png`; eller Sözler'i ve Kur'an-ı
+Kerim'i tutuyor, arkada deniz). `kapanis/buyut.py` ile Swin2SR 2x büyütülür, Depth Anything V2 ile derinlik çıkarılır;
+`sc_books.py` derinliğe göre yavaş ileri itiş ve paralaks, ellerde hafif doğal oynama, denizde dalgalanma, bitkilerde
+rüzgâr ve gren ekler, künyeyi açık gökyüzüne yazar. `kitaplar/` önceki Blender kapanışıdır (artık kullanılmıyor).
 
 ```bash
 python3 film.py --t0 0 --t1 43 --out final --procs 4   # kareler (sahne varlıkları cache/ altında önbelleğe alınır)

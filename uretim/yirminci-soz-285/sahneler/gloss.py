@@ -19,6 +19,7 @@ LINE_H = 92
 LEAD = 0.04            # ilk sesten bu kadar önce başlar
 FADE_IN = 0.2
 OUT = 0.14             # yeni lügat gelince eskisinin sönme süresi
+CUT = 36.12            # kapanış görseline geçmeden bütün lügatler söner (kitapların ve Kur'an'ın üstüne düşmesin)
 HOLD = 2.5
 
 
@@ -68,7 +69,7 @@ class Glosses:
                 if leave >= 1.0:
                     continue
             a_out = 1.0 - ramp(t, it['end'], it['end'] + 0.45, 'io')
-            alpha = max(0.0, a_in * a_out * (1.0 - leave))
+            alpha = max(0.0, a_in * a_out * (1.0 - leave) * (1.0 - ramp(t, CUT - 0.3, CUT, 'io')))
             if alpha <= 0.003:
                 continue
             sc = 1.0

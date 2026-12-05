@@ -53,7 +53,7 @@ CUES = [
     # S12 — seccade, hisse
     (33.80, 'paper_rustle', -40), (34.48, 'pencil_long', -40), (35.42, 'brush_wet_a', -37),
     # S13 — kaynak
-    (36.14, 'brush_wet_b', -35), (36.55, 'book_set', -36), (37.06, 'paper_rustle', -44),
+    (36.14, 'brush_wet_b', -35), (36.70, 'whoosh_long', -43), (38.60, 'whoosh_long', -45), (37.10, 'paper_rustle', -46),
 ]
 
 
