@@ -104,6 +104,8 @@ if a.erode > 0:                                        # thinner white lines (th
     ke = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(2 * a.erode * s) | 1, int(2 * a.erode * s) | 1))
     w = cv2.GaussianBlur(cv2.erode(w, ke), (0, 0), 0.5 * s)
 w = w * a.wmax
+# second pass: the leather's own lit level, measured on leather pixels only (the white ornaments must not raise it)
+Lb = float(np.percentile(L[(m_q > 0.9) & (w < 0.06)], 55))
 shade = np.clip(Lloc / Lb, 0.55, 1.4)
 Lbase = L * (Lt / Lb)
 cb = np.clip(Lbase / Lt, 0.2, 1.4) ** 0.8
@@ -125,8 +127,8 @@ def med_hex(m, pct=60):
 
 ll = cv2.cvtColor(res, cv2.COLOR_RGB2Lab)[..., 0]
 sel_r = (m_r > 0.95)
-sel_q = (m_q > 0.95) & (w < 0.05)
-pr = np.percentile(ll[sel_r], 60); pq = np.percentile(ll[sel_q], 40)
+sel_q = (m_q > 0.95) & (w < 0.06)
+pr = np.percentile(ll[sel_r], 60); pq = np.percentile(ll[sel_q], 55)
 near = lambda sel, p: np.median(res[sel & (np.abs(ll - p) < 1.0)], axis=0)
 print('risale lit colour  ', '#%02X%02X%02X' % tuple(int(round(x * 255)) for x in near(sel_r, pr)), '(target #D68661)')
 print('quran leather colour', '#%02X%02X%02X' % tuple(int(round(x * 255)) for x in near(sel_q, pq)), '(target #144173)')
