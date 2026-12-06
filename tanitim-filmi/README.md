@@ -105,10 +105,14 @@ müzik yapımında serbest), VSCO-2-CE bas davulu örneği (CC0). Ses dosyaları
 Referans filmden ölçülen kurallar uygulanır:
 
 - Her vuruşta bir görüntü (96 BPM, vuruş = 0,625 sn = 24 kare/sn'de 15 kare).
-- Her kesmede 4 karelik yumuşak geçiş; her çekimde merkezden doğrusal itme (%100 → %140).
+- Her kesmede 4 karelik yumuşak geçiş; her çekimde doğrusal itme.
+- Tek tip itme: bütün çekimlerde ölçek vuruş başına aynı oranla büyür (x1,40; plan.json `"itme": {"oran": 1.4}`,
+  `z1 = z0 * 1,4 ** (süre / vuruş) * telafi`). Klibin kendi kamerası geri çekiliyor ya da ileri gidiyorsa `telafi`
+  ekranda görülen yaklaşmayı eşitler (geri çekilmede > 1, ileri gidişte < 1). Açan çiçek, akan su, kıvılcım gibi
+  nesne hareketine telafi verilmez. Sınırlar: z0 >= 1; z1 <= 2,0 (1080p kaynak), <= 1,45 (720p kaynak).
 - Motto kesme karesinde kaybolur, yenisi 2 kare sonra belirir; harf aralığı çekim boyunca yavaşça açılır.
 - İki satırlı bazı mottolarda ikinci satır bir iki vuruş sonra belirir (soru-cevap, ek düşünce): `satir_vuruslari`.
-- Açılışta ve finale doğru itme hızlanır (%100 → %162); son iki vuruş çift hızda dört görüntüyle geçer.
+- Son iki vuruş çift hızda dört görüntüyle geçer.
 - Aynı klip en fazla iki kez, farklı kesitlerle ve en az 19 vuruş arayla kullanılır.
 - Bütün klipler hesabın abonelik planının içinden seçilir (API aramasından çıkan klipler planın içindedir; plan dışı kimlikler API'den dönmez).
 - Montaj doruk noktasında krem karta erir; kartta ikinci satır kelime kelime gelir, sonra logo çizilerek kurulur.
