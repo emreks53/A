@@ -200,9 +200,13 @@ export function okuVideolar(dosya = 'content/oku/videolar.json'): Plugin {
       if (id !== COZULMUS) return undefined;
       this.addWatchFile(yol());
       const akis = akisOku(yol(), publicDizini);
+      // Uygulama videoları her açılışta karışık sırayla gösterir. Uçtan uca denemeler sabit sırayla derler
+      // (OKU_SABIT_SIRA=1): adımları videoların listedeki sırasına göredir.
+      const karistir = process.env.OKU_SABIT_SIRA !== '1';
       return [
         `export const site = ${JSON.stringify(akis.site)};`,
         `export const videolar = ${JSON.stringify(akis.videolar)};`,
+        `export const karistir = ${karistir};`,
         '',
       ].join('\n');
     },
