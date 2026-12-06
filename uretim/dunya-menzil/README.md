@@ -9,7 +9,7 @@ arka planda müzik yok, ses efektleri yumuşak, konuşmanın ~20 dB altında ve 
 - Eski kelimelerin bugünkü karşılıkları (`data/plan.js` → `E.GLOSSES`) kelimenin ilk sesi okunduğu anda çıkar;
   zamanlar sesin metne zorla hizalanmasından gelir (`tools/align.py`, `data/words.json`, ±0,04 sn).
 - Kapanış: kullanıcının gönderdiği Shutterstock yapay zekâ fotoğrafı (kır manzarasında iki elde İman ve Küfür
-  Muvazeneleri ile Kur'an-ı Kerim), hiçbir değişiklik yapılmadan (yalnızca 1080×1920'e ölçeklenerek) 5 sn ekranda;
+  Muvazeneleri ile Kur'an-ı Kerim), hiçbir değişiklik yapılmadan (yalnızca ölçeklenip hafifçe yaklaştırılarak) 5 sn ekranda;
   ilk 0,5 sn son sahnenin döndüğü kâğıttan açılır; üstünde kaynak yazısı (Risale-i Nur / İman ve Küfür Muvazeneleri / sf. 155). `tools/assemble_final.sh` ekler (`ending/photo/kir-manzarasi_kaynak.png`).
 
 ## Yeniden üretmek

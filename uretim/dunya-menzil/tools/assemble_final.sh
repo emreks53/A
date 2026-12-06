@@ -12,7 +12,7 @@ python3 tools/make_caption.py "$CAP"
 DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$ANIM")
 ffmpeg -y -loglevel error -i "$ANIM" -loop 1 -framerate 30 -t 5 -i "$PHOTO" -i "$MIX" -loop 1 -framerate 30 -t 5 -i "$CAP" -filter_complex "\
 [0:v]format=yuv444p,tpad=stop_mode=clone:stop_duration=0.5,fps=30,settb=1/30[a];\
-[1:v]scale=-2:1920:flags=lanczos,crop=1080:1920,setsar=1,format=rgba,fps=30,settb=1/30[ph];\
+[1:v]scale=-2:5760:flags=lanczos,crop=3240:5760,setsar=1,zoompan=z='1+0.045*on/149':x='iw/2-iw/zoom/2':y='(ih-ih/zoom)*0.7':d=1:s=1080x1920:fps=30,format=rgba,settb=1/30[ph];\
 [3:v]format=rgba,fade=t=in:st=0.9:d=0.9:alpha=1,fps=30,settb=1/30[cap];\
 [ph][cap]overlay=0:0:format=auto,format=yuv444p[b];\
 [a][b]xfade=transition=fade:duration=0.5:offset=${DUR}[v];\
