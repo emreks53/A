@@ -154,18 +154,6 @@
       "onizleme": "videolar/enbiya-ve-evliyaya-muhabbet-onizleme.jpg"
     },
     {
-      "id": "guzel-seylere-muhabbet",
-      "baslik": "Otuz İkinci Söz'den",
-      "kitap": "Sözler",
-      "bolum": "Otuz İkinci Söz",
-      "kisim": "Üçüncü Mevkıf",
-      "sayfa": 715,
-      "etiketler": ["bahar", "esma", "cennet"],
-      "video": "videolar/guzel-seylere-muhabbet.mp4",
-      "kapak": "videolar/guzel-seylere-muhabbet-kapak.jpg",
-      "onizleme": "videolar/guzel-seylere-muhabbet-onizleme.jpg"
-    },
-    {
       "id": "bugunun-kiymeti",
       "baslik": "Yirmi Birinci Söz'den",
       "kitap": "Sözler",
@@ -276,17 +264,6 @@
       "video": "videolar/kisa-omur-cok-vazife.mp4",
       "kapak": "videolar/kisa-omur-cok-vazife-kapak.jpg",
       "onizleme": "videolar/kisa-omur-cok-vazife-onizleme.jpg"
-    },
-    {
-      "id": "dunya-ahiretin-fihristesi",
-      "baslik": "Onuncu Risale'den",
-      "kitap": "Mesnevî-i Nûriye",
-      "bolum": "Onuncu Risale",
-      "sayfa": 215,
-      "etiketler": ["rızık", "lezzet", "cennet"],
-      "video": "videolar/dunya-ahiretin-fihristesi.mp4",
-      "kapak": "videolar/dunya-ahiretin-fihristesi-kapak.jpg",
-      "onizleme": "videolar/dunya-ahiretin-fihristesi-onizleme.jpg"
     },
     {
       "id": "kalp-ebede-penceredir",
