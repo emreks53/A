@@ -376,7 +376,8 @@
   border: 0;
   border-radius: 16px;
   background: none;
-  color: #fff;
+  /* hafif şeffaf beyaz: videonun önüne fazla çıkmasın */
+  color: rgba(255, 255, 255, 0.82);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: transform 0.12s ease;
@@ -389,8 +390,8 @@
   outline-offset: 2px;
 }
 .reel__dugme svg {
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 10px rgba(0, 0, 0, 0.3));
 }
 /* üç nokta: yazısız ve öbür ikisinden kısa; hız Normal değilse altında küçük hız yazısı ("1,5×") */
@@ -398,8 +399,8 @@
   min-height: 44px;
 }
 .reel__dugme--diger svg {
-  width: 26px;
-  height: 26px;
+  width: 23px;
+  height: 23px;
 }
 /* düğme adı: aralıklı küçük büyük harf (tr) */
 .reel__dugme-ad {

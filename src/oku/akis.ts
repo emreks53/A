@@ -17,10 +17,9 @@ function el<K extends keyof HTMLElementTagNameMap>(etiket: K, sinif?: string, me
   return e;
 }
 
-// Neşret: ortada ince çizgili nur parıltısı (dolgusuz), çevresine saçılan ışınlar (neşretmek: yaymak). Güneş
-// sekmesinin halkalı güneşinden ayrı.
+// Neşret: ortası boş, sekiz kısa ışın (neşretmek: yaymak; kullanıcının verdiği simge)
 const NESRET_SVG =
-  '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8.2c.5 2 1.8 3.3 3.8 3.8-2 .5-3.3 1.8-3.8 3.8-.5-2-1.8-3.3-3.8-3.8 2-.5 3.3-1.8 3.8-3.8Z"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>';
+  '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3.2v4.6M12 16.2v4.6M3.2 12h4.6M16.2 12h4.6M5.78 5.78l3.25 3.25M14.97 14.97l3.25 3.25M5.78 18.22l3.25-3.25M14.97 9.03l3.25-3.25"/></svg>';
 const MENBA_SVG =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.4C10.2 4.9 7.6 4.2 3.5 4.3v13.6c4.1-.1 6.7.6 8.5 2.1 1.8-1.5 4.4-2.2 8.5-2.1V4.3c-4.1-.1-6.7.6-8.5 2.1Zm0 0V20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/></svg>';
 // Üç nokta (yatay): hız sayfasını açar
