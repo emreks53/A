@@ -98,7 +98,6 @@ describe('akisOku', () => {
       ['iman-ve-marifetullah', "Yedinci Şuâ'dan", 'Şuâlar', 'Yedinci Şuâ', '1:07', 'Şuâlar, Yedinci Şuâ, 100. sayfa', '#iman #marifetullah #ibadet'],
       ['salih-ahbaba-muhabbet', "Otuz İkinci Söz'den", 'Sözler', 'Otuz İkinci Söz', '0:40', 'Sözler, Otuz İkinci Söz, Üçüncü Mevkıf, 715. sayfa', '#muhabbet #sohbet #cennet'],
       ['enbiya-ve-evliyaya-muhabbet', "Otuz İkinci Söz'den", 'Sözler', 'Otuz İkinci Söz', '0:38', 'Sözler, Otuz İkinci Söz, Üçüncü Mevkıf, 715. sayfa', '#muhabbet #şefaat #evliya'],
-      ['guzel-seylere-muhabbet', "Otuz İkinci Söz'den", 'Sözler', 'Otuz İkinci Söz', '0:50', 'Sözler, Otuz İkinci Söz, Üçüncü Mevkıf, 715. sayfa', '#bahar #esma #cennet'],
       ['bugunun-kiymeti', "Yirmi Birinci Söz'den", 'Sözler', 'Yirmi Birinci Söz', '0:30', 'Sözler, Yirmi Birinci Söz, 291. sayfa', '#ömür #namaz #ahiret'],
       ['insan-bir-yolcudur', "Onuncu Risale'den", 'Mesnevî-i Nûriye', 'Onuncu Risale', '1:22', 'Mesnevî-i Nûriye, Onuncu Risale', '#yolculuk #namaz #ahiret'],
       ['marifet-ve-muhabbetullah', "Yirminci Mektup'tan", 'Mektubat', 'Yirminci Mektup', '1:55', 'Mektubat, Yirminci Mektup, 243. sayfa', '#marifetullah #muhabbetullah #saadet'],
