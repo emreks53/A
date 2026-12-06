@@ -1,12 +1,14 @@
 // Oku sekmesi: kâinat kitabını "okumak" için dikey kısa video akışı (Reels gibi).
-// Yukarı/aşağı kaydırınca bir sonraki video tam ekran gelir ve kendiliğinden oynar. Ekranda yalnız iki düğme
-// vardır: Neşret (paylaşım bağlantısı) ve Menba (Risale-i Nur'daki kaynak).
-import { videolar } from 'virtual:oku-videolar';
+// Yukarı/aşağı kaydırınca bir sonraki video tam ekran gelir ve kendiliğinden oynar. Videolar her açılışta karışık
+// sıradadır. Sağda üstten alta: Menba (Risale-i Nur'daki kaynak), Neşret (paylaşım bağlantısı) ve üç nokta
+// (oynatma hızı).
+import { karistir, videolar } from 'virtual:oku-videolar';
 import damgaAdresi from '../assets/icons/dugum-beyaz.svg';
 import { altSayfaAc, acikSayfa } from './alt-sayfa';
+import { HIZLAR, hizIcerik, hizYazisi } from './hiz';
 import { menbaIcerik } from './menba';
 import { nesret } from './nesret';
-import { reelKaynagi, sureYazisi, tipografik, type Video } from './ortak';
+import { karisik, reelKaynagi, sureYazisi, tipografik, type Video } from './ortak';
 
 function el<K extends keyof HTMLElementTagNameMap>(etiket: K, sinif?: string, metin?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(etiket);
@@ -21,12 +23,15 @@ const NESRET_SVG =
   '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8.2c.5 2 1.8 3.3 3.8 3.8-2 .5-3.3 1.8-3.8 3.8-.5-2-1.8-3.3-3.8-3.8 2-.5 3.3-1.8 3.8-3.8Z"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>';
 const MENBA_SVG =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.4C10.2 4.9 7.6 4.2 3.5 4.3v13.6c4.1-.1 6.7.6 8.5 2.1 1.8-1.5 4.4-2.2 8.5-2.1V4.3c-4.1-.1-6.7.6-8.5 2.1Zm0 0V20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+// Üç nokta (yatay): hız sayfasını açar
+const DIGER_SVG =
+  '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg>';
 const OYNAT_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor"/></svg>';
 const SESSIZ_SVG =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4v-5Z" fill="currentColor"/><path d="M15.5 9.5l5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
 
 /** Odak bir videodan ötekine geçerken aynı denetime taşınır */
-const DENETIMLER = ['reel__video', 'reel__ilerleme', 'reel__dugme--nesret', 'reel__dugme--menba'];
+const DENETIMLER = ['reel__video', 'reel__ilerleme', 'reel__dugme--menba', 'reel__dugme--nesret', 'reel__dugme--diger'];
 
 interface Oge {
   v: Video;
@@ -37,6 +42,9 @@ interface Oge {
   zaman: HTMLElement;
   cubuk: HTMLElement;
   durum: HTMLElement;
+  /** Üç nokta düğmesi: Normal dışındaki hız altında yazılı ("1,5×") */
+  diger: HTMLButtonElement;
+  digerAd: HTMLElement;
   /** Kullanıcı durdurdu (dokunarak, klavyeyle ya da kulaklık/medya tuşuyla): kendiliğinden başlamaz */
   elleDurdu: boolean;
   /** Başka videoya geçildi: geri gelince baştan başlar */
@@ -103,13 +111,18 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
   let zorlaSessiz = false;
   let cerceve = 0;
   let ipucuZamanlayici = 0;
+  /** Oynatma hızı (hız sayfasından): akıştaki bütün videolara uygulanır */
+  let hiz = 1;
+  /** Oku bu açılışta henüz gösterilmedi: ilk gösterimde istenen video (paylaşılan bağlantı) akışın başına alınır */
+  let ilkGosterim = true;
 
-
-  const ogeler: Oge[] = videolar.map((v, i) => {
+  // Her açılışta başka bir sıra (uçtan uca denemelerde listedeki sıra)
+  const sira = karistir ? karisik(videolar) : videolar;
+  const ogeler: Oge[] = sira.map((v, i) => {
     const art = el('article', 'reel');
     art.dataset.id = v.id;
     art.setAttribute('aria-posinset', String(i + 1));
-    art.setAttribute('aria-setsize', String(videolar.length));
+    art.setAttribute('aria-setsize', String(sira.length));
     art.setAttribute('aria-label', tipografik(v.baslik));
 
     const sahne = el('div', 'reel__sahne');
@@ -118,6 +131,9 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     video.setAttribute('webkit-playsinline', '');
     video.loop = true;
     video.preload = 'none';
+    // Seçili hız: yeniden yüklenince de (load()) korunur
+    video.defaultPlaybackRate = hiz;
+    video.playbackRate = hiz;
     // kapak (poster) yalnız aktif videoda ve iki yanındakilerde: afisHazirla()
     video.disableRemotePlayback = true;
     // Görünür bir düğme eklemeden klavye ve ekran okuyucuyla da durdurulabilsin
@@ -168,13 +184,36 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     menbaD.append(el('span', 'reel__dugme-ad', 'Menba'));
     menbaD.setAttribute('aria-label', `Menba: ${tipografik(v.baslik)} videosunun kaynağı`);
     menbaD.setAttribute('aria-haspopup', 'dialog');
-    dugmeler.append(nesretD, menbaD);
+    // Neşret'in altında yazısız üç nokta; hız Normal değilse altında küçük hız yazısı ("1,5×")
+    const digerD = el('button', 'reel__dugme reel__dugme--diger');
+    digerD.type = 'button';
+    digerD.innerHTML = DIGER_SVG;
+    const digerAd = el('span', 'reel__dugme-ad');
+    digerAd.hidden = true;
+    digerD.append(digerAd);
+    digerD.setAttribute('aria-haspopup', 'dialog');
+    dugmeler.append(menbaD, nesretD, digerD);
 
     sahne.append(video, karartma, durum, baslikEl, kaynak, damga, alt, dugmeler);
     art.append(sahne);
     akis.append(art);
 
-    const oge: Oge = { v, kok: art, video, dolu, uc, zaman, cubuk, durum, elleDurdu: false, ayrildi: false, uygulamaDurdurdu: false };
+    const oge: Oge = {
+      v,
+      kok: art,
+      video,
+      dolu,
+      uc,
+      zaman,
+      cubuk,
+      durum,
+      diger: digerD,
+      digerAd,
+      elleDurdu: false,
+      ayrildi: false,
+      uygulamaDurdurdu: false,
+    };
+    hizDugmesiGuncelle(oge);
 
     nesretD.addEventListener('click', async () => {
       const sonuc = await nesret(v);
@@ -193,6 +232,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
         kapaninca: () => delete kok.dataset.sayfa,
       });
     });
+    digerD.addEventListener('click', () => hizSayfasiAc());
 
     // Videoya dokunmak (ya da odaklıyken Enter): hata varsa yeniden dener, ses kapalı zorlanmışsa sesi açar,
     // değilse durdurur / sürdürür.
@@ -245,6 +285,62 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     durumGoster(oge);
     return oge;
   });
+
+  function hizDugmesiGuncelle(o: Oge): void {
+    o.digerAd.textContent = hiz === 1 ? '' : hizYazisi(hiz);
+    o.digerAd.hidden = hiz === 1;
+    o.diger.setAttribute('aria-label', `Oynatma hızı: ${hizYazisi(hiz)}`);
+  }
+
+  function hizUygula(yeni: number): void {
+    if (!HIZLAR.includes(yeni as (typeof HIZLAR)[number])) return;
+    hiz = yeni;
+    for (const o of ogeler) {
+      o.video.defaultPlaybackRate = hiz;
+      o.video.playbackRate = hiz;
+      hizDugmesiGuncelle(o);
+    }
+  }
+
+  /** Üç nokta: altta "Hız" sayfası açılır; seçilen hız hemen uygulanır, sayfa kapanır. */
+  function hizSayfasiAc(): void {
+    kok.dataset.sayfa = '';
+    ipucuGizle();
+    const sayfa = altSayfaAc({
+      baslik: 'Hız',
+      icerik: hizIcerik(hiz, (h, dokunusla) => {
+        const degisti = h !== hiz;
+        hizUygula(h);
+        sayfa.kapat({ dokunusuTut: dokunusla });
+        if (degisti) bildir(`Hız: ${hizYazisi(h)}`);
+      }),
+      modal: true,
+      sinif: 'alt-sayfa--hiz',
+      kapaninca: () => delete kok.dataset.sayfa,
+    });
+    // Klavyeyle açıldıysa odak seçili hıza gelir (dokunuşla açılınca odak çerçevesi görünmesin)
+    const secili = sayfa.eleman.querySelector<HTMLElement>('.hiz__secenek[aria-pressed="true"]');
+    if (secili && 'klavye' in document.documentElement.dataset) {
+      secili.focus({ preventScroll: true });
+      // Alçak ekranda sayfa kayar: seçili hız görünür kalsın (sayfa kayarak açılırken de oranlar aynıdır)
+      const govde = secili.closest<HTMLElement>('.alt-sayfa__govde');
+      if (govde) {
+        const g = govde.getBoundingClientRect();
+        const r = secili.getBoundingClientRect();
+        if (r.bottom > g.bottom) govde.scrollTop += r.bottom - g.bottom;
+        else if (r.top < g.top) govde.scrollTop -= g.top - r.top;
+      }
+    }
+  }
+
+  /** Oku'nun ilk gösteriminde istenen video (paylaşılan bağlantı, Kenz'deki kart) akışın başına alınır; gerisi
+      karışık sırayla altından gelir. */
+  function basaAl(i: number): void {
+    const [o] = ogeler.splice(i, 1);
+    ogeler.unshift(o);
+    akis.prepend(o.kok);
+    for (const [j, x] of ogeler.entries()) x.kok.setAttribute('aria-posinset', String(j + 1));
+  }
 
   function bildir(metin: string, sure = 2200): void {
     bildirim.textContent = metin;
@@ -530,7 +626,12 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
       } catch {
         // depolama kapalıysa ipucu gösterilmez
       }
-      const i = videoId ? ogeler.findIndex((o) => o.v.id === videoId) : -1;
+      let i = videoId ? ogeler.findIndex((o) => o.v.id === videoId) : -1;
+      if (ilkGosterim && karistir && i > 0) {
+        basaAl(i);
+        i = 0;
+      }
+      ilkGosterim = false;
       const hedef = i >= 0 ? i : aktif;
       if (hedef !== aktif || Math.abs(akis.scrollTop - hedef * akis.clientHeight) > 2) {
         akis.scrollTop = hedef * akis.clientHeight;

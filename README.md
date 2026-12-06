@@ -18,9 +18,9 @@ src/assets/fonts/          EB Garamond 500/600/500 italik (başlıklar, kitap s�
                            Encode Sans 500/600/700 (arayüz) — kendi sunucumuzdan
 src/kenz/                  Kenz ekranı: kitap kitap video kütüphanesi (kutuphane.ts, kenz.ts)
 src/gunes/                 Güneş: Risale-i Nur kütüphanesi (gunes.ts) ve PDF okuyucu (okuyucu.ts, pdf.ts: pdf.js)
-src/oku/                   Oku: dikey video akışı (akis.ts), sağa kaydırıp çıkma (kaydir-cik.ts), Neşret, Menba
+src/oku/                   Oku: dikey video akışı (akis.ts), sağa kaydırıp çıkma (kaydir-cik.ts), Neşret, oynatma hızı (hiz.ts), Menba
                            (menba.ts; Külliyat yığınları çizimi menba-cizim.ts; nurlu Kur'an-ı Kerim kuran-cizim.ts)
-content/oku/videolar.json  Oku akışındaki videolar, sırasıyla; aşağıdaki "Oku: video ekleme" bölümüne bakın
+content/oku/videolar.json  Oku akışındaki videolar (akış her açılışta karışık sırada); "Oku: video ekleme" bölümüne bakın
 public/videolar/           Videolar (720×1280 H.264), kapak ve paylaşım önizleme görselleri
 content/kitaplar/kitaplar.json  Güneş'te okunabilen kitaplar (PDF, sayfa farkı, içindekiler); "Güneş: kitap ekleme"
 public/kitaplar/           Kitapların PDF'leri (<kimlik>.pdf)
@@ -144,10 +144,13 @@ klavyede Escape de çıkarır. İlk açılışta bir kez "Çıkmak için sağa k
 bilgisayarda "Çıkmak için Esc tuşuna basın"). Ekran okuyucu ve klavye için görünmez bir "Oku’dan çık" düğmesi
 vardır; yalnız klavyeyle odaklanınca belirir, dokunmatik ekranda hiç görünmez.
 
+- Videolar her açılışta **karışık sıradadır** (hep aynı sırayla gelmez). Oku paylaşılan bir bağlantıyla
+  (`v/<video>/`, `#/oku/<video>`) ya da Kenz'deki bir karta dokunarak ilk kez açılınca o video başta olur,
+  öbürleri altından karışık sırayla gelir.
 - Yukarı/aşağı kaydırınca sonraki/önceki video ekrana oturur ve kendiliğinden, sesli oynar; önceki durur.
   Geri dönülen video baştan başlar. Videoya dokununca durur / sürer; alttaki ince çizgiyle videoda ileri geri
   gidilir. Kulaklık ya da medya tuşuyla durdurulan video kendiliğinden yeniden başlamaz.
-- Ekranda **yalnız iki düğme** vardır:
+- Sağda üstten alta **Menba**, **Neşret** ve yazısız **üç nokta** vardır:
   - **Neşret** — videonun bağlantısını telefonun paylaşım menüsüyle gönderir (WhatsApp, Instagram, …).
     Bağlantı `https://emreks53.github.io/A/v/<video>/` biçimindedir; mesajlaşma uygulamaları önizlemeyi o
     videonun görseli ve adıyla çizer, bağlantıyı açan kişi doğrudan o videoya gelir. Paylaşım menüsü olmayan
@@ -158,6 +161,9 @@ vardır; yalnız klavyeyle odaklanınca belirir, dokunmatik ekranda hiç görün
     oku** (kitabı o sayfada açar: PDF'i varsa Güneş'in okuyucusunda, yoksa RNK Neşriyat'ın okuma sitesinde), üç
     etiket ve varsa görüntü ve ses künyesi (lisansın gerektirdiği atıflar). Sayfa üstteki tutamağa dokunarak, aşağı
     sürükleyerek ya da arkasına dokunarak kapanır.
+  - **Üç nokta** — altta **Hız** sayfasını açar: 0,5× · 0,75× · Normal · 1,25× · 1,5×. Seçilen hız akıştaki bütün
+    videolara uygulanır (uygulama yeniden açılınca Normal'e döner); Normal değilse üç noktanın altında yazar
+    ("1,5×").
 - Başka sekmeye geçince ya da uygulama arka plana alınınca video durur; dönünce kaldığı yerden sürer.
   Ana ekrandayken hiçbir video indirilmez.
 - Tarayıcı sesli otomatik oynatmaya izin vermezse (bazı mobil tarayıcılar) video sessiz başlar; sağ üstte
@@ -184,8 +190,9 @@ vardır; yalnız klavyeyle odaklanınca belirir, dokunmatik ekranda hiç görün
    ffmpeg -ss 6 -i public/videolar/yeni-video.mp4 -frames:v 1 -q:v 3 public/videolar/yeni-video-onizleme.jpg
    ```
 
-2. `content/oku/videolar.json` listesine ekleyin (sıra Oku akışındaki sıradır; Kenz'de kitap ve bölüme göre
-   gruplanır, kitapta bölümler ve videolar sayfa sırasıyla gelir):
+2. `content/oku/videolar.json` listesine ekleyin (Oku akışı her açılışta karışık sıradadır; listedeki sıra yalnız
+   uçtan uca denemelerin `OKU_SABIT_SIRA=1` derlemesinde korunur. Kenz'de kitap ve bölüme göre gruplanır, kitapta
+   bölümler ve videolar sayfa sırasıyla gelir):
 
    ```json
    {

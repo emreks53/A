@@ -13,8 +13,14 @@ export interface AltSayfaSecenek {
   kapaninca?: () => void;
 }
 
+export interface KapatSecenek {
+  /** Sayfa bir dokunuşla kapandı (seçenek, perde): kapanırken perde bir çift dokunuş aralığı (250 ms) dokunuşları
+      tutar, ikinci dokunuş alttaki videoya geçip onu durdurmaz. Klavyeyle kapanınca gerekmez. */
+  dokunusuTut?: boolean;
+}
+
 export interface AltSayfa {
-  kapat(): void;
+  kapat(secenek?: KapatSecenek): void;
   guncelle(icerik: Node, baslik?: string): void;
   readonly eleman: HTMLElement;
 }
@@ -34,6 +40,7 @@ export function altSayfaAc(s: AltSayfaSecenek): AltSayfa {
 
   const perde = s.modal ? document.createElement('div') : null;
   if (perde) perde.className = 'alt-perde';
+  const acilis = performance.now();
 
   const sayfa = document.createElement('div');
   sayfa.className = 'alt-sayfa' + (s.sinif ? ` ${s.sinif}` : '');
@@ -70,7 +77,7 @@ export function altSayfaAc(s: AltSayfaSecenek): AltSayfa {
   sayfa.focus({ preventScroll: true });
 
   let kapandi = false;
-  const kapat = () => {
+  const kapat = (secenek?: KapatSecenek) => {
     if (kapandi) return;
     kapandi = true;
     document.removeEventListener('keydown', tus, true);
@@ -78,9 +85,26 @@ export function altSayfaAc(s: AltSayfaSecenek): AltSayfa {
     sayfa.setAttribute('aria-hidden', 'true');
     sayfa.inert = true;
     perde?.classList.remove('acik');
+    // Dokunuşla kapandıysa perde 250 ms dokunuşları tutar (çift dokunuşun ikincisi videoyu durdurmaz); sonrakiler
+    // yine videoya geçer.
+    const tut = secenek?.dokunusuTut === true && perde !== null;
+    let sayfaKalkti = false;
+    let tutmaBitti = !tut;
+    const perdeKaldir = () => {
+      if (sayfaKalkti && tutmaBitti) perde?.remove();
+    };
+    if (tut) {
+      perde?.classList.add('kapaniyor');
+      setTimeout(() => {
+        tutmaBitti = true;
+        perde?.classList.remove('kapaniyor');
+        perdeKaldir();
+      }, 250);
+    }
     const kaldir = () => {
       sayfa.remove();
-      perde?.remove();
+      sayfaKalkti = true;
+      perdeKaldir();
     };
     if (azalt) kaldir();
     else {
@@ -125,7 +149,11 @@ export function altSayfaAc(s: AltSayfaSecenek): AltSayfa {
     suruklendi = false;
     if (!yut) kapat();
   });
-  perde?.addEventListener('click', kapat);
+  perde?.addEventListener('click', () => {
+    // Açan dokunuşun hemen ardından gelen ikinci dokunuş (çift dokunuş) sayfayı kapatmaz.
+    if (performance.now() - acilis < 350) return;
+    kapat({ dokunusuTut: true });
+  });
 
   // Tutamaktan ya da başlıktan aşağı sürükleyince kapanır.
   let baslangic: number | null = null;

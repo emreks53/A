@@ -182,3 +182,14 @@ export function kimlikYap(s: string): string {
 export function tipografik(metin: string): string {
   return metin.replace(/'/g, '’');
 }
+
+/** Oku akışının sırası: liste karıştırılır (Fisher–Yates; her sıra eşit olasılıkla), uygulama her açılışta videoları
+    başka bir sırayla gösterir. Listenin kendisi değişmez. */
+export function karisik<T>(liste: readonly T[], rastgele: () => number = Math.random): T[] {
+  const sonuc = [...liste];
+  for (let i = sonuc.length - 1; i > 0; i--) {
+    const j = Math.min(i, Math.floor(rastgele() * (i + 1)));
+    [sonuc[i], sonuc[j]] = [sonuc[j], sonuc[i]];
+  }
+  return sonuc;
+}

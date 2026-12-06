@@ -29,12 +29,15 @@ const root = resolve('dist-test');
 const rootGercek = resolve('dist-test-gercek');
 if (!process.argv.includes('--derleme')) {
   const { build } = await import('vite');
-  // deneme derlemesi: sabit kitap ve video listeleri (adımlar bunlara göre); gerçek derleme: content/ altındakiler
+  // deneme derlemesi: sabit kitap ve video listeleri, videolar listedeki sırayla (adımlar bunlara göre); gerçek
+  // derleme: content/ altındakiler, Oku akışı uygulamadaki gibi karışık sırayla
   process.env.KITAPLAR_JSON = 'scripts/fixtures/kitaplar.json';
   process.env.VIDEOLAR_JSON = 'scripts/fixtures/videolar.json';
+  process.env.OKU_SABIT_SIRA = '1';
   await build({ logLevel: 'warn', build: { outDir: root, emptyOutDir: true } });
   delete process.env.KITAPLAR_JSON;
   delete process.env.VIDEOLAR_JSON;
+  delete process.env.OKU_SABIT_SIRA;
   await build({ logLevel: 'warn', build: { outDir: rootGercek, emptyOutDir: true } });
 }
 /** Örnek kitap PDF'leri: deneme listesindeki https://kitap.deneme/… adresleri buradan verilir (Risale metni
@@ -334,8 +337,20 @@ await adim('Oku tam ekran: alt menü örtülür; ekranın üstünde yazı yok, a
   assert.match(damga.src, /\.svg$/);
 });
 
-await adim('ekranda yalnız iki düğme var: Neşret ve Menba', async () => {
-  assert.deepEqual(await gorunenDugmeler(page), ['Neşret', 'Menba']);
+await adim('sağda üstten alta: Menba, Neşret ve Neşret\'in altında yazısız üç nokta', async () => {
+  assert.deepEqual(await gorunenDugmeler(page), ['Menba', 'Neşret', '']);
+  const kutular = await page.locator('.reel[data-aktif] .reel__dugme').evaluateAll((l) =>
+    l.map((d) => {
+      const r = d.getBoundingClientRect();
+      return { sinif: d.className.replace('reel__dugme ', ''), ust: r.top, alt: r.bottom, orta: r.left + r.width / 2, yukseklik: r.height, ad: d.getAttribute('aria-label') };
+    }),
+  );
+  assert.deepEqual(kutular.map((k) => k.sinif), ['reel__dugme--menba', 'reel__dugme--nesret', 'reel__dugme--diger']);
+  assert.ok(kutular[0].alt <= kutular[1].ust && kutular[1].alt <= kutular[2].ust, JSON.stringify(kutular));
+  // aynı sütunda, ortalı; üç nokta en az 44 px'lik dokunma alanı
+  assert.ok(Math.abs(kutular[0].orta - kutular[2].orta) < 1 && Math.abs(kutular[1].orta - kutular[2].orta) < 1);
+  assert.ok(kutular[2].yukseklik >= 44, `üç nokta ${kutular[2].yukseklik}`);
+  assert.equal(kutular[2].ad, 'Oynatma hızı: Normal');
 });
 
 await adim('videoya dokununca durur, yeniden dokununca sürer', async () => {
@@ -516,6 +531,157 @@ await adim('Neşret\'e çift dokunuş tek paylaşım açar', async () => {
   assert.equal(await page.evaluate(() => window.__paylasimSayisi), 1);
 });
 
+/** Akıştaki her videonun oynatma hızı ve üç noktanın altındaki yazı */
+const hizlar = (p) =>
+  p.locator('.reel').evaluateAll((l) =>
+    l.map((r) => {
+      const v = r.querySelector('video');
+      const ad = r.querySelector('.reel__dugme--diger .reel__dugme-ad');
+      return { id: r.dataset.id, hiz: v.playbackRate, varsayilan: v.defaultPlaybackRate, yazi: ad.hidden ? null : ad.textContent };
+    }),
+  );
+
+await adim('üç noktaya dokununca Hız sayfası açılır: 0,5× 0,75× Normal 1,25× 1,5×, Normal seçili; video sürer', async () => {
+  await page.locator('.reel[data-aktif] .reel__dugme--diger').click();
+  await page.waitForSelector('.alt-sayfa.acik');
+  const s = '.alt-sayfa.acik';
+  assert.equal(await page.locator(s).evaluate((e) => e.classList.contains('alt-sayfa--hiz')), true);
+  assert.equal(await page.locator(`${s} .alt-sayfa__baslik`).innerText(), 'HIZ');
+  assert.equal(await page.locator(s).getAttribute('aria-modal'), 'true');
+  assert.deepEqual(await page.locator(`${s} .hiz__secenek`).allInnerTexts(), ['0,5×', '0,75×', 'Normal', '1,25×', '1,5×']);
+  assert.deepEqual(await page.locator(`${s} .hiz__secenek`).evaluateAll((l) => l.map((d) => d.getAttribute('aria-pressed'))), ['false', 'false', 'true', 'false', 'false']);
+  // seçeneklerin her biri en az 48 px yüksek ve sayfa ekrana sığar (sayfa aşağıdan kayarak açıldıktan sonra)
+  await page.waitForTimeout(450);
+  const kutular = await page.locator(`${s} .hiz__secenek`).evaluateAll((l) => l.map((d) => d.getBoundingClientRect()).map((r) => ({ h: r.height, sigar: r.bottom <= innerHeight })));
+  assert.ok(kutular.every((k) => k.h >= 48 && k.sigar), JSON.stringify(kutular));
+  // sayfa açıkken videonun üstündeki düğmeler çekilir; video durmaz
+  assert.equal(await opaklik('.reel[data-aktif] .reel__dugmeler'), 0);
+  assert.equal(await duruyor(I), false);
+});
+
+await adim('1,5× seçilince sayfa kapanır; bütün videolar 1,5 hızla oynar, üç noktanın altında "1,5×" yazar', async () => {
+  await page.locator('.alt-sayfa.acik .hiz__secenek[data-hiz="1.5"]').click();
+  await page.waitForFunction(() => !document.querySelector('.alt-sayfa.acik'));
+  await page.waitForSelector('.akis__bildirim.gorunur');
+  assert.equal(await page.locator('.akis__bildirim').innerText(), 'Hız: 1,5×');
+  assert.deepEqual(await hizlar(page), [
+    { id: F, hiz: 1.5, varsayilan: 1.5, yazi: '1,5×' },
+    { id: I, hiz: 1.5, varsayilan: 1.5, yazi: '1,5×' },
+  ]);
+  assert.equal(await page.locator('.reel[data-aktif] .reel__dugme--diger').getAttribute('aria-label'), 'Oynatma hızı: 1,5×');
+  await page.waitForTimeout(300);
+  assert.equal(await opaklik('.reel[data-aktif] .reel__dugmeler'), 1);
+  assert.deepEqual(await gorunenDugmeler(page), ['Menba', 'Neşret', '1,5×']);
+  // hız gerçekten 1,5: bir saniyede videoda bir buçuk saniye ilerlenir
+  const olc = () => page.locator('.reel[data-aktif] video').evaluate((v) => ({ t: v.currentTime, an: performance.now() }));
+  const a = await olc();
+  await page.waitForTimeout(1500);
+  const b = await olc();
+  const oran = (b.t - a.t) / ((b.an - a.an) / 1000);
+  assert.ok(oran > 1.25 && oran < 1.75, `oran ${oran}`);
+  // kaydırınca gelen video da aynı hızla oynar
+  await page.locator('.akis').evaluate((a) => a.scrollTo({ top: 0 }));
+  await page.waitForFunction((f) => document.querySelector('.reel[data-aktif]')?.dataset.id === f, F);
+  await oynuyor(F);
+  assert.equal(await page.locator(`.reel[data-id="${F}"] video`).evaluate((v) => v.playbackRate), 1.5);
+  await page.locator('.akis').evaluate((a) => a.scrollTo({ top: a.clientHeight }));
+  await page.waitForFunction((i) => document.querySelector('.reel[data-aktif]')?.dataset.id === i, I);
+  await oynuyor(I);
+});
+
+await adim('klavyeyle: Enter Hız sayfasını açar, odak seçili hızda; Escape kapatır (Oku açık kalır), odak üç noktaya döner; Normal\'e dönülür', async () => {
+  const diger = page.locator('.reel[data-aktif] .reel__dugme--diger');
+  await diger.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.alt-sayfa.acik');
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.hiz), '1.5');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('.alt-sayfa.acik'));
+  assert.equal(await page.evaluate(() => document.getElementById('app').dataset.sekme), 'oku');
+  assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('reel__dugme--diger')));
+  // hız değişmedi
+  assert.equal(await page.locator('.reel[data-aktif] video').evaluate((v) => v.playbackRate), 1.5);
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.alt-sayfa.acik');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.hiz), '1');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => !document.querySelector('.alt-sayfa.acik'));
+  await page.waitForFunction(() => document.querySelector('.akis__bildirim').textContent === 'Hız: Normal');
+  assert.deepEqual(await hizlar(page), [
+    { id: F, hiz: 1, varsayilan: 1, yazi: null },
+    { id: I, hiz: 1, varsayilan: 1, yazi: null },
+  ]);
+  assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('reel__dugme--diger')));
+  await page.waitForTimeout(300);
+  assert.deepEqual(await gorunenDugmeler(page), ['Menba', 'Neşret', '']);
+  assert.equal(await diger.getAttribute('aria-label'), 'Oynatma hızı: Normal');
+});
+
+await adim('Hız sayfası perdeye dokununca kapanır; hata alıp yeniden yüklenen video seçili hızı korur', async () => {
+  await page.locator('.reel[data-aktif] .reel__dugme--diger').click();
+  await page.waitForSelector('.alt-sayfa.acik');
+  await page.locator('.alt-sayfa.acik .hiz__secenek[data-hiz="0.75"]').click();
+  await page.waitForFunction(() => !document.querySelector('.alt-sayfa.acik'));
+  await page.locator('.reel[data-aktif] .reel__dugme--diger').click();
+  await page.waitForSelector('.alt-perde.acik');
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.hiz), undefined, 'dokunuşla açılınca odak seçeneğe geçmez');
+  await page.waitForTimeout(450);
+  await page.mouse.click(195, 120);
+  await page.waitForFunction(() => !document.querySelector('.alt-sayfa.acik'));
+  assert.equal(await page.locator('.reel[data-aktif] video').evaluate((v) => v.playbackRate), 0.75);
+  // load() hızı defaultPlaybackRate'e döndürür: seçili hız korunur
+  const yeniden = await page.locator('.reel[data-aktif] video').evaluate(async (v) => {
+    v.load();
+    await new Promise((r) => v.addEventListener('loadedmetadata', r, { once: true }));
+    return v.playbackRate;
+  });
+  assert.equal(yeniden, 0.75);
+  await page.locator('.reel[data-aktif] video').evaluate((v) => v.play());
+  await oynuyor(I);
+  // Normal'e dön (sonraki adımlar normal hızda)
+  await page.locator('.reel[data-aktif] .reel__dugme--diger').click();
+  await page.waitForSelector('.alt-sayfa.acik');
+  await page.locator('.alt-sayfa.acik .hiz__secenek[data-hiz="1"]').click();
+  await page.waitForFunction(() => !document.querySelector('.alt-sayfa.acik'));
+  assert.equal(await page.locator('.reel[data-aktif] video').evaluate((v) => v.playbackRate), 1);
+  await page.waitForTimeout(300);
+});
+
+await adim('çift dokunuş: hız seçeneğine iki kez dokununca hız değişir, video durmaz; üç noktaya iki kez dokununca sayfa açık kalır', async () => {
+  const dokun = async (secici) => {
+    const k = await page.locator(secici).boundingBox();
+    await page.touchscreen.tap(k.x + k.width / 2, k.y + k.height / 2);
+  };
+  // (önceki adımda kapanan sayfanın perdesi kalkana dek dokunuşları tutar)
+  await page.waitForFunction(() => !document.querySelector('.alt-sayfa, .alt-perde'));
+  await dokun('.reel[data-aktif] .reel__dugme--diger');
+  await page.waitForSelector('.alt-sayfa.acik');
+  await page.waitForTimeout(450);
+  const secenek = await page.locator('.alt-sayfa.acik .hiz__secenek[data-hiz="1.25"]').boundingBox();
+  await page.touchscreen.tap(secenek.x + secenek.width / 2, secenek.y + secenek.height / 2);
+  await page.waitForTimeout(120);
+  await page.touchscreen.tap(secenek.x + secenek.width / 2, secenek.y + secenek.height / 2);
+  await page.waitForFunction(() => !document.querySelector('.alt-sayfa'));
+  await page.waitForTimeout(300);
+  assert.equal(await duruyor(I), false, 'ikinci dokunuş videoyu durdurmamalı');
+  assert.equal(await page.locator('.reel[data-aktif]').getAttribute('data-durum'), '');
+  assert.equal(await page.locator('.reel[data-aktif] video').evaluate((v) => v.playbackRate), 1.25);
+  // üç noktaya çift dokunuş: sayfa açılır ve açık kalır
+  const d = await page.locator('.reel[data-aktif] .reel__dugme--diger').boundingBox();
+  await page.touchscreen.tap(d.x + d.width / 2, d.y + d.height / 2);
+  await page.waitForTimeout(120);
+  await page.touchscreen.tap(d.x + d.width / 2, d.y + d.height / 2);
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('.alt-sayfa.acik.alt-sayfa--hiz').count(), 1);
+  // Normal'e dön
+  await page.locator('.alt-sayfa.acik .hiz__secenek[data-hiz="1"]').click();
+  await page.waitForFunction(() => !document.querySelector('.alt-sayfa'));
+  assert.equal(await page.locator('.reel[data-aktif] video').evaluate((v) => v.playbackRate), 1);
+  await oynuyor(I);
+});
+
 await adim('Menba: Lem’alar, On Yedinci Lem’a, 154. sayfa; künyesiz videoda künye yok; tutamak kapatır', async () => {
   await page.locator('.reel[data-aktif] .reel__dugme--menba').click();
   await page.waitForSelector('.alt-sayfa.acik');
@@ -650,8 +816,8 @@ await adim('sesli oynatmaya izin vermeyen tarayıcıda sessiz başlar, dokununca
     // bildirim de ekranın üstünde değil, altta çıkar
     const bildirim = await p2.locator('.akis__bildirim').boundingBox();
     assert.ok(bildirim.y > 844 * 0.6, `bildirim üstte: ${bildirim.y}`);
-    // Bu durumda da ekranda yalnız iki düğme var
-    assert.deepEqual(await gorunenDugmeler(p2), ['Neşret', 'Menba']);
+    // Bu durumda da ekranda yalnız Menba, Neşret ve üç nokta var
+    assert.deepEqual(await gorunenDugmeler(p2), ['Menba', 'Neşret', '']);
     const sahne = await p2.locator('.reel[data-aktif] .reel__sahne').boundingBox();
     await p2.mouse.click(sahne.x + sahne.width / 2, sahne.y + sahne.height / 2);
     await p2.waitForFunction(() => {
@@ -713,6 +879,26 @@ await adim('telefon tarayıcısında (390 x 664) video kenardan kenara; yanlarda
   assert.equal(r.arka, 'none');
   // Düğmeler altyazı bandının (karenin %64-82'si) üstünde
   assert.ok(r.dugme >= 664 * 0.38 - 1, `düğmeler altyazının üstünde olmalı: ${r.dugme}`);
+  await page.setViewportSize({ width: 390, height: 844 });
+});
+
+await adim('alçak, yatay telefon ekranında da üç düğme ekranın içinde, ses göstergesinin altında; Hız sayfasının beş seçeneği de görünür', async () => {
+  for (const [w, h] of [[740, 300], [800, 280], [667, 375], [844, 390]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(base + `?yatay=${w}#/oku/${F}`);
+    await page.waitForFunction(() => document.querySelector('.reel[data-aktif]'));
+    await page.waitForTimeout(300);
+    const kutular = await page.locator('.reel[data-aktif] .reel__dugme').evaluateAll((l) => l.map((d) => d.getBoundingClientRect()).map((r) => ({ ust: r.top, alt: r.bottom })));
+    // ses göstergesi (görünürse) en çok 46 px'e iner
+    assert.ok(kutular.every((k) => k.ust >= 46 && k.alt <= h), `${w}x${h}: ${JSON.stringify(kutular)}`);
+    await page.locator('.reel[data-aktif] .reel__dugme--diger').click();
+    await page.waitForSelector('.alt-sayfa.acik');
+    await page.waitForTimeout(450);
+    const secenekler = await page.locator('.alt-sayfa.acik .hiz__secenek').evaluateAll((l) => l.map((d) => d.getBoundingClientRect()).map((r) => Math.round(r.bottom)));
+    assert.ok(secenekler.length === 5 && secenekler.every((b) => b <= h + 0.5), `${w}x${h} seçenekler: ${secenekler}`);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.alt-sayfa'));
+  }
   await page.setViewportSize({ width: 390, height: 844 });
 });
 
@@ -1536,8 +1722,8 @@ await adim('masaüstünde: kütüphane ortada bir sütun; ipucu Escape\'i söyle
     assert.ok((await p2.locator('.kutuphane').boundingBox()).width <= 600);
     await p2.locator('.tab--oku').click();
     await p2.waitForFunction(() => document.querySelector('.akis__ipucu.gorunur')?.textContent === 'Çıkmak için Esc tuşuna basın');
-    // Ekranda yine yalnız iki düğme
-    assert.deepEqual(await gorunenDugmeler(p2), ['Neşret', 'Menba']);
+    // Ekranda yine yalnız Menba, Neşret ve üç nokta
+    assert.deepEqual(await gorunenDugmeler(p2), ['Menba', 'Neşret', '']);
     await p2.locator('.akis__cik').focus();
     await p2.keyboard.press('Enter');
     await p2.waitForFunction(() => document.getElementById('app').dataset.sekme === 'kenz');
@@ -1596,16 +1782,58 @@ await adim('gerçek kitap listesiyle (PDF yok): 14 eser RNK Neşriyat\'ın okuma
   }
 });
 
-await adim('gerçek video listesiyle: Oku akışı listedeki sırayla, her videonun paylaşım sayfası ve önizlemesi var; Kenz\'de kitaplar Külliyat sırasıyla, bölümler ve videolar sayfa sırasıyla', async () => {
+await adim('gerçek video listesiyle: Oku akışı her açılışta karışık sırayla (her video bir kez), paylaşılan ya da Kenz\'de dokunulan video başta; her videonun paylaşım sayfası ve önizlemesi var; Kenz\'de kitaplar Külliyat sırasıyla, bölümler ve videolar sayfa sırasıyla', async () => {
   const { videolar: liste } = JSON.parse(await readFile(resolve('content/oku/videolar.json'), 'utf8'));
   const c2 = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   try {
     const p2 = await c2.newPage();
     p2.on('pageerror', (e) => hatalar.push(String(e)));
     p2.on('response', (r) => r.status() >= 400 && hatalar.push(`${r.status()} ${r.url()}`));
-    await p2.goto(baseGercek + `#/oku/${liste[0].id}`);
-    await p2.waitForSelector('.reel[data-aktif]');
-    assert.deepEqual(await p2.locator('.reel').evaluateAll((l) => l.map((r) => r.dataset.id)), liste.map((v) => v.id));
+    const sira = () => p2.locator('.reel').evaluateAll((l) => l.map((r) => r.dataset.id));
+    const kimlikler = liste.map((v) => v.id);
+    // paylaşılan bağlantıyla açılış: o video başta ve oynar, öbürleri altında karışık sırayla
+    const paylasilan = liste[Math.min(3, liste.length - 1)].id;
+    await p2.goto(baseGercek + `#/oku/${paylasilan}`);
+    await p2.waitForFunction((i) => document.querySelector('.reel[data-aktif]')?.dataset.id === i, paylasilan);
+    let s = await sira();
+    assert.equal(s[0], paylasilan);
+    assert.deepEqual([...s].sort(), [...kimlikler].sort());
+    assert.equal(await p2.locator('.akis').evaluate((a) => a.scrollTop), 0);
+    assert.deepEqual(await p2.locator('.reel').evaluateAll((l) => l.map((r) => r.getAttribute('aria-posinset'))), s.map((_, i) => String(i + 1)));
+    await p2.waitForFunction(() => {
+      const v = document.querySelector('.reel[data-aktif] video');
+      return v && !v.paused && v.currentTime > 0.3;
+    });
+    // her yeni açılışta başka bir sıra (her video yine bir kez)
+    const siralar = new Set();
+    for (let k = 0; k < 6; k++) {
+      await p2.goto(baseGercek + `?acilis=${k}#/oku`);
+      await p2.waitForSelector('.reel[data-aktif]');
+      s = await sira();
+      assert.deepEqual([...s].sort(), [...kimlikler].sort());
+      // adres yazılmadan açılınca akışın ilk videosu oynar
+      assert.equal(await p2.locator('.reel[data-aktif]').getAttribute('data-id'), s[0]);
+      siralar.add(s.join(' '));
+    }
+    if (liste.length > 2) assert.ok(siralar.size > 1, `hep aynı sıra: ${[...siralar][0]}`);
+    // Kenz'den ilk kez Oku'ya geçince dokunulan video başta; ikinci kez geçince sıra korunur, akış o videoya kayar
+    const son = liste[liste.length - 1].id;
+    await p2.goto(baseGercek + '?acilis=kenz#/kenz');
+    await p2.waitForSelector('.kart');
+    await p2.locator(`a.kart[href="#/oku/${son}"]`).click();
+    await p2.waitForFunction((i) => document.querySelector('.reel[data-aktif]')?.dataset.id === i, son);
+    const ilkSira = await sira();
+    assert.equal(ilkSira[0], son);
+    if (liste.length > 1) {
+      const baska = liste.find((v) => v.id !== son).id;
+      await p2.keyboard.press('Escape');
+      await p2.waitForFunction(() => document.getElementById('app').dataset.sekme === 'kenz');
+      await p2.locator(`a.kart[href="#/oku/${baska}"]`).click();
+      await p2.waitForFunction((i) => document.querySelector('.reel[data-aktif]')?.dataset.id === i, baska);
+      assert.deepEqual(await sira(), ilkSira);
+      const yer = await p2.locator('.akis').evaluate((a) => Math.round(a.scrollTop / a.clientHeight));
+      assert.equal(yer, ilkSira.indexOf(baska));
+    }
     for (const v of liste) {
       const sayfa = await (await fetch(`${baseGercek}v/${v.id}/`)).text();
       assert.match(sayfa, new RegExp(`og:image" content="[^"]*${v.onizleme.replace(/[.]/g, '\\.')}"`), v.id);
