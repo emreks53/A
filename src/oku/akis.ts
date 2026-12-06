@@ -308,10 +308,10 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     ipucuGizle();
     const sayfa = altSayfaAc({
       baslik: 'Hız',
-      icerik: hizIcerik(hiz, (h) => {
+      icerik: hizIcerik(hiz, (h, dokunusla) => {
         const degisti = h !== hiz;
         hizUygula(h);
-        sayfa.kapat();
+        sayfa.kapat({ dokunusuTut: dokunusla });
         if (degisti) bildir(`Hız: ${hizYazisi(h)}`);
       }),
       modal: true,
@@ -319,8 +319,17 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
       kapaninca: () => delete kok.dataset.sayfa,
     });
     // Klavyeyle açıldıysa odak seçili hıza gelir (dokunuşla açılınca odak çerçevesi görünmesin)
-    if ('klavye' in document.documentElement.dataset) {
-      sayfa.eleman.querySelector<HTMLElement>('.hiz__secenek[aria-pressed="true"]')?.focus({ preventScroll: true });
+    const secili = sayfa.eleman.querySelector<HTMLElement>('.hiz__secenek[aria-pressed="true"]');
+    if (secili && 'klavye' in document.documentElement.dataset) {
+      secili.focus({ preventScroll: true });
+      // Alçak ekranda sayfa kayar: seçili hız görünür kalsın (sayfa kayarak açılırken de oranlar aynıdır)
+      const govde = secili.closest<HTMLElement>('.alt-sayfa__govde');
+      if (govde) {
+        const g = govde.getBoundingClientRect();
+        const r = secili.getBoundingClientRect();
+        if (r.bottom > g.bottom) govde.scrollTop += r.bottom - g.bottom;
+        else if (r.top < g.top) govde.scrollTop -= g.top - r.top;
+      }
     }
   }
 

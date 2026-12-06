@@ -14,7 +14,7 @@ const SECILI_SVG =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 /** Hız sayfasının içeriği: alt alta beş seçenek, seçili olanın yanında ince bir onay işareti. */
-export function hizIcerik(secili: number, sec: (hiz: number) => void): HTMLElement {
+export function hizIcerik(secili: number, sec: (hiz: number, dokunusla: boolean) => void): HTMLElement {
   const liste = document.createElement('div');
   liste.className = 'hiz';
   liste.setAttribute('role', 'group');
@@ -32,7 +32,8 @@ export function hizIcerik(secili: number, sec: (hiz: number) => void): HTMLEleme
     isaret.className = 'hiz__isaret';
     isaret.innerHTML = SECILI_SVG;
     d.append(ad, isaret);
-    d.addEventListener('click', () => sec(h));
+    // (klavyeyle Enter / boşluk tıklamasında e.detail 0'dır)
+    d.addEventListener('click', (e) => sec(h, e.detail !== 0));
     liste.append(d);
   }
   return liste;

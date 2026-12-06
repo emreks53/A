@@ -344,11 +344,12 @@
 
 /* sağda üstten alta: Menba, Neşret ve üç nokta. Videoların altyazıları karenin %64-82 bandında; düğmeler bu yüzden en az %38
    yukarıda, altyazının üstünde durur. */
+/* (alçak, yatay ekranda sütun yukarı taşmasın: üstü ses göstergesinin altında kalır; sütun ~205 px) */
 .reel__dugmeler {
   position: absolute;
   isolation: isolate;
   right: 8px;
-  bottom: max(38%, calc(var(--safe-bottom) + 130px));
+  bottom: min(max(38%, calc(var(--safe-bottom) + 130px)), calc(100% - var(--safe-top) - 56px - 205px));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -657,6 +658,10 @@
 .alt-sayfa:not(.acik),
 .alt-perde:not(.acik) {
   pointer-events: none;
+}
+/* dokunuşla kapanan perde kısa bir süre (alt-sayfa.ts: 250 ms) dokunuşları tutar; çift dokunuşun ikincisi videoya geçmez */
+.alt-perde.kapaniyor {
+  pointer-events: auto;
 }
 /* tutamak: kapatma düğmesi (görünen çizgi 40 x 5, dokunma alanı 44 px) */
 .alt-sayfa__tutamak {
@@ -988,6 +993,7 @@
 
 /* ---------- Hız (üç noktadan): Menba'nın fildişi sayfası, kısa; alt alta beş seçenek, seçilende ince onay ---------- */
 .alt-sayfa--hiz {
+  max-height: calc(100% - var(--safe-top) - 24px);
   border-radius: 26px 26px 0 0;
   background: linear-gradient(180deg, var(--sabah-ust) 0%, var(--sabah) 42%, var(--sabah-alt) 100%);
   box-shadow:
@@ -1048,6 +1054,37 @@
 }
 .hiz__secenek[aria-pressed='true'] .hiz__isaret {
   opacity: 1;
+}
+/* alçak, yatay ekranda: seçenekler yan yana, seçili olan lacivert dolgulu (sayfa kısa kalır, beşi de görünür) */
+@media (max-height: 380px) {
+  .hiz {
+    flex-direction: row;
+    gap: 8px;
+    margin: 10px 0 4px;
+  }
+  .hiz__secenek,
+  .hiz__secenek:first-child {
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 4px;
+    border: 1px solid var(--yaldiz-cizgi);
+    border-radius: 22px;
+    font-size: 16px;
+  }
+  .hiz__secenek[aria-pressed='true'] {
+    border-color: var(--lacivert);
+    background: var(--lacivert);
+    color: var(--sabah-ust);
+  }
+  .hiz__secenek:focus-visible {
+    border-radius: 22px;
+    outline-offset: 2px;
+  }
+  .hiz__isaret {
+    display: none;
+  }
 }
 .hiz__isaret svg {
   width: 100%;

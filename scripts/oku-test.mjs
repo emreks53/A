@@ -627,6 +627,7 @@ await adim('Hız sayfası perdeye dokununca kapanır; hata alıp yeniden yüklen
   await page.locator('.reel[data-aktif] .reel__dugme--diger').click();
   await page.waitForSelector('.alt-perde.acik');
   assert.equal(await page.evaluate(() => document.activeElement?.dataset.hiz), undefined, 'dokunuşla açılınca odak seçeneğe geçmez');
+  await page.waitForTimeout(450);
   await page.mouse.click(195, 120);
   await page.waitForFunction(() => !document.querySelector('.alt-sayfa.acik'));
   assert.equal(await page.locator('.reel[data-aktif] video').evaluate((v) => v.playbackRate), 0.75);
@@ -646,6 +647,39 @@ await adim('Hız sayfası perdeye dokununca kapanır; hata alıp yeniden yüklen
   await page.waitForFunction(() => !document.querySelector('.alt-sayfa.acik'));
   assert.equal(await page.locator('.reel[data-aktif] video').evaluate((v) => v.playbackRate), 1);
   await page.waitForTimeout(300);
+});
+
+await adim('çift dokunuş: hız seçeneğine iki kez dokununca hız değişir, video durmaz; üç noktaya iki kez dokununca sayfa açık kalır', async () => {
+  const dokun = async (secici) => {
+    const k = await page.locator(secici).boundingBox();
+    await page.touchscreen.tap(k.x + k.width / 2, k.y + k.height / 2);
+  };
+  // (önceki adımda kapanan sayfanın perdesi kalkana dek dokunuşları tutar)
+  await page.waitForFunction(() => !document.querySelector('.alt-sayfa, .alt-perde'));
+  await dokun('.reel[data-aktif] .reel__dugme--diger');
+  await page.waitForSelector('.alt-sayfa.acik');
+  await page.waitForTimeout(450);
+  const secenek = await page.locator('.alt-sayfa.acik .hiz__secenek[data-hiz="1.25"]').boundingBox();
+  await page.touchscreen.tap(secenek.x + secenek.width / 2, secenek.y + secenek.height / 2);
+  await page.waitForTimeout(120);
+  await page.touchscreen.tap(secenek.x + secenek.width / 2, secenek.y + secenek.height / 2);
+  await page.waitForFunction(() => !document.querySelector('.alt-sayfa'));
+  await page.waitForTimeout(300);
+  assert.equal(await duruyor(I), false, 'ikinci dokunuş videoyu durdurmamalı');
+  assert.equal(await page.locator('.reel[data-aktif]').getAttribute('data-durum'), '');
+  assert.equal(await page.locator('.reel[data-aktif] video').evaluate((v) => v.playbackRate), 1.25);
+  // üç noktaya çift dokunuş: sayfa açılır ve açık kalır
+  const d = await page.locator('.reel[data-aktif] .reel__dugme--diger').boundingBox();
+  await page.touchscreen.tap(d.x + d.width / 2, d.y + d.height / 2);
+  await page.waitForTimeout(120);
+  await page.touchscreen.tap(d.x + d.width / 2, d.y + d.height / 2);
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('.alt-sayfa.acik.alt-sayfa--hiz').count(), 1);
+  // Normal'e dön
+  await page.locator('.alt-sayfa.acik .hiz__secenek[data-hiz="1"]').click();
+  await page.waitForFunction(() => !document.querySelector('.alt-sayfa'));
+  assert.equal(await page.locator('.reel[data-aktif] video').evaluate((v) => v.playbackRate), 1);
+  await oynuyor(I);
 });
 
 await adim('Menba: Lem’alar, On Yedinci Lem’a, 154. sayfa; künyesiz videoda künye yok; tutamak kapatır', async () => {
@@ -845,6 +879,26 @@ await adim('telefon tarayıcısında (390 x 664) video kenardan kenara; yanlarda
   assert.equal(r.arka, 'none');
   // Düğmeler altyazı bandının (karenin %64-82'si) üstünde
   assert.ok(r.dugme >= 664 * 0.38 - 1, `düğmeler altyazının üstünde olmalı: ${r.dugme}`);
+  await page.setViewportSize({ width: 390, height: 844 });
+});
+
+await adim('alçak, yatay telefon ekranında da üç düğme ekranın içinde, ses göstergesinin altında; Hız sayfasının beş seçeneği de görünür', async () => {
+  for (const [w, h] of [[740, 300], [800, 280], [667, 375], [844, 390]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(base + `?yatay=${w}#/oku/${F}`);
+    await page.waitForFunction(() => document.querySelector('.reel[data-aktif]'));
+    await page.waitForTimeout(300);
+    const kutular = await page.locator('.reel[data-aktif] .reel__dugme').evaluateAll((l) => l.map((d) => d.getBoundingClientRect()).map((r) => ({ ust: r.top, alt: r.bottom })));
+    // ses göstergesi (görünürse) en çok 46 px'e iner
+    assert.ok(kutular.every((k) => k.ust >= 46 && k.alt <= h), `${w}x${h}: ${JSON.stringify(kutular)}`);
+    await page.locator('.reel[data-aktif] .reel__dugme--diger').click();
+    await page.waitForSelector('.alt-sayfa.acik');
+    await page.waitForTimeout(450);
+    const secenekler = await page.locator('.alt-sayfa.acik .hiz__secenek').evaluateAll((l) => l.map((d) => d.getBoundingClientRect()).map((r) => Math.round(r.bottom)));
+    assert.ok(secenekler.length === 5 && secenekler.every((b) => b <= h + 0.5), `${w}x${h} seçenekler: ${secenekler}`);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.alt-sayfa'));
+  }
   await page.setViewportSize({ width: 390, height: 844 });
 });
 
