@@ -13,6 +13,7 @@ import { akisBaslat } from './oku/akis';
 import { sagaKaydirCik } from './oku/kaydir-cik';
 import { tipografik } from './oku/ortak';
 import { paylasimdanVideo, rotaCoz, rotaHash, type Rota, type Sekme } from './rota';
+import { yakinlasmayiKapat } from './yakinlasma';
 
 const app = document.getElementById('app')!;
 const tabbar = document.querySelector<HTMLElement>('.tabbar')!;
@@ -187,6 +188,8 @@ function show(r: Rota, icerden = false, yerine = false): void {
   if (sekme === 'gunes' && aktif !== 'gunes') gunes.yenile();
   aktif = sekme;
   app.dataset.sekme = sekme;
+  // Güneş'te sayfa yakınlaşmaz (iki parmak, çift dokunuş); öbür ekranlarda, okuyucuda da, tarayıcınınki kalır
+  yakinlasmayiKapat(sekme === 'gunes');
   // Görünen ekran: Oku'dayken (sağa kaydırınca altından görünecek olan) dönülecek ekran. Arka plan ve alt menünün
   // seçili sekmesi ona göredir; ana ekranda hiçbir sekme seçili değildir.
   const alttaki = sekme === 'oku' ? okuOncesi : sekme;

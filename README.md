@@ -14,8 +14,9 @@ src/styles.css             Renkler, yazı tipleri, ana ekran ve alt menü ölç�
 src/assets/bg/             Ana ekranın arka planı: 12 en-boy oranı × 2 genişlik (AVIF / WebP), bir JPG yedek
 src/assets/icons/          Düğüm (kullanıcının logosu; videolardaki soluk im). Alt menünün simgeleri (karası belli
                            sade dünya, güneş) ve düğüm (#dugum) index.html'in içindedir
-src/assets/fonts/          EB Garamond 500/600/500 italik (başlıklar, kitap sırtları), Tinos italik 400/700 (okuyucu başlıkları,
-                           Güneş'teki söz) ve Encode Sans 500/600/700 (arayüz) — kendi sunucumuzdan
+src/assets/fonts/          EB Garamond 500/600/500 italik (başlıklar, kitap sırtları), Tinos kalın italik (okuyucu başlıkları),
+                           Fraunces italik 400/600 ve PT Serif 700 (Güneş'teki söz ve levha) ve Encode Sans 500/600/700
+                           (arayüz) — kendi sunucumuzdan
 src/kenz/                  Kenz ekranı: kitap kitap video kütüphanesi (kutuphane.ts, kenz.ts)
 src/gunes/                 Güneş: Risale-i Nur kütüphanesi (gunes.ts) ve PDF okuyucu (okuyucu.ts, pdf.ts: pdf.js)
 src/assets/gunes/          Güneş'in Kur'an'ı ve Külliyat rafı: kullanıcının görselinden kesilmiş saydam WebP'ler (sırt yazıları silinmiş)
@@ -64,29 +65,36 @@ kitapta da **bölümüne** göre gruplanır.
 
 ## Güneş
 
-Kullanıcının görseli: çok açık pembe zeminde mavi, kabartmalı bir Kur’an-ı Kerim; çevresinden beyaz nur saçılır
-(hemen çevresinde nefes alır gibi yumuşak, beyaz bir hale; arkasında ağır ağır dönen ince beyaz ışınlar; hareket
-azaltılmışsa ikisi de durur). Kur'an yalnız süstür, dokunulmaz. Altında rafta dik duran 14 koyu kırmızı cilt:
+Kullanıcının görseli: çok açık pembe zeminde mavi, kabartmalı bir Kur’an-ı Kerim; çevresine beyaz nur yayılır
+(hemen çevresinde yumuşak, beyaz bir hale; ondan dışa doğru gitgide sönen bir aydınlık; ışın yok; ikisi de nefes alır
+gibi yavaşça parlayıp söner, hareket azaltılmışsa durur). Kur'an yalnız süstür, dokunulmaz. Altında rafta dik duran 14 koyu kırmızı cilt:
 Risale-i Nur Külliyatı'nın eserleri, RNK Neşriyat kütüphanesindeki sırayla soldan sağa (Sözler … Muhâkemat). Rafın
 altında Said Nursî'nin sözü (*Risale-i Nur’da şahıs yok, şahs-ı manevî var. Ben bir hiçim;* ***Risale-i Nur,
 Kur’an’ın malıdır, Kur’an’dan süzülmüştür. Şeref ve hüsün Kur’an’ındır.***) ve lacivert levha: *Hakikatin Kaynağı
 Ne? / Risale-i Nur’un Ayna Tuttuğu Güneş?* (şimdilik yalnız yazı; dokunulmaz).
 
 - Kur'an ve raf görselden kesilmiş saydam WebP'lerdir (`src/assets/gunes/kuran.webp`, `raf.webp`). Görseldeki sırt
-  yazılarının bir kısmı bozuk olduğu için hepsi silindi ve canlı yazıyla yeniden dizildi: eser adı ve altında
-  "Said Nursî", sırt boyunca dikey, mercan rengi (#F3664F), hafif kabartma EB Garamond. Uzun adlar hangisi daha
-  iri yazı veriyorsa bir ya da iki satıra dizilir ve sırta sığacak kadar küçülür (390 × 844'te Sözler 17,7 px, en
-  küçüğü 7,8 px). Söz Tinos italiktir (ilk iki satır düz, son üçü kalın), levha EB Garamond.
+  yazılarının bir kısmı bozuk olduğu için hepsi silindi (yalnız harfler: deri, parlak şeridi ve dokusuyla
+  kaldı) ve canlı yazıyla yeniden dizildi: eser adı ve altında "Said Nursî", sırt boyunca dikey, mercan rengi
+  (#F3664F), hafif kabartma EB Garamond, görseldeki basılı yazılar gibi sırtın görünen yüzünde ortalı. Uzun adlar
+  hangisi daha iri yazı veriyorsa bir ya da iki satıra dizilir ve sırta sığacak kadar küçülür (390 × 844'te Sözler
+  17,7 px, en küçüğü 7,8 px); ince sırttaki kısa ad (Muhâkemat) da yüzü doldurmaz. Söz Fraunces italiktir (ilk iki
+  satır düz, son üçü kalın), levha PT Serif kalın: görseldeki yazılara en yakın açık lisanslı yazı tipleri.
 - Raf, ekran okuyucuya "Risale-i Nur Külliyatı" başlıklı bir listedir; her cilt görselin kendi dilimi ve kendi
   bağlantısıdır (eserin adı duyulur, sırt yazısı ayrıca okunmaz). Ölçek ekranın enine ve menünün üstündeki boşluğa
   göre seçilir, görselin oranları korunur (390 × 844'te raf 366 px eninde); kısa ekranda önce Kur'an küçülür.
   Yatay telefonda Kur'an ve levha solda, raf sağdadır; yer kalmadığı için söz gizlenir (çok alçak ekranda levha da).
+- Kütüphane ekranında sayfa iki parmakla ya da çift dokunuşla büyütülmez (kaydırma serbest; `src/yakinlasma.ts`:
+  touch-action, iOS'un iki parmak olayları ve viewport'a `maximum-scale=1`). Öbür ekranlarda tarayıcının
+  yakınlaşması olduğu gibi kalır; okuyucunun kendi yakınlaşması vardır. Başka ekranda büyütülmüşken gelinirse
+  Android'de sayfa 1'e döner; iOS'ta sayfa programla küçültülemediği için kilit, sayfa parmakla 1'e inince kurulur.
 - PDF'i okuyucuda olmayan eser, listede bağlantısı varsa yayınevinin okuma sitesinde açılır (şimdi RNK Neşriyat'ın
   okuma sitesi `rnk.tr`; tarayıcıda yeni sekmede, telefon uygulamasında sistem tarayıcısında; ekran okuyucu bunu
   bağlantının adında duyar). Ne PDF'i ne bağlantısı olan eser soluk görünür ve "yakında" yazar; dokunulmaz.
 - En son okunan kitap için levhanın altında **Kaldığın yer** kartı çıkar (kitap, bölüm, sayfa); dokununca
   okuyucu o sayfada açılır. O kitabın cildi rafta biraz yukarı çekilmiş durur, altından kurdelesi sarkar.
-- Kitaba dokununca cilt raftan çekilir, dönüp kapağını gösterir (aynı koyu kırmızı deri, #961D1A), kapak açılır ve
+- Basılırken ciltler yerinden oynamaz (öne çıkma yok). PDF'i olan kitaba dokununca açılış geçişi oynar: cildin
+  kopyası raftan kalkar, dönüp kapağını gösterir (aynı koyu kırmızı deri, #961D1A), kapak açılır ve
   okuyucu tam ekran açılır
   (`#/gunes/<kitap>/<sayfa>`; alt menü yoktur). Hareket azaltılmışsa geçiş oynatılmaz. Sayfalar PDF'te basıldığı
   gibi gösterilir, metne dokunulmaz.
@@ -324,8 +332,9 @@ npm run assets:native
 
 - Uygulama kimliği `com.nuruhakikat.app`, adı `Nur-u Hakikat` (`capacitor.config.ts`, Android `build.gradle` /
   `strings.xml`, iOS proje dosyası). Mağazaya ilk gönderimden sonra kimlik değiştirilemez.
-- Başlık ve sırt yazı tipi EB Garamond (OFL), arayüz yazı tipi Encode Sans (OFL), okuyucu başlıklarında ve Güneş'teki sözde
-  Tinos (kalın italik Apache 2.0; düz italik @fontsource/tinos 5.3.1'den, OFL); hepsi uygulamayla birlikte gelir.
+- Başlık ve sırt yazı tipi EB Garamond (OFL), arayüz yazı tipi Encode Sans (OFL), okuyucu başlıklarında Tinos kalın
+  italik (Apache 2.0), Güneş'teki sözde Fraunces italik (@fontsource/fraunces 5.3.1, OFL) ve levhada PT Serif kalın
+  (@fontsource/pt-serif 5.3.1, OFL); hepsi uygulamayla birlikte gelir.
 - Videolar `emreks53/B` deposundan: *On Birinci Şuâ'dan* (Altıncı Mesele, fenler Hâlık'ı tanıttırır;
   `claude/kurzgesagt-style-turkish-video-2on8vi` dalı) ve *On Yedinci Lem'a'dan* (ihlas;
   `claude/kurzgesagt-style-video-p5a1gi` dalı). Kaynakları ve lisansları o dallarda; künyesi Menba'da.
