@@ -954,7 +954,7 @@
 }
 
 /* =====================================================================================================
-   Kütüphane (kullanıcının görseli): açık gül rengi zemin; üstte çevresinden beyaz nur saçan lacivert kabartma
+   Kütüphane (kullanıcının görseli): açık gül rengi zemin; üstte çevresine beyaz nur yayan lacivert kabartma
    Kur'an-ı Kerim, altında rafta yan yana dik duran 14 kırmızı deri cilt (soldan sağa RNK Neşriyat sırası), altında
    Said Nursî'nin sözü ve "Hakikatin Kaynağı Ne?" levhası. Kur'an ve raf görselden kesildi (assets/gunes: kuran.webp
    415 x 559, raf.webp 908 x 506; sırtlardaki eski yazılar silinmiş); sırt adları, söz ve levha canlı yazı.
@@ -1079,26 +1079,29 @@
     0 0 calc(150 * var(--g)) calc(50 * var(--g)) rgba(255, 255, 255, 0.6);
   animation: nur-nefes 5.5s ease-in-out infinite alternate;
 }
-/* ışınlar: kitabın ortasından saçılan ince beyaz şualar (24 uzun + 24 kısa), dışa doğru söner; çok yavaş döner */
+/* aydınlık: kitabın çevresinden dışa doğru yayılan, gitgide sönen beyaz parlaklık (ışın yok); hâleyle birlikte
+   yavaşça nefes alır. Kitabın biçimine uysun diye dikine biraz uzun bir elips; rafın arkasından geçer. */
 .gunes__nur {
   position: absolute;
   z-index: -2;
   left: 50%;
-  top: 46%;
-  width: 330%;
-  aspect-ratio: 1;
+  top: 47%;
+  width: 370%;
+  height: 290%;
   background:
-    repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0) 0deg, rgba(255, 255, 255, 0.9) 3.2deg, rgba(255, 255, 255, 0) 6.4deg, rgba(255, 255, 255, 0) 15deg),
-    repeating-conic-gradient(from 7.5deg, rgba(255, 255, 255, 0) 0deg, rgba(255, 255, 255, 0.5) 2deg, rgba(255, 255, 255, 0) 4deg, rgba(255, 255, 255, 0) 15deg);
-  -webkit-mask-image: radial-gradient(closest-side, #000 20%, rgba(0, 0, 0, 0.62) 42%, rgba(0, 0, 0, 0.2) 70%, rgba(0, 0, 0, 0) 100%);
-  mask-image: radial-gradient(closest-side, #000 20%, rgba(0, 0, 0, 0.62) 42%, rgba(0, 0, 0, 0.2) 70%, rgba(0, 0, 0, 0) 100%);
+    radial-gradient(closest-side, #fff 0%, rgba(255, 255, 255, 0.97) 22%, rgba(255, 255, 255, 0.86) 33%, rgba(255, 254, 252, 0.64) 46%, rgba(255, 252, 250, 0.42) 60%, rgba(255, 251, 249, 0.22) 75%, rgba(255, 250, 248, 0.08) 88%, rgba(255, 250, 248, 0) 100%);
   transform: translate(-50%, -50%);
-  animation: nur-don 200s linear infinite;
-  will-change: transform;
+  animation: nur-yayil 6.5s ease-in-out infinite alternate;
+  will-change: transform, opacity;
 }
-@keyframes nur-don {
+@keyframes nur-yayil {
+  from {
+    opacity: 0.78;
+    transform: translate(-50%, -50%) scale(0.95);
+  }
   to {
-    transform: translate(-50%, -50%) rotate(360deg);
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.04);
   }
 }
 @keyframes nur-nefes {
@@ -1134,7 +1137,8 @@
   width: calc(var(--w) * var(--g));
 }
 
-/* ---------- cilt: görselin kendi dilimi (raftan çekilince altı boş kalır); sırt yazısı üstünde ---------- */
+/* ---------- cilt: görselin kendi dilimi; sırt yazısı üstünde. Dokununca yerinden oynamaz (açılış geçişi
+   acilis.ts'te kopyasıyla oynar) ---------- */
 :is(.raf, .acilis__sirt) .cilt {
   position: absolute;
   inset: 0;
@@ -1145,11 +1149,6 @@
   color: var(--sirt-yazi);
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 0.18s ease;
-}
-/* dokununca raftan biraz çekilir */
-.raf a.cilt:active {
-  transform: translateY(calc(-12 * var(--g)));
 }
 .raf .cilt:focus-visible {
   z-index: 3;
@@ -1219,9 +1218,6 @@
 .raf .cilt--kaldigin {
   z-index: 2;
   transform: translateY(calc(-16 * var(--g)));
-}
-.raf a.cilt--kaldigin:active {
-  transform: translateY(calc(-24 * var(--g)));
 }
 .cilt__kurdele {
   position: absolute;
@@ -1473,17 +1469,11 @@
   .gunes__nur {
     animation: none;
   }
-  .raf .cilt,
   .gunes__devam {
     transition: none;
   }
-  /* (seçiciler basma kurallarıyla aynı özgüllükte; kaldığın yerdeki cilt yerinde, raftan çekik kalır) */
-  .raf a.cilt:active,
   .gunes__devam:active {
     transform: none;
-  }
-  .raf a.cilt--kaldigin:active {
-    transform: translateY(calc(-16 * var(--g)));
   }
 }
 
@@ -1637,7 +1627,4 @@
   top: 0;
   transform-origin: 0 50%;
   transform: rotateY(-90deg) translateX(-100%);
-}
-.acilis__sirt .cilt {
-  transition: none;
 }

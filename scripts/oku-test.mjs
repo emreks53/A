@@ -1275,9 +1275,17 @@ await adim('Güneş kütüphanesi (kullanıcının görseli): üstte nur saçan 
   assert.equal(await page.locator('#view-gunes .cilt--yakinda .visually-hidden').first().textContent(), 'Muhâkemat, yakında');
   assert.equal(await page.locator('#view-gunes .raf').getAttribute('aria-labelledby'), 'gunes-baslik');
   assert.ok(!(await page.locator('#view-gunes').innerText()).includes('sitesinde açılır'));
-  // dokununca kitap RNK'nın okuma sitesinde yeni sekmede açılır; uygulama yerinde kalır
+  // dokununca kitap RNK'nın okuma sitesinde yeni sekmede açılır; uygulama yerinde kalır. Basılıyken cilt yerinden
+  // oynamaz (raftan çekilmez)
   await context.route(/^https:\/\/rnk\.tr\//, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>Risale-i Nur</title>' }));
-  const [sekmeRnk] = await Promise.all([context.waitForEvent('page'), page.locator('#view-gunes .cilt[data-kitap="mektubat"]').click()]);
+  const mektubat = page.locator('#view-gunes .cilt[data-kitap="mektubat"]');
+  const once = await mektubat.boundingBox();
+  await page.mouse.move(once.x + once.width / 2, once.y + once.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(250);
+  const basili = await mektubat.boundingBox();
+  assert.ok(Math.abs(basili.y - once.y) < 0.01 && Math.abs(basili.x - once.x) < 0.01, `basılı cilt oynadı ${JSON.stringify([once, basili])}`);
+  const [sekmeRnk] = await Promise.all([context.waitForEvent('page'), page.mouse.up()]);
   await sekmeRnk.waitForLoadState();
   assert.equal(sekmeRnk.url(), 'https://rnk.tr/r?s=tr&b=mektubat');
   await sekmeRnk.close();
@@ -1285,7 +1293,7 @@ await adim('Güneş kütüphanesi (kullanıcının görseli): üstte nur saçan 
   assert.equal(hash(), '#/gunes');
   assert.equal(await page.locator('.acilis').count(), 0);
   // Kur'an-ı Kerim yalnız süstür: ne bağlantı ne düğme; üstüne dokunulunca bir şey olmaz. Çevresinde beyaz hâle ve
-  // yavaşça dönen ışınlar (nur); rafın hemen üstünde durur
+  // dışa doğru yayılıp sönen aydınlık (nur; ışın yok), ikisi de yavaşça nefes alır; rafın hemen üstünde durur
   const mushaf = page.locator('#view-gunes .gunes__sahne');
   assert.equal(await mushaf.getAttribute('aria-hidden'), 'true');
   const k = await page.evaluate(() => {
@@ -1293,10 +1301,10 @@ await adim('Güneş kütüphanesi (kullanıcının görseli): üstte nur saçan 
     const r = img.getBoundingClientRect();
     const nur = getComputedStyle(document.querySelector('#view-gunes .gunes__nur'));
     const hale = getComputedStyle(document.querySelector('#view-gunes .gunes__kuran'), '::before');
-    return { yuklu: img.complete && img.naturalWidth === 415, x: r.left, w: r.width, h: r.height, alt: r.bottom, rafUst: document.querySelector('#view-gunes .raf').getBoundingClientRect().top, nur: nur.animationName, isin: nur.backgroundImage.startsWith('repeating-conic-gradient'), hale: hale.boxShadow.includes('rgb(255, 255, 255)') };
+    return { yuklu: img.complete && img.naturalWidth === 415, x: r.left, w: r.width, h: r.height, alt: r.bottom, rafUst: document.querySelector('#view-gunes .raf').getBoundingClientRect().top, nur: nur.animationName, aydinlik: nur.backgroundImage.startsWith('radial-gradient') && !nur.backgroundImage.includes('conic'), hale: hale.boxShadow.includes('rgb(255, 255, 255)') };
   });
   assert.ok(k.yuklu && k.h >= 200 && Math.abs(k.x + k.w / 2 - 195) < 1 && Math.abs(k.alt - k.rafUst) < 4, `Kur'an ${JSON.stringify(k)}`);
-  assert.ok(k.nur === 'nur-don' && k.isin && k.hale, `nur ${JSON.stringify(k)}`);
+  assert.ok(k.nur === 'nur-yayil' && k.aydinlik && k.hale, `nur ${JSON.stringify(k)}`);
   await page.mouse.click(k.x + k.w / 2, k.alt - k.h / 2);
   await page.waitForTimeout(300);
   assert.equal(await sekme(), 'gunes');
