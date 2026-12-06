@@ -493,7 +493,7 @@ await adim('Menba: nurlu Kur\'an-ı Kerim, iki yığında Külliyat (Şuâlar y�
   assert.equal(cizim.w, 390);
   assert.equal(await page.locator(`${s} .menba__eser`).innerText(), 'Şuâlar');
   assert.deepEqual(await page.locator(`${s} .menba__yer li`).allTextContents(), ['On Birinci Şuâ', 'Altıncı Mesele', '203. sayfa']);
-  assert.deepEqual(await page.locator(`${s} .menba__etiketler li`).allTextContents(), ['#fenler', '#marifetullah', '#tefekkür']);
+  assert.deepEqual(await page.locator(`${s} .menba__etiketler li`).allTextContents(), ['#Allah’ın isimleri ve Allah’ı tanıma', '#Tefekkür mesleği', '#Allah’a ve birliğine iman']);
   // Kaynak ve etiketler kaydırmadan görünür (sayfa açılırken aşağıdan kayar; yerine oturunca ölçülür)
   await page.waitForTimeout(450);
   const etiketler = await page.locator(`${s} .menba__etiketler`).boundingBox();
@@ -719,7 +719,7 @@ await adim('Menba: Lem’alar, On Yedinci Lem’a, 154. sayfa; künyesiz videoda
   const s = '.alt-sayfa.acik';
   assert.equal(await page.locator(`${s} .menba__eser`).innerText(), 'Lem’alar');
   assert.deepEqual(await page.locator(`${s} .menba__yer li`).allTextContents(), ['On Yedinci Lem’a', '154. sayfa']);
-  assert.deepEqual(await page.locator(`${s} .menba__etiketler li`).allTextContents(), ['#ihlas', '#muhabbet', '#kurtuluş']);
+  assert.deepEqual(await page.locator(`${s} .menba__etiketler li`).allTextContents(), ['#İhlas', '#Şefkat']);
   assert.deepEqual(
     await page.locator(`${s} .menba__cizim g[data-secili] text.sirt`).allTextContents(),
     ['Lem’alar'],
@@ -820,7 +820,7 @@ await adim('paylaşım bağlantısı videoyu açar (önizleme etiketleriyle)', a
   const yanit = await page.request.get(base + 'v/ihlas/');
   const html = await yanit.text();
   assert.match(html, /<meta property="og:title" content="On Yedinci Lem’a’dan" \/>/);
-  assert.match(html, /og:description" content="Nur-u Hakikat’te izleyin\. Menba: Lem’alar, On Yedinci Lem’a, 154\. sayfa · #ihlas #muhabbet #kurtuluş"/);
+  assert.match(html, /og:description" content="Nur-u Hakikat’te izleyin\. Menba: Lem’alar, On Yedinci Lem’a, 154\. sayfa · #İhlas · #Şefkat"/);
   assert.match(html, /og:image" content="https:\/\/emreks53\.github\.io\/A\/videolar\/ihlas-onizleme\.jpg"/);
   await page.goto(base + 'v/ihlas/');
   await page.waitForURL(/#\/oku\/ihlas$/);
@@ -967,10 +967,16 @@ await adim('Kenz ayrı ekran: açık ten rengi zeminde sade kütüphane; videola
         kartlar: Array.from(b.querySelectorAll('a.kart'), (a) => [a.getAttribute('href'), a.getAttribute('aria-label')]),
         yer: Array.from(b.querySelectorAll('.kart__yer'), (y) => y.textContent),
         sure: Array.from(b.querySelectorAll('.kart__sure'), (y) => y.textContent),
-        etiket: Array.from(b.querySelectorAll('.kart__etiketler'), (e) => [
-          Array.from(e.children, (c) => c.textContent).join(' '),
-          new Set(Array.from(e.children, (c) => Math.round(c.getBoundingClientRect().top))).size,
-        ]),
+        // konular: her biri kendi satırında (alt alta), kartın dışına taşmaz
+        etiket: Array.from(b.querySelectorAll('.kart__etiketler'), (e) => {
+          const kart = e.closest('.kart').getBoundingClientRect();
+          const c = Array.from(e.children, (x) => [x.textContent, x.getBoundingClientRect()]);
+          return [
+            c.map(([t]) => t),
+            c.every(([, r], i) => i === 0 || r.top >= c[i - 1][1].bottom - 0.5),
+            c.every(([, r]) => r.right <= kart.right + 0.5),
+          ];
+        }),
       })),
     })),
   );
@@ -984,10 +990,10 @@ await adim('Kenz ayrı ekran: açık ten rengi zeminde sade kütüphane; videola
           ad: 'On Yedinci Lem’a',
           buyuk: 'uppercase',
           dil: 'tr',
-          kartlar: [['#/oku/ihlas', 'On Yedinci Lem’a’dan, 1:59. Lem’alar, 154. sayfa. #ihlas #muhabbet #kurtuluş']],
+          kartlar: [['#/oku/ihlas', 'On Yedinci Lem’a’dan, 1:59. Lem’alar, 154. sayfa. #İhlas · #Şefkat']],
           yer: ['154. sayfa'],
           sure: ['1:59'],
-          etiket: [['#ihlas #muhabbet #kurtuluş', 1]],
+          etiket: [[['#İhlas', '#Şefkat'], true, true]],
         },
       ],
     },
@@ -1000,10 +1006,10 @@ await adim('Kenz ayrı ekran: açık ten rengi zeminde sade kütüphane; videola
           ad: 'On Birinci Şuâ',
           buyuk: 'uppercase',
           dil: 'tr',
-          kartlar: [[`#/oku/${F}`, 'On Birinci Şuâ’dan, 2:05. Şuâlar, Altıncı Mesele, 203. sayfa. #fenler #marifetullah #tefekkür']],
+          kartlar: [[`#/oku/${F}`, 'On Birinci Şuâ’dan, 2:05. Şuâlar, Altıncı Mesele, 203. sayfa. #Allah’ın isimleri ve Allah’ı tanıma · #Tefekkür mesleği · #Allah’a ve birliğine iman']],
           yer: ['Altıncı Mesele · 203. sayfa'],
           sure: ['2:05'],
-          etiket: [['#fenler #marifetullah #tefekkür', 1]],
+          etiket: [[['#Allah’ın isimleri ve Allah’ı tanıma', '#Tefekkür mesleği', '#Allah’a ve birliğine iman'], true, true]],
         },
       ],
     },
@@ -1804,7 +1810,7 @@ await adim('gerçek kitap listesiyle (PDF yok): 14 eser RNK Neşriyat\'ın okuma
   }
 });
 
-await adim('gerçek video listesiyle: Oku akışı her açılışta karışık sırayla (her video bir kez), paylaşılan ya da Kenz\'de dokunulan video başta; her videonun paylaşım sayfası ve önizlemesi var; Kenz\'de kitaplar Külliyat sırasıyla, bölümler ve videolar sayfa sırasıyla', async () => {
+await adim('gerçek video listesiyle: Oku akışı her açılışta karışık sırayla (her video bir kez), paylaşılan ya da Kenz\'de dokunulan video başta; her videonun paylaşım sayfası ve önizlemesi var; Kenz\'de kitaplar Külliyat sırasıyla, bölümler ve videolar sayfa sırasıyla, kartlarda konular alt alta', async () => {
   const { videolar: liste } = JSON.parse(await readFile(resolve('content/oku/videolar.json'), 'utf8'));
   const c2 = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   try {
@@ -1883,6 +1889,21 @@ await adim('gerçek video listesiyle: Oku akışı her açılışta karışık s
       ]),
     );
     assert.deepEqual(kenz, beklenen);
+    // her kartta videonun konuları ("#" ile, listedeki sırayla): alt alta, kartın içinde (rafta da)
+    const sirala = (l) => l.sort((a, b) => a[0].localeCompare(b[0]));
+    const konular = await p2.locator('a.kart').evaluateAll((l) =>
+      l.map((a) => {
+        const kart = a.getBoundingClientRect();
+        const c = Array.from(a.querySelectorAll('.etiket'), (x) => [x.textContent, x.getBoundingClientRect()]);
+        return [
+          a.dataset.video,
+          c.map(([t]) => t),
+          c.every(([, r], i) => i === 0 || r.top >= c[i - 1][1].bottom - 0.5),
+          c.every(([, r]) => r.left >= kart.left - 0.5 && r.right <= kart.right + 0.5),
+        ];
+      }),
+    );
+    assert.deepEqual(sirala(konular), sirala(liste.map((v) => [v.id, v.etiketler.map((e) => `#${tip(e)}`), true, true])));
     // üç ve daha çok kitap: başta fihrist
     if (beklenen.length >= 3) assert.equal(await p2.locator('.fihrist__kitap').count(), beklenen.length);
   } finally {

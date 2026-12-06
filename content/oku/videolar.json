@@ -7,7 +7,7 @@
       "kitap": "Lem'alar",
       "bolum": "On Yedinci Lem'a",
       "sayfa": 154,
-      "etiketler": ["ihlas", "muhabbet", "kurtuluş"],
+      "etiketler": ["İhlas", "Şefkat"],
       "video": "videolar/ihlas.mp4",
       "kapak": "videolar/ihlas-kapak.jpg",
       "onizleme": "videolar/ihlas-onizleme.jpg"
@@ -19,7 +19,7 @@
       "bolum": "On Birinci Şuâ",
       "kisim": "Altıncı Mesele",
       "sayfa": 203,
-      "etiketler": ["fenler", "marifetullah", "tefekkür"],
+      "etiketler": ["Allah'ın isimleri ve Allah'ı tanıma", "Tefekkür mesleği", "Allah'a ve birliğine iman"],
       "video": "videolar/fenler-haliki-tanittirir.mp4",
       "kapak": "videolar/fenler-haliki-tanittirir-kapak.jpg",
       "onizleme": "videolar/fenler-haliki-tanittirir-onizleme.jpg",
@@ -34,7 +34,7 @@
       "kitap": "Sözler",
       "bolum": "Yirmi Birinci Söz",
       "sayfa": 287,
-      "etiketler": ["namaz", "nefis", "ibadet"],
+      "etiketler": ["Namaz", "Nefisle mücadele", "İbadet"],
       "video": "videolar/namaz-ve-nefis.mp4",
       "kapak": "videolar/namaz-ve-nefis-kapak.jpg",
       "onizleme": "videolar/namaz-ve-nefis-onizleme.jpg"
@@ -45,7 +45,7 @@
       "kitap": "Sözler",
       "bolum": "Yirmi Birinci Söz",
       "sayfa": 288,
-      "etiketler": ["namaz", "ruh", "kalp"],
+      "etiketler": ["Namaz", "İnsanın mahiyeti", "Nefisle mücadele"],
       "video": "videolar/namaz-hayat-suyu.mp4",
       "kapak": "videolar/namaz-hayat-suyu-kapak.jpg",
       "onizleme": "videolar/namaz-hayat-suyu-onizleme.jpg"
@@ -56,7 +56,7 @@
       "kitap": "Sözler",
       "bolum": "Yirmi Birinci Söz",
       "sayfa": 289,
-      "etiketler": ["ahiret", "saadet", "kulluk"],
+      "etiketler": ["Namaz", "Ahiret hayatı, cennet, cehennem", "Nefisle mücadele"],
       "video": "videolar/dunya-misafirhanesi.mp4",
       "kapak": "videolar/dunya-misafirhanesi-kapak.jpg",
       "onizleme": "videolar/dunya-misafirhanesi-onizleme.jpg"
@@ -67,7 +67,7 @@
       "kitap": "İman ve Küfür Muvâzeneleri",
       "bolum": "Beşinci Söz",
       "sayfa": 22,
-      "etiketler": ["rızık", "tevekkül", "kulluk"],
+      "etiketler": ["İbadet", "Namaz", "İnsanın mahiyeti"],
       "video": "videolar/rizik-ve-kulluk.mp4",
       "kapak": "videolar/rizik-ve-kulluk-kapak.jpg",
       "onizleme": "videolar/rizik-ve-kulluk-onizleme.jpg"
@@ -78,7 +78,7 @@
       "kitap": "Lem'alar",
       "bolum": "Otuzuncu Lem'a",
       "sayfa": 381,
-      "etiketler": ["hayat", "nimet", "şükür"],
+      "etiketler": ["Hamd ve şükür", "İbadet"],
       "video": "videolar/nimet-ve-sukur.mp4",
       "kapak": "videolar/nimet-ve-sukur-kapak.jpg",
       "onizleme": "videolar/nimet-ve-sukur-onizleme.jpg"
@@ -90,7 +90,7 @@
       "bolum": "Yirmi Beşinci Lem'a",
       "kisim": "Birinci Deva",
       "sayfa": 239,
-      "etiketler": ["hastalık", "sabır", "ömür"],
+      "etiketler": ["Hastalık", "Musibette sabır"],
       "video": "videolar/hastaya-teselli.mp4",
       "kapak": "videolar/hastaya-teselli-kapak.jpg",
       "onizleme": "videolar/hastaya-teselli-onizleme.jpg"
@@ -101,7 +101,7 @@
       "kitap": "Sözler",
       "bolum": "Onuncu Söz",
       "sayfa": 81,
-      "etiketler": ["haşir", "rahmet", "beka"],
+      "etiketler": ["Ahirete iman", "Ahiret hayatı, cennet, cehennem", "Hamd ve şükür"],
       "video": "videolar/gul-ve-beka.mp4",
       "kapak": "videolar/gul-ve-beka-kapak.jpg",
       "onizleme": "videolar/gul-ve-beka-onizleme.jpg"
@@ -113,7 +113,7 @@
       "bolum": "Otuz İkinci Söz",
       "kisim": "Üçüncü Mevkıf",
       "sayfa": 712,
-      "etiketler": ["cihazat", "şükür", "mükâfat"],
+      "etiketler": ["İnsanın mahiyeti", "Hamd ve şükür", "Ahirete iman"],
       "video": "videolar/insanin-cihazati.mp4",
       "kapak": "videolar/insanin-cihazati-kapak.jpg",
       "onizleme": "videolar/insanin-cihazati-onizleme.jpg"
@@ -124,7 +124,7 @@
       "kitap": "Şuâlar",
       "bolum": "Yedinci Şuâ",
       "sayfa": 100,
-      "etiketler": ["iman", "marifetullah", "ibadet"],
+      "etiketler": ["Allah'a ve birliğine iman", "Allah'ın isimleri ve Allah'ı tanıma", "İbadet"],
       "video": "videolar/iman-ve-marifetullah.mp4",
       "kapak": "videolar/iman-ve-marifetullah-kapak.jpg",
       "onizleme": "videolar/iman-ve-marifetullah-onizleme.jpg"
@@ -136,7 +136,7 @@
       "bolum": "Otuz İkinci Söz",
       "kisim": "Üçüncü Mevkıf",
       "sayfa": 715,
-      "etiketler": ["muhabbet", "sohbet", "cennet"],
+      "etiketler": ["Uhuvvet", "Ahiret hayatı, cennet, cehennem"],
       "video": "videolar/salih-ahbaba-muhabbet.mp4",
       "kapak": "videolar/salih-ahbaba-muhabbet-kapak.jpg",
       "onizleme": "videolar/salih-ahbaba-muhabbet-onizleme.jpg"
@@ -148,7 +148,7 @@
       "bolum": "Otuz İkinci Söz",
       "kisim": "Üçüncü Mevkıf",
       "sayfa": 715,
-      "etiketler": ["muhabbet", "şefaat", "evliya"],
+      "etiketler": ["Peygamberlere iman", "Ahiret hayatı, cennet, cehennem"],
       "video": "videolar/enbiya-ve-evliyaya-muhabbet.mp4",
       "kapak": "videolar/enbiya-ve-evliyaya-muhabbet-kapak.jpg",
       "onizleme": "videolar/enbiya-ve-evliyaya-muhabbet-onizleme.jpg"
@@ -159,7 +159,7 @@
       "kitap": "Sözler",
       "bolum": "Yirmi Birinci Söz",
       "sayfa": 291,
-      "etiketler": ["ömür", "namaz", "ahiret"],
+      "etiketler": ["Namaz", "Ahirete iman", "Nefisle mücadele"],
       "video": "videolar/bugunun-kiymeti.mp4",
       "kapak": "videolar/bugunun-kiymeti-kapak.jpg",
       "onizleme": "videolar/bugunun-kiymeti-onizleme.jpg"
@@ -169,7 +169,7 @@
       "baslik": "Onuncu Risale'den",
       "kitap": "Mesnevî-i Nûriye",
       "bolum": "Onuncu Risale",
-      "etiketler": ["yolculuk", "namaz", "ahiret"],
+      "etiketler": ["Namaz", "Ahirete iman", "İnsanın mahiyeti"],
       "video": "videolar/insan-bir-yolcudur.mp4",
       "kapak": "videolar/insan-bir-yolcudur-kapak.jpg",
       "onizleme": "videolar/insan-bir-yolcudur-onizleme.jpg"
@@ -180,7 +180,7 @@
       "kitap": "Mektubat",
       "bolum": "Yirminci Mektup",
       "sayfa": 243,
-      "etiketler": ["marifetullah", "muhabbetullah", "saadet"],
+      "etiketler": ["Allah'ın isimleri ve Allah'ı tanıma", "Allah sevgisi, muhabbetullah", "İmanın nurları ve lezzetleri, inkârın karanlık ve elemleri"],
       "video": "videolar/marifet-ve-muhabbetullah.mp4",
       "kapak": "videolar/marifet-ve-muhabbetullah-kapak.jpg",
       "onizleme": "videolar/marifet-ve-muhabbetullah-onizleme.jpg"
@@ -191,7 +191,7 @@
       "kitap": "Barla Lâhikası",
       "bolum": "Lâhika Mektubu",
       "sayfa": 67,
-      "etiketler": ["hayat", "hizmet", "beka"],
+      "etiketler": ["İman hizmeti", "Ahirete iman"],
       "video": "videolar/hayata-hizmet.mp4",
       "kapak": "videolar/hayata-hizmet-kapak.jpg",
       "onizleme": "videolar/hayata-hizmet-onizleme.jpg"
@@ -203,7 +203,7 @@
       "bolum": "Yirmi Beşinci Lem'a",
       "kisim": "Üçüncü Deva",
       "sayfa": 240,
-      "etiketler": ["hastalık", "ömür", "şükür"],
+      "etiketler": ["Hastalık", "Musibette sabır", "Ölüm"],
       "video": "videolar/hastaligin-ikazi.mp4",
       "kapak": "videolar/hastaligin-ikazi-kapak.jpg",
       "onizleme": "videolar/hastaligin-ikazi-onizleme.jpg"
@@ -214,7 +214,7 @@
       "kitap": "Lem'alar",
       "bolum": "Yirmi Beşinci Lem'a",
       "sayfa": 255,
-      "etiketler": ["hastalık", "rahmet", "gurbet"],
+      "etiketler": ["Hastalık", "Allah'a ve birliğine iman", "Allah'ın isimleri ve Allah'ı tanıma"],
       "video": "videolar/kimsesiz-hastaya.mp4",
       "kapak": "videolar/kimsesiz-hastaya-kapak.jpg",
       "onizleme": "videolar/kimsesiz-hastaya-onizleme.jpg"
@@ -225,7 +225,7 @@
       "kitap": "Lem'alar",
       "bolum": "İkinci Lem'a",
       "sayfa": 11,
-      "etiketler": ["imtihan", "musibet", "şükür"],
+      "etiketler": ["Musibette sabır", "Hamd ve şükür", "Hastalık"],
       "video": "videolar/dar-i-hizmet.mp4",
       "kapak": "videolar/dar-i-hizmet-kapak.jpg",
       "onizleme": "videolar/dar-i-hizmet-onizleme.jpg"
@@ -237,7 +237,7 @@
       "bolum": "Yirmi Dokuzuncu Mektup",
       "kisim": "Dokuzuncu Kısım",
       "sayfa": 502,
-      "etiketler": ["hizmet", "ihlas", "ahiret"],
+      "etiketler": ["İhlas", "Ahiret hayatı, cennet, cehennem", "Hamd ve şükür"],
       "video": "videolar/darul-hikmet.mp4",
       "kapak": "videolar/darul-hikmet-kapak.jpg",
       "onizleme": "videolar/darul-hikmet-onizleme.jpg"
@@ -249,7 +249,7 @@
       "bolum": "Otuz İkinci Söz",
       "kisim": "Üçüncü Mevkıf",
       "sayfa": 155,
-      "etiketler": ["dünya", "muhabbet", "aşk"],
+      "etiketler": ["Allah sevgisi, muhabbetullah", "Allah'ın isimleri ve Allah'ı tanıma", "Ahirete iman"],
       "video": "videolar/hususi-dunyamiz.mp4",
       "kapak": "videolar/hususi-dunyamiz-kapak.jpg",
       "onizleme": "videolar/hususi-dunyamiz-onizleme.jpg"
@@ -260,7 +260,7 @@
       "kitap": "Sözler",
       "bolum": "Yirminci Söz",
       "sayfa": 285,
-      "etiketler": ["dünya", "ömür", "ubudiyet"],
+      "etiketler": ["İbadet", "Ahirete iman"],
       "video": "videolar/kisa-omur-cok-vazife.mp4",
       "kapak": "videolar/kisa-omur-cok-vazife-kapak.jpg",
       "onizleme": "videolar/kisa-omur-cok-vazife-onizleme.jpg"
@@ -271,7 +271,7 @@
       "kitap": "Mesnevî-i Nûriye",
       "bolum": "Habbe",
       "sayfa": 120,
-      "etiketler": ["kalp", "dünya", "ebediyet"],
+      "etiketler": ["İnsanın mahiyeti", "Ahirete iman"],
       "video": "videolar/kalp-ebede-penceredir.mp4",
       "kapak": "videolar/kalp-ebede-penceredir-kapak.jpg",
       "onizleme": "videolar/kalp-ebede-penceredir-onizleme.jpg"
@@ -282,7 +282,7 @@
       "kitap": "Mesnevî-i Nûriye",
       "bolum": "Habbe",
       "sayfa": 125,
-      "etiketler": ["dünya", "kabir", "zühd"],
+      "etiketler": ["Ölüm", "Ahiret hayatı, cennet, cehennem", "Nefisle mücadele"],
       "video": "videolar/dunyayi-kalben-terk.mp4",
       "kapak": "videolar/dunyayi-kalben-terk-kapak.jpg",
       "onizleme": "videolar/dunyayi-kalben-terk-onizleme.jpg"
@@ -293,7 +293,7 @@
       "kitap": "Sözler",
       "bolum": "On Üçüncü Söz",
       "sayfa": 159,
-      "etiketler": ["iman", "lezzet", "saadet"],
+      "etiketler": ["İmanın nurları ve lezzetleri, inkârın karanlık ve elemleri", "Gençlik"],
       "video": "videolar/hakiki-lezzet-imanda.mp4",
       "kapak": "videolar/hakiki-lezzet-imanda-kapak.jpg",
       "onizleme": "videolar/hakiki-lezzet-imanda-onizleme.jpg"

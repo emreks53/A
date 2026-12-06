@@ -899,7 +899,8 @@
   width: 100%;
   height: 100%;
 }
-/* konular: ince altın çerçeveli düz yazı (dokunulmaz; düğme gibi görünmez) */
+/* konular: ince altın çerçeveli düz yazı (dokunulmaz; düğme gibi görünmez). Konu birkaç kelime olabilir; sayfaya
+   sığmayan uzun konu çerçevesinin içinde iki satıra kırılır */
 .menba__etiketler {
   display: flex;
   flex-wrap: wrap;
@@ -912,8 +913,10 @@
 .menba__etiketler .etiket {
   display: inline-flex;
   align-items: center;
-  height: 28px;
-  padding: 0 12px;
+  box-sizing: border-box;
+  min-height: 28px;
+  max-width: 100%;
+  padding: 6px 12px;
   border-radius: 14px;
   background: none;
   box-shadow: inset 0 0 0 1px var(--yaldiz-cizgi);
@@ -921,9 +924,10 @@
   font-family: var(--yazi-arayuz);
   font-weight: 500;
   font-size: 12.5px;
-  line-height: 1;
+  line-height: 1.2;
   letter-spacing: 0.01em;
-  white-space: nowrap;
+  text-align: center;
+  overflow-wrap: break-word;
 }
 .menba__kunye {
   margin: 22px 24px 0;

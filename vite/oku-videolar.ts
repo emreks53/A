@@ -5,7 +5,7 @@
 import { closeSync, existsSync, openSync, readFileSync, readSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Plugin, ViteDevServer } from 'vite';
-import { etiketYazisi, KULLIYAT, menbaYazisi, paylasimAdresi, tipografik, type Video } from '../src/oku/ortak.ts';
+import { etiketYazisi, KONULAR, KULLIYAT, menbaYazisi, paylasimAdresi, tipografik, type Video } from '../src/oku/ortak.ts';
 
 export type { Video };
 
@@ -84,6 +84,7 @@ export function akisOku(jsonYolu: string, publicDizini: string): Akis {
   if (!metin(a.site) || !/^https:\/\/[^\s]+\/$/.test(a.site)) hata(jsonYolu, '"site" https:// ile başlayıp "/" ile biten bir adres olmalı');
   if (!Array.isArray(a.videolar) || !a.videolar.length) hata(jsonYolu, '"videolar" boş olmayan bir liste olmalı');
   const kitaplar: readonly string[] = KULLIYAT;
+  const konular: readonly string[] = KONULAR;
 
   const kimlikler = new Set<string>();
   const videolar = a.videolar.map((x, i): Video => {
@@ -98,11 +99,11 @@ export function akisOku(jsonYolu: string, publicDizini: string): Akis {
     if (v.kisim !== undefined && !metin(v.kisim)) hata(jsonYolu, `${yer}.kisim metin olmalı (ör. "Altıncı Mesele")`);
     if (v.sayfa !== undefined && !(Number.isInteger(v.sayfa) && (v.sayfa as number) > 0)) hata(jsonYolu, `${yer}.sayfa pozitif bir tam sayı olmalı`);
     const et = v.etiketler;
-    if (!Array.isArray(et) || et.length !== 3) hata(jsonYolu, `${yer}.etiketler tam üç etiket olmalı (ör. ["ihlas", "muhabbet", "kurtuluş"])`);
+    if (!Array.isArray(et) || et.length < 1 || et.length > 3) hata(jsonYolu, `${yer}.etiketler konu listesinden bir ile üç konu olmalı (ör. ["İhlas", "Şefkat"])`);
     for (const e of et) {
-      if (!metin(e) || /[#\s]/.test(e) || e !== e.toLocaleLowerCase('tr')) hata(jsonYolu, `${yer}.etiketler: "${String(e)}" küçük harfle, boşluksuz ve "#" olmadan yazılmalı`);
+      if (!metin(e) || !konular.includes(e)) hata(jsonYolu, `${yer}.etiketler: "${String(e)}" konu listesinde yok ("#" olmadan, listedeki gibi yazılmalı). Konular: ${KONULAR.join(' · ')}`);
     }
-    if (new Set(et).size !== 3) hata(jsonYolu, `${yer}.etiketler birbirinden farklı olmalı`);
+    if (new Set(et).size !== et.length) hata(jsonYolu, `${yer}.etiketler birbirinden farklı olmalı`);
     for (const alan of ['video', 'kapak', 'onizleme'] as const) {
       const yol = v[alan];
       if (!metin(yol) || yol.startsWith('/') || yol.includes('..')) hata(jsonYolu, `${yer}.${alan} public/ altına göre bir yol olmalı`);

@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { etiketYazisi, menbaYazisi, paylasimAdresi, sureYazisi, tipografik } from '../src/oku/ortak';
+import { etiketYazisi, KONULAR, menbaYazisi, paylasimAdresi, sureYazisi, tipografik } from '../src/oku/ortak';
 import { akisOku, mp4Suresi, paylasimSayfasi } from './oku-videolar';
 
 const kok = resolve(__dirname, '..');
@@ -51,7 +51,7 @@ const ornek = (ek: Record<string, unknown> = {}) => ({
   baslik: "On Dokuzuncu Söz'den",
   kitap: 'Sözler',
   bolum: 'On Dokuzuncu Söz',
-  etiketler: ['nübüvvet', 'muhabbet', 'tefekkür'],
+  etiketler: ["Resulullah'a iman", 'Tefekkür mesleği'],
   video: 'v/bir.mp4',
   kapak: 'v/bir.jpg',
   onizleme: 'v/bir-o.jpg',
@@ -85,32 +85,32 @@ describe('akisOku', () => {
     // sıra: Drive'daki "Animasyon ders" klasörünün numaraları (1, 2.1, 2.2, 3, 4, 6, 7, 8, 9), sonra
     // "Nur-u Hakikat videoları" klasörünün yeni numaraları (1.2, 5, 10, 11, …, 26)
     expect(akis.videolar.map((v) => [v.id, v.baslik, v.kitap, v.bolum, sureYazisi(v.sure), menbaYazisi(v), etiketYazisi(v.etiketler)])).toEqual([
-      ['ihlas', "On Yedinci Lem'a'dan", "Lem'alar", "On Yedinci Lem'a", '1:59', "Lem'alar, On Yedinci Lem'a, 154. sayfa", '#ihlas #muhabbet #kurtuluş'],
-      ['fenler-haliki-tanittirir', "On Birinci Şuâ'dan", 'Şuâlar', 'On Birinci Şuâ', '2:05', 'Şuâlar, On Birinci Şuâ, Altıncı Mesele, 203. sayfa', '#fenler #marifetullah #tefekkür'],
-      ['namaz-ve-nefis', "Yirmi Birinci Söz'den", 'Sözler', 'Yirmi Birinci Söz', '1:40', 'Sözler, Yirmi Birinci Söz, 287. sayfa', '#namaz #nefis #ibadet'],
-      ['namaz-hayat-suyu', "Yirmi Birinci Söz'den", 'Sözler', 'Yirmi Birinci Söz', '1:42', 'Sözler, Yirmi Birinci Söz, 288. sayfa', '#namaz #ruh #kalp'],
-      ['dunya-misafirhanesi', "Yirmi Birinci Söz'den", 'Sözler', 'Yirmi Birinci Söz', '1:36', 'Sözler, Yirmi Birinci Söz, 289. sayfa', '#ahiret #saadet #kulluk'],
-      ['rizik-ve-kulluk', "Beşinci Söz'den", 'İman ve Küfür Muvâzeneleri', 'Beşinci Söz', '1:31', 'İman ve Küfür Muvâzeneleri, Beşinci Söz, 22. sayfa', '#rızık #tevekkül #kulluk'],
-      ['nimet-ve-sukur', "Otuzuncu Lem'a'dan", "Lem'alar", "Otuzuncu Lem'a", '1:19', "Lem'alar, Otuzuncu Lem'a, 381. sayfa", '#hayat #nimet #şükür'],
-      ['hastaya-teselli', "Yirmi Beşinci Lem'a'dan", "Lem'alar", "Yirmi Beşinci Lem'a", '0:56', "Lem'alar, Yirmi Beşinci Lem'a, Birinci Deva, 239. sayfa", '#hastalık #sabır #ömür'],
-      ['gul-ve-beka', "Onuncu Söz'den", 'Sözler', 'Onuncu Söz', '1:12', 'Sözler, Onuncu Söz, 81. sayfa', '#haşir #rahmet #beka'],
-      ['insanin-cihazati', "Otuz İkinci Söz'den", 'Sözler', 'Otuz İkinci Söz', '2:19', 'Sözler, Otuz İkinci Söz, Üçüncü Mevkıf, 712. sayfa', '#cihazat #şükür #mükâfat'],
-      ['iman-ve-marifetullah', "Yedinci Şuâ'dan", 'Şuâlar', 'Yedinci Şuâ', '1:07', 'Şuâlar, Yedinci Şuâ, 100. sayfa', '#iman #marifetullah #ibadet'],
-      ['salih-ahbaba-muhabbet', "Otuz İkinci Söz'den", 'Sözler', 'Otuz İkinci Söz', '0:40', 'Sözler, Otuz İkinci Söz, Üçüncü Mevkıf, 715. sayfa', '#muhabbet #sohbet #cennet'],
-      ['enbiya-ve-evliyaya-muhabbet', "Otuz İkinci Söz'den", 'Sözler', 'Otuz İkinci Söz', '0:38', 'Sözler, Otuz İkinci Söz, Üçüncü Mevkıf, 715. sayfa', '#muhabbet #şefaat #evliya'],
-      ['bugunun-kiymeti', "Yirmi Birinci Söz'den", 'Sözler', 'Yirmi Birinci Söz', '0:30', 'Sözler, Yirmi Birinci Söz, 291. sayfa', '#ömür #namaz #ahiret'],
-      ['insan-bir-yolcudur', "Onuncu Risale'den", 'Mesnevî-i Nûriye', 'Onuncu Risale', '1:22', 'Mesnevî-i Nûriye, Onuncu Risale', '#yolculuk #namaz #ahiret'],
-      ['marifet-ve-muhabbetullah', "Yirminci Mektup'tan", 'Mektubat', 'Yirminci Mektup', '1:55', 'Mektubat, Yirminci Mektup, 243. sayfa', '#marifetullah #muhabbetullah #saadet'],
-      ['hayata-hizmet', "Barla Lâhikası'ndan", 'Barla Lâhikası', 'Lâhika Mektubu', '0:42', 'Barla Lâhikası, Lâhika Mektubu, 67. sayfa', '#hayat #hizmet #beka'],
-      ['hastaligin-ikazi', "Yirmi Beşinci Lem'a'dan", "Lem'alar", "Yirmi Beşinci Lem'a", '2:02', "Lem'alar, Yirmi Beşinci Lem'a, Üçüncü Deva, 240. sayfa", '#hastalık #ömür #şükür'],
-      ['kimsesiz-hastaya', "Yirmi Beşinci Lem'a'dan", "Lem'alar", "Yirmi Beşinci Lem'a", '1:18', "Lem'alar, Yirmi Beşinci Lem'a, 255. sayfa", '#hastalık #rahmet #gurbet'],
-      ['dar-i-hizmet', "İkinci Lem'a'dan", "Lem'alar", "İkinci Lem'a", '0:34', "Lem'alar, İkinci Lem'a, 11. sayfa", '#imtihan #musibet #şükür'],
-      ['darul-hikmet', "Yirmi Dokuzuncu Mektup'tan", 'Mektubat', 'Yirmi Dokuzuncu Mektup', '1:03', 'Mektubat, Yirmi Dokuzuncu Mektup, Dokuzuncu Kısım, 502. sayfa', '#hizmet #ihlas #ahiret'],
-      ['hususi-dunyamiz', "Otuz İkinci Söz'den", 'İman ve Küfür Muvâzeneleri', 'Otuz İkinci Söz', '1:39', 'İman ve Küfür Muvâzeneleri, Otuz İkinci Söz, Üçüncü Mevkıf, 155. sayfa', '#dünya #muhabbet #aşk'],
-      ['kisa-omur-cok-vazife', "Yirminci Söz'den", 'Sözler', 'Yirminci Söz', '0:43', 'Sözler, Yirminci Söz, 285. sayfa', '#dünya #ömür #ubudiyet'],
-      ['kalp-ebede-penceredir', "Habbe'den", 'Mesnevî-i Nûriye', 'Habbe', '0:52', 'Mesnevî-i Nûriye, Habbe, 120. sayfa', '#kalp #dünya #ebediyet'],
-      ['dunyayi-kalben-terk', "Habbe'den", 'Mesnevî-i Nûriye', 'Habbe', '1:16', 'Mesnevî-i Nûriye, Habbe, 125. sayfa', '#dünya #kabir #zühd'],
-      ['hakiki-lezzet-imanda', "On Üçüncü Söz'den", 'Sözler', 'On Üçüncü Söz', '0:34', 'Sözler, On Üçüncü Söz, 159. sayfa', '#iman #lezzet #saadet'],
+      ['ihlas', "On Yedinci Lem'a'dan", "Lem'alar", "On Yedinci Lem'a", '1:59', "Lem'alar, On Yedinci Lem'a, 154. sayfa", '#İhlas · #Şefkat'],
+      ['fenler-haliki-tanittirir', "On Birinci Şuâ'dan", 'Şuâlar', 'On Birinci Şuâ', '2:05', 'Şuâlar, On Birinci Şuâ, Altıncı Mesele, 203. sayfa', "#Allah'ın isimleri ve Allah'ı tanıma · #Tefekkür mesleği · #Allah'a ve birliğine iman"],
+      ['namaz-ve-nefis', "Yirmi Birinci Söz'den", 'Sözler', 'Yirmi Birinci Söz', '1:40', 'Sözler, Yirmi Birinci Söz, 287. sayfa', '#Namaz · #Nefisle mücadele · #İbadet'],
+      ['namaz-hayat-suyu', "Yirmi Birinci Söz'den", 'Sözler', 'Yirmi Birinci Söz', '1:42', 'Sözler, Yirmi Birinci Söz, 288. sayfa', '#Namaz · #İnsanın mahiyeti · #Nefisle mücadele'],
+      ['dunya-misafirhanesi', "Yirmi Birinci Söz'den", 'Sözler', 'Yirmi Birinci Söz', '1:36', 'Sözler, Yirmi Birinci Söz, 289. sayfa', '#Namaz · #Ahiret hayatı, cennet, cehennem · #Nefisle mücadele'],
+      ['rizik-ve-kulluk', "Beşinci Söz'den", 'İman ve Küfür Muvâzeneleri', 'Beşinci Söz', '1:31', 'İman ve Küfür Muvâzeneleri, Beşinci Söz, 22. sayfa', '#İbadet · #Namaz · #İnsanın mahiyeti'],
+      ['nimet-ve-sukur', "Otuzuncu Lem'a'dan", "Lem'alar", "Otuzuncu Lem'a", '1:19', "Lem'alar, Otuzuncu Lem'a, 381. sayfa", '#Hamd ve şükür · #İbadet'],
+      ['hastaya-teselli', "Yirmi Beşinci Lem'a'dan", "Lem'alar", "Yirmi Beşinci Lem'a", '0:56', "Lem'alar, Yirmi Beşinci Lem'a, Birinci Deva, 239. sayfa", '#Hastalık · #Musibette sabır'],
+      ['gul-ve-beka', "Onuncu Söz'den", 'Sözler', 'Onuncu Söz', '1:12', 'Sözler, Onuncu Söz, 81. sayfa', '#Ahirete iman · #Ahiret hayatı, cennet, cehennem · #Hamd ve şükür'],
+      ['insanin-cihazati', "Otuz İkinci Söz'den", 'Sözler', 'Otuz İkinci Söz', '2:19', 'Sözler, Otuz İkinci Söz, Üçüncü Mevkıf, 712. sayfa', '#İnsanın mahiyeti · #Hamd ve şükür · #Ahirete iman'],
+      ['iman-ve-marifetullah', "Yedinci Şuâ'dan", 'Şuâlar', 'Yedinci Şuâ', '1:07', 'Şuâlar, Yedinci Şuâ, 100. sayfa', "#Allah'a ve birliğine iman · #Allah'ın isimleri ve Allah'ı tanıma · #İbadet"],
+      ['salih-ahbaba-muhabbet', "Otuz İkinci Söz'den", 'Sözler', 'Otuz İkinci Söz', '0:40', 'Sözler, Otuz İkinci Söz, Üçüncü Mevkıf, 715. sayfa', '#Uhuvvet · #Ahiret hayatı, cennet, cehennem'],
+      ['enbiya-ve-evliyaya-muhabbet', "Otuz İkinci Söz'den", 'Sözler', 'Otuz İkinci Söz', '0:38', 'Sözler, Otuz İkinci Söz, Üçüncü Mevkıf, 715. sayfa', '#Peygamberlere iman · #Ahiret hayatı, cennet, cehennem'],
+      ['bugunun-kiymeti', "Yirmi Birinci Söz'den", 'Sözler', 'Yirmi Birinci Söz', '0:30', 'Sözler, Yirmi Birinci Söz, 291. sayfa', '#Namaz · #Ahirete iman · #Nefisle mücadele'],
+      ['insan-bir-yolcudur', "Onuncu Risale'den", 'Mesnevî-i Nûriye', 'Onuncu Risale', '1:22', 'Mesnevî-i Nûriye, Onuncu Risale', '#Namaz · #Ahirete iman · #İnsanın mahiyeti'],
+      ['marifet-ve-muhabbetullah', "Yirminci Mektup'tan", 'Mektubat', 'Yirminci Mektup', '1:55', 'Mektubat, Yirminci Mektup, 243. sayfa', "#Allah'ın isimleri ve Allah'ı tanıma · #Allah sevgisi, muhabbetullah · #İmanın nurları ve lezzetleri, inkârın karanlık ve elemleri"],
+      ['hayata-hizmet', "Barla Lâhikası'ndan", 'Barla Lâhikası', 'Lâhika Mektubu', '0:42', 'Barla Lâhikası, Lâhika Mektubu, 67. sayfa', '#İman hizmeti · #Ahirete iman'],
+      ['hastaligin-ikazi', "Yirmi Beşinci Lem'a'dan", "Lem'alar", "Yirmi Beşinci Lem'a", '2:02', "Lem'alar, Yirmi Beşinci Lem'a, Üçüncü Deva, 240. sayfa", '#Hastalık · #Musibette sabır · #Ölüm'],
+      ['kimsesiz-hastaya', "Yirmi Beşinci Lem'a'dan", "Lem'alar", "Yirmi Beşinci Lem'a", '1:18', "Lem'alar, Yirmi Beşinci Lem'a, 255. sayfa", "#Hastalık · #Allah'a ve birliğine iman · #Allah'ın isimleri ve Allah'ı tanıma"],
+      ['dar-i-hizmet', "İkinci Lem'a'dan", "Lem'alar", "İkinci Lem'a", '0:34', "Lem'alar, İkinci Lem'a, 11. sayfa", '#Musibette sabır · #Hamd ve şükür · #Hastalık'],
+      ['darul-hikmet', "Yirmi Dokuzuncu Mektup'tan", 'Mektubat', 'Yirmi Dokuzuncu Mektup', '1:03', 'Mektubat, Yirmi Dokuzuncu Mektup, Dokuzuncu Kısım, 502. sayfa', '#İhlas · #Ahiret hayatı, cennet, cehennem · #Hamd ve şükür'],
+      ['hususi-dunyamiz', "Otuz İkinci Söz'den", 'İman ve Küfür Muvâzeneleri', 'Otuz İkinci Söz', '1:39', 'İman ve Küfür Muvâzeneleri, Otuz İkinci Söz, Üçüncü Mevkıf, 155. sayfa', "#Allah sevgisi, muhabbetullah · #Allah'ın isimleri ve Allah'ı tanıma · #Ahirete iman"],
+      ['kisa-omur-cok-vazife', "Yirminci Söz'den", 'Sözler', 'Yirminci Söz', '0:43', 'Sözler, Yirminci Söz, 285. sayfa', '#İbadet · #Ahirete iman'],
+      ['kalp-ebede-penceredir', "Habbe'den", 'Mesnevî-i Nûriye', 'Habbe', '0:52', 'Mesnevî-i Nûriye, Habbe, 120. sayfa', '#İnsanın mahiyeti · #Ahirete iman'],
+      ['dunyayi-kalben-terk', "Habbe'den", 'Mesnevî-i Nûriye', 'Habbe', '1:16', 'Mesnevî-i Nûriye, Habbe, 125. sayfa', '#Ölüm · #Ahiret hayatı, cennet, cehennem · #Nefisle mücadele'],
+      ['hakiki-lezzet-imanda', "On Üçüncü Söz'den", 'Sözler', 'On Üçüncü Söz', '0:34', 'Sözler, On Üçüncü Söz, 159. sayfa', '#İmanın nurları ve lezzetleri, inkârın karanlık ve elemleri · #Gençlik'],
     ]);
   });
 
@@ -136,11 +136,15 @@ describe('akisOku', () => {
     expect(dene(liste([ornek({ kisim: 3 })]))).toThrow(/\.kisim/);
     expect(dene(liste([ornek({ sayfa: 0 })]))).toThrow(/\.sayfa/);
     expect(dene(liste([ornek({ sayfa: '12' })]))).toThrow(/\.sayfa/);
-    expect(dene(liste([ornek({ etiketler: ['a', 'b'] })]))).toThrow(/tam üç etiket/);
-    expect(dene(liste([ornek({ etiketler: ['#ihlas', 'b', 'c'] })]))).toThrow(/"#" olmadan/);
-    expect(dene(liste([ornek({ etiketler: ['İhlas', 'b', 'c'] })]))).toThrow(/küçük harfle/);
-    expect(dene(liste([ornek({ etiketler: ['iki kelime', 'b', 'c'] })]))).toThrow(/boşluksuz/);
-    expect(dene(liste([ornek({ etiketler: ['a', 'a', 'c'] })]))).toThrow(/farklı olmalı/);
+    // konular: listeden bir ile üç konu, listedeki gibi yazılmış
+    expect(dene(liste([ornek({ etiketler: ['Dua'] })]))).not.toThrow();
+    expect(dene(liste([ornek({ etiketler: [] })]))).toThrow(/bir ile üç konu/);
+    expect(dene(liste([ornek({ etiketler: ['İhlas', 'Namaz', 'Dua', 'Zikirler'] })]))).toThrow(/bir ile üç konu/);
+    expect(dene(liste([ornek({ etiketler: 'İhlas' })]))).toThrow(/bir ile üç konu/);
+    expect(dene(liste([ornek({ etiketler: ['#İhlas'] })]))).toThrow(/"#İhlas" konu listesinde yok/);
+    expect(dene(liste([ornek({ etiketler: ['ihlas'] })]))).toThrow(/"ihlas" konu listesinde yok/);
+    expect(dene(liste([ornek({ etiketler: ['Muhabbet', 'Dua'] })]))).toThrow(/"Muhabbet" konu listesinde yok/);
+    expect(dene(liste([ornek({ etiketler: ['İhlas', 'İhlas'] })]))).toThrow(/farklı olmalı/);
     expect(dene(liste([ornek()]), ['v/bir.mp4', 'v/bir.jpg'])).toThrow(/public\/v\/bir-o\.jpg bulunamadı/);
     expect(dene(liste([ornek({ video: '../dis.mp4' })]))).toThrow(/\.video/);
     expect(dene(liste([ornek({ video: 'v/bir.jpg' })]))).toThrow(/geçerli bir MP4 değil/);
@@ -148,6 +152,14 @@ describe('akisOku', () => {
     // paylaşım sayfasındaki adreslerde ve çevrimdışı önbellekte sorun çıkaracak dosya adları
     expect(dene(liste([ornek({ onizleme: 'v/bir önizleme.jpg' })]))).toThrow(/yalnız küçük harf/);
     expect(dene(liste([ornek({ kapak: 'v/Bir.jpg' })]))).toThrow(/yalnız küçük harf/);
+  });
+});
+
+describe('KONULAR', () => {
+  it('kullanıcının listesindeki 37 konu, her biri bir kez', () => {
+    expect(KONULAR).toHaveLength(37);
+    expect(new Set(KONULAR).size).toBe(KONULAR.length);
+    expect(KONULAR.every((k) => k === k.trim() && !k.startsWith('#') && !k.includes('’'))).toBe(true);
   });
 });
 
@@ -161,7 +173,8 @@ describe('sureYazisi', () => {
 
 describe('etiketYazisi / menbaYazisi', () => {
   it('etiketleri ve kaynağı yazar', () => {
-    expect(etiketYazisi(['ihlas', 'muhabbet', 'kurtuluş'])).toBe('#ihlas #muhabbet #kurtuluş');
+    expect(etiketYazisi(['İhlas', 'Hamd ve şükür', "Kur'an'a iman"])).toBe("#İhlas · #Hamd ve şükür · #Kur'an'a iman");
+    expect(etiketYazisi(['Dua'])).toBe('#Dua');
     expect(menbaYazisi({ kitap: 'Sözler', bolum: 'On Dokuzuncu Söz' })).toBe('Sözler, On Dokuzuncu Söz');
     expect(menbaYazisi({ kitap: 'Şuâlar', bolum: 'On Birinci Şuâ', kisim: 'Altıncı Mesele', sayfa: 203 })).toBe('Şuâlar, On Birinci Şuâ, Altıncı Mesele, 203. sayfa');
   });
@@ -184,7 +197,7 @@ describe('paylaşım sayfası', () => {
     expect(html).toContain('<link rel="canonical" href="https://ornek.com/A/v/ahlak/" />');
     expect(html).toContain('<meta property="og:image" content="https://ornek.com/A/v/bir-o.jpg" />');
     expect(html).toContain('<meta property="og:video" content="https://ornek.com/A/v/bir.mp4" />');
-    expect(html).toContain('Menba: Sözler, On Dokuzuncu Söz, 230. sayfa · #nübüvvet #muhabbet #tefekkür');
+    expect(html).toContain('Menba: Sözler, On Dokuzuncu Söz, 230. sayfa · #Resulullah’a iman · #Tefekkür mesleği');
   });
 
   it('başlıktaki özel karakterler kaçırılır', () => {
