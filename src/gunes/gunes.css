@@ -1051,7 +1051,8 @@
 
 /* ---------- Kur'an-ı Kerim ve nuru (süs: dokunulmaz, odaklanmaz) ----------
    Sahne kalan yüksekliği alır (en çok Kur'an'ın doğal boyu + üstte 41 px); Kur'an altına oturur, gölgesi rafın
-   başlıklarına biner (görseldeki gibi 6 px). Nur sahneden taşar; rafın arkasından geçer. */
+   başlıklarına biner (görseldeki gibi 6 px). Nur sahneden taşar; raf, söz, levha ve kart konumludur (position),
+   nur hepsinin arkasından geçer. */
 .gunes__sahne {
   position: relative;
   flex: 1 1 0;
@@ -1092,7 +1093,8 @@
   animation: nur-nefes 5.5s ease-in-out infinite alternate;
 }
 /* aydınlık: kitabın çevresinden dışa doğru yayılan, gitgide sönen beyaz parlaklık (ışın yok); hâleyle birlikte
-   yavaşça nefes alır. Kitabın biçimine uysun diye dikine biraz uzun bir elips; rafın arkasından geçer. */
+   yavaşça nefes alır. Kitabın biçimine uysun diye dikine biraz uzun bir elips; sahnenin altındakilerin arkasından
+   geçer (yatay telefonda levha Kur'an'ın hemen altındadır). */
 .gunes__nur {
   position: absolute;
   z-index: -2;
@@ -1281,6 +1283,7 @@
 /* ---------- Said Nursî'nin sözü: Fraunces italik (görseldekine en yakın), son üç satır kalın ve biraz büyük ----------
    Görseldekinden %4,5 iri ve rafın biraz daha altında (ilk satırın taban çizgisi raftan 68 görsel pikseli aşağıda) */
 .gunes__soz {
+  position: relative;
   flex: none;
   margin: calc(32 * var(--g)) 0 0;
   color: #3a1009;
@@ -1303,6 +1306,7 @@
 /* ---------- levha: lacivert-petrol, açık kenarlı; şimdilik yalnız yazı (dokunulmaz) ----------
    PT Serif kalın (görseldekine en yakın); levha ve yazı görseldekinden %4-5 büyük */
 .gunes__levha {
+  position: relative;
   flex: none;
   display: flex;
   flex-direction: column;

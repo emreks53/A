@@ -93,7 +93,8 @@ Ne? / Risale-i Nur’un Ayna Tuttuğu Güneş?* (şimdilik yalnız yazı; dokunu
   bağlantının adında duyar). Ne PDF'i ne bağlantısı olan eser soluk görünür ve "yakında" yazar; dokunulmaz.
 - En son okunan kitap için levhanın altında **Kaldığın yer** kartı çıkar (kitap, bölüm, sayfa); dokununca
   okuyucu o sayfada açılır. O kitabın cildi rafta biraz yukarı çekilmiş durur, altından kurdelesi sarkar.
-- Raftaki ciltler dokununca yerinden oynamaz. Kitaba dokununca cilt raftan çekilir, dönüp kapağını gösterir (aynı koyu kırmızı deri, #961D1A), kapak açılır ve
+- Basılırken ciltler yerinden oynamaz (öne çıkma yok). PDF'i olan kitaba dokununca açılış geçişi oynar: cildin
+  kopyası raftan kalkar, dönüp kapağını gösterir (aynı koyu kırmızı deri, #961D1A), kapak açılır ve
   okuyucu tam ekran açılır
   (`#/gunes/<kitap>/<sayfa>`; alt menü yoktur). Hareket azaltılmışsa geçiş oynatılmaz. Sayfalar PDF'te basıldığı
   gibi gösterilir, metne dokunulmaz.
