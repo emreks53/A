@@ -118,6 +118,48 @@ export const SATIR_EM: Record<string, number> = {
   Muvâzene: 4.158,
 };
 
+/** Videoların konuları (kullanıcının listesi; liste sırasıyla). Her video bu listeden bir ile üç konu alır ve ekranda
+    başına "#" konarak yazılır. Veride düz kesme işaretiyle ("Kur'an'a iman"), ekranda tipografik() ile. */
+export const KONULAR = [
+  "Allah'a ve birliğine iman",
+  "Resulullah'a iman",
+  'Ahirete iman',
+  "Kur'an'a iman",
+  'Meleklere iman',
+  'Kadere iman',
+  'İbadet',
+  'Hamd ve şükür',
+  'İstiğfar ve tövbe',
+  'Dua',
+  'İhlas',
+  'Sünnet-i seniye',
+  'Acz ve fakr',
+  'Şefkat',
+  'Tefekkür mesleği',
+  'Musibette sabır',
+  'Hastalık',
+  'İhtiyarlık',
+  'Ölüm',
+  'İktisat ve kanaat',
+  'Uhuvvet',
+  'Gençlik',
+  'Tesettür ve aile',
+  'Benlik (ene)',
+  'İman hizmeti',
+  'Nefisle mücadele',
+  "Şeytanla mücadele, şeytandan Allah'a sığınma",
+  'İnsanın mahiyeti',
+  'Namaz',
+  'Zikirler',
+  'Semavi kitaplara iman',
+  'Peygamberlere iman',
+  "Allah'ın isimleri ve Allah'ı tanıma",
+  'Allah sevgisi, muhabbetullah',
+  'Ahiret hayatı, cennet, cehennem',
+  'İmanın nurları ve lezzetleri, inkârın karanlık ve elemleri',
+  'Tebliğ ve hakka davet',
+] as const;
+
 export interface Video {
   id: string;
   /** Geçtiği yer: ör. "On Yedinci Lem'a'dan" */
@@ -130,7 +172,7 @@ export interface Video {
   kisim?: string;
   /** Kitaptaki sayfa (isteğe bağlı) */
   sayfa?: number;
-  /** Konusunu anlatan üç etiket, "#" olmadan: ör. ["ihlas", "muhabbet", "kurtuluş"] */
+  /** Anlattığı konular: KONULAR'dan bir ile üç konu, "#" olmadan (ör. ["İhlas", "Şefkat"]); ekranda "#İhlas" */
   etiketler: string[];
   /** Süre (saniye); derlemede video dosyasından okunur */
   sure: number;
@@ -152,9 +194,9 @@ export function reelKaynagi(v: Pick<Video, 'bolum' | 'kisim'>): string {
   return tipografik(v.kisim ? `${v.bolum} · ${v.kisim}` : v.bolum);
 }
 
-/** ["ihlas", "muhabbet"] → "#ihlas #muhabbet" */
+/** ["İhlas", "Hamd ve şükür"] → "#İhlas · #Hamd ve şükür" (konular birkaç kelime olabildiği için aralarında nokta) */
 export function etiketYazisi(etiketler: string[]): string {
-  return etiketler.map((e) => `#${e}`).join(' ');
+  return etiketler.map((e) => `#${e}`).join(' · ');
 }
 
 /** 134 → "2:14" */

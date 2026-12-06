@@ -56,8 +56,8 @@ describe('Kenz kütüphanesi', () => {
     expect(kartYeri({ sayfa: 154 })).toBe('154. sayfa');
     expect(kartYeri({ kisim: 'Altıncı Mesele', sayfa: 203 })).toBe('Altıncı Mesele · 203. sayfa');
     expect(kartYeri({})).toBe('');
-    expect(kartEtiketi(v('l1', "Lem'alar", "On Yedinci Lem'a", { sayfa: 154, etiketler: ['ihlas', 'muhabbet', 'kurtuluş'], sure: 119 }))).toBe(
-      'On Yedinci Lem’a’dan, 1:59. Lem’alar, 154. sayfa. #ihlas #muhabbet #kurtuluş',
+    expect(kartEtiketi(v('l1', "Lem'alar", "On Yedinci Lem'a", { sayfa: 154, etiketler: ['İhlas', 'Şefkat'], sure: 119 }))).toBe(
+      'On Yedinci Lem’a’dan, 1:59. Lem’alar, 154. sayfa. #İhlas · #Şefkat',
     );
   });
 });

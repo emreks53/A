@@ -54,7 +54,8 @@ kitapta da **bölümüne** göre gruplanır.
   LEM’A**), bölümlerde videolar; ikisi de kitaptaki sayfa sırasıyla (ör. Onuncu Söz, sonra Yirmi Birinci Söz'ün
   287, 288 ve 289. sayfaları).
 - Kartta önizleme görseli ve süre, videonun adı (geçtiği yer: *On Yedinci Lem’a’dan*), kısım ve sayfa
-  (*Altıncı Mesele · 203. sayfa*) ve üç etiket (*#ihlas #muhabbet #kurtuluş*) bulunur. Kartın tamamına
+  (*Altıncı Mesele · 203. sayfa*) ve konuları bulunur: konu listesinden bir ile üç konu, alt alta (*#İhlas*,
+  *#Şefkat*; uzun konu kırılırsa devamı "#"in hizasından içeride sürer). Kartın tamamına
   dokununca video Oku'da açılır; sağa kaydırınca kütüphanede aynı yere dönülür.
 - Bir bölümde tek video varsa geniş kart, birden çok video varsa yana kaydırılan bir raf gösterilir. Üç ve
   daha çok kitap olunca başta kitap fihristi çıkar (dokununca o kitaba kayar).
@@ -165,8 +166,9 @@ vardır; yalnız klavyeyle odaklanınca belirir, dokunmatik ekranda hiç görün
   - **Menba** — videonun kaynağı (açık ten rengi sayfa): nurlu, inci beyazı bir Kur’an-ı Kerim; altında iki küçük
     yığında Risale-i Nur Külliyatı'nın on dört eseri gerçek kalınlıklarında, videonun geçtiği eser yığından yana çekilmiş. Altında
     eser, bölüm, (varsa) kısım ve sayfa (*Şuâlar · On Birinci Şuâ · Altıncı Mesele · 203. sayfa*), **Kitapta
-    oku** (kitabı o sayfada açar: PDF'i varsa Güneş'in okuyucusunda, yoksa RNK Neşriyat'ın okuma sitesinde), üç
-    etiket ve varsa görüntü ve ses künyesi (lisansın gerektirdiği atıflar). Sayfa üstteki tutamağa dokunarak, aşağı
+    oku** (kitabı o sayfada açar: PDF'i varsa Güneş'in okuyucusunda, yoksa RNK Neşriyat'ın okuma sitesinde),
+    konuları (ince çerçeveli; sığmayan uzun konu çerçevesinde iki satıra kırılır) ve varsa görüntü ve ses künyesi
+    (lisansın gerektirdiği atıflar). Sayfa üstteki tutamağa dokunarak, aşağı
     sürükleyerek ya da arkasına dokunarak kapanır.
   - **Üç nokta** — altta **Hız** sayfasını açar: 0,5× · 0,75× · Normal · 1,25× · 1,5×. Seçilen hız akıştaki bütün
     videolara uygulanır (uygulama yeniden açılınca Normal'e döner); Normal değilse üç noktanın altında yazar
@@ -209,7 +211,7 @@ vardır; yalnız klavyeyle odaklanınca belirir, dokunmatik ekranda hiç görün
      "bolum": "On Dokuzuncu Söz",
      "kisim": "İsteğe bağlı: Birinci Reşha",
      "sayfa": 230,
-     "etiketler": ["nübüvvet", "muhabbet", "tefekkür"],
+     "etiketler": ["Resulullah'a iman", "Tefekkür mesleği"],
      "video": "videolar/yeni-video.mp4",
      "kapak": "videolar/yeni-video-kapak.jpg",
      "onizleme": "videolar/yeni-video-onizleme.jpg",
@@ -220,15 +222,24 @@ vardır; yalnız klavyeyle odaklanınca belirir, dokunmatik ekranda hiç görün
    - `baslik` videonun adıdır ve geçtiği yeri söyler (*On Yedinci Lem'a'dan*, *Yedinci Şuâ'dan*).
    - `kitap` Külliyat'taki eserlerden biri olmalıdır (`src/oku/ortak.ts` içindeki `KULLIYAT`); `bolum` kitaptaki
      bölüm, `kisim` (isteğe bağlı) bölümün içindeki yer, `sayfa` (isteğe bağlı) sayfa numarasıdır.
-   - `etiketler` videonun konusunu anlatan tam üç etikettir: `#` olmadan, küçük harfle, boşluksuz ve birbirinden
-     farklı.
+   - `etiketler` videonun anlattığı konulardır: aşağıdaki listeden bir ile üç konu, birbirinden farklı; listedeki
+     gibi yazılır (`#` olmadan, büyük harfi ve kesme işaretleri listedeki gibi). Ekranda başlarına `#` konur
+     (*#Resulullah’a iman*); Kenz kartında alt alta, Menba'da çerçeveli, paylaşımda aralarında nokta
+     (*#Resulullah’a iman · #Tefekkür mesleği*). Liste `src/oku/ortak.ts` içindeki `KONULAR`'dır:
+     Allah'a ve birliğine iman · Resulullah'a iman · Ahirete iman · Kur'an'a iman · Meleklere iman · Kadere iman ·
+     İbadet · Hamd ve şükür · İstiğfar ve tövbe · Dua · İhlas · Sünnet-i seniye · Acz ve fakr · Şefkat · Tefekkür
+     mesleği · Musibette sabır · Hastalık · İhtiyarlık · Ölüm · İktisat ve kanaat · Uhuvvet · Gençlik · Tesettür ve
+     aile · Benlik (ene) · İman hizmeti · Nefisle mücadele · Şeytanla mücadele, şeytandan Allah'a sığınma · İnsanın
+     mahiyeti · Namaz · Zikirler · Semavi kitaplara iman · Peygamberlere iman · Allah'ın isimleri ve Allah'ı tanıma ·
+     Allah sevgisi, muhabbetullah · Ahiret hayatı, cennet, cehennem · İmanın nurları ve lezzetleri, inkârın karanlık
+     ve elemleri · Tebliğ ve hakka davet.
    - Kesme işaretleri veride düz (`'`) yazılır; ekranda ve paylaşımda tipografik (`’`) görünür.
    - `id` paylaşım bağlantısında görünür (küçük harf, rakam, tire). Eksik dosya, tekrar eden `id`, Külliyat dışı
-     `kitap` ya da kurala uymayan etiket derlemeyi anlaşılır bir hatayla durdurur. Süre video dosyasından
+     `kitap` ya da listede olmayan konu derlemeyi anlaşılır bir hatayla durdurur. Süre video dosyasından
      okunur. `kapak` video yüklenirken görünen ilk kare, `onizleme` Kenz kartının ve paylaşılan bağlantının
      önizleme görselidir.
 
-Şimdilik videolar uygulamayla birlikte gelir (28 video ≈ 500 MB; Android paketi de bu kadar büyür). Video sayısı
+Şimdilik videolar uygulamayla birlikte gelir (26 video ≈ 470 MB; Android paketi de bu kadar büyür). Video sayısı
 artınca bir video barındırma hizmetine (Cloudflare Stream, Bunny vb.) taşınmalı; `video` alanına tam adres yazılabilecek şekilde
 genişletilir.
 
