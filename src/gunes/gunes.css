@@ -1000,6 +1000,15 @@
   opacity: 0;
 }
 
+/* ---------- yakınlaşma kapalı (html[data-yakinlasmaz]: src/yakinlasma.ts) ----------
+   Güneş açıkken kaydırma serbest; iki parmakla ve çift dokunuşla sayfa yakınlaşması kapalı. Kök yetmez: WebKit
+   (iOS'taki bütün tarayıcılar) touch-action'ı kaydırılan kutuda (.gunes, overflow: auto) baştan alır; bu yüzden
+   kural ekranın bütün öğelerine de yazılır. Alt menü kökten alır (kaydırılan kutunun dışında). */
+:root[data-yakinlasmaz],
+:root[data-yakinlasmaz] .view--gunes * {
+  touch-action: pan-x pan-y;
+}
+
 /* ---------- kaydırılan sütun ---------- */
 .gunes {
   position: absolute;
@@ -1012,9 +1021,10 @@
   /* içerik yüksekliği: menünün üstündeki boşluk, sütunun iç payı (12 px) ve kart açıksa kart düşülür */
   --kart: 0px;
   --h: calc(var(--bos) - 12px - var(--kart));
-  /* raf 506 + ara 20 + söz 225 + ara 36 + levha 100 = 887 görsel pikseli; Kur'an'a en az 0,4 x 559 + 30 px */
+  /* raf 506 + ara 32 + söz 5 x 47 (+ kalın satırların payı) + ara 40 + levha 108 = 928 görsel pikseli; Kur'an'a en az
+     0,4 x 559 + 30 px */
   --sutun: 480px;
-  --g: max(0.15px, min(calc((min(100vw, var(--sutun)) - 2 * var(--kenar)) / 908), calc((var(--h) - 30px) / 1108)));
+  --g: max(0.15px, min(calc((min(100vw, var(--sutun)) - 2 * var(--kenar)) / 908), calc((var(--h) - 30px) / 1149)));
   /* söz ve levhanın ölçeği (yatay telefonda sol sütuna göre küçülebilir) */
   --gs: var(--g);
 }
@@ -1031,7 +1041,9 @@
   align-items: center;
   justify-content: center;
   min-height: 100%;
-  padding: calc(max(var(--safe-top), 10px) + 4px) 0 calc(var(--menu-ust) + 18px);
+  /* Her şey sığdıktan sonra boşluk kalırsa (sahne en büyük boyunda: 600 + 928 görsel pikseli) sütun ortadan biraz
+     aşağı oturur: üste boşluk kadar, en çok 20 px pay (ortalanınca 10 px aşağı) */
+  padding: calc(max(var(--safe-top), 10px) + 4px + clamp(0px, var(--h) - 1528 * var(--g), 20px)) 0 calc(var(--menu-ust) + 18px);
   /* nur ekranın kenarında kesilir; kaydırma alanını büyütmez */
   overflow: hidden;
   overflow: clip;
@@ -1155,7 +1167,7 @@
   outline: 2px solid var(--lacivert);
   outline-offset: 1px;
 }
-/* yazı alanı: cildin kendi eni (ilk ve son dilimde gölge payı dışarıda) */
+/* yazı alanı: sırtın görünen yüzü (gunes.ts KENAR, GOLGE; ilk ve son dilimde gölge payı dışarıda) */
 .cilt__sirt {
   position: absolute;
   top: 0;
@@ -1183,8 +1195,9 @@
   height: calc(99 / 506 * 100%);
 }
 /* Yazı: yukarıdan aşağı (sırt yazısı), EB Garamond 600, mercan, hafif kabartma. Ad boyu: en çok 44 görsel
-   pikseli; uzun adda alanın boyuna (226 - 2 x 14 pay), ince sırtta sırtın enine (iki yanda 7 pay) göre küçülür
-   (--em, --hm, --dy: oku/ortak.ts SIRT'tan, satır başına ölçülmüş). "Said Nursî" her ciltte aynı boyda. */
+   pikseli; uzun adda alanın boyuna (226 - 2 x 14 pay), ince sırtta yüzün enine (iki yanda 4,5 pay) göre küçülür
+   (--em, --hm, --dy: oku/ortak.ts SIRT'tan, satır başına ölçülmüş); kısa adın harfleri de yüzün %69'undan kalın
+   olmaz (ince sırtta Muhâkemat, görseldeki gibi). "Said Nursî" her ciltte aynı boyda. */
 .cilt__ad > span,
 .cilt__yazar > span {
   /* bütün harfler (kesme işareti de) yatık: yatay yazının 90° döndürülmüşü */
@@ -1204,7 +1217,12 @@
     0.8px 1.2px 1.6px rgba(40, 0, 2, 0.32);
 }
 .cilt__ad > span {
-  font-size: min(calc(44 * var(--g)), calc((var(--yw) / 2 - 7) / var(--hm) * var(--g)), calc(198 / var(--em) * var(--g)));
+  font-size: min(
+    calc(44 * var(--g)),
+    calc((var(--yw) / 2 - 4.5) / var(--hm) * var(--g)),
+    calc(198 / var(--em) * var(--g)),
+    calc(var(--yw) * 0.69 * var(--g))
+  );
   transform: translateX(calc(var(--dy, 0) * -1em));
 }
 .cilt__ad > span.iki {
@@ -1260,16 +1278,17 @@
   text-orientation: sideways;
 }
 
-/* ---------- Said Nursî'nin sözü: Tinos italik (görseldeki Times), son üç satır kalın ve biraz büyük ---------- */
+/* ---------- Said Nursî'nin sözü: Fraunces italik (görseldekine en yakın), son üç satır kalın ve biraz büyük ----------
+   Görseldekinden %4,5 iri ve rafın biraz daha altında (ilk satırın taban çizgisi raftan 68 görsel pikseli aşağıda) */
 .gunes__soz {
   flex: none;
-  margin: calc(20 * var(--g)) 0 0;
+  margin: calc(32 * var(--g)) 0 0;
   color: #3a1009;
-  font-family: var(--serif);
+  font-family: 'Fraunces', var(--serif);
   font-style: italic;
   font-weight: 400;
-  font-size: calc(36 * var(--gs));
-  line-height: calc(45 * var(--gs));
+  font-size: calc(35.5 * var(--gs));
+  line-height: calc(47 * var(--gs));
   text-align: center;
   white-space: nowrap;
 }
@@ -1277,20 +1296,21 @@
   margin: 0;
 }
 .gunes__soz strong {
-  font-weight: 700;
-  font-size: calc(42 * var(--gs));
+  font-weight: 600;
+  font-size: calc(41 * var(--gs));
 }
 
-/* ---------- levha: lacivert-petrol, açık kenarlı; şimdilik yalnız yazı (dokunulmaz) ---------- */
+/* ---------- levha: lacivert-petrol, açık kenarlı; şimdilik yalnız yazı (dokunulmaz) ----------
+   PT Serif kalın (görseldekine en yakın); levha ve yazı görseldekinden %4-5 büyük */
 .gunes__levha {
   flex: none;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: calc(604 * var(--gs));
-  min-height: calc(100 * var(--gs));
-  margin: calc(36 * var(--g)) 0 0;
+  width: calc(640 * var(--gs));
+  min-height: calc(108 * var(--gs));
+  margin: calc(40 * var(--g)) 0 0;
   padding: calc(8 * var(--gs)) calc(16 * var(--gs));
   border-radius: calc(22 * var(--gs));
   background: linear-gradient(180deg, #1673a1 0%, #035c88 30%, #024c73 70%, #013e60 100%);
@@ -1299,18 +1319,18 @@
     inset 0 calc(5 * var(--gs)) calc(6 * var(--gs)) calc(-1 * var(--gs)) rgba(255, 255, 255, 0.28),
     0 calc(7 * var(--gs)) calc(16 * var(--gs)) calc(-5 * var(--gs)) rgba(1, 38, 60, 0.5);
   color: #fff;
-  font-family: var(--eb);
-  font-weight: 600;
-  line-height: 1.12;
+  font-family: 'PT Serif', var(--eb);
+  font-weight: 700;
+  line-height: 1.15;
   text-align: center;
   white-space: nowrap;
   text-shadow: 0 1px 2px rgba(0, 22, 40, 0.45);
 }
 .gunes__levha span:first-child {
-  font-size: calc(44 * var(--gs));
+  font-size: calc(41.5 * var(--gs));
 }
 .gunes__levha span:last-child {
-  font-size: calc(31 * var(--gs));
+  font-size: calc(32 * var(--gs));
 }
 
 /* ---------- kaldığın yer kartı (levhanın altında, menünün üstünde) ---------- */
@@ -1501,7 +1521,7 @@
       0.15px,
       min(calc(var(--serbest) * 0.56 / 908), calc((var(--serbest) - var(--sol-en)) / 908), calc((var(--bos) - 12px) / 506), 0.62px)
     );
-    --gs: min(var(--g), calc((var(--serbest) - 908 * var(--g) - 8px) / 604));
+    --gs: min(var(--g), calc((var(--serbest) - 908 * var(--g) - 8px) / 640));
   }
   .gunes[data-devam] {
     --sol-en: 250px;
@@ -1512,6 +1532,7 @@
     grid-template-rows: minmax(0, 1fr) auto auto;
     column-gap: var(--sutun-ara);
     align-items: center;
+    padding-top: calc(max(var(--safe-top), 10px) + 4px);
     padding-left: var(--sol-pay);
     padding-right: var(--sag-pay);
   }

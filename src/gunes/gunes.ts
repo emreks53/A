@@ -1,9 +1,9 @@
 // Güneş: Risale-i Nur Külliyatı'nın kütüphanesi, kullanıcının görseli. Açık gül rengi zeminde üstte, çevresinden
-// beyaz nur saçan lacivert kabartma Kur'an-ı Kerim (yalnız süstür, dokunulmaz); altında rafta yan yana dik duran 14
+// beyaz nur yayan lacivert kabartma Kur'an-ı Kerim (yalnız süstür, dokunulmaz); altında rafta yan yana dik duran 14
 // kırmızı deri cilt, RNK Neşriyat kütüphanesindeki sırayla (soldan sağa: Sözler … Muhâkemat); altında Said Nursî'nin
 // sözü ve "Hakikatin Kaynağı Ne?" levhası. Kur'an ve raf görselden kesildi (assets/gunes), sırtlardaki eski (bozuk)
 // yazılar silindi: adlar ve "Said Nursî" sırtlara canlı yazıyla dizilir (EB Garamond 600, mercan, hafif kabartma).
-// Her cilt görselin kendi dilimini taşır: dokununca raftan biraz çekilir.
+// Her cilt görselin kendi dilimini taşır; dokununca yerinden oynamaz.
 // PDF'i eklenmiş kitap okuyucuda açılır; PDF'i olmayan kitap, listede dış adresi varsa o sitede (RNK Neşriyat'ın
 // okuma sitesi rnk.tr; sitede yeni sekmede, telefon uygulamasında tarayıcıda) açılır; ikisi de yoksa cilt soluktur,
 // "yakında" kuşağı taşır. En son okunan kitap için altta "Kaldığın yer"; o cilt raftan biraz çekik durur, kurdelesi
@@ -18,11 +18,14 @@ import { sonOkunan } from './yer';
 const KITAP_SVG =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.4C10.2 4.9 7.6 4.2 3.5 4.3v13.6c4.1-.1 6.7.6 8.5 2.1 1.8-1.5 4.4-2.2 8.5-2.1V4.3c-4.1-.1-6.7.6-8.5 2.1Zm0 0V20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
 
-/** Rafın görseli (assets/gunes/raf.webp): 908 x 506 px. Ciltlerin kenarları (görsel pikseli): i. cilt KENAR[i] …
-    KENAR[i + 1], KULLIYAT sırasıyla. Her cilt komşusuna değen bir dilimdir; ilk ve son dilim görselin kenarına
-    kadar uzar (gölgesiyle). Sırt adları ve "Said Nursî" cildin kendi eninde ortalanır (gunes.css). */
+/** Rafın görseli (assets/gunes/raf.webp): 908 x 506 px. Ciltlerin kenarları (görsel pikseli, aralarındaki koyu
+    çizgiler; ilki Sözler'in sol, sonuncusu Muhâkemat'ın sağ kenarı): i. cilt KENAR[i] … KENAR[i + 1], KULLIYAT
+    sırasıyla. Her cilt komşusuna değen bir dilimdir; ilk ve son dilim görselin kenarına kadar uzar (gölgesiyle).
+    Sırt adları ve "Said Nursî" sırtın görünen yüzünde ortalanır (görseldeki basılı yazılar gibi): yüz, soldaki
+    komşunun düşürdüğü gölgeden (GOLGE) sonra başlar, sağdaki çizgide biter. */
 export const RAF_EN = 908;
-const KENAR = [19, 107, 179, 248, 330, 381, 434, 497, 545, 617, 664, 741, 796, 845, 891];
+const KENAR = [13, 107, 179, 248, 330, 381, 434, 497, 545, 617, 664, 741, 796, 845, 897];
+const GOLGE = 5;
 
 /** Said Nursî'nin sözü, görseldeki satırlarıyla: ilk iki satır düz italik, son üçü kalın italik */
 const SOZ_DUZ = ['Said Nursî: Risale-i Nur’da şahıs yok,', 'şahs-ı manevî var. Ben bir hiçim;'];
@@ -89,8 +92,9 @@ function ciltKur(ad: (typeof KULLIYAT)[number], i: number, kitap: Kitap | undefi
   const x1 = i === KULLIYAT.length - 1 ? RAF_EN : KENAR[i + 1];
   li.style.setProperty('--x', String(x0));
   li.style.setProperty('--w', String(x1 - x0));
-  li.style.setProperty('--yx', String(KENAR[i] - x0));
-  li.style.setProperty('--yw', String(KENAR[i + 1] - KENAR[i]));
+  const y0 = KENAR[i] + (i ? GOLGE : 1);
+  li.style.setProperty('--yx', String(y0 - x0));
+  li.style.setProperty('--yw', String(KENAR[i + 1] - y0));
   const acilir = kitap || dis;
   const cilt = el(acilir ? 'a' : 'span', `cilt${kitap ? '' : dis ? ' cilt--dis' : ' cilt--yakinda'}`);
   cilt.dataset.kitap = kitapKimligi(ad);
@@ -132,7 +136,7 @@ export function gunesBaslat(gorunum: HTMLElement, s: GunesSecenek = {}): Gunes {
   const kitaplik = el('div', 'gunes');
   const ic = el('div', 'gunes__ic');
 
-  // Kur'an-ı Kerim ve nuru (süs: dokunulmaz, odaklanmaz): kitabın çevresinde beyaz hâle ve yavaşça dönen ışınlar
+  // Kur'an-ı Kerim ve nuru (süs: dokunulmaz, odaklanmaz): kitabın çevresinde beyaz hâle ve dışa yayılan aydınlık
   const sahne = el('div', 'gunes__sahne');
   sahne.setAttribute('aria-hidden', 'true');
   const kuran = el('div', 'gunes__kuran');

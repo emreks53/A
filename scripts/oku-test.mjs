@@ -1241,9 +1241,10 @@ await adim('Güneş kütüphanesi (kullanıcının görseli): üstte nur saçan 
   }
   assert.ok(Math.abs(raf[0].x - 12) < 1 && Math.abs(raf[13].x + raf[13].w - 378) < 1, `raf ${raf[0].x} … ${raf[13].x + raf[13].w}`);
   assert.ok(raf[0].h >= 200, `cilt boyu ${raf[0].h}`);
-  // ciltlerin enleri görseldeki gibi: en kalın Sözler, en ince Muhâkemat (sırt yazısı alanı: cildin kendisi)
+  // ciltlerin enleri görseldeki gibi: en kalın Sözler, en ince Sikke-i Tasdîk-i Gaybî (sırt yazısı alanı: sırtın
+  // görünen yüzü)
   assert.equal(raf.reduce((a, b) => (b.sirtEn > a.sirtEn ? b : a)).ad, 'Sözler');
-  assert.equal(raf.reduce((a, b) => (b.sirtEn < a.sirtEn ? b : a)).ad, 'Muhâkemat');
+  assert.equal(raf.reduce((a, b) => (b.sirtEn < a.sirtEn ? b : a)).ad, 'Sikke-i Tasdîk-i Gaybî');
   // Sırt adları doğru yazılır (görseldeki bozuk yazılar yerine), yukarıdan aşağı, mercan EB Garamond; hiçbiri
   // sırtından ve süslerin arasındaki alandan taşmaz. Altta her ciltte aynı boyda "Said Nursî".
   const yazilar = await page.locator('#view-gunes .cilt__sirt').evaluateAll((l) =>
@@ -1260,6 +1261,9 @@ await adim('Güneş kütüphanesi (kullanıcının görseli): üstte nur saçan 
         ad: ad.innerText.replace(/\s+/g, ' '), yazar: yazar.textContent, renk: cs.color, aile: cs.fontFamily.split(',')[0], yon: `${cs.writingMode} ${cs.textOrientation}`,
         tasar: ra.left < b.left - 0.5 || ra.right > b.right + 0.5 || ra.top < alan.top - 0.5 || ra.bottom > alan.bottom + 0.5 || ry.left < b.left - 0.5 || ry.right > b.right + 0.5 || ry.top < yalan.top || ry.bottom > yalan.bottom,
         boy: parseFloat(cs.fontSize), yazarBoy: parseFloat(getComputedStyle(yazar).fontSize), gizli: s.getAttribute('aria-hidden'),
+        // görsel pikseliyle: yazının ve yüzün ortası, yazının kalınlığı ve yüzün eni
+        g: document.querySelector('#view-gunes .raf').getBoundingClientRect().width / 908, raf: document.querySelector('#view-gunes .raf').getBoundingClientRect().left,
+        orta: ra.left + ra.width / 2, yuzOrta: b.left + b.width / 2, kalinlik: ra.width, yuz: b.width,
       };
     }),
   );
@@ -1270,6 +1274,11 @@ await adim('Güneş kütüphanesi (kullanıcının görseli): üstte nur saçan 
   // uzun adlar da okunur boyda: Kastamonu Lâhikası tek satır, İman ve Küfür Muvâzeneleri iki satır
   assert.ok(yazilar[ESERLER.indexOf('Kastamonu Lâhikası')].boy >= 9, `Kastamonu ${yazilar[ESERLER.indexOf('Kastamonu Lâhikası')].boy}`);
   assert.equal(await page.locator('#view-gunes .cilt__ad').nth(ESERLER.indexOf('İman ve Küfür Muvâzeneleri')).locator('br').count(), 1);
+  // adlar sırtın görünen yüzünde ortalanır (görseldeki basılı yazılar gibi); ince sırttaki kısa ad (Muhâkemat) yüzü
+  // doldurmaz: ortası görseldeki yazınınkiyle (873,5 görsel pikseli) bir, kalınlığı yüzün %70'inden az
+  for (const y of yazilar) assert.ok(Math.abs(y.orta - y.yuzOrta) / y.g < 2, `${y.ad} ortada değil: ${((y.orta - y.yuzOrta) / y.g).toFixed(2)}`);
+  const muhakemat = yazilar[ESERLER.indexOf('Muhâkemat')];
+  assert.ok(Math.abs((muhakemat.yuzOrta - muhakemat.raf) / muhakemat.g - 873.5) < 1 && muhakemat.kalinlik / muhakemat.yuz < 0.7, `Muhâkemat ${JSON.stringify(muhakemat)}`);
   // ekran okuyucu nerede açılacağını da duyar
   assert.equal(await page.locator('#view-gunes .cilt[data-kitap="mektubat"]').getAttribute('aria-label'), 'Mektubat, RNK Neşriyat sitesinde açılır');
   assert.equal(await page.locator('#view-gunes .cilt--yakinda .visually-hidden').first().textContent(), 'Muhâkemat, yakında');
@@ -1316,8 +1325,14 @@ await adim('Güneş kütüphanesi (kullanıcının görseli): üstte nur saçan 
     'Said Nursî: Risale-i Nur’da şahıs yok, / şahs-ı manevî var. Ben bir hiçim; / Risale-i Nur, Kur’an’ın malıdır, / Kur’an’dan süzülmüştür. / Şeref ve hüsün Kur’an’ındır.',
   );
   assert.equal((await soz.locator('strong').innerText()).replace(/\n/g, ' '), 'Risale-i Nur, Kur’an’ın malıdır, Kur’an’dan süzülmüştür. Şeref ve hüsün Kur’an’ındır.');
-  assert.deepEqual(await soz.evaluate((e) => [getComputedStyle(e).fontFamily.split(',')[0], getComputedStyle(e).fontStyle, getComputedStyle(e.querySelector('strong')).fontWeight]), ['Tinos', 'italic', '700']);
+  assert.deepEqual(await soz.evaluate((e) => [getComputedStyle(e).fontFamily.split(',')[0], getComputedStyle(e).fontStyle, getComputedStyle(e.querySelector('strong')).fontWeight]), ['Fraunces', 'italic', '600']);
   const levha = page.locator('#view-gunes .gunes__levha');
+  assert.deepEqual(await levha.evaluate((e) => [getComputedStyle(e).fontFamily.split(',')[0], getComputedStyle(e).fontWeight]), ['"PT Serif"', '700']);
+  // yazı tipleri gerçekten yüklenir (yedek yazı tipine düşülmez)
+  assert.deepEqual(
+    await page.evaluate(() => [...new Set([...document.fonts].filter((f) => f.status === 'loaded' && /Fraunces|PT Serif/.test(f.family)).map((f) => `${f.family.replace(/"/g, '')} ${f.style} ${f.weight}`))].sort()),
+    ['Fraunces italic 400', 'Fraunces italic 600', 'PT Serif normal 700'],
+  );
   assert.equal((await levha.innerText()).replace(/\n/g, ' / '), 'Hakikatin Kaynağı Ne? / Risale-i Nur’un Ayna Tuttuğu Güneş?');
   assert.equal(await levha.evaluate((e) => e.tagName + e.querySelectorAll('a, button').length), 'P0');
   // Hiçbir şey okunmamışken "kaldığın yer" yok; her şey ekrana sığar (kaydırma yok), sırayla: Kur'an, raf, söz, levha
@@ -1361,6 +1376,8 @@ await adim('kitaba dokununca okuyucu tam ekran açılır: kapak, alt menü gizli
   assert.equal(await page.locator('.okuyucu__kitap').innerText(), 'Lem’alar');
   assert.equal(await page.locator('.tabbar').evaluate((t) => t.inert), true);
   assert.equal(await page.locator('#view-gunes').isHidden(), true);
+  // okuyucuda Güneş'in yakınlaşma kilidi yok (okuyucunun kendi yakınlaşması var)
+  assert.deepEqual(await page.evaluate(() => [document.documentElement.hasAttribute('data-yakinlasmaz'), document.querySelector('meta[name="viewport"]').content]), [false, 'width=device-width, initial-scale=1, viewport-fit=cover']);
   // Sayfa ekrana sığar, en az ekran genişliğinin %85'i
   const s = await page.locator('.okuyucu__yuva').first().locator('.okuyucu__sayfa').boundingBox();
   assert.ok(s.width >= 390 * 0.85 && s.y >= 0 && s.y + s.height <= 844, JSON.stringify(s));
@@ -1603,6 +1620,49 @@ await adim('yatay geniş ekranda iki sayfa yan yana; kapak tek', async () => {
     await p2.locator('.okuyucu__icindekiler-d').click();
     await p2.waitForSelector('.alt-sayfa.acik .icindekiler__oge');
     assert.ok((await p2.locator('.alt-sayfa.acik .icindekiler__oge').count()) >= 6);
+  } finally {
+    await c2.close();
+  }
+});
+
+await adim('Güneş\'te sayfa iki parmakla yakınlaşmaz (kaydırma serbest); öbür ekranlarda yakınlaşır; büyütülmüş ekrandan Güneş\'e gelince sayfa 1\'e döner', async () => {
+  const c2 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  try {
+    const p2 = await c2.newPage();
+    p2.on('pageerror', (e) => hatalar.push(String(e)));
+    const cdp = await c2.newCDPSession(p2);
+    await p2.goto(base + '#/gunes');
+    await p2.waitForSelector('#view-gunes .raf');
+    const olcek = () => p2.evaluate(() => Math.round(visualViewport.scale * 100) / 100);
+    const durum = () =>
+      p2.evaluate(() => [document.documentElement.hasAttribute('data-yakinlasmaz'), getComputedStyle(document.querySelector('.gunes')).touchAction, document.querySelector('meta[name="viewport"]').content.includes('maximum-scale=1')]);
+    // iki gerçek dokunuş noktası açılır ya da kapanır (Input.synthesizePinchGesture başsız Chromium'da yakınlaştırmaz)
+    const tutam = async (bas, son) => {
+      const ev = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+      await ev('touchStart', [{ x: 195 - bas, y: 420, id: 0 }, { x: 195 + bas, y: 420, id: 1 }]);
+      for (let i = 1; i <= 25; i++) {
+        const d = bas + ((son - bas) * i) / 25;
+        await ev('touchMove', [{ x: 195 - d, y: 420, id: 0 }, { x: 195 + d, y: 420, id: 1 }]);
+        await p2.waitForTimeout(16);
+      }
+      await ev('touchEnd', []);
+      await p2.waitForTimeout(600);
+    };
+    assert.deepEqual(await durum(), [true, 'pan-x pan-y', true]);
+    await tutam(50, 120);
+    assert.equal(await olcek(), 1);
+    // Kenz'de kilit kalkar: sayfa yakınlaşır
+    await p2.locator('.tab--kenz').click();
+    await p2.waitForFunction(() => document.getElementById('app').dataset.sekme === 'kenz');
+    assert.deepEqual((await durum()).filter((d, i) => i !== 1), [false, false]);
+    await tutam(50, 120);
+    assert.ok((await olcek()) > 1.5, `Kenz ${await olcek()}`);
+    // büyütülmüşken Güneş'e geçilir: sayfa 1'e döner, kilit kurulur
+    await p2.evaluate(() => (location.hash = '#/gunes'));
+    await p2.waitForFunction(() => document.getElementById('app').dataset.sekme === 'gunes');
+    await p2.waitForTimeout(400);
+    assert.equal(await olcek(), 1);
+    assert.deepEqual(await durum(), [true, 'pan-x pan-y', true]);
   } finally {
     await c2.close();
   }

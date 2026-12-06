@@ -1,0 +1,48 @@
+/**
+ * Sayfa yakınlaşması (iki parmakla büyütme, çift dokunuşla yakınlaşma) yalnız Güneş ekranında kapalıdır; öbür
+ * ekranlarda, okuyucu dahil, tarayıcının yakınlaşması olduğu gibi kalır. main.ts her ekran değişiminde çağırır.
+ *
+ * Katmanlar:
+ *  1. html[data-yakinlasmaz] → touch-action: pan-x pan-y (gunes.css): kaydırma serbest, yakınlaşma kapalı. Chrome ve
+ *     Android WebView ile iOS 13+'taki bütün tarayıcılar (Safari, ana ekran uygulaması, iOS Chrome, Google uygulaması:
+ *     hepsi WebKit) uyar. Asıl katman budur.
+ *  2. gesturestart / gesturechange'te preventDefault: yalnız WebKit'in iki parmak olayları; yedek katman.
+ *  3. viewport meta'sına maximum-scale=1: Chrome / Android WebView ve ölçek sınırlarını yok saymayan WKWebView'ler
+ *     yakınlaşmayı kapatır, önceden kalmış yakınlaşmayı da 1'e indirir. Safari ve iOS Chrome bu sınırları yok sayar
+ *     (ignoresViewportScaleLimits); onlarda zararsızdır.
+ *  4. Ekrana yakınlaşmış gelinirse (visualViewport.scale > 1: başka ekranda büyütülmüş; Safari ve iOS Chrome'da sayfa
+ *     programla uzaklaştırılamaz) kilit, kullanıcı parmaklarıyla 1'e inene dek kurulmaz; yoksa sayfa büyük kalır ve
+ *     uzaklaştırılamazdı.
+ */
+const kok = document.documentElement;
+const gorunum = window.visualViewport;
+const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+const ilkIcerik = meta?.content ?? '';
+const kilitliIcerik = `${ilkIcerik.replace(/\s*,?\s*maximum-scale\s*=[^,]*/gi, '')}, maximum-scale=1`;
+let istendi = false;
+
+function guncelle(): void {
+  // (yuvarlama payı: ölçek iki parmakla 1'e dönerken tam 1 olmayabilir)
+  kok.toggleAttribute('data-yakinlasmaz', istendi && (!gorunum || gorunum.scale < 1.01));
+}
+
+/** WebKit'in iki parmak olayları: kilit kuruluyken varsayılan davranış (sayfa yakınlaşması) engellenir */
+function hareketiEngelle(e: Event): void {
+  if (kok.hasAttribute('data-yakinlasmaz')) e.preventDefault();
+}
+
+export function yakinlasmayiKapat(kapali: boolean): void {
+  if (kapali === istendi) return;
+  istendi = kapali;
+  if (meta) meta.content = kapali ? kilitliIcerik : ilkIcerik;
+  if (kapali) {
+    document.addEventListener('gesturestart', hareketiEngelle, { passive: false });
+    document.addEventListener('gesturechange', hareketiEngelle, { passive: false });
+    gorunum?.addEventListener('resize', guncelle);
+  } else {
+    document.removeEventListener('gesturestart', hareketiEngelle);
+    document.removeEventListener('gesturechange', hareketiEngelle);
+    gorunum?.removeEventListener('resize', guncelle);
+  }
+  guncelle();
+}
