@@ -278,17 +278,6 @@
       "onizleme": "videolar/kisa-omur-cok-vazife-onizleme.jpg"
     },
     {
-      "id": "dunya-ahiretin-fihristesi",
-      "baslik": "Onuncu Risale'den",
-      "kitap": "Mesnevî-i Nûriye",
-      "bolum": "Onuncu Risale",
-      "sayfa": 215,
-      "etiketler": ["rızık", "lezzet", "cennet"],
-      "video": "videolar/dunya-ahiretin-fihristesi.mp4",
-      "kapak": "videolar/dunya-ahiretin-fihristesi-kapak.jpg",
-      "onizleme": "videolar/dunya-ahiretin-fihristesi-onizleme.jpg"
-    },
-    {
       "id": "kalp-ebede-penceredir",
       "baslik": "Habbe'den",
       "kitap": "Mesnevî-i Nûriye",

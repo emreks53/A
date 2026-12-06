@@ -109,7 +109,6 @@ describe('akisOku', () => {
       ['darul-hikmet', "Yirmi Dokuzuncu Mektup'tan", 'Mektubat', 'Yirmi Dokuzuncu Mektup', '1:03', 'Mektubat, Yirmi Dokuzuncu Mektup, Dokuzuncu Kısım, 502. sayfa', '#hizmet #ihlas #ahiret'],
       ['hususi-dunyamiz', "Otuz İkinci Söz'den", 'İman ve Küfür Muvâzeneleri', 'Otuz İkinci Söz', '1:39', 'İman ve Küfür Muvâzeneleri, Otuz İkinci Söz, Üçüncü Mevkıf, 155. sayfa', '#dünya #muhabbet #aşk'],
       ['kisa-omur-cok-vazife', "Yirminci Söz'den", 'Sözler', 'Yirminci Söz', '0:43', 'Sözler, Yirminci Söz, 285. sayfa', '#dünya #ömür #ubudiyet'],
-      ['dunya-ahiretin-fihristesi', "Onuncu Risale'den", 'Mesnevî-i Nûriye', 'Onuncu Risale', '0:42', 'Mesnevî-i Nûriye, Onuncu Risale, 215. sayfa', '#rızık #lezzet #cennet'],
       ['kalp-ebede-penceredir', "Habbe'den", 'Mesnevî-i Nûriye', 'Habbe', '0:52', 'Mesnevî-i Nûriye, Habbe, 120. sayfa', '#kalp #dünya #ebediyet'],
       ['dunyayi-kalben-terk', "Habbe'den", 'Mesnevî-i Nûriye', 'Habbe', '1:16', 'Mesnevî-i Nûriye, Habbe, 125. sayfa', '#dünya #kabir #zühd'],
       ['hakiki-lezzet-imanda', "On Üçüncü Söz'den", 'Sözler', 'On Üçüncü Söz', '0:34', 'Sözler, On Üçüncü Söz, 159. sayfa', '#iman #lezzet #saadet'],
