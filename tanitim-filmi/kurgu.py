@@ -51,6 +51,9 @@ def main():
     Z = plan.get("itme", {})
     z_bas = Z.get("bas", 1.0)
     z_vurus = Z.get("vurus_basina", 0.40)   # tek vuruşluk çekimde ölçek artışı (referans: %100 -> %140)
+    # tek tip itme: her çekimde ölçek vuruş başına aynı oranla büyür (z1 = z0 * oran ** (süre / T) * telafi);
+    # telafi, klibin kendi kamerası geri çekilip ileri giderken ekranda görülen yaklaşmayı eşitler
+    z_oran = Z.get("oran")
 
     cekimler, mottolar = [], []
     imlec = plan["montaj"]["ilk_vurus"]
@@ -78,6 +81,10 @@ def main():
                 z0, z1 = z1, z0
             cek = {"klip": str(c["klip"]), "giris": float(c["giris"]), "t0": t0, "t1": t1, "zoom": [round(z0, 4), round(z1, 4)],
                    "tohum": len(cekimler)}
+            if z_oran is not None:
+                if "z1" in c or "itme" in c or c.get("geri"):
+                    raise SystemExit(f"{blok.get('id')} / {c['klip']}: tek tip itmede z1, itme ve geri verilmez (yalnızca z0 ve telafi)")
+                cek["telafi"] = c.get("telafi", 1.0)
             for anahtar in ("cx", "cy", "ox", "oy", "don", "ayna", "hiz", "guc", "pozlama", "yumusak", "aralik", "tekrarsiz"):
                 if anahtar in c:
                     cek[anahtar] = c[anahtar]
@@ -92,6 +99,10 @@ def main():
     K["t0"] = kart_t0
     K.setdefault("erime", 5 / fps)
     cekimler[-1]["t1"] = kare(kart_t0 + K["erime"] + 2 / fps)
+    if z_oran is not None:      # bitiş ölçeği, son çekimin karta uzayan süresi dahil, kesin sürelerden
+        for cek in cekimler:
+            z0 = cek["zoom"][0]
+            cek["zoom"] = [round(z0, 4), round(z0 * z_oran ** ((cek["t1"] - cek["t0"]) / T) * cek["telafi"], 4)]
     if mottolar:
         mottolar[-1]["t1"] = kart_t0   # son motto kart yazısıyla üst üste binmesin: kartın ilk karesinde kesilir
     # kart yazısı: kelime zamanları vuruş cinsinden (kart vuruşuna göre)
