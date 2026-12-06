@@ -137,7 +137,7 @@ BLOKLAR = [
     ("m20", ["bilginin değeri", "insandaysa büyük"], 3, [
         ("3458702", 0.8, 1, {}),                          # turkuaz sığlıkta mercanlar
         ("1567714", 18.0, 1, {"hiz": 2.0, "pozlama": 0.75}),  # siyahın içinde bütün Dünya: Afrika, Arabistan, Akdeniz
-        ("5140121", 0.0, 1, {"hiz": 2.5, "z0": 1.035, "ox": 0.575, "oy": 0.4}),  # dev güneş diski (yazının solunda)
+        ("5140121", 0.0, 1, {"hiz": 2.5, "z0": 1.035, "ox": 0.575, "oy": 0.4, "cx": 0.55}),  # dev güneş diski (yazının solunda)
     ], {"satir_vuruslari": [0, 1]}),
     ("m26", ["hep değer bilgidedir,", "insanda olan"], 3, [
         ("3953411", 20.3, 1, {"cy": 0.42, "tekrarsiz": True}),  # yıldız alanında açık leylak bulutsu
