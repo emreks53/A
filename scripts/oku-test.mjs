@@ -353,13 +353,44 @@ await adim('sağda üstten alta: Menba, Neşret ve Neşret\'in altında yazısı
   assert.equal(kutular[2].ad, 'Oynatma hızı: Normal');
 });
 
-await adim('videoya dokununca durur, yeniden dokununca sürer', async () => {
+await adim('videoya dokununca durur, yeniden dokununca sürer; ortada soluk, küçük simge kısa süre belirip söner', async () => {
   const sahne = await page.locator('.reel[data-aktif] .reel__sahne').boundingBox();
+  const isaret = () =>
+    page.evaluate(() => {
+      const i = document.querySelector('.reel[data-aktif] .reel__isaret');
+      const s = document.querySelector('.reel[data-aktif] .reel__sahne').getBoundingClientRect();
+      const r = i.querySelector('svg')?.getBoundingClientRect();
+      return {
+        gorunur: i.classList.contains('gorunur'),
+        yol: i.querySelector('path')?.getAttribute('d') ?? '',
+        opaklik: Number(getComputedStyle(i).opacity),
+        boy: r ? r.width : 0,
+        ortaX: r ? Math.abs(r.left + r.width / 2 - (s.left + s.width / 2)) : 99,
+        ortaY: r ? Math.abs(r.top + r.height / 2 - (s.top + s.height / 2)) : 99,
+      };
+    });
   await page.mouse.click(sahne.x + sahne.width / 2, sahne.y + sahne.height / 2);
   await page.waitForFunction(() => document.querySelector('.reel[data-aktif] video').paused);
   assert.equal(await page.locator('.reel[data-aktif]').getAttribute('data-durum'), 'durdu');
+  // durdurunca ‖ (iki çubuk): tam ortada, küçük, soluk
+  await page.waitForTimeout(250);
+  let i = await isaret();
+  assert.ok(i.gorunur && i.yol.startsWith('M7.5 5.5h3'), JSON.stringify(i));
+  assert.ok(i.boy > 0 && i.boy <= 40 && i.ortaX < 1 && i.ortaY < 1, JSON.stringify(i));
+  assert.ok(i.opaklik > 0.3 && i.opaklik <= 0.65, JSON.stringify(i));
+  // kısa sürer: söndükten sonra durdurulmuş videonun ortasında kalıcı simge yok
+  await page.waitForTimeout(700);
+  assert.equal((await isaret()).opaklik, 0);
+  assert.equal(await page.locator('.reel[data-aktif] .reel__durum').evaluate((e) => e.childElementCount), 0);
+  // başlatınca ▶
   await page.mouse.click(sahne.x + sahne.width / 2, sahne.y + sahne.height / 2);
   await page.waitForFunction(() => !document.querySelector('.reel[data-aktif] video').paused);
+  i = await isaret();
+  assert.ok(i.gorunur && i.yol.startsWith('M8 5.5v13'), JSON.stringify(i));
+  await page.waitForTimeout(800);
+  assert.equal((await isaret()).opaklik, 0);
+  // ses düğmesi ya da göstergesi yok
+  assert.equal(await page.locator('.akis__sessiz').count(), 0);
 });
 
 await adim('ilerleme çizgisi Instagram\'daki gibi: kenardan kenara 2 px, parlamasız; sürüklerken kalınlaşır, zaman görünür', async () => {
@@ -802,21 +833,24 @@ await adim('paylaşım bağlantısı videoyu açar (önizleme etiketleriyle)', a
   assert.equal(await page.evaluate(() => !!document.activeElement?.closest('#view-oku')), false);
 });
 
-await adim('sesli oynatmaya izin vermeyen tarayıcıda sessiz başlar, dokununca ses açılır', async () => {
+await adim('kendiliğinden oynatmaya izin vermeyen tarayıcıda video durur, ortada soluk ▶ kalır; dokununca sesli başlar (ses kapatıp açma yok)', async () => {
   const b2 = await playwright.chromium.launch({ args: ['--autoplay-policy=document-user-activation-required'] });
   const p2 = await (await b2.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage();
   try {
     await p2.goto(base + `v/${F}/`);
-    await p2.waitForSelector('.akis__sessiz:not([hidden])');
-    await p2.waitForFunction(() => {
-      const v = document.querySelector('.reel[data-aktif] video');
-      return v.muted && !v.paused;
+    await p2.waitForSelector('.reel[data-aktif][data-durum="dokun"] .reel__durum svg');
+    assert.equal(await p2.locator('.reel[data-aktif] video').evaluate((v) => v.paused && !v.muted), true);
+    await p2.waitForTimeout(400);
+    const simge = await p2.evaluate(() => {
+      const d = document.querySelector('.reel[data-aktif] .reel__durum');
+      const s = document.querySelector('.reel[data-aktif] .reel__sahne').getBoundingClientRect();
+      const r = d.querySelector('svg').getBoundingClientRect();
+      return { boy: r.width, opaklik: Number(getComputedStyle(d).opacity), ortaX: Math.abs(r.left + r.width / 2 - (s.left + s.width / 2)), ortaY: Math.abs(r.top + r.height / 2 - (s.top + s.height / 2)) };
     });
-    assert.match(await p2.locator('.akis__bildirim').innerText(), /Sesi açmak için videoya dokunun/);
-    // bildirim de ekranın üstünde değil, altta çıkar
-    const bildirim = await p2.locator('.akis__bildirim').boundingBox();
-    assert.ok(bildirim.y > 844 * 0.6, `bildirim üstte: ${bildirim.y}`);
-    // Bu durumda da ekranda yalnız Menba, Neşret ve üç nokta var
+    assert.ok(simge.boy <= 40 && simge.opaklik <= 0.65 && simge.ortaX < 1 && simge.ortaY < 1, JSON.stringify(simge));
+    // ses göstergesi ya da "sesi aç" bildirimi yok; ekranda yalnız Menba, Neşret ve üç nokta
+    assert.equal(await p2.locator('.akis__sessiz').count(), 0);
+    assert.equal(await p2.locator('.akis__bildirim.gorunur').count(), 0);
     assert.deepEqual(await gorunenDugmeler(p2), ['Menba', 'Neşret', '']);
     const sahne = await p2.locator('.reel[data-aktif] .reel__sahne').boundingBox();
     await p2.mouse.click(sahne.x + sahne.width / 2, sahne.y + sahne.height / 2);
@@ -824,20 +858,8 @@ await adim('sesli oynatmaya izin vermeyen tarayıcıda sessiz başlar, dokununca
       const v = document.querySelector('.reel[data-aktif] video');
       return !v.muted && !v.paused;
     });
-    assert.equal(await p2.locator('.akis__sessiz').isHidden(), true);
-    // yatay telefonda da ses göstergesi ve bildirim videonun 9:16 sütununun içinde
-    const p3 = await (await b2.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })).newPage();
-    await p3.goto(base + `v/${F}/`);
-    await p3.waitForSelector('.akis__sessiz:not([hidden])');
-    await p3.waitForSelector('.akis__bildirim.gorunur');
-    const yatay = await p3.evaluate(() => {
-      const sutun = document.querySelector('.reel[data-aktif] .reel__sahne').getBoundingClientRect();
-      const ses = document.querySelector('.akis__sessiz').getBoundingClientRect();
-      const b = document.querySelector('.akis__bildirim');
-      const br = b.getBoundingClientRect();
-      return { ses: ses.left >= sutun.left && ses.right <= sutun.right, bildirim: br.left >= sutun.left - 0.5 && br.right <= sutun.right + 0.5, tasma: b.scrollWidth - b.clientWidth };
-    });
-    assert.deepEqual(yatay, { ses: true, bildirim: true, tasma: 0 });
+    assert.equal(await p2.locator('.reel[data-aktif]').getAttribute('data-durum'), '');
+    assert.equal(await p2.locator('.reel[data-aktif] .reel__durum').evaluate((e) => e.childElementCount), 0);
   } finally {
     await b2.close();
   }

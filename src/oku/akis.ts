@@ -26,8 +26,7 @@ const MENBA_SVG =
 const DIGER_SVG =
   '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg>';
 const OYNAT_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor"/></svg>';
-const SESSIZ_SVG =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4v-5Z" fill="currentColor"/><path d="M15.5 9.5l5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+const DURDUR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.5h3v13h-3zM13.5 5.5h3v13h-3z" fill="currentColor"/></svg>';
 
 /** Odak bir videodan ötekine geçerken aynı denetime taşınır */
 const DENETIMLER = ['reel__video', 'reel__ilerleme', 'reel__dugme--menba', 'reel__dugme--nesret', 'reel__dugme--diger'];
@@ -41,6 +40,8 @@ interface Oge {
   zaman: HTMLElement;
   cubuk: HTMLElement;
   durum: HTMLElement;
+  /** Durdurup başlatınca ortada kısa süre beliren soluk simge */
+  isaret: HTMLElement;
   /** Üç nokta düğmesi: Normal dışındaki hız altında yazılı ("1,5×") */
   diger: HTMLButtonElement;
   digerAd: HTMLElement;
@@ -50,6 +51,8 @@ interface Oge {
   ayrildi: boolean;
   /** Bir sonraki "pause" olayı uygulamanın kendi durdurmasından geliyor (kullanıcının durdurması sayılmaz) */
   uygulamaDurdurdu: boolean;
+  /** Tarayıcı kendiliğinden oynatmaya izin vermedi: dokununca oynar */
+  engellendi: boolean;
 }
 
 export interface Akis {
@@ -82,11 +85,6 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
   akis.setAttribute('aria-label', 'Oku: videolar');
   // Oku tam ekrandır: başlık yalnız ekran okuyucular içindir.
   const baslik = el('h1', 'visually-hidden', 'Oku');
-  // Ses kapalıyken sağ üstte küçük bir gösterge; düğme değildir (dokunuş videoya geçer ve sesi açar).
-  const sessiz = el('div', 'akis__sessiz');
-  sessiz.setAttribute('aria-hidden', 'true');
-  sessiz.hidden = true;
-  sessiz.innerHTML = SESSIZ_SVG;
   const bildirim = el('div', 'akis__bildirim');
   bildirim.setAttribute('role', 'status');
   bildirim.setAttribute('aria-live', 'polite');
@@ -102,12 +100,10 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
   const cikis = el('button', 'akis__cik', 'Oku’dan çık');
   cikis.type = 'button';
   cikis.addEventListener('click', () => cik());
-  kok.append(cikis, akis, baslik, sessiz, bildirim, ipucu);
+  kok.append(cikis, akis, baslik, bildirim, ipucu);
 
   let etkin = false;
   let aktif = 0;
-  /** Tarayıcı sesli oynatmaya izin vermediyse true: videolar sessiz oynar, ilk dokunuş sesi açar */
-  let zorlaSessiz = false;
   let cerceve = 0;
   let ipucuZamanlayici = 0;
   /** Oynatma hızı (hız sayfasından): akıştaki bütün videolara uygulanır */
@@ -143,6 +139,8 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     karartma.setAttribute('aria-hidden', 'true');
     const durum = el('div', 'reel__durum');
     durum.setAttribute('aria-hidden', 'true');
+    const isaret = el('div', 'reel__isaret');
+    isaret.setAttribute('aria-hidden', 'true');
 
     // Ekranın üstünde yazı yoktur. En altta çok küçük, videonun geçtiği yer ("On Yedinci Lem’a") ve sağ altta
     // soluk Nur-u Hakikat imi; ikisi de dokunulmaz (dokunuş videoya geçer).
@@ -193,7 +191,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     digerD.setAttribute('aria-haspopup', 'dialog');
     dugmeler.append(menbaD, nesretD, digerD);
 
-    sahne.append(video, karartma, durum, baslikEl, kaynak, damga, alt, dugmeler);
+    sahne.append(video, karartma, durum, isaret, baslikEl, kaynak, damga, alt, dugmeler);
     art.append(sahne);
     akis.append(art);
 
@@ -206,11 +204,13 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
       zaman,
       cubuk,
       durum,
+      isaret,
       diger: digerD,
       digerAd,
       elleDurdu: false,
       ayrildi: false,
       uygulamaDurdurdu: false,
+      engellendi: false,
     };
     hizDugmesiGuncelle(oge);
 
@@ -233,15 +233,13 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     });
     digerD.addEventListener('click', () => hizSayfasiAc());
 
-    // Videoya dokunmak (ya da odaklıyken Enter): hata varsa yeniden dener, ses kapalı zorlanmışsa sesi açar,
-    // değilse durdurur / sürdürür.
+    // Videoya dokunmak (ya da odaklıyken Enter): hata varsa yeniden dener, değilse durdurur / sürdürür.
     const dokun = () => {
       if (ogeler[aktif] !== oge) return;
       if (art.dataset.durum === 'hata') {
         oge.elleDurdu = false;
         void oynat(oge);
-      } else if (zorlaSessiz) sesiAc();
-      else durdurSurdur(oge);
+      } else durdurSurdur(oge);
     };
     sahne.addEventListener('click', (e) => {
       if ((e.target as Element).closest('button, .reel__ilerleme')) return;
@@ -382,12 +380,15 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     let hal = '';
     if (ozel === 'hata' || v.error) hal = 'hata';
     else if (ozel === 'bekliyor' && !v.paused) hal = 'bekliyor';
+    else if (v.paused && o.engellendi) hal = 'dokun';
     else if (v.paused && o.elleDurdu) hal = 'durdu';
     o.kok.dataset.durum = hal;
-    if (hal === 'durdu') o.durum.innerHTML = OYNAT_SVG;
+    // Durdurulunca ortada kalıcı simge yoktur (yalnız kısa süre beliren işaret); tarayıcı kendiliğinden
+    // oynatmaya izin vermediyse soluk oynat simgesi dokununcaya kadar kalır.
+    if (hal === 'dokun') o.durum.innerHTML = OYNAT_SVG;
     else if (hal === 'hata') o.durum.textContent = 'Video açılamadı. Yeniden denemek için dokunun.';
     else o.durum.replaceChildren();
-    const ne = hal === 'hata' ? 'yeniden dene' : zorlaSessiz ? 'sesi aç' : v.paused ? 'oynat' : 'durdur';
+    const ne = hal === 'hata' ? 'yeniden dene' : v.paused ? 'oynat' : 'durdur';
     v.setAttribute('aria-label', `${tipografik(o.v.baslik)}: ${ne}`);
   }
 
@@ -446,18 +447,16 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     if (!v.getAttribute('src')) hazirla(ogeler.indexOf(o));
     // Önceden yüklenirken (ör. ağ kısa süre gidince) hata almış video yeniden yüklenir.
     if (v.error) v.load();
-    v.muted = zorlaSessiz;
     try {
       await v.play();
+      o.engellendi = false;
     } catch (e) {
-      if ((e as DOMException)?.name !== 'NotAllowedError' || v.muted) return;
-      // Tarayıcı sesli otomatik oynatmaya izin vermedi: sessiz oynat, dokununca ses açılsın.
-      zorlaSessiz = true;
-      sessiz.hidden = false;
-      bildir('Sesi açmak için videoya dokunun', 3500);
-      v.muted = true;
-      await v.play().catch(() => undefined);
+      if ((e as DOMException)?.name !== 'NotAllowedError') return;
+      // Tarayıcı kendiliğinden (sesli) oynatmaya izin vermedi: video durur, ortada soluk oynat simgesi
+      // kalır; dokununca sesli oynar (sessiz oynatma ya da ses düğmesi yoktur).
+      o.engellendi = true;
       durumGoster(o);
+      return;
     }
     // Oynatma başlarken kullanıcı başka videoya ya da sekmeye geçtiyse durdur.
     if (ogeler[aktif] !== o || !etkin) durdur(o);
@@ -466,22 +465,24 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
   function durdurSurdur(o: Oge): void {
     if (o.video.paused) {
       o.elleDurdu = false;
+      // (kendiliğinden oynatma engellenmişken ilk dokunuşta ortada zaten oynat simgesi var)
+      if (!o.engellendi) isaretGoster(o, OYNAT_SVG);
       void oynat(o);
     } else {
       o.elleDurdu = true;
+      isaretGoster(o, DURDUR_SVG);
       o.video.pause();
     }
     durumGoster(o);
   }
 
-  function sesiAc(): void {
-    zorlaSessiz = false;
-    sessiz.hidden = true;
-    bildirim.classList.remove('gorunur');
-    for (const o of ogeler) o.video.muted = false;
-    const o = ogeler[aktif];
-    if (o.video.paused) void oynat(o);
-    durumGoster(o);
+  /** Ortada kısa süre beliren soluk, küçük simge (durdurunca ‖, başlatınca ▶) */
+  function isaretGoster(o: Oge, svg: string): void {
+    const i = o.isaret;
+    i.innerHTML = svg;
+    i.classList.remove('gorunur');
+    void i.offsetWidth; // (art arda dokunuşta canlandırma baştan başlasın)
+    i.classList.add('gorunur');
   }
 
   function aktifYap(i: number): void {
@@ -494,6 +495,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
       durdur(onceki);
       onceki.ayrildi = true;
       onceki.elleDurdu = false;
+      onceki.engellendi = false;
       durumGoster(onceki);
       aktif = i;
     }
@@ -553,8 +555,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     } else if (e.key === ' ' && !hedef.closest('button, summary')) {
       // Boşluk düğmeleri çalıştırır; başka her yerde (bağlantı, ilerleme çizgisi, video) durdurur / sürdürür.
       e.preventDefault();
-      if (zorlaSessiz) sesiAc();
-      else durdurSurdur(ogeler[aktif]);
+      durdurSurdur(ogeler[aktif]);
     }
   });
 
