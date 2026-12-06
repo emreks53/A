@@ -141,7 +141,7 @@
   pointer-events: none;
 }
 
-/* ortada: durduruldu / yükleniyor / hata */
+/* ortada: oynatma engellendi (dokununca oynar) / yükleniyor / hata */
 .reel__durum {
   position: absolute;
   top: 50%;
@@ -152,20 +152,52 @@
   color: #fff;
   pointer-events: none;
 }
-.reel[data-durum='durdu'] .reel__durum {
-  width: 76px;
-  height: 76px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.38);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  animation: reel-belir 0.18s ease-out;
+.reel[data-durum='dokun'] .reel__durum {
+  opacity: 0.6;
+  animation: reel-soluk-belir 0.25s ease-out;
 }
-.reel[data-durum='durdu'] .reel__durum svg {
-  width: 40px;
-  height: 40px;
-  margin-left: 4px;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
+@keyframes reel-soluk-belir {
+  from {
+    opacity: 0;
+  }
+}
+.reel[data-durum='dokun'] .reel__durum svg,
+.reel__isaret svg {
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
+}
+/* durdurup başlatınca: tam ortada soluk, küçük simge (‖ / ▶) kısa süre belirip söner */
+.reel__isaret {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.reel__isaret.gorunur {
+  animation: reel-isaret 0.7s ease-out forwards;
+}
+@keyframes reel-isaret {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+  20% {
+    opacity: 0.6;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  60% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
 }
 .reel[data-durum='bekliyor'] .reel__durum::before {
   content: '';
@@ -414,30 +446,6 @@
     0 0 8px rgba(0, 0, 0, 0.3);
 }
 
-/* sesli oynatmaya izin verilmeyen tarayıcılarda: ses kapalı göstergesi (düğme değil; dokunuş videoya geçer) */
-.akis__sessiz {
-  position: absolute;
-  z-index: 3;
-  top: calc(var(--safe-top) + 10px);
-  right: 12px;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.45);
-  color: #fff;
-  pointer-events: none;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-}
-.akis__sessiz[hidden] {
-  display: none;
-}
-.akis__sessiz svg {
-  width: 20px;
-  height: 20px;
-}
 /* bildirim (ör. "Bağlantı kopyalandı"): ekranın üstünde yazı olmasın diye altta, çıkış ipucunun üstünde */
 .akis__bildirim {
   position: absolute;
@@ -465,12 +473,9 @@
   transform: translate(-50%, 0);
 }
 
-/* geniş ekranda ses göstergesi, bildirim ve çıkış ipucu da 9:16 sütunun içinde durur (temel kurallardan sonra
+/* geniş ekranda bildirim ve çıkış ipucu da 9:16 sütunun içinde durur (temel kurallardan sonra
    gelmeli: seçicileri aynı ağırlıkta) */
 @media (min-aspect-ratio: 3/4) {
-  .akis__sessiz {
-    right: calc(50% - 28.125vh + 12px);
-  }
   .akis__bildirim {
     max-width: calc(56.25vh - 24px);
     white-space: normal;
@@ -482,9 +487,6 @@
     white-space: nowrap;
   }
   @supports (height: 1dvh) {
-    .akis__sessiz {
-      right: calc(50% - 28.125dvh + 12px);
-    }
     .akis__bildirim {
       max-width: calc(56.25dvh - 24px);
     }

@@ -148,7 +148,8 @@ vardır; yalnız klavyeyle odaklanınca belirir, dokunmatik ekranda hiç görün
   (`v/<video>/`, `#/oku/<video>`) ya da Kenz'deki bir karta dokunarak ilk kez açılınca o video başta olur,
   öbürleri altından karışık sırayla gelir.
 - Yukarı/aşağı kaydırınca sonraki/önceki video ekrana oturur ve kendiliğinden, sesli oynar; önceki durur.
-  Geri dönülen video baştan başlar. Videoya dokununca durur / sürer; alttaki ince çizgiyle videoda ileri geri
+  Geri dönülen video baştan başlar. Videoya dokununca durur / sürer; bu sırada ekranın tam ortasında soluk,
+  küçük bir simge (durunca ‖, başlayınca ▶) kısa süre belirip söner (kalıcı simge yoktur). Alttaki ince çizgiyle videoda ileri geri
   gidilir. Kulaklık ya da medya tuşuyla durdurulan video kendiliğinden yeniden başlamaz.
 - Sağda üstten alta **Menba**, **Neşret** ve yazısız **üç nokta** vardır:
   - **Neşret** — videonun bağlantısını telefonun paylaşım menüsüyle gönderir (WhatsApp, Instagram, …).
@@ -166,9 +167,9 @@ vardır; yalnız klavyeyle odaklanınca belirir, dokunmatik ekranda hiç görün
     ("1,5×").
 - Başka sekmeye geçince ya da uygulama arka plana alınınca video durur; dönünce kaldığı yerden sürer.
   Ana ekrandayken hiçbir video indirilmez.
-- Tarayıcı sesli otomatik oynatmaya izin vermezse (bazı mobil tarayıcılar) video sessiz başlar; sağ üstte
-  küçük bir "ses kapalı" göstergesi ve kısa bir "Sesi açmak için videoya dokunun" bildirimi çıkar (düğme
-  değildir; videoya dokunmak sesi açar). Telefon uygulamasında videolar doğrudan sesli başlar.
+- Ses kapatıp açma yoktur; videolar hep sesli oynar. Tarayıcı kendiliğinden oynatmaya izin vermezse (bazı mobil
+  tarayıcılar) video durur ve ortada soluk bir ▶ kalır; dokununca sesli başlar. Telefon uygulamasında videolar
+  doğrudan başlar.
 - Ekranın üstünde hiçbir yazı yoktur. En altta çok küçük, geçtiği yer yazar (*On Yedinci Lem’a*, *On Birinci
   Şuâ · Altıncı Mesele*); sağ altta küçük ve soluk beyaz Nur-u Hakikat imi durur. Videoların altyazıları karenin
   %64–82 bandında olduğundan düğmeler ekranın en az %38 yukarısında, altyazının üstündedir.
