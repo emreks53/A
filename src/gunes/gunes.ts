@@ -1,25 +1,47 @@
-// Güneş: Risale-i Nur Külliyatı'nın kütüphanesi. Çok açık ten rengi zeminde, çevresinden güneş gibi nur saçan
-// inci beyazı Kur'an-ı Kerim (rahlesiz; yalnız süstür, dokunulmaz); altında iki düz yığında 14 cilt (7 + 7), RNK
-// Neşriyat kütüphanesindeki sırayla sütun sütun: Sözler sol üstte, Muhâkemat sağ altta. Bütün ciltler aynı deriden
-// (#D7787B), yatık durur, sırtı bize bakar; kalınlıkları kullanıcının fotoğrafındaki gerçek oranlarda (iki yığın
-// tek ölçekte; oku/ortak.ts KALINLIK). Sırt adları ten rengi, hafif kabartma.
+// Güneş: Risale-i Nur Külliyatı'nın kütüphanesi, kullanıcının görseli. Açık gül rengi zeminde üstte, çevresinden
+// beyaz nur saçan lacivert kabartma Kur'an-ı Kerim (yalnız süstür, dokunulmaz); altında rafta yan yana dik duran 14
+// kırmızı deri cilt, RNK Neşriyat kütüphanesindeki sırayla (soldan sağa: Sözler … Muhâkemat); altında Said Nursî'nin
+// sözü ve "Hakikatin Kaynağı Ne?" levhası. Kur'an ve raf görselden kesildi (assets/gunes), sırtlardaki eski (bozuk)
+// yazılar silindi: adlar ve "Said Nursî" sırtlara canlı yazıyla dizilir (EB Garamond 600, mercan, hafif kabartma).
+// Her cilt görselin kendi dilimini taşır: dokununca raftan biraz çekilir.
 // PDF'i eklenmiş kitap okuyucuda açılır; PDF'i olmayan kitap, listede dış adresi varsa o sitede (RNK Neşriyat'ın
 // okuma sitesi rnk.tr; sitede yeni sekmede, telefon uygulamasında tarayıcıda) açılır; ikisi de yoksa cilt soluktur,
-// "yakında" kuşağı taşır. En son okunan kitap için yığınların altında "Kaldığın yer".
+// "yakında" kuşağı taşır. En son okunan kitap için altta "Kaldığın yer"; o cilt raftan biraz çekik durur, kurdelesi
+// sarkar.
 import { Capacitor } from '@capacitor/core';
 import { baglanti, kitaplar } from 'virtual:kitaplar';
-import { kuranSvg } from '../oku/kuran-cizim';
-import { KALINLIK, kalinlikMm, KULLIYAT, SIRT, type SirtYazisi, tipografik, YIGIN_SUTUN } from '../oku/ortak';
+import kuranAdresi from '../assets/gunes/kuran.webp';
+import { KULLIYAT, SIRT, type SirtYazisi, tipografik } from '../oku/ortak';
 import { basiliSayfa, bolumBul, disAdres, kitapKimligi, type Kitap } from './ortak';
 import { sonOkunan } from './yer';
 
 const KITAP_SVG =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.4C10.2 4.9 7.6 4.2 3.5 4.3v13.6c4.1-.1 6.7.6 8.5 2.1 1.8-1.5 4.4-2.2 8.5-2.1V4.3c-4.1-.1-6.7.6-8.5 2.1Zm0 0V20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
 
+/** Rafın görseli (assets/gunes/raf.webp): 908 x 506 px. Ciltlerin kenarları (görsel pikseli): i. cilt KENAR[i] …
+    KENAR[i + 1], KULLIYAT sırasıyla. Her cilt komşusuna değen bir dilimdir; ilk ve son dilim görselin kenarına
+    kadar uzar (gölgesiyle). Sırt adları ve "Said Nursî" cildin kendi eninde ortalanır (gunes.css). */
+export const RAF_EN = 908;
+const KENAR = [19, 107, 179, 248, 330, 381, 434, 497, 545, 617, 664, 741, 796, 845, 891];
+
+/** Said Nursî'nin sözü, görseldeki satırlarıyla: ilk iki satır düz italik, son üçü kalın italik */
+const SOZ_DUZ = ['Said Nursî: Risale-i Nur’da şahıs yok,', 'şahs-ı manevî var. Ben bir hiçim;'];
+const SOZ_KALIN = ['Risale-i Nur, Kur’an’ın malıdır,', 'Kur’an’dan süzülmüştür.', 'Şeref ve hüsün Kur’an’ındır.'];
+const LEVHA = ['Hakikatin Kaynağı Ne?', 'Risale-i Nur’un Ayna Tuttuğu Güneş?'];
+
 function el<K extends keyof HTMLElementTagNameMap>(etiket: K, sinif?: string, metin?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(etiket);
   if (sinif) e.className = sinif;
   if (metin !== undefined) e.textContent = metin;
+  return e;
+}
+
+/** Satırları alt alta dizer (<br> ile) */
+function satirlarla(e: HTMLElement, satirlar: string[]): HTMLElement {
+  satirlar.forEach((s, i) => {
+    if (i) e.append(el('br'));
+    e.append(s);
+  });
   return e;
 }
 
@@ -40,12 +62,8 @@ function satirDiz(li: HTMLElement, s: SirtYazisi, tek: boolean): void {
   const iki = s.satirlar.length > 1 && !(tek && s.tek);
   yazi.className = iki ? 'iki' : '';
   yazi.replaceChildren();
-  if (iki) {
-    s.satirlar.forEach((satir, i) => {
-      if (i) yazi.append(el('br'));
-      yazi.append(satir);
-    });
-  } else yazi.append(s.satirlar.join(' '));
+  if (iki) satirlarla(yazi, s.satirlar);
+  else yazi.append(s.satirlar.join(' '));
   li.style.setProperty('--em', String(iki || !s.tek ? s.em : s.tek.em));
   li.style.setProperty('--hm', String(iki || !s.tek ? s.hm : s.tek.hm));
   if (iki && s.dy) li.style.setProperty('--dy', String(s.dy));
@@ -53,7 +71,7 @@ function satirDiz(li: HTMLElement, s: SirtYazisi, tek: boolean): void {
 }
 
 /** İki satırlı adlar (Kastamonu Lâhikası, İman ve Küfür Muvâzeneleri): hangi dizilişte daha büyük yazılıyorsa o.
-    Yazı boyu CSS'te bant enine ve yüksekliğine göre hesaplanır (yerleşim gerekmez, yalnız hesaplanan stil). */
+    Yazı boyu CSS'te sırtın enine ve ad alanının boyuna göre hesaplanır (yerleşim gerekmez, yalnız hesaplanan stil). */
 function satirSec(li: HTMLElement, s: SirtYazisi): void {
   const yazi = li.querySelector<HTMLElement>('.cilt__ad > span');
   if (!yazi || !s.tek) return;
@@ -64,24 +82,31 @@ function satirSec(li: HTMLElement, s: SirtYazisi): void {
   if (tekBoy >= ikiBoy - 0.05) satirDiz(li, s, true);
 }
 
-function ciltKur(ad: (typeof KULLIYAT)[number], kitap: Kitap | undefined, dis: string | undefined): HTMLLIElement {
-  const s = SIRT[ad];
+function ciltKur(ad: (typeof KULLIYAT)[number], i: number, kitap: Kitap | undefined, dis: string | undefined): HTMLLIElement {
   const li = el('li');
-  // bant yüksekliği = kalınlık (mm) x tek ölçek (--mm-px, iki yığında aynı); yazı boyu ölçüleri satırdan (gunes.css)
-  li.style.setProperty('--mm', String(+kalinlikMm(ad).toFixed(2)));
+  // dilim (görseldeki yeri ve eni) ve cildin kendisi (dilimin içindeki yeri ve eni): görsel pikseli; ölçek gunes.css'te
+  const x0 = i === 0 ? 0 : KENAR[i];
+  const x1 = i === KULLIYAT.length - 1 ? RAF_EN : KENAR[i + 1];
+  li.style.setProperty('--x', String(x0));
+  li.style.setProperty('--w', String(x1 - x0));
+  li.style.setProperty('--yx', String(KENAR[i] - x0));
+  li.style.setProperty('--yw', String(KENAR[i + 1] - KENAR[i]));
   const acilir = kitap || dis;
   const cilt = el(acilir ? 'a' : 'span', `cilt${kitap ? '' : dis ? ' cilt--dis' : ' cilt--yakinda'}`);
   cilt.dataset.kitap = kitapKimligi(ad);
-  const deri = el('span', 'cilt__deri');
-  deri.setAttribute('aria-hidden', 'true');
+  // sırt yazısı: ad (üst alan) ve "Said Nursî" (alt alan); ekran okuyucu bağlantının adını duyar
+  const sirt = el('span', 'cilt__sirt');
+  sirt.setAttribute('aria-hidden', 'true');
   const adKutu = el('span', 'cilt__ad');
   adKutu.append(el('span'));
-  deri.append(adKutu);
+  const yazar = el('span', 'cilt__yazar');
+  yazar.append(el('span', undefined, 'Said Nursî'));
+  sirt.append(adKutu, yazar);
   if (kitap) {
     const a = cilt as HTMLAnchorElement;
     a.href = `#/gunes/${kitap.kimlik}`;
     a.setAttribute('aria-label', tipografik(ad));
-    cilt.append(deri);
+    cilt.append(sirt);
   } else if (dis) {
     // kitap yayınevinin okuma sitesinde: sitede yeni sekmede; telefon uygulamasında (Capacitor) dış adres tarayıcıda açılır
     const a = cilt as HTMLAnchorElement;
@@ -91,53 +116,65 @@ function ciltKur(ad: (typeof KULLIYAT)[number], kitap: Kitap | undefined, dis: s
       a.rel = 'noopener';
     }
     a.setAttribute('aria-label', `${tipografik(ad)}, ${baglanti?.ad} sitesinde açılır`);
-    cilt.append(deri);
+    cilt.append(sirt);
   } else {
     // ekran okuyucu tam adı ve durumu duyar; görünen sırt ve kuşak gizli
     const kusak = el('span', 'cilt__kusak', 'yakında');
     kusak.setAttribute('aria-hidden', 'true');
-    cilt.append(el('span', 'visually-hidden', `${tipografik(ad)}, yakında`), deri, kusak);
+    cilt.append(el('span', 'visually-hidden', `${tipografik(ad)}, yakında`), sirt, kusak);
   }
   li.append(cilt);
-  satirDiz(li, s, false);
+  satirDiz(li, SIRT[ad], false);
   return li;
 }
 
 export function gunesBaslat(gorunum: HTMLElement, s: GunesSecenek = {}): Gunes {
   const kitaplik = el('div', 'gunes');
-  // yığınların oran toplamı: yatay ekranda ölçek (--S) yüksekliğe sığmaktan bulunur (uzun yığın; kısa yığın ve
-  // üstündeki etiket)
-  const toplamlar = [KULLIYAT.slice(0, YIGIN_SUTUN), KULLIYAT.slice(YIGIN_SUTUN)].map((a) => a.reduce((t, ad) => t + KALINLIK[ad], 0));
-  kitaplik.style.setProperty('--yigin-boy', Math.max(...toplamlar).toFixed(4));
-  kitaplik.style.setProperty('--kisa-boy', Math.min(...toplamlar).toFixed(4));
   const ic = el('div', 'gunes__ic');
 
+  // Kur'an-ı Kerim ve nuru (süs: dokunulmaz, odaklanmaz): kitabın çevresinde beyaz hâle ve yavaşça dönen ışınlar
   const sahne = el('div', 'gunes__sahne');
   sahne.setAttribute('aria-hidden', 'true');
-  sahne.innerHTML = `<svg class="gunes__sahne-svg" viewBox="0 0 240 190" aria-hidden="true" focusable="false">${kuranSvg('gs')}</svg>`;
+  const kuran = el('div', 'gunes__kuran');
+  const mushaf = el('img', 'gunes__mushaf');
+  mushaf.src = kuranAdresi;
+  mushaf.alt = '';
+  mushaf.width = 415;
+  mushaf.height = 559;
+  mushaf.decoding = 'async';
+  mushaf.draggable = false;
+  kuran.append(el('span', 'gunes__nur'), mushaf);
+  sahne.append(kuran);
 
-  // Külliyat: iki düz yığın; etiket kısa olan sağ yığının üstündeki boşlukta (gunes.css, ızgara)
+  // Külliyat: rafta yan yana 14 cilt
   const kulliyat = el('div', 'gunes__kulliyat');
-  const baslik = el('h1', 'gunes__etiket');
+  const baslik = el('h1', 'gunes__etiket visually-hidden', 'Risale-i Nur Külliyatı');
+  baslik.id = 'gunes-baslik';
   baslik.lang = 'tr';
   baslik.tabIndex = -1;
-  baslik.append(el('span', undefined, 'Risale-i Nur'), ' ', el('span', undefined, 'Külliyatı'));
-  kulliyat.append(baslik);
+  const raf = el('ul', 'raf');
+  raf.setAttribute('aria-labelledby', baslik.id);
   const ciltler = new Map<string, HTMLElement>();
   const ikiSatirlilar: [HTMLElement, SirtYazisi][] = [];
-  // sütun sütun: ilk yedi eser sol yığın (üstten alta), kalan yedisi sağ yığın; en sağ altta Muhâkemat
-  for (const [i, adlar] of [KULLIYAT.slice(0, YIGIN_SUTUN), KULLIYAT.slice(YIGIN_SUTUN)].entries()) {
-    const ul = el('ul', `yigin yigin--${i === 0 ? 'sol' : 'sag'}`);
-    ul.setAttribute('aria-label', i === 0 ? 'Sol yığın' : 'Sağ yığın');
-    for (const ad of adlar) {
-      const li = ciltKur(ad, kitaplar.find((k) => k.kitap === ad), disAdres(baglanti, ad));
-      ciltler.set(kitapKimligi(ad), li.firstElementChild as HTMLElement);
-      if (SIRT[ad].tek) ikiSatirlilar.push([li, SIRT[ad]]);
-      ul.append(li);
-    }
-    kulliyat.append(ul);
-  }
-  ic.append(sahne, kulliyat);
+  KULLIYAT.forEach((ad, i) => {
+    const li = ciltKur(ad, i, kitaplar.find((k) => k.kitap === ad), disAdres(baglanti, ad));
+    ciltler.set(kitapKimligi(ad), li.firstElementChild as HTMLElement);
+    if (SIRT[ad].tek) ikiSatirlilar.push([li, SIRT[ad]]);
+    raf.append(li);
+  });
+  kulliyat.append(baslik, raf);
+
+  // Said Nursî'nin sözü ve levha (görseldeki gibi)
+  const soz = el('blockquote', 'gunes__soz');
+  soz.lang = 'tr';
+  const sozP = el('p');
+  satirlarla(sozP, SOZ_DUZ).append(el('br'), satirlarla(el('strong'), SOZ_KALIN));
+  soz.append(sozP);
+  const levha = el('p', 'gunes__levha');
+  levha.lang = 'tr';
+  for (const satir of LEVHA) levha.append(el('span', undefined, satir));
+
+  ic.append(sahne, kulliyat, soz, levha);
   kitaplik.append(ic);
   gorunum.replaceChildren(kitaplik);
 
@@ -147,7 +184,7 @@ export function gunesBaslat(gorunum: HTMLElement, s: GunesSecenek = {}): Gunes {
   ic.append(devam);
   let kurdeleli: HTMLElement | null = null;
 
-  // uzun adların dizilişi ekranın boyuna ve kartın açık olup olmamasına göre (bant boyu değişir)
+  // uzun adların dizilişi ekranın boyuna ve kartın açık olup olmamasına göre (ölçek değişir)
   const satirlariSec = () => ikiSatirlilar.forEach(([li, sy]) => satirSec(li, sy));
   let bekleyen = 0;
   addEventListener('resize', () => {
@@ -160,7 +197,7 @@ export function gunesBaslat(gorunum: HTMLElement, s: GunesSecenek = {}): Gunes {
     const k = son && kitaplar.find((x) => x.kimlik === son.kimlik);
     const yer = son?.yer;
     devam.hidden = !yer;
-    // kart açıkken yığınların ölçeği kartın yüksekliği kadar küçülür (gunes.css)
+    // kart açıkken ölçek kartın yüksekliği kadar küçülür (gunes.css)
     kitaplik.toggleAttribute('data-devam', !devam.hidden);
     satirlariSec();
     if (kurdeleli) {
@@ -175,7 +212,7 @@ export function gunesBaslat(gorunum: HTMLElement, s: GunesSecenek = {}): Gunes {
     const bolum = bolumBul(k, yer.sayfa);
     const yerYazisi = [bolum ? tipografik(bolum.baslik) : '', basili ? `${basili}. sayfa` : ''].filter(Boolean);
 
-    // cilt yığından biraz dışa çekilir, kurdelesi alttaki kitabın üstüne sarkar
+    // cilt raftan biraz çekilir, kurdelesi altından sarkar
     const cilt = ciltler.get(k.kimlik);
     if (cilt) {
       cilt.classList.add('cilt--kaldigin');
@@ -216,7 +253,7 @@ export function gunesBaslat(gorunum: HTMLElement, s: GunesSecenek = {}): Gunes {
     }
   }
 
-  // Kitaba dokununca: (hareket azaltılmamışsa) cilt yığından kalkıp açılır, sonra okuyucu
+  // Kitaba dokununca: (hareket azaltılmamışsa) cilt raftan çekilip açılır, sonra okuyucu
   kitaplik.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     const a = (e.target as Element).closest<HTMLAnchorElement>('a.cilt, a.gunes__devam');

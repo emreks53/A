@@ -1182,22 +1182,30 @@ const cizildi = (p = page) =>
     const yuva = iz?.children[g];
     return yuva && Array.from(yuva.children).every((s) => s.hasAttribute('data-cizildi') && s.querySelector('canvas')?.width > 0);
   });
-// RNK Neşriyat kütüphanesindeki sıra; Güneş'te sütun sütun: ilk 7 sol yığın (üstten alta), sonra sağ yığın
+// RNK Neşriyat kütüphanesindeki sıra; Güneş'te rafta soldan sağa
 const ESERLER = ['Sözler', 'Mektubat', 'Lem’alar', 'Şuâlar', 'Mesnevî-i Nûriye', 'İşârâtü’l-İ’câz', 'Barla Lâhikası', 'Kastamonu Lâhikası', 'Emirdağ Lâhikası', 'Sikke-i Tasdîk-i Gaybî', 'Tarihçe-i Hayat', 'Asâ-yı Mûsâ', 'İman ve Küfür Muvâzeneleri', 'Muhâkemat'];
 
-await adim('Güneş kütüphanesi: üstte nurlu Kur\'an-ı Kerim (süs, dokunulmaz), altında iki düz yığında 14 eser (Sözler sol üstte, Muhâkemat sağ altta); PDF\'i olan okuyucuda, olmayan RNK Neşriyat\'ın sitesinde açılır, ikisi de yoksa "yakında"; Kenz ile Güneş arası geçiş geçmişe yazılmaz', async () => {
+await adim('Güneş kütüphanesi (kullanıcının görseli): üstte nur saçan Kur\'an-ı Kerim (süs, dokunulmaz), altında rafta yan yana dik duran 14 eser (soldan sağa Sözler … Muhâkemat), Said Nursî\'nin sözü ve levha; PDF\'i olan okuyucuda, olmayan RNK Neşriyat\'ın sitesinde açılır, ikisi de yoksa "yakında"; Kenz ile Güneş arası geçiş geçmişe yazılmaz', async () => {
   await page.locator('.tab--kenz').click();
   await sekmeOlsun('kenz');
   await page.locator('.tab--gunes').click();
   await sekmeOlsun('gunes');
   assert.equal(await page.locator('.tab--gunes').getAttribute('aria-current'), 'page');
-  const raf = await page.evaluate(() =>
-    Array.from(document.querySelectorAll('#view-gunes .cilt'), (e) => {
+  await page.evaluate(() => document.fonts.ready);
+  const raf = await page.evaluate(() => {
+    const r0 = document.querySelector('#view-gunes .raf').getBoundingClientRect();
+    return Array.from(document.querySelectorAll('#view-gunes .cilt'), (e) => {
       const r = e.getBoundingClientRect();
+      const cs = getComputedStyle(e);
       const etiket = e.getAttribute('aria-label') ?? e.querySelector('.visually-hidden').textContent;
-      return { ad: etiket.replace(/, (yakında|RNK Neşriyat sitesinde açılır)$/, ''), etiket: e.tagName, href: e.getAttribute('href'), hedef: e.getAttribute('target'), rel: e.getAttribute('rel'), dis: e.classList.contains('cilt--dis'), yakinda: e.classList.contains('cilt--yakinda'), yigin: e.closest('ul').classList.contains('yigin--sol') ? 'sol' : 'sag', x: r.left, w: r.width, h: r.height, mm: parseFloat(e.closest('li').style.getPropertyValue('--mm')) };
-    }),
-  );
+      return {
+        ad: etiket.replace(/, (yakında|RNK Neşriyat sitesinde açılır)$/, ''), etiket: e.tagName, href: e.getAttribute('href'), hedef: e.getAttribute('target'), rel: e.getAttribute('rel'), dis: e.classList.contains('cilt--dis'), yakinda: e.classList.contains('cilt--yakinda'),
+        x: r.left, y: r.top, w: r.width, h: r.height, sirtEn: e.querySelector('.cilt__sirt').getBoundingClientRect().width,
+        // her cilt rafın görselinin kendi dilimini gösterir: görsel rafın boyunda, cildin rafa göre yeri kadar kaydırılmış
+        gorsel: cs.backgroundImage.includes('raf'), boyut: cs.backgroundSize.split(' ').map(parseFloat), kayma: parseFloat(cs.backgroundPositionX) + (r.left - r0.left), rafEn: r0.width, rafBoy: r0.height,
+      };
+    });
+  });
   assert.deepEqual(raf.map((s) => s.ad), ESERLER);
   assert.deepEqual(raf.filter((s) => !s.yakinda && !s.dis).map((s) => [s.ad, s.href]), [['Sözler', '#/gunes/sozler'], ['Lem’alar', '#/gunes/lemalar'], ['Şuâlar', '#/gunes/sualar']]);
   // PDF'i olmayanlar yayınevinin okuma sitesinde (yeni sekmede); deneme listesinde Muhâkemat'ın adresi yok
@@ -1217,39 +1225,49 @@ await adim('Güneş kütüphanesi: üstte nurlu Kur\'an-ı Kerim (süs, dokunulm
     ],
   );
   assert.deepEqual(raf.filter((s) => s.yakinda).map((s) => s.ad), ['Muhâkemat']);
-  // İki düz yığın: ilk 7 sol, son 7 sağ; her yığında bütün ciltler aynı x'te (kaydırma, eğim yok)
-  assert.deepEqual(raf.map((s) => s.yigin), [...Array(7).fill('sol'), ...Array(7).fill('sag')]);
-  for (const [i, s] of raf.entries()) assert.ok(Math.abs(s.x - raf[i < 7 ? 0 : 7].x) < 0.5, `${s.ad} x ${s.x}`);
-  // Kitaplar fotoğraftaki gerçek kalınlıklarında: bant yüksekliği kalınlıkla orantılı (iki yığında tek ölçek),
-  // hepsi aynı enlikte (sırt boyu)
-  const olcek = raf.map((s) => s.h / s.mm);
-  assert.ok(Math.max(...olcek) - Math.min(...olcek) < 0.03, `ölçek ${olcek.map((o) => o.toFixed(3))}`);
-  assert.equal(raf.reduce((a, b) => (b.h > a.h ? b : a)).ad, 'Sözler');
-  assert.equal(raf.reduce((a, b) => (b.h < a.h ? b : a)).ad, 'Muhâkemat');
-  for (const s of raf) {
-    assert.ok(s.h >= 22 && s.w >= 150 && Math.abs(s.w - raf[0].w) < 0.5, `${s.ad} ${s.w}×${s.h}`);
+  // Tek raf: ciltler soldan sağa yan yana, birbirine değer (aralık, örtüşme yok); hepsi aynı boyda ve aynı hizada.
+  // Raf ekranın ortasında, kenar boşluklarıyla sığar (390'da 366 px)
+  for (const [i, s] of raf.entries()) {
+    assert.ok(Math.abs(s.y - raf[0].y) < 0.5 && Math.abs(s.h - raf[0].h) < 0.5, `${s.ad} ${s.y} ${s.h}`);
+    if (i) assert.ok(Math.abs(s.x - (raf[i - 1].x + raf[i - 1].w)) < 0.6, `${s.ad} ${raf[i - 1].ad} ile bitişik değil`);
     assert.equal(s.etiket, s.yakinda ? 'SPAN' : 'A');
+    assert.ok(s.gorsel && Math.abs(s.boyut[0] - s.rafEn) < 0.6 && Math.abs(s.boyut[1] - s.rafBoy) < 0.6 && Math.abs(s.kayma) < 0.6, `${s.ad} dilim ${JSON.stringify(s)}`);
   }
-  // sırt adları ten rengi EB Garamond; hiçbiri bandından taşmaz
-  const adlar = await page.locator('#view-gunes .cilt__ad > span').evaluateAll((l) =>
-    l.map((y) => {
-      const r = y.getBoundingClientRect();
-      const b = y.closest('.cilt').getBoundingClientRect();
-      return { renk: getComputedStyle(y).color, aile: getComputedStyle(y).fontFamily.split(',')[0], tasar: r.left < b.left || r.right > b.right || r.top < b.top - 0.5 || r.bottom > b.bottom + 0.5, boy: parseFloat(getComputedStyle(y).fontSize) };
+  assert.ok(Math.abs(raf[0].x - 12) < 1 && Math.abs(raf[13].x + raf[13].w - 378) < 1, `raf ${raf[0].x} … ${raf[13].x + raf[13].w}`);
+  assert.ok(raf[0].h >= 200, `cilt boyu ${raf[0].h}`);
+  // ciltlerin enleri görseldeki gibi: en kalın Sözler, en ince Muhâkemat (sırt yazısı alanı: cildin kendisi)
+  assert.equal(raf.reduce((a, b) => (b.sirtEn > a.sirtEn ? b : a)).ad, 'Sözler');
+  assert.equal(raf.reduce((a, b) => (b.sirtEn < a.sirtEn ? b : a)).ad, 'Muhâkemat');
+  // Sırt adları doğru yazılır (görseldeki bozuk yazılar yerine), yukarıdan aşağı, mercan EB Garamond; hiçbiri
+  // sırtından ve süslerin arasındaki alandan taşmaz. Altta her ciltte aynı boyda "Said Nursî".
+  const yazilar = await page.locator('#view-gunes .cilt__sirt').evaluateAll((l) =>
+    l.map((s) => {
+      const b = s.getBoundingClientRect();
+      const ad = s.querySelector('.cilt__ad > span');
+      const alan = s.querySelector('.cilt__ad').getBoundingClientRect();
+      const yazar = s.querySelector('.cilt__yazar > span');
+      const yalan = s.querySelector('.cilt__yazar').getBoundingClientRect();
+      const ra = ad.getBoundingClientRect();
+      const ry = yazar.getBoundingClientRect();
+      const cs = getComputedStyle(ad);
+      return {
+        ad: ad.innerText.replace(/\s+/g, ' '), yazar: yazar.textContent, renk: cs.color, aile: cs.fontFamily.split(',')[0], yon: `${cs.writingMode} ${cs.textOrientation}`,
+        tasar: ra.left < b.left - 0.5 || ra.right > b.right + 0.5 || ra.top < alan.top - 0.5 || ra.bottom > alan.bottom + 0.5 || ry.left < b.left - 0.5 || ry.right > b.right + 0.5 || ry.top < yalan.top || ry.bottom > yalan.bottom,
+        boy: parseFloat(cs.fontSize), yazarBoy: parseFloat(getComputedStyle(yazar).fontSize), gizli: s.getAttribute('aria-hidden'),
+      };
     }),
   );
-  assert.deepEqual(new Set(adlar.map((a) => `${a.renk}|${a.aile}|${a.tasar}`)), new Set(['rgb(248, 226, 212)|"EB Garamond"|false']));
-  assert.ok(Math.max(...adlar.map((a) => a.boy)) >= 20, `en büyük ad ${Math.max(...adlar.map((a) => a.boy))}`);
-  // uzun adlar da eski raftakinden (390'da 15,6 px) küçük değil: Kastamonu Lâhikası iki satır
-  assert.ok(adlar[ESERLER.indexOf('Kastamonu Lâhikası')].boy >= 15.6, `Kastamonu ${adlar[ESERLER.indexOf('Kastamonu Lâhikası')].boy}`);
-  // Bütün ciltler tek renk (#D7787B); sırtlarda süzgeç (filter) yok
-  const renkler = await page.locator('#view-gunes .cilt__deri').evaluateAll((l) => l.map((d) => [getComputedStyle(d).backgroundColor, getComputedStyle(d).filter, getComputedStyle(d.parentElement).filter]));
-  assert.deepEqual(new Set(renkler.map((r) => r.join())), new Set(['rgb(215, 120, 123),none,none']));
+  assert.deepEqual(yazilar.map((y) => y.ad), ESERLER);
+  assert.deepEqual(new Set(yazilar.map((y) => `${y.yazar}|${y.renk}|${y.aile}|${y.yon}|${y.tasar}|${y.gizli}`)), new Set(['Said Nursî|rgb(243, 102, 79)|"EB Garamond"|vertical-rl sideways|false|true']));
+  assert.equal(new Set(yazilar.map((y) => y.yazarBoy)).size, 1);
+  assert.ok(yazilar[0].boy >= 17, `Sözler ${yazilar[0].boy}`);
+  // uzun adlar da okunur boyda: Kastamonu Lâhikası tek satır, İman ve Küfür Muvâzeneleri iki satır
+  assert.ok(yazilar[ESERLER.indexOf('Kastamonu Lâhikası')].boy >= 9, `Kastamonu ${yazilar[ESERLER.indexOf('Kastamonu Lâhikası')].boy}`);
+  assert.equal(await page.locator('#view-gunes .cilt__ad').nth(ESERLER.indexOf('İman ve Küfür Muvâzeneleri')).locator('br').count(), 1);
   // ekran okuyucu nerede açılacağını da duyar
   assert.equal(await page.locator('#view-gunes .cilt[data-kitap="mektubat"]').getAttribute('aria-label'), 'Mektubat, RNK Neşriyat sitesinde açılır');
   assert.equal(await page.locator('#view-gunes .cilt--yakinda .visually-hidden').first().textContent(), 'Muhâkemat, yakında');
-  // yığının altında "… sitesinde açılır" yazısı yok
-  assert.equal(await page.locator('#view-gunes .gunes__not').count(), 0);
+  assert.equal(await page.locator('#view-gunes .raf').getAttribute('aria-labelledby'), 'gunes-baslik');
   assert.ok(!(await page.locator('#view-gunes').innerText()).includes('sitesinde açılır'));
   // dokununca kitap RNK'nın okuma sitesinde yeni sekmede açılır; uygulama yerinde kalır
   await context.route(/^https:\/\/rnk\.tr\//, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>Risale-i Nur</title>' }));
@@ -1260,24 +1278,43 @@ await adim('Güneş kütüphanesi: üstte nurlu Kur\'an-ı Kerim (süs, dokunulm
   assert.equal(await sekme(), 'gunes');
   assert.equal(hash(), '#/gunes');
   assert.equal(await page.locator('.acilis').count(), 0);
-  // Kur'an-ı Kerim yalnız süstür: ne bağlantı ne düğme; üstüne dokunulunca bir şey olmaz
+  // Kur'an-ı Kerim yalnız süstür: ne bağlantı ne düğme; üstüne dokunulunca bir şey olmaz. Çevresinde beyaz hâle ve
+  // yavaşça dönen ışınlar (nur); rafın hemen üstünde durur
   const mushaf = page.locator('#view-gunes .gunes__sahne');
   assert.equal(await mushaf.getAttribute('aria-hidden'), 'true');
-  const m = await mushaf.boundingBox();
-  assert.ok(m.width >= 140, `mushaf ${m.width}`);
-  assert.ok((await page.locator('#view-gunes .gunes__sahne-svg').boundingBox()).height >= 200);
-  await page.mouse.click(m.x + m.width / 2, m.y + m.height / 2);
+  const k = await page.evaluate(() => {
+    const img = document.querySelector('#view-gunes .gunes__mushaf');
+    const r = img.getBoundingClientRect();
+    const nur = getComputedStyle(document.querySelector('#view-gunes .gunes__nur'));
+    const hale = getComputedStyle(document.querySelector('#view-gunes .gunes__kuran'), '::before');
+    return { yuklu: img.complete && img.naturalWidth === 415, x: r.left, w: r.width, h: r.height, alt: r.bottom, rafUst: document.querySelector('#view-gunes .raf').getBoundingClientRect().top, nur: nur.animationName, isin: nur.backgroundImage.startsWith('repeating-conic-gradient'), hale: hale.boxShadow.includes('rgb(255, 255, 255)') };
+  });
+  assert.ok(k.yuklu && k.h >= 200 && Math.abs(k.x + k.w / 2 - 195) < 1 && Math.abs(k.alt - k.rafUst) < 4, `Kur'an ${JSON.stringify(k)}`);
+  assert.ok(k.nur === 'nur-don' && k.isin && k.hale, `nur ${JSON.stringify(k)}`);
+  await page.mouse.click(k.x + k.w / 2, k.alt - k.h / 2);
   await page.waitForTimeout(300);
   assert.equal(await sekme(), 'gunes');
-  assert.equal((await page.locator('#view-gunes h1').innerText()).replace(/\s+/g, ' '), 'RİSALE-İ NUR KÜLLİYATI');
-  // Hiçbir şey okunmamışken "kaldığın yer" yok; her şey ekrana sığar (kaydırma yok)
+  assert.equal(await page.locator('#view-gunes h1').textContent(), 'Risale-i Nur Külliyatı');
+  // Said Nursî'nin sözü (görseldeki satırlarıyla; son üç satır kalın) ve "Hakikatin Kaynağı Ne?" levhası (şimdilik yazı)
+  const soz = page.locator('#view-gunes .gunes__soz');
+  assert.equal(
+    (await soz.innerText()).replace(/\n/g, ' / '),
+    'Said Nursî: Risale-i Nur’da şahıs yok, / şahs-ı manevî var. Ben bir hiçim; / Risale-i Nur, Kur’an’ın malıdır, / Kur’an’dan süzülmüştür. / Şeref ve hüsün Kur’an’ındır.',
+  );
+  assert.equal((await soz.locator('strong').innerText()).replace(/\n/g, ' '), 'Risale-i Nur, Kur’an’ın malıdır, Kur’an’dan süzülmüştür. Şeref ve hüsün Kur’an’ındır.');
+  assert.deepEqual(await soz.evaluate((e) => [getComputedStyle(e).fontFamily.split(',')[0], getComputedStyle(e).fontStyle, getComputedStyle(e.querySelector('strong')).fontWeight]), ['Tinos', 'italic', '700']);
+  const levha = page.locator('#view-gunes .gunes__levha');
+  assert.equal((await levha.innerText()).replace(/\n/g, ' / '), 'Hakikatin Kaynağı Ne? / Risale-i Nur’un Ayna Tuttuğu Güneş?');
+  assert.equal(await levha.evaluate((e) => e.tagName + e.querySelectorAll('a, button').length), 'P0');
+  // Hiçbir şey okunmamışken "kaldığın yer" yok; her şey ekrana sığar (kaydırma yok), sırayla: Kur'an, raf, söz, levha
   assert.equal(await page.locator('#view-gunes .gunes__devam:not([hidden])').count(), 0);
-  const sigar = await page.evaluate(() => {
-    const alt = Math.max(...Array.from(document.querySelectorAll('#view-gunes .cilt'), (c) => c.getBoundingClientRect().bottom));
-    return alt <= document.querySelector('.tabbar').getBoundingClientRect().top - 15;
+  const sira = await page.evaluate(() => {
+    const kutu = (s) => document.querySelector(`#view-gunes ${s}`).getBoundingClientRect();
+    const g = document.querySelector('.gunes');
+    return { raf: kutu('.raf'), soz: kutu('.gunes__soz'), levha: kutu('.gunes__levha'), menu: document.querySelector('.tabbar').getBoundingClientRect().top, kaydirma: g.scrollHeight - g.clientHeight };
   });
-  assert.ok(sigar, 'raf alt menünün altında kalıyor');
-  assert.equal(await temaRengi(), '#FBF6F2');
+  assert.ok(sira.raf.bottom <= sira.soz.top && sira.soz.bottom <= sira.levha.top && sira.levha.bottom <= sira.menu - 15 && sira.kaydirma <= 0, JSON.stringify(sira));
+  assert.equal(await temaRengi(), '#F7EBEC');
   await page.goBack();
   await sekmeOlsun('ana');
 });
@@ -1291,6 +1328,16 @@ await adim('kitaba dokununca okuyucu tam ekran açılır: kapak, alt menü gizli
   await page.locator('#view-gunes .cilt[data-kitap="lemalar"]').click();
   // cilt raftan çekilip açılır (≈1 s), sonra okuyucu
   await page.waitForSelector('.acilis');
+  // uçan sırt raftakinin kopyasıdır: katman Güneş'in dışında olsa da yazısı aynı renk, aynı boy
+  const kopya = await page.evaluate(() => {
+    const y = document.querySelector('.acilis__sirt .cilt__ad > span');
+    const asil = document.querySelector('#view-gunes .cilt[data-kitap="lemalar"] .cilt__ad > span');
+    if (!y || !asil) return null;
+    const a = getComputedStyle(asil);
+    const k = getComputedStyle(y);
+    return { renk: k.color, ayniRenk: k.color === a.color, ayniBoy: k.fontSize === a.fontSize, ayniYazi: y.textContent === asil.textContent };
+  });
+  assert.deepEqual(kopya, { renk: 'rgb(243, 102, 79)', ayniRenk: true, ayniBoy: true, ayniYazi: true });
   await sekmeOlsun('kitap');
   await page.waitForFunction(() => !document.querySelector('.acilis'));
   await cizildi();
@@ -1547,7 +1594,7 @@ await adim('yatay geniş ekranda iki sayfa yan yana; kapak tek', async () => {
   }
 });
 
-await adim('telefon tarayıcısında (360 x 640) iki yığın ve kart menünün üstüne sığar, en ince bant (Muhâkemat) 22 px; hareket azaltılmışsa kitap geçişsiz açılır', async () => {
+await adim('telefon tarayıcısında (360 x 640) raf, söz, levha ve kart menünün üstüne sığar, en ince cilt (Sikke-i Tasdîk-i Gaybî) 17 px eninde; kaldığın yerdeki cilt raftan çekik, kurdelesi sarkar; hareket azaltılmışsa nur durur, kitap geçişsiz açılır', async () => {
   const c2 = await browser.newContext({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
   try {
     await kitapYolu(c2);
@@ -1557,16 +1604,27 @@ await adim('telefon tarayıcısında (360 x 640) iki yığın ve kart menünün 
     await p2.evaluate(() => localStorage.setItem('nuruhakikat.gunes.yer', JSON.stringify({ lemalar: { sayfa: 8, zaman: Date.now() } })));
     await p2.reload();
     await p2.waitForSelector('#view-gunes .gunes__devam');
+    await p2.evaluate(() => document.fonts.ready);
     const olcu = await p2.evaluate(() => {
       const menu = document.querySelector('.tabbar').getBoundingClientRect().top;
       const ciltler = Array.from(document.querySelectorAll('#view-gunes .cilt'), (c) => c.getBoundingClientRect());
       const kart = document.querySelector('#view-gunes .gunes__devam').getBoundingClientRect();
       const sahne = document.querySelector('#view-gunes .gunes__sahne').getBoundingClientRect();
-      return { menu, enInce: Math.min(...ciltler.map((r) => r.height)), enAlt: Math.max(...ciltler.map((r) => r.bottom)), kartAlt: kart.bottom, kartUst: kart.top, sahneUst: sahne.top, kaydirma: document.querySelector('.gunes').scrollHeight - innerHeight };
+      const levha = document.querySelector('#view-gunes .gunes__levha').getBoundingClientRect();
+      const kaldigin = document.querySelector('#view-gunes .cilt--kaldigin');
+      const kurdele = kaldigin.querySelector('.cilt__kurdele').getBoundingClientRect();
+      const ust = Math.max(...ciltler.map((r) => r.top));
+      return {
+        menu, enInce: Math.min(...ciltler.map((r) => r.width)), enAlt: Math.max(...ciltler.map((r) => r.bottom), levha.bottom), kartAlt: kart.bottom, kartUst: kart.top, sahneUst: sahne.top, kaydirma: document.querySelector('.gunes').scrollHeight - innerHeight,
+        kaldigin: kaldigin.dataset.kitap, cekik: ust - kaldigin.getBoundingClientRect().top, kurdeleAlt: kurdele.bottom - kaldigin.getBoundingClientRect().bottom,
+        nur: getComputedStyle(document.querySelector('#view-gunes .gunes__nur')).animationName,
+      };
     });
-    assert.ok(olcu.enInce >= 21.5, `en ince bant ${olcu.enInce}`);
+    assert.ok(olcu.enInce >= 16.5, `en ince cilt ${olcu.enInce}`);
     assert.ok(olcu.enAlt < olcu.kartUst && olcu.kartAlt <= olcu.menu, JSON.stringify(olcu));
     assert.ok(olcu.sahneUst >= 0 && olcu.kaydirma <= 0, JSON.stringify(olcu));
+    assert.ok(olcu.kaldigin === 'lemalar' && olcu.cekik >= 5 && olcu.kurdeleAlt >= 8, JSON.stringify(olcu));
+    assert.equal(olcu.nur, 'none');
     let gecis = false;
     await p2.exposeFunction('gecisGoruldu', () => (gecis = true));
     await p2.evaluate(() => new MutationObserver(() => document.querySelector('.acilis') && window.gecisGoruldu()).observe(document.body, { childList: true }));
@@ -1580,7 +1638,7 @@ await adim('telefon tarayıcısında (360 x 640) iki yığın ve kart menünün 
   }
 });
 
-await adim('kısa telefonlarda (375 x 553, 360 x 560, 320 x 568 çentikli) kart ve iki yığın menünün üstüne sığar; yatay telefonda Kur\'an solda, yığınlar sağda, kart okunur, kaydırma yok', async () => {
+await adim('kısa telefonlarda (375 x 553, 360 x 560, 320 x 568 çentikli) kart, raf, söz ve levha menünün üstüne sığar; yatay telefonda Kur\'an solda (altında levha ve kart), raf sağda, kart okunur, kaydırma yok', async () => {
   for (const [w, h, ust, yan = 0] of [[375, 553, 0], [360, 560, 0], [320, 568, 20], [844, 390, 0], [740, 360, 0], [568, 320, 0], [640, 360, 0], [667, 375, 0, 47], [740, 280, 0], [568, 250, 0]]) {
     const c2 = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
     try {
@@ -1604,21 +1662,21 @@ await adim('kısa telefonlarda (375 x 553, 360 x 560, 320 x 568 çentikli) kart 
         const yer = document.querySelector('#view-gunes .gunes__devam-yer');
         const ustYazi = document.querySelector('#view-gunes .gunes__devam-ust');
         const dugme = document.querySelector('#view-gunes .gunes__devam-dugme').getBoundingClientRect();
-        // Mushaf: çizimin (viewBox 240 x 190, ortalanmış) x 60..180 aralığı
-        const r = document.querySelector('#view-gunes .gunes__sahne-svg').getBoundingClientRect();
-        const k = Math.min(r.width / 240, r.height / 190);
-        const cx = r.left + r.width / 2;
+        const r = document.querySelector('#view-gunes .gunes__mushaf').getBoundingClientRect();
         const g = document.querySelector('.gunes');
+        // söz ve levha görünüyorsa onlar da menünün üstünde (yatay telefonda söz gizli)
+        const yazilar = ['.gunes__soz', '.gunes__levha'].map((s) => document.querySelector(`#view-gunes ${s}`)).filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect().bottom);
         return {
-          menu, enAlt: Math.max(...ciltler.map((c) => c.bottom), kart.bottom), kaydirma: g.scrollHeight - g.clientHeight, yatay: document.documentElement.scrollWidth - innerWidth,
-          mushafSol: cx - 60 * k, mushafSag: cx + 60 * k, yiginSol: Math.min(...ciltler.map((c) => c.left)),
+          menu, enAlt: Math.max(...ciltler.map((c) => c.bottom), kart.bottom, ...yazilar), kaydirma: g.scrollHeight - g.clientHeight, yatay: document.documentElement.scrollWidth - innerWidth,
+          mushafSol: r.left, mushafSag: r.right, mushafBoy: r.height, yiginSol: Math.min(...ciltler.map((c) => c.left)), soz: !!document.querySelector('#view-gunes .gunes__soz').offsetParent,
           adSigar: ad.clientWidth > 0 && ad.scrollWidth <= ad.clientWidth && yer.scrollWidth <= yer.clientWidth && ustYazi.getBoundingClientRect().height < 14,
           dugmeIcinde: dugme.right <= kart.right + 0.5, kartTasmaz: kartE.scrollWidth <= kartE.clientWidth,
         };
       });
       assert.ok(o.kaydirma <= 0 && o.yatay <= 0 && o.enAlt <= o.menu - 15, `${w}x${h} ${JSON.stringify(o)}`);
       assert.ok(o.adSigar && o.dugmeIcinde && o.kartTasmaz, `${w}x${h} kart ${JSON.stringify(o)}`);
-      if (w > h) assert.ok(o.mushafSol >= yan - 0.5 && o.mushafSag <= o.yiginSol, `${w}x${h} yatayda Mushaf solda, ekranda ${JSON.stringify(o)}`);
+      if (w > h) assert.ok(o.mushafSol >= yan - 0.5 && o.mushafSag <= o.yiginSol && !o.soz, `${w}x${h} yatayda Mushaf solda, ekranda ${JSON.stringify(o)}`);
+      else assert.ok(o.soz && o.mushafBoy >= 60, `${w}x${h} dikeyde söz ve Kur'an ${JSON.stringify(o)}`);
     } finally {
       await c2.close();
     }
@@ -1754,7 +1812,7 @@ await adim('masaüstünde: kütüphane ortada bir sütun; ipucu Escape\'i söyle
   }
 });
 
-await adim('gerçek kitap listesiyle (PDF yok): 14 eser RNK Neşriyat\'ın okuma sitesinde (rnk.tr) açılır, 360 × 640\'ta iki yığın sığar (altta not yok); Menba\'da "Kitapta oku" kitabı orada videonun sayfasında yeni sekmede açar', async () => {
+await adim('gerçek kitap listesiyle (PDF yok): 14 eser RNK Neşriyat\'ın okuma sitesinde (rnk.tr) açılır, 360 × 640\'ta raf, söz ve levha sığar (görseller yüklenir); Menba\'da "Kitapta oku" kitabı orada videonun sayfasında yeni sekmede açar', async () => {
   const c2 = await browser.newContext({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true });
   try {
     await c2.route(/^https:\/\/rnk\.tr\//, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>Risale-i Nur</title>' }));
@@ -1770,12 +1828,14 @@ await adim('gerçek kitap listesiyle (PDF yok): 14 eser RNK Neşriyat\'ın okuma
     assert.deepEqual(raf, ESERLER.map((ad, i) => [`${ad}, RNK Neşriyat sitesinde açılır`, `https://rnk.tr/r?s=tr&b=${KIMLIK[i]}`, '_blank', 'cilt cilt--dis']));
     assert.equal(await p2.locator('#view-gunes .gunes__not').count(), 0);
     assert.ok(!(await p2.locator('#view-gunes').innerText()).includes('sitesinde açılır'));
+    await p2.waitForFunction(() => document.querySelector('#view-gunes .gunes__mushaf').complete);
     const olcu = await p2.evaluate(() => {
       const menu = document.querySelector('.tabbar').getBoundingClientRect().top;
       const ciltler = Array.from(document.querySelectorAll('#view-gunes .cilt'), (c) => c.getBoundingClientRect());
-      return { menu, enInce: Math.min(...ciltler.map((r) => r.height)), enAlt: Math.max(...ciltler.map((r) => r.bottom)), kaydirma: document.querySelector('.gunes').scrollHeight - innerHeight };
+      const levha = document.querySelector('#view-gunes .gunes__levha').getBoundingClientRect();
+      return { menu, enInce: Math.min(...ciltler.map((r) => r.width)), enAlt: Math.max(...ciltler.map((r) => r.bottom), levha.bottom), kaydirma: document.querySelector('.gunes').scrollHeight - innerHeight, mushaf: document.querySelector('#view-gunes .gunes__mushaf').naturalWidth };
     });
-    assert.ok(olcu.enInce >= 22 && olcu.enAlt <= olcu.menu - 15 && olcu.kaydirma <= 0, JSON.stringify(olcu));
+    assert.ok(olcu.enInce >= 16.5 && olcu.enAlt <= olcu.menu - 15 && olcu.kaydirma <= 0 && olcu.mushaf === 415, JSON.stringify(olcu));
     // Menba: Şuâlar'ın PDF'i yok; "Kitapta oku" RNK'nın okuma sitesinde videonun sayfasını (203) açar
     await p2.goto(baseGercek + `#/oku/${F}`);
     await p2.waitForSelector('.reel[data-aktif]');

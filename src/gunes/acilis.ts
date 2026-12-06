@@ -1,12 +1,13 @@
-// Kitap açılışı: yığındaki yatık cilt kalkar, dönerek ön kapağını gösterir ve okuyucudaki sayfanın yerine gelir;
+// Kitap açılışı: raftaki dik cilt kalkar, dönerek ön kapağını gösterir ve okuyucudaki sayfanın yerine gelir;
 // kapak açılır, altından sayfa görünür, sonra okuyucu. Toplam ≈ 1 s. Kitabın kendisi (sırt, kapak, sayfa) üç
-// boyutlu bir kutudur: sırt sol kenara diktir; kutu 90° dönükken sırt, düzken kapak bize bakar. Yığında kitap
-// yatıktır (sırt boyu = bandın eni, kalınlık = bandın yüksekliği): kutu -90° yatık başlar, kalkarken doğrulur.
+// boyutlu bir kutudur: sırt sol kenara diktir; kutu 90° dönükken sırt, düzken kapak bize bakar. Rafta kitap diktir
+// (sırt boyu = cildin yüksekliği, kalınlık = cildin eni): kutu 90° dönük, sırtı raftaki cildin tam üstünde başlar.
 // Geçiş başlarken zemin okuyucunun rengine bürünür; zemin örtünce adrese gidilir (okuyucu altta açılır).
 import { kapakSvg } from './kapak';
+import { GUNES_CILT } from './ortak';
 
 export interface AcilisSecenek {
-  /** Dokunulan cilt (yığındaki sırt bandı) */
+  /** Dokunulan cilt (raftaki dik sırt) */
   kaynak: HTMLElement;
   /** Kitabın adı (kapakta) */
   ad: string;
@@ -34,9 +35,9 @@ export function kitapAcilisi(o: AcilisSecenek): void {
   };
   if (!r.width || !r.height || !W || !H || typeof Element.prototype.animate !== 'function') return git();
 
-  // bant boyu (sırt uzunluğu) ↔ sayfa yüksekliği; kalınlık sayfa biriminde
-  const s = r.width / H;
-  const D = r.height / s;
+  // sırt boyu (cildin yüksekliği) ↔ sayfa yüksekliği; kalınlık (cildin eni) sayfa biriminde
+  const s = r.height / H;
+  const D = r.width / s;
   const el = (sinif: string) => {
     const e = document.createElement('div');
     e.className = sinif;
@@ -55,10 +56,10 @@ export function kitapAcilisi(o: AcilisSecenek): void {
   sayfa.style.background = o.kagit;
   const kapak = el('acilis__kapak');
   const on = el('acilis__kapak-on');
-  on.innerHTML = kapakSvg(`acilis${++sayac}`, o.ad);
+  on.innerHTML = kapakSvg(`acilis${++sayac}`, o.ad, GUNES_CILT);
   const arka = el('acilis__kapak-arka');
   kapak.append(on, arka);
-  // sırt: yığındaki bandın kopyası, tam aynı görünsün diye kendi boyunda çizilip ölçeklenir
+  // sırt: raftaki cildin kopyası (görselin dilimi ve sırt yazısı), tam aynı görünsün diye kendi boyunda çizilip ölçeklenir
   const sirt = el('acilis__sirt');
   Object.assign(sirt.style, { width: `${D}px`, height: `${H}px` });
   const kopya = o.kaynak.cloneNode(true) as HTMLElement;
@@ -66,12 +67,19 @@ export function kitapAcilisi(o: AcilisSecenek): void {
   kopya.removeAttribute('aria-label');
   kopya.querySelector('.cilt__kurdele')?.remove();
   kopya.classList.remove('cilt--kaldigin');
-  // katman Güneş'in dışında: yazı boyu ve optik kaydırma kaynaktan taşınır (CSS değişkenleri Güneş'e bağlı)
-  const asil = o.kaynak.querySelector<HTMLElement>('.cilt__ad > span');
-  const ad = kopya.querySelector<HTMLElement>('.cilt__ad > span');
-  if (asil && ad) ad.style.fontSize = getComputedStyle(asil).fontSize;
-  kopya.style.setProperty('--dy', (o.kaynak.parentElement && getComputedStyle(o.kaynak.parentElement).getPropertyValue('--dy').trim()) || '0');
-  // bant sırt yüzüne 90° saat yönünde yatırılır; kutu -90° yatık başladığı için ekranda yine yatay ve okunur
+  // katman Güneş'in dışında: ölçek (--g, Güneş'e bağlı) yerine hesaplanmış değerler, dilimin ölçüleri ve yazı rengi taşınır
+  const cs = getComputedStyle(o.kaynak);
+  kopya.style.backgroundSize = cs.backgroundSize;
+  kopya.style.backgroundPosition = cs.backgroundPosition;
+  for (const ozellik of ['--x', '--w', '--yx', '--yw', '--em', '--hm', '--dy', '--sirt-yazi']) {
+    const deger = cs.getPropertyValue(ozellik).trim();
+    if (deger) kopya.style.setProperty(ozellik, deger);
+  }
+  for (const secici of ['.cilt__ad > span', '.cilt__yazar > span']) {
+    const asil = o.kaynak.querySelector<HTMLElement>(secici);
+    const yazi = kopya.querySelector<HTMLElement>(secici);
+    if (asil && yazi) yazi.style.fontSize = getComputedStyle(asil).fontSize;
+  }
   Object.assign(kopya.style, {
     position: 'absolute',
     left: '0',
@@ -79,8 +87,8 @@ export function kitapAcilisi(o: AcilisSecenek): void {
     width: `${r.width}px`,
     height: `${r.height}px`,
     margin: '0',
+    transform: `scale(${1 / s})`,
     transformOrigin: '0 0',
-    transform: `translateX(${D}px) rotate(90deg) scale(${1 / s})`,
   });
   sirt.append(kopya);
   kitap.append(sayfa, kapak, sirt);
@@ -89,15 +97,15 @@ export function kitapAcilisi(o: AcilisSecenek): void {
   document.body.append(katman);
   surenAcilis = katman;
 
-  // yığından kalkış: kutu 90° (sırtı bize) ve -90° yatık, sırt yüzü bandın tam üstünde → kalkıp döner → ortada,
-  // kapak bize bakar
-  const tx0 = r.left + r.width / 2 - x;
-  const ty0 = r.top - (y + H / 2);
+  // raftan kalkış: kutu 90° dönük (sırtı bize), sırt yüzü cildin tam üstünde (sırt kutunun sol kenarında: kutu
+  // dönünce yüzün sağ kenarı kutunun çıkış noktasına gelir) → kalkıp döner → ortada, kapak bize bakar
+  const tx0 = r.right - x;
+  const ty0 = r.top + r.height / 2 - (y + H / 2);
   const ucus = kitap.animate(
     [
-      { transform: `translate(${tx0}px, ${ty0}px) rotateZ(-90deg) scale(${s}) rotateY(90deg)` },
-      { transform: `translate(${tx0 * 0.85}px, ${ty0 - 40}px) rotateZ(-62deg) scale(${s * 1.25}) rotateY(76deg)`, offset: 0.3 },
-      { transform: 'translate(0px, 0px) rotateZ(0deg) scale(1) rotateY(0deg)' },
+      { transform: `translate(${tx0}px, ${ty0}px) scale(${s}) rotateY(90deg)` },
+      { transform: `translate(${tx0 * 0.85}px, ${ty0 * 0.85 - 40}px) scale(${s * 1.25}) rotateY(76deg)`, offset: 0.3 },
+      { transform: 'translate(0px, 0px) scale(1) rotateY(0deg)' },
     ],
     { duration: 560, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'both' },
   );

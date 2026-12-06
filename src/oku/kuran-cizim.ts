@@ -1,7 +1,7 @@
 // Kur'an-ı Kerim, rahlesiz ve güneş gibi: inci beyazı mushaf (tek ince yaldız pervaz, aynı tonda kabartma dilimli
 // şemse ve ince salbekler, şemsenin ortasında basılı vesika içinde küçük altın "Kur’an"; sırtı sağda, mushaf sağdan
 // açılır) ve çevresinden nur: yumuşak altın ışın kamaları, aralarında varak tığları, kitabın çevresinde ak hale.
-// Güneş'in sahnesi ve Menba çizimi bunu kullanır. Koordinatlar 240 x 190'lık çizim alanına göredir; ışınlar alanın
+// Menba çizimi bunu kullanır (Güneş'te kullanıcının görselindeki Kur'an vardır). Koordinatlar 240 x 190'lık çizim alanına göredir; ışınlar alanın
 // dışına taşar (çağıranın svg'si overflow: visible). Çizimde nokta (daire) yoktur.
 
 /** Sayıyı iki ondalığa yuvarlar, gereksiz sıfırları atar: 12.50 → "12.5", 12.00 → "12" */
@@ -66,7 +66,7 @@ function salbek(cx: number, cy: number, w: number, h: number): string {
 export const NUR = { W: 240, H: 190, cx: 120, cy: 95 } as const;
 
 export interface KuranSecenek {
-  /** Işık gücü: 1 = Güneş; Menba .9 */
+  /** Işık gücü: varsayılan 1; Menba .9 */
   nur?: number;
   /** Işınların sıfıra indiği yarıçap (çizim birimi): varsayılan 168; Menba 128, ki nur çizimin içinde kalsın */
   r?: number;
@@ -89,7 +89,7 @@ export interface KuranSecenek {
  *                  ortasında basılı vesika ve içinde küçük altın "Kur’an" (EB Garamond 600, 8,6 birim)
  * Süzgeçler: 3 bulanıklık + 1 gren (feTurbulence). Bütün kimlikler p önekiyle başlar.
  *
- * @param p kimlik öneki (Güneş 'gs', Menba 'menbaN-k')
+ * @param p kimlik öneki (Menba 'menbaN-k')
  */
 export function kuranSvg(p: string, o: KuranSecenek = {}): string {
   const nur = o.nur ?? 1;

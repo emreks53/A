@@ -14,10 +14,11 @@ src/styles.css             Renkler, yazı tipleri, ana ekran ve alt menü ölç�
 src/assets/bg/             Ana ekranın arka planı: 12 en-boy oranı × 2 genişlik (AVIF / WebP), bir JPG yedek
 src/assets/icons/          Düğüm (kullanıcının logosu; videolardaki soluk im). Alt menünün simgeleri (karası belli
                            sade dünya, güneş) ve düğüm (#dugum) index.html'in içindedir
-src/assets/fonts/          EB Garamond 500/600/500 italik (başlıklar, kitap sırtları), Tinos Bold Italic (okuyucu başlıkları) ve
-                           Encode Sans 500/600/700 (arayüz) — kendi sunucumuzdan
+src/assets/fonts/          EB Garamond 500/600/500 italik (başlıklar, kitap sırtları), Tinos italik 400/700 (okuyucu başlıkları,
+                           Güneş'teki söz) ve Encode Sans 500/600/700 (arayüz) — kendi sunucumuzdan
 src/kenz/                  Kenz ekranı: kitap kitap video kütüphanesi (kutuphane.ts, kenz.ts)
 src/gunes/                 Güneş: Risale-i Nur kütüphanesi (gunes.ts) ve PDF okuyucu (okuyucu.ts, pdf.ts: pdf.js)
+src/assets/gunes/          Güneş'in Kur'an'ı ve Külliyat rafı: kullanıcının görselinden kesilmiş saydam WebP'ler (sırt yazıları silinmiş)
 src/oku/                   Oku: dikey video akışı (akis.ts), sağa kaydırıp çıkma (kaydir-cik.ts), Neşret, oynatma hızı (hiz.ts), Menba
                            (menba.ts; Külliyat yığınları çizimi menba-cizim.ts; nurlu Kur'an-ı Kerim kuran-cizim.ts)
 content/oku/videolar.json  Oku akışındaki videolar (akış her açılışta karışık sırada); "Oku: video ekleme" bölümüne bakın
@@ -49,7 +50,7 @@ Ayrı bir ekran: çok açık, ten rengi fildişi zeminde sade bir kütüphane (l
 kitapta da **bölümüne** göre gruplanır.
 
 - Kitaplar RNK Neşriyat kütüphanesindeki sırayla gelir (Sözler, Mektubat, Lem’alar, Şuâlar, …); her kitabın başında
-  Güneş'teki yığınlarla aynı küçük, yatık bir cilt sırtı (#D7787B, kalınlığı fotoğraftaki orandan), adı ve video sayısı vardır. Altında bölümler (ör. **ON YEDİNCİ
+  Menba'daki yığınlarla aynı küçük, yatık bir cilt sırtı (#D7787B, kalınlığı fotoğraftaki orandan), adı ve video sayısı vardır. Altında bölümler (ör. **ON YEDİNCİ
   LEM’A**), bölümlerde videolar; ikisi de kitaptaki sayfa sırasıyla (ör. Onuncu Söz, sonra Yirmi Birinci Söz'ün
   287, 288 ve 289. sayfaları).
 - Kartta önizleme görseli ve süre, videonun adı (geçtiği yer: *On Yedinci Lem’a’dan*), kısım ve sayfa
@@ -62,25 +63,30 @@ kitapta da **bölümüne** göre gruplanır.
 
 ## Güneş
 
-Çok açık, ten rengi fildişi zeminde inci beyazı bir Kur’an-ı Kerim, rahlesiz; çevresinden güneş gibi nur çıkar
-(yumuşak altın ışın kamaları ve aralarında ince varak çizgileri). Kapağında tek ince yaldız pervaz, aynı tonda kabartma
-şemse ve ortasında küçük, altın renkli "Kur’an" yazısı vardır; Kur'an yalnız süstür, dokunulmaz. Altında iki düz yığında
-Risale-i Nur Külliyatı'nın 14 eseri, RNK Neşriyat kütüphanesindeki sırayla, sütun sütun: solda Sözler … Barla Lâhikası
-(üstten alta), sağda Kastamonu Lâhikası … Muhâkemat (en sağ altta). Kısa olan sağ yığının üstünde
-"RİSALE-İ NUR KÜLLİYATI" yazar.
+Kullanıcının görseli: çok açık pembe zeminde mavi, kabartmalı bir Kur’an-ı Kerim; çevresinden beyaz nur saçılır
+(hemen çevresinde nefes alır gibi yumuşak, beyaz bir hale; arkasında ağır ağır dönen ince beyaz ışınlar; hareket
+azaltılmışsa ikisi de durur). Kur'an yalnız süstür, dokunulmaz. Altında rafta dik duran 14 koyu kırmızı cilt:
+Risale-i Nur Külliyatı'nın eserleri, RNK Neşriyat kütüphanesindeki sırayla soldan sağa (Sözler … Muhâkemat). Rafın
+altında Said Nursî'nin sözü (*Risale-i Nur’da şahıs yok, şahs-ı manevî var. Ben bir hiçim;* ***Risale-i Nur,
+Kur’an’ın malıdır, Kur’an’dan süzülmüştür. Şeref ve hüsün Kur’an’ındır.***) ve lacivert levha: *Hakikatin Kaynağı
+Ne? / Risale-i Nur’un Ayna Tuttuğu Güneş?* (şimdilik yalnız yazı; dokunulmaz).
 
-- Her eser yatık duran, sırtı bize bakan gerçekçi bir deri cilttir (kullanıcının RNK Külliyat fotoğrafındaki gibi):
-  hepsi aynı renk (#D7787B), yuvarlak sırt, iki uçta kabartma başlık bandı, çift sırt, ip oluğu ve başlığa bakan
-  gözyaşı + ok motifli dantel şeridi; ortada ten rengi (#F8E2D4), hafif kabartma EB Garamond ad (390 px'lik ekranda
-  21 px; uzun adlar bant enine sığacak kadar küçülür). Kalınlıklar fotoğraftaki oranlardır (`oku/ortak.ts`,
-  `KALINLIK`: kalınlık / sırt boyu), iki yığında tek ölçekle; ölçek menünün üstündeki boşluğa göre seçilir
-  (Kur'an kesilmeden önce yığınlar küçülür). En kalın Sözler, en ince Muhâkemat (390 × 844'te 26 px, 360 × 640'ta 23 px).
+- Kur'an ve raf görselden kesilmiş saydam WebP'lerdir (`src/assets/gunes/kuran.webp`, `raf.webp`). Görseldeki sırt
+  yazılarının bir kısmı bozuk olduğu için hepsi silindi ve canlı yazıyla yeniden dizildi: eser adı ve altında
+  "Said Nursî", sırt boyunca dikey, mercan rengi (#F3664F), hafif kabartma EB Garamond. Uzun adlar hangisi daha
+  iri yazı veriyorsa bir ya da iki satıra dizilir ve sırta sığacak kadar küçülür (390 × 844'te Sözler 17,7 px, en
+  küçüğü 7,8 px). Söz Tinos italiktir (ilk iki satır düz, son üçü kalın), levha EB Garamond.
+- Raf, ekran okuyucuya "Risale-i Nur Külliyatı" başlıklı bir listedir; her cilt görselin kendi dilimi ve kendi
+  bağlantısıdır (eserin adı duyulur, sırt yazısı ayrıca okunmaz). Ölçek ekranın enine ve menünün üstündeki boşluğa
+  göre seçilir, görselin oranları korunur (390 × 844'te raf 366 px eninde); kısa ekranda önce Kur'an küçülür.
+  Yatay telefonda Kur'an ve levha solda, raf sağdadır; yer kalmadığı için söz gizlenir (çok alçak ekranda levha da).
 - PDF'i okuyucuda olmayan eser, listede bağlantısı varsa yayınevinin okuma sitesinde açılır (şimdi RNK Neşriyat'ın
   okuma sitesi `rnk.tr`; tarayıcıda yeni sekmede, telefon uygulamasında sistem tarayıcısında; ekran okuyucu bunu
   bağlantının adında duyar). Ne PDF'i ne bağlantısı olan eser soluk görünür ve "yakında" yazar; dokunulmaz.
-- En son okunan kitap için yığınların altında **Kaldığın yer** kartı çıkar (kitap, bölüm, sayfa); dokununca
-  okuyucu o sayfada açılır.
-- Kitaba dokununca cilt yığından kalkar, dönüp kapağını gösterir, kapak açılır ve okuyucu tam ekran açılır
+- En son okunan kitap için levhanın altında **Kaldığın yer** kartı çıkar (kitap, bölüm, sayfa); dokununca
+  okuyucu o sayfada açılır. O kitabın cildi rafta biraz yukarı çekilmiş durur, altından kurdelesi sarkar.
+- Kitaba dokununca cilt raftan çekilir, dönüp kapağını gösterir (aynı koyu kırmızı deri, #961D1A), kapak açılır ve
+  okuyucu tam ekran açılır
   (`#/gunes/<kitap>/<sayfa>`; alt menü yoktur). Hareket azaltılmışsa geçiş oynatılmaz. Sayfalar PDF'te basıldığı
   gibi gösterilir, metne dokunulmaz.
   - Yana kaydırmak, kenarlara dokunmak ya da ok tuşları sayfa çevirir; ortaya dokunmak üst ve alt çubuğu
@@ -307,8 +313,8 @@ npm run assets:native
 
 - Uygulama kimliği `com.nuruhakikat.app`, adı `Nur-u Hakikat` (`capacitor.config.ts`, Android `build.gradle` /
   `strings.xml`, iOS proje dosyası). Mağazaya ilk gönderimden sonra kimlik değiştirilemez.
-- Başlık ve sırt yazı tipi EB Garamond (OFL), arayüz yazı tipi Encode Sans (OFL), okuyucu başlıklarında Tinos (Apache 2.0);
-  hepsi uygulamayla birlikte gelir.
+- Başlık ve sırt yazı tipi EB Garamond (OFL), arayüz yazı tipi Encode Sans (OFL), okuyucu başlıklarında ve Güneş'teki sözde
+  Tinos (kalın italik Apache 2.0; düz italik @fontsource/tinos 5.3.1'den, OFL); hepsi uygulamayla birlikte gelir.
 - Videolar `emreks53/B` deposundan: *On Birinci Şuâ'dan* (Altıncı Mesele, fenler Hâlık'ı tanıttırır;
   `claude/kurzgesagt-style-turkish-video-2on8vi` dalı) ve *On Yedinci Lem'a'dan* (ihlas;
   `claude/kurzgesagt-style-video-p5a1gi` dalı). Kaynakları ve lisansları o dallarda; künyesi Menba'da.

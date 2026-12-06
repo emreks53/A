@@ -1,5 +1,5 @@
-// Menba çizimi: üstte nurlu Kur'an-ı Kerim (kuran-cizim.ts, Güneş'tekiyle aynı; 0,6 ölçek), altında Risale-i Nur
-// Külliyatı'nın 14 cildi iki küçük düz yığında (Güneş'teki sıra ve fotoğraftaki kalınlık oranları), hepsi #D7787B
+// Menba çizimi: üstte nurlu Kur'an-ı Kerim (kuran-cizim.ts; 0,6 ölçek), altında Risale-i Nur
+// Külliyatı'nın 14 cildi iki küçük düz yığında (Külliyat sırası ve fotoğraftaki kalınlık oranları), hepsi #D7787B
 // deri ciltte, adları ten rengi kabartma. Videonun geçtiği eser yığından dışa doğru çekilmiştir: gölgeli, tam
 // adıyla; arkasında yumuşak bir boş yuva kalır. Öteki ciltler kısa adlarıyla. Nokta (daire) yoktur.
 // Ölçüler 390 x 312'lik çizim alanına göredir.
@@ -28,7 +28,7 @@ export interface DantelRenk {
 /**
  * Sırtın dantel şeridinin kabartma karosu (viewBox 0 0 80 70 içeriği): koyu kopya sağ alta, açık kopya sol üste,
  * üstte soluk yüz. ayna: sağ uçtaki karo (motif başlığa, yani sola bakar; ışık yine sol üstten). Menba ve kapak
- * bunu <pattern> içinde kullanır; Güneş'teki sırt aynı karonun CSS veri adresini (--dantel-sol/-sag) kullanır.
+ * bunu <pattern> içinde kullanır.
  */
 export function danteKaroSvg(ayna: boolean, renk: DantelRenk = { koyu: 'rgb(70,14,22)', acik: 'rgb(255,240,234)', yuz: 'rgb(255,236,230)' }): string {
   const sekil = ayna ? `<g transform="translate(80 0) scale(-1 1)">${MOTIF}</g>` : MOTIF;
