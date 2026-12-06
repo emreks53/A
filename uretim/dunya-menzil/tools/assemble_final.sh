@@ -7,10 +7,14 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ANIM=${1:?anim master}; MIX=${2:?mix wav}; OUT=${3:?out mp4}
 PHOTO=ending/photo/kir-manzarasi_kaynak.png
+CAP=ending/photo/kaynak_yazisi.png   # source caption, laid over the photo (the photo itself is untouched)
+python3 tools/make_caption.py "$CAP"
 DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$ANIM")
-ffmpeg -y -loglevel error -i "$ANIM" -loop 1 -framerate 30 -t 5 -i "$PHOTO" -i "$MIX" -filter_complex "\
+ffmpeg -y -loglevel error -i "$ANIM" -loop 1 -framerate 30 -t 5 -i "$PHOTO" -i "$MIX" -loop 1 -framerate 30 -t 5 -i "$CAP" -filter_complex "\
 [0:v]format=yuv444p,tpad=stop_mode=clone:stop_duration=0.5,fps=30,settb=1/30[a];\
-[1:v]scale=-2:1920:flags=lanczos,crop=1080:1920,setsar=1,format=yuv444p,fps=30,settb=1/30[b];\
+[1:v]scale=-2:1920:flags=lanczos,crop=1080:1920,setsar=1,format=rgba,fps=30,settb=1/30[ph];\
+[3:v]format=rgba,fade=t=in:st=0.9:d=0.9:alpha=1,fps=30,settb=1/30[cap];\
+[ph][cap]overlay=0:0:format=auto,format=yuv444p[b];\
 [a][b]xfade=transition=fade:duration=0.5:offset=${DUR}[v];\
 [2:a]afade=t=out:st=98.9:d=0.46[aud]" \
   -map "[v]" -map "[aud]" -c:v libx264 -preset slow -crf 18 -maxrate 9M -bufsize 18M -pix_fmt yuv420p \
