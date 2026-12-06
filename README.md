@@ -221,8 +221,8 @@ vardır; yalnız klavyeyle odaklanınca belirir, dokunmatik ekranda hiç görün
      okunur. `kapak` video yüklenirken görünen ilk kare, `onizleme` Kenz kartının ve paylaşılan bağlantının
      önizleme görselidir.
 
-Şimdilik videolar uygulamayla birlikte gelir (dokuz video ≈ 185 MB). Video sayısı artınca bir video barındırma
-hizmetine (Cloudflare Stream, Bunny vb.) taşınmalı; `video` alanına tam adres yazılabilecek şekilde
+Şimdilik videolar uygulamayla birlikte gelir (28 video ≈ 500 MB; Android paketi de bu kadar büyür). Video sayısı
+artınca bir video barındırma hizmetine (Cloudflare Stream, Bunny vb.) taşınmalı; `video` alanına tam adres yazılabilecek şekilde
 genişletilir.
 
 ### Paylaşılan bağlantının uygulamada açılması

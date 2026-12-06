@@ -82,7 +82,8 @@ describe('akisOku', () => {
   it('gerçek video listesini okur', () => {
     const akis = akisOku(join(kok, 'content/oku/videolar.json'), join(kok, 'public'));
     expect(akis.site).toBe('https://emreks53.github.io/A/');
-    // sıra: Drive'daki "Animasyon ders" klasörünün numaraları (1, 2.1, 2.2, 3, 4, 6, 7, 8, 9)
+    // sıra: Drive'daki "Animasyon ders" klasörünün numaraları (1, 2.1, 2.2, 3, 4, 6, 7, 8, 9), sonra
+    // "Nur-u Hakikat videoları" klasörünün yeni numaraları (1.2, 5, 10, 11, …, 26)
     expect(akis.videolar.map((v) => [v.id, v.baslik, v.kitap, v.bolum, sureYazisi(v.sure), menbaYazisi(v), etiketYazisi(v.etiketler)])).toEqual([
       ['ihlas', "On Yedinci Lem'a'dan", "Lem'alar", "On Yedinci Lem'a", '1:59', "Lem'alar, On Yedinci Lem'a, 154. sayfa", '#ihlas #muhabbet #kurtuluş'],
       ['fenler-haliki-tanittirir', "On Birinci Şuâ'dan", 'Şuâlar', 'On Birinci Şuâ', '2:05', 'Şuâlar, On Birinci Şuâ, Altıncı Mesele, 203. sayfa', '#fenler #marifetullah #tefekkür'],
@@ -93,6 +94,25 @@ describe('akisOku', () => {
       ['nimet-ve-sukur', "Otuzuncu Lem'a'dan", "Lem'alar", "Otuzuncu Lem'a", '1:19', "Lem'alar, Otuzuncu Lem'a, 381. sayfa", '#hayat #nimet #şükür'],
       ['hastaya-teselli', "Yirmi Beşinci Lem'a'dan", "Lem'alar", "Yirmi Beşinci Lem'a", '0:56', "Lem'alar, Yirmi Beşinci Lem'a, Birinci Deva, 239. sayfa", '#hastalık #sabır #ömür'],
       ['gul-ve-beka', "Onuncu Söz'den", 'Sözler', 'Onuncu Söz', '1:12', 'Sözler, Onuncu Söz, 81. sayfa', '#haşir #rahmet #beka'],
+      ['insanin-cihazati', "Otuz İkinci Söz'den", 'Sözler', 'Otuz İkinci Söz', '2:19', 'Sözler, Otuz İkinci Söz, Üçüncü Mevkıf, 712. sayfa', '#cihazat #şükür #mükâfat'],
+      ['iman-ve-marifetullah', "Yedinci Şuâ'dan", 'Şuâlar', 'Yedinci Şuâ', '1:07', 'Şuâlar, Yedinci Şuâ, 100. sayfa', '#iman #marifetullah #ibadet'],
+      ['salih-ahbaba-muhabbet', "Otuz İkinci Söz'den", 'Sözler', 'Otuz İkinci Söz', '0:40', 'Sözler, Otuz İkinci Söz, Üçüncü Mevkıf, 715. sayfa', '#muhabbet #sohbet #cennet'],
+      ['enbiya-ve-evliyaya-muhabbet', "Otuz İkinci Söz'den", 'Sözler', 'Otuz İkinci Söz', '0:38', 'Sözler, Otuz İkinci Söz, Üçüncü Mevkıf, 715. sayfa', '#muhabbet #şefaat #evliya'],
+      ['guzel-seylere-muhabbet', "Otuz İkinci Söz'den", 'Sözler', 'Otuz İkinci Söz', '0:50', 'Sözler, Otuz İkinci Söz, Üçüncü Mevkıf, 715. sayfa', '#bahar #esma #cennet'],
+      ['bugunun-kiymeti', "Yirmi Birinci Söz'den", 'Sözler', 'Yirmi Birinci Söz', '0:30', 'Sözler, Yirmi Birinci Söz, 291. sayfa', '#ömür #namaz #ahiret'],
+      ['insan-bir-yolcudur', "Onuncu Risale'den", 'Mesnevî-i Nûriye', 'Onuncu Risale', '1:22', 'Mesnevî-i Nûriye, Onuncu Risale', '#yolculuk #namaz #ahiret'],
+      ['marifet-ve-muhabbetullah', "Yirminci Mektup'tan", 'Mektubat', 'Yirminci Mektup', '1:55', 'Mektubat, Yirminci Mektup, 243. sayfa', '#marifetullah #muhabbetullah #saadet'],
+      ['hayata-hizmet', "Barla Lâhikası'ndan", 'Barla Lâhikası', 'Lâhika Mektubu', '0:42', 'Barla Lâhikası, Lâhika Mektubu, 67. sayfa', '#hayat #hizmet #beka'],
+      ['hastaligin-ikazi', "Yirmi Beşinci Lem'a'dan", "Lem'alar", "Yirmi Beşinci Lem'a", '2:02', "Lem'alar, Yirmi Beşinci Lem'a, Üçüncü Deva, 240. sayfa", '#hastalık #ömür #şükür'],
+      ['kimsesiz-hastaya', "Yirmi Beşinci Lem'a'dan", "Lem'alar", "Yirmi Beşinci Lem'a", '1:18', "Lem'alar, Yirmi Beşinci Lem'a, 255. sayfa", '#hastalık #rahmet #gurbet'],
+      ['dar-i-hizmet', "İkinci Lem'a'dan", "Lem'alar", "İkinci Lem'a", '0:34', "Lem'alar, İkinci Lem'a, 11. sayfa", '#imtihan #musibet #şükür'],
+      ['darul-hikmet', "Yirmi Dokuzuncu Mektup'tan", 'Mektubat', 'Yirmi Dokuzuncu Mektup', '1:03', 'Mektubat, Yirmi Dokuzuncu Mektup, Dokuzuncu Kısım, 502. sayfa', '#hizmet #ihlas #ahiret'],
+      ['hususi-dunyamiz', "Otuz İkinci Söz'den", 'İman ve Küfür Muvâzeneleri', 'Otuz İkinci Söz', '1:39', 'İman ve Küfür Muvâzeneleri, Otuz İkinci Söz, Üçüncü Mevkıf, 155. sayfa', '#dünya #muhabbet #aşk'],
+      ['kisa-omur-cok-vazife', "Yirminci Söz'den", 'Sözler', 'Yirminci Söz', '0:43', 'Sözler, Yirminci Söz, 285. sayfa', '#dünya #ömür #ubudiyet'],
+      ['dunya-ahiretin-fihristesi', "Onuncu Risale'den", 'Mesnevî-i Nûriye', 'Onuncu Risale', '0:42', 'Mesnevî-i Nûriye, Onuncu Risale, 215. sayfa', '#rızık #lezzet #cennet'],
+      ['kalp-ebede-penceredir', "Habbe'den", 'Mesnevî-i Nûriye', 'Habbe', '0:52', 'Mesnevî-i Nûriye, Habbe, 120. sayfa', '#kalp #dünya #ebediyet'],
+      ['dunyayi-kalben-terk', "Habbe'den", 'Mesnevî-i Nûriye', 'Habbe', '1:16', 'Mesnevî-i Nûriye, Habbe, 125. sayfa', '#dünya #kabir #zühd'],
+      ['hakiki-lezzet-imanda', "On Üçüncü Söz'den", 'Sözler', 'On Üçüncü Söz', '0:34', 'Sözler, On Üçüncü Söz, 159. sayfa', '#iman #lezzet #saadet'],
     ]);
   });
 
