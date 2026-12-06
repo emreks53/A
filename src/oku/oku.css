@@ -402,15 +402,13 @@
   width: 23px;
   height: 23px;
 }
-/* düğme adı: aralıklı küçük büyük harf (tr) */
+/* düğme adı: küçük harflerle ("Neşret", "Menba"), küçük yazı */
 .reel__dugme-ad {
   font-family: var(--yazi-arayuz);
   font-weight: 600;
-  font-size: 11px;
+  font-size: 10px;
   line-height: 1;
-  letter-spacing: 0.12em;
-  text-indent: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   text-shadow:
     0 1px 2px rgba(0, 0, 0, 0.6),
     0 0 8px rgba(0, 0, 0, 0.3);
