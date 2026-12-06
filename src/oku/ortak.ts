@@ -1,8 +1,8 @@
 // Oku akışının veri türleri ve hem uygulamada hem derleme eklentisinde (vite/oku-videolar.ts) kullanılan yardımcılar.
 
 /** Risale-i Nur Külliyatı, RNK Neşriyat kütüphanesindeki sırayla (Büyük Boy Eserler). Kenz'deki kitap sırası,
-    Güneş'teki iki yığın (sütun sütun: ilk YIGIN_SUTUN eser sol yığın, üstten alta; sonra sağ yığın, en sağ altta
-    Muhâkemat) ve Menba çizimindeki yığınlar bu sıradadır. */
+    Güneş'teki raf (soldan sağa: Sözler … Muhâkemat) ve Menba çizimindeki yığınlar (sütun sütun: ilk YIGIN_SUTUN eser
+    sol yığın, üstten alta; sonra sağ yığın, en sağ altta Muhâkemat) bu sıradadır. */
 export const KULLIYAT = [
   'Sözler',
   'Mektubat',
@@ -20,10 +20,11 @@ export const KULLIYAT = [
   'Muhâkemat',
 ] as const;
 
-/** Güneş ve Menba'daki sol yığının eser sayısı (geri kalanı sağ yığın) */
+/** Menba çizimindeki sol yığının eser sayısı (geri kalanı sağ yığın) */
 export const YIGIN_SUTUN = 7;
 
-/** Külliyat'ın bütün ciltleri bu renktedir (Menba yığınları, açılan kapak; Güneş ve Kenz CSS'te aynı değerdeki var(--cilt) ile) */
+/** Külliyat'ın ciltleri bu renktedir (Menba yığınları; Kenz CSS'te aynı değerdeki var(--cilt) ile). Güneş'in rafı
+    kullanıcının görselindeki koyu kırmızı deridir (gunes/ortak.ts GUNES_CILT). */
 export const CILT = '#D7787B';
 
 /** Sırt ve kapak adının rengi: bezle uyan ten rengi (CSS'te var(--ten)) */

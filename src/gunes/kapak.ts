@@ -1,4 +1,4 @@
-// Bir Risale-i Nur cildinin ön kapağı (kitap açılırken görünür): yığındaki sırtla aynı deri (CILT, #D7787B; gren
+// Bir Risale-i Nur cildinin ön kapağı (kitap açılırken görünür): raftaki cildin derisi (Güneş'te GUNES_CILT; gren
 // ve çapraz ışık), menteşe oluğu, kör baskı çift çerçeve, iki yanda sırttaki dantel şeridi (başlığa bakan gözyaşı
 // + ok), ortada ten rengi kabartma ad (uzun ad iki satır), çift sırt çizgisi, "Said Nursî" ve altta "RİSALE-İ NUR
 // KÜLLİYATI". Hepsi EB Garamond, ten rengi, kabartma. Altın süs, şemse ya da nokta yok. viewBox 0 0 300 426.
@@ -41,8 +41,9 @@ export function kapakSatirlari(ad: string): string[] {
   return enIyi ? enIyi.s : [ad];
 }
 
-/** Kapağın SVG'si. p: kimlik öneki; ad: kitabın adı (tipografik kesme işaretiyle) */
-export function kapakSvg(p: string, ad: string): string {
+/** Kapağın SVG'si. p: kimlik öneki; ad: kitabın adı (tipografik kesme işaretiyle); deri: kapağın rengi (Güneş'in
+    rafındaki ciltler daha koyu kırmızıdır: GUNES_CILT) */
+export function kapakSvg(p: string, ad: string, deri: string = CILT): string {
   const s = kapakSatirlari(ad);
   const boy = Math.min(40, 190 / Math.max(...s.map(en)));
   const lh = boy * 1.08;
@@ -75,7 +76,7 @@ export function kapakSvg(p: string, ad: string): string {
     dantel('dantel-ayna', true) +
     `</defs>` +
     // deri, gren, çapraz ışık
-    `<rect width="300" height="426" rx="6" fill="${CILT}"/>` +
+    `<rect width="300" height="426" rx="6" fill="${deri}"/>` +
     `<rect width="300" height="426" rx="6" filter="url(#${p}-doku)" style="mix-blend-mode:soft-light" opacity=".22"/>` +
     `<rect width="300" height="426" rx="6" fill="url(#${p}-isik)"/>` +
     // menteşe: gölge ve oluk

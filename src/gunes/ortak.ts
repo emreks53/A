@@ -2,6 +2,9 @@
 // (vite/kitaplar.ts) kullanılan yardımcılar.
 import { kimlikYap } from '../oku/ortak.ts';
 
+/** Güneş'teki rafın (kullanıcının görseli) deri rengi: açılan kitabın kapağı da bu renkte (gunes.css'te --cilt) */
+export const GUNES_CILT = '#961D1A';
+
 export interface IcindekilerOgesi {
   baslik: string;
   /** Kitabın basılı sayfa numarası */

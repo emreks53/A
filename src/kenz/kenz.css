@@ -206,7 +206,7 @@
   padding-bottom: 12px;
   border-bottom: 1px solid var(--yaldiz-ince);
 }
-/* küçük kitap sırtı: Güneş'teki yığınlar gibi yatık; kalınlık fotoğraftaki orandan (--mm = oran x 240; burada
+/* küçük kitap sırtı: Menba'daki yığınlar gibi yatık; kalınlık fotoğraftaki orandan (--mm = oran x 240; burada
    oran x 96 px), aynı bez, iki uçta çift kabartma sırt */
 .kitap__sirt {
   position: relative;

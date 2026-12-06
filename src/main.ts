@@ -50,7 +50,7 @@ function yerineGec(hash: string): void {
   show(rotaCoz(location.hash), true, true);
 }
 /** Tarayıcının üst çubuğu ekranın rengini alsın */
-const TEMA: Record<Exclude<Sekme, 'kitap'>, string> = { ana: '#5AA2EC', kenz: '#FBF6F2', gunes: '#FBF6F2', oku: '#000000' };
+const TEMA: Record<Exclude<Sekme, 'kitap'>, string> = { ana: '#5AA2EC', kenz: '#FBF6F2', gunes: '#F7EBEC', oku: '#000000' };
 const temaRengi = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
 /** Oku açılırken odaktaki öğe (ör. dokunulan Kenz kartı): çıkınca odak ona döner */
 let okuOncesiOdak: HTMLElement | null = null;
