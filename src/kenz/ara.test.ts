@@ -74,7 +74,7 @@ describe('ara', () => {
   it('kesit en alakalı yerdendir; devamı varsa "…" ile biter, vurgular sorgu kelimeleridir', () => {
     const uzun: Metinler = {
       namaz: [
-        { t: 0, metin: Array.from({ length: 40 }, (_, i) => `kelime${i}`).join(' ') },
+        { t: 0, metin: Array.from({ length: 40 }, (_, i) => `kelime${i}`).join(' ') + '.' },
         { t: 30, metin: 'Burada namaz ve ibadet birlikte anlatılır, sonra başka şeyler gelir ve uzar gider durmadan devam eder.' },
         { t: 40, metin: Array.from({ length: 30 }, (_, i) => `son${i}`).join(' ') },
       ],
@@ -99,6 +99,36 @@ describe('ara', () => {
     expect(vurgu('tanımak')).toEqual(['tanıttırıyorlar.']);
     // "re" ek değil: "pencere" "pençe"yi bulmaz
     expect(ara('pencere', v, m)).toEqual([]);
+  });
+
+  it('"ne zaman" sorusundaki "zaman" aranır', () => {
+    const m: Metinler = { namaz: [{ t: 0, metin: 'Her zaman namaz kılınır.' }] };
+    expect(sorguKelimeleri('ne zaman')).toEqual(['zaman']);
+    expect(ara('zaman', [VIDEOLAR[0]], m).map((x) => x.video.id)).toEqual(['namaz']);
+  });
+
+  it('üç harfli fiil kökü yalnız fiil ekiyle eşleşir (bilmek → bilir, bilgi; billah, bile, sevap, arasında değil)', () => {
+    const m: Metinler = {
+      namaz: [{ t: 0, metin: 'Billah, bile bile sevap işler; arasında fark yok. Bilir, biliyor, bilgisi var; sevgi ve sevdi. Gidiyor, gitti. Okur, okuyor.' }],
+    };
+    const v = [VIDEOLAR[0]];
+    const vurgu = (q: string) => ara(q, v, m)[0]?.kesit?.filter((p) => p.vurgu).map((p) => p.metin) ?? [];
+    expect(vurgu('bilmek')).toEqual(['Bilir,', 'biliyor,', 'bilgisi']);
+    expect(vurgu('sevmek')).toEqual(['sevgi', 'sevdi.']);
+    expect(vurgu('gitmek')).toEqual(['Gidiyor,', 'gitti.']);
+    expect(vurgu('okumak')).toEqual(['Okur,', 'okuyor.']);
+    expect(ara('aramak', v, m)).toEqual([]);
+    expect(ara('parmak', v, { namaz: [{ t: 0, metin: 'Parlak para.' }] })).toEqual([]);
+  });
+
+  it('kesit cümle ortasından başlıyorsa başta "…" var; cümle başından başlıyorsa yok', () => {
+    const v = [VIDEOLAR[0]];
+    const yazi = (m: Metinler, q: string) => ara(q, v, m)[0].kesit!.map((p) => p.metin).join('');
+    const uzunOn = Array.from({ length: 30 }, (_, i) => `kelime${i}`).join(' ');
+    // önceki altyazı satırı cümleyi bitirmiyor: kesit yeni satırdan başlasa da cümle ortasıdır
+    expect(yazi({ namaz: [{ t: 0, metin: uzunOn }, { t: 9, metin: 've umum validelerde dercedilmiştir.' }] }, 'valide')).toMatch(/^… /);
+    // önceki cümle bitti: "…" yok, kesit yeni cümleyle başlar
+    expect(yazi({ namaz: [{ t: 0, metin: `${uzunOn}. Namaz kılınır` }] }, 'namaz')).toMatch(/^Namaz kılınır$/);
   });
 
   it('metni olmayan video da konusu ya da başlığıyla bulunur (kesitsiz)', () => {

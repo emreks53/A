@@ -74,6 +74,8 @@ interface Oge {
   uygulamaDurdurdu: boolean;
   /** Tarayıcı kendiliğinden oynatmaya izin vermedi: dokununca oynar */
   engellendi: boolean;
+  /** Çözünürlük değişti, yeni kaynak yüklenince bu saniyeye gidilir (videodan ayrılınca silinir: baştan başlar) */
+  bekleyenSaniye: number | null;
 }
 
 export interface Akis {
@@ -236,6 +238,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
       elleDurdu: false,
       ayrildi: false,
       uygulamaDurdurdu: false,
+      bekleyenSaniye: null,
       engellendi: false,
     };
     hizDugmesiGuncelle(oge);
@@ -249,12 +252,16 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
       // Sayfa açıkken videonun üstündeki yazılar ve düğmeler çekilir.
       kok.dataset.sayfa = '';
       ipucuGizle();
+      const menba = menbaIcerik(v);
       altSayfaAc({
         baslik: 'Menba',
-        icerik: menbaIcerik(v),
+        icerik: menba.icerik,
         modal: true,
         sinif: 'alt-sayfa--menba',
-        kapaninca: () => delete kok.dataset.sayfa,
+        kapaninca: () => {
+          delete kok.dataset.sayfa;
+          menba.kaldir();
+        },
       });
     });
     digerD.addEventListener('click', () => ayarSayfasiAc());
@@ -295,6 +302,12 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
       else durdur(oge);
     });
     video.addEventListener('waiting', () => durumGoster(oge, 'bekliyor'));
+    video.addEventListener('loadedmetadata', () => {
+      const saniye = oge.bekleyenSaniye;
+      if (saniye === null) return;
+      oge.bekleyenSaniye = null;
+      video.currentTime = Math.min(saniye, Math.max(0, video.duration - 0.25));
+    });
     video.addEventListener('error', () => {
       durumGoster(oge, 'hata');
       if (ogeler[aktif] === oge && etkin) bildir('Video açılamadı. Yeniden denemek için videoya dokunun.');
@@ -333,7 +346,8 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     return import.meta.env.BASE_URL + surumAdresi(v, cozunurluk);
   }
 
-  /** Çözünürlük değişince kaynağı yüklenmiş videolar yeni sürüme geçer: kaldığı saniyeden, oynuyorsa oynayarak */
+  /** Çözünürlük değişince kaynağı yüklenmiş videolar yeni sürüme geçer: izlenen video kaldığı saniyeden, oynuyorsa
+      oynayarak; ayrılınan videolar geri gelince yine baştan başlar */
   function cozunurlukUygula(yeni: number): void {
     if (!cozunurluklar.includes(yeni) || yeni === cozunurluk) return;
     cozunurluk = yeni;
@@ -344,16 +358,13 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
       const eski = v.getAttribute('src');
       const adres = videoAdresi(o.v);
       if (!eski || eski === adres) continue;
-      const saniye = v.currentTime;
+      // (art arda değişimde önceki kaynak daha yüklenmediyse onun beklediği saniye)
+      const saniye = o.bekleyenSaniye ?? v.currentTime;
       const oynuyordu = !v.paused;
-      if (oynuyordu) {
-        o.uygulamaDurdurdu = true;
-        v.pause();
-      }
+      // Kaynağın değişmesi videoyu "pause" olayı olmadan durdurur (önce pause() çağrılmaz: olayı düşer ve
+      // uygulamaDurdurdu takılı kalırdı); oynuyorduysa yeni kaynakla yeniden oynar.
       v.src = adres;
-      if (saniye > 0.05) {
-        v.addEventListener('loadedmetadata', () => (v.currentTime = Math.min(saniye, Math.max(0, v.duration - 0.25))), { once: true });
-      }
+      o.bekleyenSaniye = !o.ayrildi && saniye > 0.05 ? saniye : null;
       if (oynuyordu) void oynat(o);
     }
   }
@@ -606,6 +617,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
       if (a instanceof HTMLElement && onceki.kok.contains(a)) odak = DENETIMLER.find((s) => a.classList.contains(s));
       durdur(onceki);
       onceki.ayrildi = true;
+      onceki.bekleyenSaniye = null;
       onceki.elleDurdu = false;
       onceki.engellendi = false;
       durumGoster(onceki);
@@ -623,6 +635,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     adresDegisti(o.v.id);
     if (o.ayrildi) {
       o.ayrildi = false;
+      o.bekleyenSaniye = null;
       o.video.currentTime = 0;
     }
     if (!o.elleDurdu) void oynat(o);

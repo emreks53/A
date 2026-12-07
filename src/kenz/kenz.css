@@ -197,22 +197,27 @@
   outline-offset: -2px;
 }
 
-/* arama sonuçları: kütüphanenin yerinde, kartlar alt alta; her kartta videonun metninden kısa kesit */
+/* arama sonuçları: kütüphanenin yerinde, kartlar alt alta; her kartta videonun metninden kısa kesit. Üstünde sonuç
+   sayısı (ekran okuyucunun canlı bölgesi: hep sayfadadır, arama yokken boştur ve yer kaplamaz). */
+.kenz__sonuc-sayi,
 .kenz__sonuclar {
   max-width: 600px;
-  margin: 22px auto 0;
+  margin: 18px auto 0;
   padding: 0 24px;
 }
 .kenz__sonuclar[hidden] {
   display: none;
 }
 .kenz__sonuc-sayi {
-  margin: 0 0 18px;
+  margin-top: 22px;
   color: var(--kalem-2);
   font-family: var(--sans);
   font-weight: 500;
   font-size: 13px;
   line-height: 1.3;
+}
+.kenz__sonuc-sayi:empty {
+  margin-top: 0;
 }
 .kenz__sonuc-listesi {
   margin: 0;
@@ -539,6 +544,7 @@
 @media (max-width: 389.98px) {
   .kenz__bas,
   .kitap,
+  .kenz__sonuc-sayi,
   .kenz__sonuclar {
     padding: 0 20px;
   }

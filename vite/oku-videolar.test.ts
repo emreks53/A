@@ -253,6 +253,22 @@ describe('Kenz araması (gerçek videolar ve metinler)', () => {
       expect(s[0].kesit!.some((p) => p.vurgu), q).toBe(true);
     }
   });
+
+  it('inceleme örnekleri: "zaman" bulunur, kısa fiil kökü ilgisiz kelimeyi bulmaz, cümle ortasındaki kesit "…" ile başlar', () => {
+    expect(ara('zaman', videolar, metinler).length).toBeGreaterThanOrEqual(3);
+    expect(ilk('ne zaman', 3)).toContain('namaz-ve-nefis');
+    expect(ara('parmak', videolar, metinler)).toEqual([]);
+    const vurgular = (q: string) => ara(q, videolar, metinler).flatMap((s) => s.kesit?.filter((p) => p.vurgu).map((p) => p.metin) ?? []);
+    expect(vurgular('bilmek').some((w) => /^billah/i.test(w))).toBe(false);
+    expect(vurgular('sevmek').some((w) => /^sevap/i.test(w))).toBe(false);
+    for (const q of ['valide', 'ruhu', 'şefkat', 'ölüm', 'hastalık', 'şükür']) {
+      for (const x of ara(q, videolar, metinler)) {
+        const yazi = x.kesit?.map((p) => p.metin).join('') ?? '';
+        // küçük harfle (cümle ortasından) başlayan kesit "…" ile başlar
+        expect(/^\p{Ll}/u.test(yazi), `${q} ${x.video.id}: ${yazi}`).toBe(false);
+      }
+    }
+  });
 });
 
 describe('KONULAR', () => {

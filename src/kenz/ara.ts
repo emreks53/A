@@ -38,7 +38,7 @@ const DURAK = new Set(
   (
     've ile bir bu su o de da ki mi mu ne neden nicin nasil nedir niye icin gibi en cok daha her hangi kim kimin var yok ' +
     'olan olur olmak olarak ise ya yani ama fakat veya hem ben sen biz siz onlar bana beni benim bizim nelerdir midir mudur ' +
-    'hakkinda konusu konu dair uzerine nerede nereden ne zaman niçin acaba'
+    'hakkinda konusu konu dair uzerine nerede nereden nicin acaba'
   )
     .split(' ')
     .map(sadelestir),
@@ -46,7 +46,8 @@ const DURAK = new Set(
 
 const KELIME = /[\p{L}\p{N}]+/gu;
 
-/** Sorgunun aranacak kelimeleri (katlanmış, tekrarsız, en az iki harf, durak kelimeleri dışında) */
+/** Sorgunun aranacak kelimeleri (katlanmış, tekrarsız, en az iki harf, durak kelimeleri dışında; "ne zaman"daki
+    "zaman" aranır) */
 export function sorguKelimeleri(sorgu: string): string[] {
   const hepsi = sadelestir(sorgu).match(KELIME) ?? [];
   return [...new Set(hepsi.filter((k) => k.length >= 2 && !DURAK.has(k)))].slice(0, 12);
@@ -75,27 +76,57 @@ const EKLER = new Set(
   ).split(' '),
 );
 
-/** Sorgu kelimesinin eklerle değişmiş biçimlerinin kökleri: "sukur" → ["sukr"], "kalp" → ["kalb"], "tanimak" → ["tani"],
-    "namazin" → ["namaz"] */
-function govdeler(q: string): string[] {
-  const g: string[] = [];
+/** Sondaki p/t/k ünlüyle başlayan ek alınca b/d/g olur (kitap → kitabı, umut → umudu, git → gidiyor; ç/c katlanmış) */
+const YUMUSAMA: Record<string, string> = { p: 'b', t: 'd', k: 'g' };
+
+/** Üç harfli fiil kökünün ardından gelebilen ekler (katlanmış; kökün kendisi de). Ünsüzle biten kök: bil → bilir,
+    biliyor, bildi, bilen, bilgi, bilinir, bilip, bilse, bilmez …; ünlüyle biten: oku → okur, okuyor, okudu, okunur,
+    okuma … Kısa kök her kelimenin başında aranmaz: "bilmek" "billah"ı, "sevmek" "sevap"ı, "aramak" "arasında"yı
+    bulmaz. */
+const FIIL_EKI_UNSUZ = /^(?:$|[iu]yor|[iuea]r|m[ea]|m[iu]s|[dt][iu]|ece|aca|[ea]n|[iu][snlp]|g[iu]|s[ea]|s[iu]n|[iu]c[iu])/;
+const FIIL_EKI_UNLU = /^(?:$|r|yor|y[eaiu]|n[iu]|d[iu]|m[ea]|m[iu]s|s[ea])/;
+
+interface Govde {
+  /** başı bunlardan biriyle başlayan kelime ekli biçimdir */
+  onek: string[];
+  /** mastarın üç harfli fiil kökü: ardından fiil eki gelmeli */
+  fiil: string | null;
+}
+
+/** Sorgu kelimesinin eklerle değişmiş biçimlerinin kökleri: "sukur" → sukr, "kalp" → kalb, "tanimak" → tani,
+    "namazin" → namaz; "bilmek" → fiil kökü bil */
+function govdeler(q: string): Govde {
+  const g: Govde = { onek: [], fiil: null };
   const d = DUSEN.get(q);
-  if (d) g.push(d);
-  // mastar: fiil kökü ("tanımak" → "tanı": tanıttırır, tanıyor)
-  if (/m[ae]k$/.test(q) && q.length >= 6) g.push(q.slice(0, -3));
+  if (d) g.onek.push(d);
+  // mastar: fiil kökü ("tanımak" → "tanı": tanıttırır, tanıyor); üç harfliyse yalnız fiil ekiyle
+  if (/m[ae]k$/.test(q) && q.length >= 6) {
+    const kok = q.slice(0, -3);
+    if (kok.length >= 4) g.onek.push(kok);
+    else g.fiil = kok;
+  }
   // aranan ekli yazıldı: eki atılmış gövde (en az dört harf), metindeki başka ekli biçimleri de bulur
-  for (const ek of EKLER) if (q.endsWith(ek) && q.length - ek.length >= 4) g.push(q.slice(0, -ek.length));
-  // yumuşama: p/t/k → b/d/g (kitap → kitabı, umut → umudu, renk → rengi; ç/c zaten katlanmış)
-  const yumusak = { p: 'b', t: 'd', k: 'g' }[q[q.length - 1]];
-  if (q.length >= 4 && yumusak) g.push(q.slice(0, -1) + yumusak);
+  for (const ek of EKLER) if (q.endsWith(ek) && q.length - ek.length >= 4) g.onek.push(q.slice(0, -ek.length));
+  // yumuşama: kitap → kitabı, umut → umudu, renk → rengi
+  const yumusak = YUMUSAMA[q[q.length - 1]];
+  if (q.length >= 4 && yumusak) g.onek.push(q.slice(0, -1) + yumusak);
   return g;
 }
 
+/** Metin kelimesi üç harfli fiil kökünün bir biçimi mi (git → gitti, gidiyor) */
+function fiilBicimi(kok: string, w: string): boolean {
+  const ek = w.slice(kok.length);
+  if (w.startsWith(kok)) return (/[aeiou]$/.test(kok) ? FIIL_EKI_UNLU : FIIL_EKI_UNSUZ).test(ek);
+  const yumusak = YUMUSAMA[kok[kok.length - 1]];
+  return !!yumusak && w.startsWith(kok.slice(0, -1) + yumusak) && /^[aeiou]/.test(ek) && FIIL_EKI_UNSUZ.test(ek);
+}
+
 /** Bir sorgu kelimesinin bir metin kelimesiyle eşleşmesi: 3 aynı, 2 ekli biçim, 0 eşleşmez */
-function eslesme(q: string, gq: string[], w: string): number {
+function eslesme(q: string, gq: Govde, w: string): number {
   if (w === q) return 3;
   if (q.length >= 3 && w.startsWith(q)) return 2;
-  for (const g of gq) if (w.startsWith(g)) return 2;
+  for (const g of gq.onek) if (w.startsWith(g)) return 2;
+  if (gq.fiil && fiilBicimi(gq.fiil, w)) return 2;
   return 0;
 }
 
@@ -107,8 +138,6 @@ interface Kelime {
   bolut: number;
   /** bölütün ilk kelimesi */
   bas: boolean;
-  /** bölütün son kelimesi */
-  son: boolean;
 }
 
 function metinKelimeleri(bolutler: Bolut[]): Kelime[] {
@@ -118,7 +147,7 @@ function metinKelimeleri(bolutler: Bolut[]): Kelime[] {
     const parcalar = tipografik(b.metin).split(/\s+/).filter(Boolean);
     parcalar.forEach((yazi, j) => {
       const sade = sadelestir(yazi).match(KELIME) ?? [];
-      liste.push({ yazi, sade, bolut: i, bas: j === 0, son: j === parcalar.length - 1 });
+      liste.push({ yazi, sade, bolut: i, bas: j === 0 });
     });
   });
   return liste;
@@ -126,6 +155,11 @@ function metinKelimeleri(bolutler: Bolut[]): Kelime[] {
 
 /** Kesitin kelime sayısı */
 const PENCERE = 24;
+
+/** Cümle biter (kapanan tırnak ya da ayraç ardından da) */
+const CUMLE_SONU = /[.!?…]["”’»)]*$/;
+/** Ardından yeni cümle ya da söz başlar */
+const CUMLE_ARASI = /[.!?…:]["”’»)]*$/;
 
 function kesitKur(kelimeler: Kelime[], eslesmeler: Int8Array, bolutler: Bolut[]): { kesit: KesitParcasi[]; saniye: number } {
   let enIyi = 0;
@@ -153,12 +187,18 @@ function kesitKur(kelimeler: Kelime[], eslesmeler: Int8Array, bolutler: Bolut[])
       enIyi = bas;
     }
   }
-  // kesit bir bölüt (cümle) başından başlasın: ilk eşleşmeden önceki en yakın bölüt başı pencerenin içindeyse
-  // ya da beş kelime gerisindeyse oradan
-  let bas = enIyi;
+  // kesit bir cümle başından başlasın: ilk eşleşmeden önceki en yakın cümle başı pencerenin içindeyse ya da beş
+  // kelime gerisindeyse oradan; yoksa (bölütler altyazı satırlarıdır, cümle ortasında da bölünür) en yakın bölüt
+  // başından
+  const cumleBasi = (k: number) => k === 0 || CUMLE_ARASI.test(kelimeler[k - 1].yazi);
   const ilk = eslesmeler.findIndex((e, i) => i >= enIyi && e >= 0);
-  for (let k = ilk >= 0 ? ilk : enIyi; k >= Math.max(0, enIyi - 5); k--) {
-    if (kelimeler[k].bas) {
+  const ust = ilk >= 0 ? ilk : enIyi;
+  const alt = Math.max(0, enIyi - 5);
+  let bas = enIyi;
+  for (const uygun of [cumleBasi, (k: number) => kelimeler[k].bas]) {
+    let k = ust;
+    while (k >= alt && !uygun(k)) k--;
+    if (k >= alt) {
       bas = k;
       break;
     }
@@ -170,14 +210,14 @@ function kesitKur(kelimeler: Kelime[], eslesmeler: Int8Array, bolutler: Bolut[])
     if (onceki && onceki.vurgu === vurgu) onceki.metin += metin;
     else kesit.push({ metin, vurgu });
   };
-  if (!kelimeler[bas].bas) ekle('… ', false);
+  // cümle ortasından başlıyorsa başta "…"
+  if (!cumleBasi(bas)) ekle('… ', false);
   for (let i = bas; i < son; i++) {
     if (i > bas) ekle(' ', false);
     ekle(kelimeler[i].yazi, eslesmeler[i] >= 0);
   }
   // devamı varsa (cümle bitmiyorsa) sonda "…"
-  const sonKelime = kelimeler[son - 1];
-  if (son < kelimeler.length && !(sonKelime.son && /[.!?…]$/.test(sonKelime.yazi))) ekle(' …', false);
+  if (son < kelimeler.length && !CUMLE_SONU.test(kelimeler[son - 1].yazi)) ekle(' …', false);
   return { kesit, saniye: bolutler[kelimeler[bas].bolut].t };
 }
 

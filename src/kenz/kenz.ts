@@ -36,8 +36,8 @@ function metinleriYukle(): Promise<Metinler> {
   return yukleniyor;
 }
 
-/** Arama çubuğu ve sonuç listesi; sorgu varken kütüphane gizlenir */
-function aramaKur(kutuphane: HTMLElement): { form: HTMLFormElement; sonuclar: HTMLElement } {
+/** Arama çubuğu, sonuç sayısı ve sonuç listesi; sorgu varken kütüphane gizlenir */
+function aramaKur(kutuphane: HTMLElement): { form: HTMLFormElement; sayi: HTMLElement; sonuclar: HTMLElement } {
   const form = el('form', 'kenz__ara');
   form.setAttribute('role', 'search');
   const etiket = el('label', 'visually-hidden', 'Videolarda ara');
@@ -59,14 +59,16 @@ function aramaKur(kutuphane: HTMLElement): { form: HTMLFormElement; sonuclar: HT
   sil.innerHTML = SIL_SVG;
   form.append(etiket, simge, kutu, sil);
 
+  // Sonuç sayısı ekran okuyucuya söylenir: canlı bölge gizlenen listenin dışında, hep sayfadadır (gizliyken
+  // doldurulup birlikte açılsaydı ilk aramada çoğu ekran okuyucu hiçbir şey söylemezdi); boşken yer kaplamaz.
+  const sayi = el('p', 'kenz__sonuc-sayi');
+  sayi.setAttribute('role', 'status');
   const sonuclar = el('section', 'kenz__sonuclar');
   sonuclar.id = 'kenz-sonuclar';
   sonuclar.hidden = true;
   sonuclar.setAttribute('aria-label', 'Arama sonuçları');
-  const sayi = el('p', 'kenz__sonuc-sayi');
-  sayi.setAttribute('role', 'status');
   const liste = el('ul', 'kenz__sonuc-listesi');
-  sonuclar.append(sayi, liste);
+  sonuclar.append(liste);
 
   let son = '';
   const goster = () => {
@@ -120,7 +122,7 @@ function aramaKur(kutuphane: HTMLElement): { form: HTMLFormElement; sonuclar: HT
     goster();
     kutu.focus();
   });
-  return { form, sonuclar };
+  return { form, sayi, sonuclar };
 }
 
 export function kenzBaslat(gorunum: HTMLElement): void {
@@ -136,7 +138,7 @@ export function kenzBaslat(gorunum: HTMLElement): void {
   ad.textContent = 'Kenz';
   baslik.append(ad);
   const kutuphane = kutuphaneCiz();
-  const { form, sonuclar } = aramaKur(kutuphane);
+  const { form, sayi, sonuclar } = aramaKur(kutuphane);
   bas.append(baslik, form);
   const son = document.createElement('div');
   son.className = 'kenz__son';
@@ -154,7 +156,7 @@ export function kenzBaslat(gorunum: HTMLElement): void {
   // (kalkanlar kaydırma alanının iç boşluğuna göre değil kenarına göre dursun diye iç boşluk ayrı kaptadır)
   const ic = document.createElement('div');
   ic.className = 'kenz__ic';
-  ic.append(bas, sonuclar, kutuphane, son);
+  ic.append(bas, sayi, sonuclar, kutuphane, son);
   kaydirma.append(kalkan('ust'), ic, kalkan('alt'));
 
   // Kart önizlemeleri Kenz ilk görününce yüklenir (açılışta ana ekrandayken indirilmez); sonra loading="lazy"

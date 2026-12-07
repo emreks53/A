@@ -291,7 +291,8 @@ vardır; yalnız klavyeyle odaklanınca belirir, dokunmatik ekranda hiç görün
    Metni olmayan video da aramada konusu, adı ve geçtiği yerle bulunur (kesitsiz).
 
 4. 480p ve 360p sürümleri sitenin derlemesinde kendiliğinden üretilir. Yerelde denemek için:
-   `node scripts/cozunurluk.mjs` (ffmpeg gerekir; yalnız yeni ya da değişen videolar kodlanır, `--yalniz ad1,ad2`).
+   `node scripts/cozunurluk.mjs` (ffmpeg gerekir; yalnız yeni ya da değişen videolar kodlanır, adı değişen video
+   yeniden kodlanmaz; `--yalniz ad1,ad2`; `--denetle` kaç sürümün kodlanacağını yazar).
    Bulunan sürüm asıl videoyla aynı uzunlukta olmalıdır, değilse derleme durur.
 
 Şimdilik videolar uygulamayla birlikte gelir (26 video ≈ 470 MB; Android paketi de bu kadar büyür). Video sayısı
@@ -347,7 +348,8 @@ node scripts/cozunurluk.mjs  # videoların 480p ve 360p sürümleri (public/vide
 Site göreli yollarla derlendiği için `https://<kullanıcı>.github.io/<depo>/` gibi alt yollarda da çalışır.
 Site PWA'dır: telefonda "Ana ekrana ekle" ile uygulama gibi kurulabilir ve çevrimdışı açılır.
 Derlemeden önce `scripts/cozunurluk.mjs` videoların 480p ve 360p sürümlerini üretir (ffmpeg; kodlanan dosyalar
-kaynak videonun içeriğine göre Actions önbelleğinde durur, yalnız yeni ya da değişen video yeniden kodlanır);
+yalnız kaynak videonun içeriğine göre adlanıp Actions önbelleğinde durur, yalnız yeni ya da değişen video yeniden
+kodlanır, silinen videonunkiler önbellekten çıkar; ffmpeg yalnız kodlanacak sürüm varsa kurulur);
 derleme 1 GB'ı aşarsa yayın durur.
 
 ## Android (APK)

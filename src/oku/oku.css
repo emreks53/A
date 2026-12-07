@@ -770,6 +770,8 @@
 }
 .alt-sayfa--menba .alt-sayfa__govde {
   padding: 0 0 calc(18px + var(--safe-bottom));
+  /* Kur'an'ın nuru sayfadan geniştir: yanlarda kesilir, sayfa yana kaymaz (Güneş'te .gunes__ic gibi) */
+  overflow-x: hidden;
   border-radius: inherit;
   scrollbar-width: none;
 }
@@ -794,9 +796,11 @@
   right: 0;
   transition: opacity 0.2s ease;
 }
-/* gövde kaydırılınca başlık çekilir (resmin ve yazıların üstüne binmesin; alt-sayfa.ts data-kaydi) */
+/* gövde kaydırılınca başlık çekilir (resmin ve yazıların üstüne binmesin; alt-sayfa.ts data-kaydi); görünmezken
+   dokunuş almaz, altındaki düğmeye dokunulur ve gövde oradan da kaydırılır (sürükleyip kapatmak tutamaktan) */
 .alt-sayfa--menba[data-kaydi] .alt-sayfa__ust {
   opacity: 0;
+  pointer-events: none;
 }
 
 /* Güneş'teki resmin aynısı (gunes.ts kuranKur, rafKur; kurallar gunes.css): Kur'an altına oturur, gölgesi rafın

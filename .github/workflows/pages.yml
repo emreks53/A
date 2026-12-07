@@ -26,16 +26,20 @@ jobs:
       - run: npm ci
       - run: npm test
       # Videoların 480p ve 360p sürümleri (Oku'da üç nokta → Çözünürlük): depoda yok, burada üretilir. Kodlanmış
-      # dosyalar kaynak videonun içeriğine göre önbellekte durur; yalnız yeni ya da değişen video kodlanır.
+      # dosyalar kaynak videonun içeriğine göre önbellekte durur; yalnız yeni ya da değişen video kodlanır. ffmpeg
+      # yalnız kodlanacak sürüm varsa kurulur (önbelleğin anahtarına değil, eksik kayda bakılır).
       - uses: actions/cache@v4
-        id: cozunurluk
         with:
           path: .cozunurluk-onbellek
           key: cozunurluk-v1-${{ hashFiles('public/videolar/*.mp4', 'scripts/cozunurluk.mjs') }}
           restore-keys: cozunurluk-v1-
-      - name: ffmpeg
-        if: steps.cozunurluk.outputs.cache-hit != 'true'
-        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg)
+      - name: ffmpeg (kodlanacak sürüm varsa)
+        run: |
+          eksik=$(node scripts/cozunurluk.mjs --denetle)
+          echo "kodlanacak sürüm: $eksik"
+          if [ "$eksik" -gt 0 ]; then
+            command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg)
+          fi
       - run: node scripts/cozunurluk.mjs
       - run: npm run build
       # GitHub Pages sitesi en çok 1 GB olabilir

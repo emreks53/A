@@ -2,10 +2,12 @@
 // (480 x 854) ve public/videolar/360/<ad>.mp4 (360 x 640). Oku'daki üç noktanın "Çözünürlük" seçenekleri bunlardır
 // (derlemede bulunanlar: vite/oku-videolar.ts). 1080p ve üstü yoktur: asıllar 720p'dir, site de GitHub Pages'in 1 GB
 // sınırına sığmalıdır.
-// Dosyalar depoya konmaz (.gitignore): sitenin derlemesinde (GitHub Actions, pages.yml) üretilir. Kaynak videonun
-// içeriğine göre adlandırılan bir önbellekte (.cozunurluk-onbellek; Actions'ta actions/cache) tutulur, değişmeyen
-// video yeniden kodlanmaz.
+// Dosyalar depoya konmaz (.gitignore): sitenin derlemesinde (GitHub Actions, pages.yml) üretilir. Kodlananlar
+// yalnız kaynak videonun içeriğine göre adlandırılan bir önbellekte (.cozunurluk-onbellek; Actions'ta actions/cache)
+// tutulur: değişmeyen video, adı değişse de, yeniden kodlanmaz. Hiçbir videonun kullanmadığı kayıtlar önbellekten
+// çıkar (yalnız hepsi işlenince).
 // Kullanım: node scripts/cozunurluk.mjs [--yalniz ad1,ad2]   (ffmpeg gerekir)
+//           node scripts/cozunurluk.mjs --denetle            (kodlanması gereken sürüm sayısını yazar; ffmpeg gerekmez)
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
@@ -22,6 +24,7 @@ const onbellek = resolve('.cozunurluk-onbellek');
 
 const yalnizIndex = process.argv.indexOf('--yalniz');
 const yalniz = yalnizIndex > 0 ? new Set(process.argv[yalnizIndex + 1].split(',').filter(Boolean)) : null;
+const denetle = process.argv.includes('--denetle');
 
 /** Dosyanın içeriğinin SHA-256 özetinin ilk 16 hanesi */
 async function ozet(yol) {
@@ -60,6 +63,18 @@ if (yalniz && videolar.length !== yalniz.size) {
 
 /** Önbellekte her sürümün kendi dizini, kodlama ayarlarıyla adlanır: ayar değişince eski kayıtlar kullanılmaz */
 const ayarDizini = (s) => join(onbellek, `${s.boy}-crf${s.crf}-${s.tavan}k-${s.ses}`);
+
+// Yalnız denetim: kaç sürüm kodlanacak (Actions'ta ffmpeg yalnız gerekirse kurulur)
+if (denetle) {
+  let eksik = 0;
+  for (const dosya of videolar) {
+    const anahtar = await ozet(join(kaynakDizini, dosya));
+    for (const s of SURUMLER) if (!existsSync(join(ayarDizini(s), `${anahtar}.mp4`))) eksik++;
+  }
+  console.log(eksik);
+  process.exit(0);
+}
+
 if (existsSync(onbellek)) {
   const gecerli = new Set(SURUMLER.map((s) => basename(ayarDizini(s))));
   for (const f of readdirSync(onbellek)) if (!gecerli.has(f)) rmSync(join(onbellek, f), { recursive: true, force: true });
@@ -67,12 +82,14 @@ if (existsSync(onbellek)) {
 
 let kodlanan = 0;
 const bas = Date.now();
+/** Bu çalışmada kullanılan önbellek kayıtları (her sürüm dizininde) */
+const kullanilan = new Set();
 for (const dosya of videolar) {
-  const ad = dosya.slice(0, -4);
   const kaynak = join(kaynakDizini, dosya);
   const anahtar = await ozet(kaynak);
   for (const s of SURUMLER) {
-    const kayit = join(ayarDizini(s), `${ad}-${anahtar}.mp4`);
+    const kayit = join(ayarDizini(s), `${anahtar}.mp4`);
+    kullanilan.add(kayit);
     if (!existsSync(kayit)) {
       mkdirSync(ayarDizini(s), { recursive: true });
       const gecici = `${kayit}.yaziliyor.mp4`;
@@ -83,22 +100,21 @@ for (const dosya of videolar) {
       kodlanan++;
       console.log(`${((Date.now() - t) / 1000).toFixed(1)} sn, ${(statSync(kayit).size / 1e6).toFixed(1)} MB`);
     }
-    // aynı videonun eski (değişmeden önceki) kayıtları önbellekten çıkar
-    for (const f of readdirSync(ayarDizini(s))) {
-      if (f.startsWith(`${ad}-`) && /^[0-9a-f]{16}\.mp4$/.test(f.slice(ad.length + 1)) && f !== basename(kayit)) rmSync(join(ayarDizini(s), f));
-    }
     const hedefDizin = join(kaynakDizini, String(s.boy));
     mkdirSync(hedefDizin, { recursive: true });
     copyFileSync(kayit, join(hedefDizin, dosya));
   }
 }
 
-// Asıl videosu kalmamış küçük sürümler kaldırılır (yalnız hepsi işlenince)
+// Yalnız hepsi işlenince: asıl videosu kalmamış küçük sürümler ve hiçbir videonun kullanmadığı önbellek kayıtları
+// (silinen, değişen ya da yeniden adlandırılan videonunkiler; yarım kalmış kodlamalar) kaldırılır
 if (!yalniz) {
   const adlar = new Set(videolar);
   for (const s of SURUMLER) {
     const dizin = join(kaynakDizini, String(s.boy));
     for (const f of existsSync(dizin) ? readdirSync(dizin) : []) if (!adlar.has(f)) rmSync(join(dizin, f));
+    const ayar = ayarDizini(s);
+    for (const f of existsSync(ayar) ? readdirSync(ayar) : []) if (!kullanilan.has(join(ayar, f))) rmSync(join(ayar, f), { recursive: true, force: true });
   }
 }
 

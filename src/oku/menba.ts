@@ -29,8 +29,9 @@ function el<K extends keyof HTMLElementTagNameMap>(etiket: K, sinif?: string, me
 export const UYARI =
   'Videodaki görseller hiçbir şekilde hakikatlerin manalarını temsil etmez ve edemez. Metinle hiçbir bağlantısı olmayan hayal ürünüdürler. Tefekkür penceresi açma ihtimalleri içindirler. İtibar etmeyiniz, Hakikati temsil etmezler.';
 
-/** Güneş'teki resim: nurlu Kur'an ve rafta Külliyat (gunes.ts; ölçek oku.css .menba__resim) */
-function resimKur(): HTMLElement {
+/** Güneş'teki resim: nurlu Kur'an ve rafta Külliyat (gunes.ts; ölçek oku.css .menba__resim). kaldir: sayfa
+    kapanınca çağrılır (pencere dinleyicisi kalkar, kapanan sayfa bellekte kalmaz). */
+function resimKur(): { resim: HTMLElement; kaldir: () => void } {
   const resim = el('div', 'menba__resim');
   resim.setAttribute('role', 'img');
   resim.setAttribute('aria-label', 'Nur saçan Kur’an-ı Kerim; altında rafta Risale-i Nur Külliyatı');
@@ -40,29 +41,32 @@ function resimKur(): HTMLElement {
   const { raf, satirlariSec } = rafKur(true);
   kulliyat.append(raf);
   resim.append(sahne, kulliyat);
-  // iki satırlı adların dizilişi hesaplanan yazı boyuna göre: sayfaya eklenince ve ölçek değişince; sayfa
-  // kapanınca (ya da hiç eklenmezse) dinleyici kalkar
+  // iki satırlı adların dizilişi hesaplanan yazı boyuna göre: sayfaya eklenince ve ölçek değişince (pencere
+  // boyutu); sayfa kapanınca ya da hiç eklenmezse dinleyici kalkar
   let bekleyen = 0;
-  let gorundu = false;
   let deneme = 0;
-  const sec = () => {
+  const kaldir = () => {
+    cancelAnimationFrame(bekleyen);
+    removeEventListener('resize', sec);
+  };
+  function sec(): void {
     cancelAnimationFrame(bekleyen);
     bekleyen = requestAnimationFrame(() => {
-      if (resim.isConnected) {
-        gorundu = true;
-        satirlariSec();
-      } else if (gorundu || ++deneme > 30) removeEventListener('resize', sec);
+      if (resim.isConnected) satirlariSec();
+      else if (++deneme > 30) kaldir();
       else sec();
     });
-  };
+  }
   addEventListener('resize', sec);
   sec();
-  return resim;
+  return { resim, kaldir };
 }
 
-export function menbaIcerik(v: Video): HTMLElement {
+/** Menba sayfasının içeriği; kaldir sayfa kapanınca çağrılır */
+export function menbaIcerik(v: Video): { icerik: HTMLElement; kaldir: () => void } {
   const kok = el('div', 'menba');
-  kok.append(resimKur());
+  const { resim, kaldir } = resimKur();
+  kok.append(resim);
 
   const kaynak = el('div', 'menba__kaynak');
   const eser = el('p', 'menba__eser');
@@ -137,5 +141,5 @@ export function menbaIcerik(v: Video): HTMLElement {
   const uyari = el('p', 'menba__uyari', UYARI);
   uyari.setAttribute('role', 'note');
   kok.append(uyari);
-  return kok;
+  return { icerik: kok, kaldir };
 }
