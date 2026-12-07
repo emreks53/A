@@ -1071,7 +1071,7 @@
   outline-color: var(--lacivert);
 }
 .alt-sayfa--kaynak .alt-sayfa__ust {
-  padding: 2px 22px 0;
+  padding: 2px 22px 8px;
 }
 .alt-sayfa--kaynak .alt-sayfa__baslik {
   color: var(--yaldiz);
@@ -1083,12 +1083,15 @@
 }
 .alt-sayfa--kaynak .alt-sayfa__govde {
   padding: 0 24px calc(22px + var(--safe-bottom));
+  /* kaydırılan yazı başlığın altında yumuşakça kaybolur (başlığa yapışık kesilmez) */
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 14px);
+  mask-image: linear-gradient(180deg, transparent 0, #000 14px);
 }
 .kaynak__bolum {
   margin-top: 22px;
 }
 .kaynak__bolum:first-child {
-  margin-top: 14px;
+  margin-top: 12px;
 }
 .kaynak__baslik {
   margin: 0 0 4px;
