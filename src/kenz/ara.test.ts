@@ -119,6 +119,16 @@ describe('ara', () => {
     expect(vurgu('okumak')).toEqual(['Okur,', 'okuyor.']);
     expect(ara('aramak', v, m)).toEqual([]);
     expect(ara('parmak', v, { namaz: [{ t: 0, metin: 'Parlak para.' }] })).toEqual([]);
+    // olumsuz, yeterlik, istek biçimleri de
+    const b: Metinler = { namaz: [{ t: 0, metin: 'Bilmiyor, bilebilir, bilemez, bilemiyor, bilelim, bilsinler. Okumuyor, okusun; arasını.' }] };
+    const vb = (q: string) => ara(q, v, b)[0]?.kesit?.filter((p) => p.vurgu).map((p) => p.metin) ?? [];
+    expect(vb('bilmek')).toEqual(['Bilmiyor,', 'bilebilir,', 'bilemez,', 'bilemiyor,', 'bilelim,', 'bilsinler.']);
+    expect(vb('okumak')).toEqual(['Okumuyor,', 'okusun;']);
+    expect(ara('aramak', v, b)).toEqual([]);
+    expect(ara('kalmak', v, { namaz: [{ t: 0, metin: 'Kaleme aldı.' }] })).toEqual([]);
+    // yalnız yumuşayan fiiller yumuşar (git → gidiyor; sap → "sabır", kat → "kadar" değil)
+    expect(ara('sapmak', v, { namaz: [{ t: 0, metin: 'Sabır ve sabrın.' }] })).toEqual([]);
+    expect(ara('katmak', v, { namaz: [{ t: 0, metin: 'Akşama kadar.' }] })).toEqual([]);
   });
 
   it('kesit cümle ortasından başlıyorsa başta "…" var; cümle başından başlıyorsa yok', () => {
@@ -129,6 +139,16 @@ describe('ara', () => {
     expect(yazi({ namaz: [{ t: 0, metin: uzunOn }, { t: 9, metin: 've umum validelerde dercedilmiştir.' }] }, 'valide')).toMatch(/^… /);
     // önceki cümle bitti: "…" yok, kesit yeni cümleyle başlar
     expect(yazi({ namaz: [{ t: 0, metin: `${uzunOn}. Namaz kılınır` }] }, 'namaz')).toMatch(/^Namaz kılınır$/);
+  });
+
+  it('metnin sonundaki eşleşme cümle başına oturtulurken kesitin dışına düşmez', () => {
+    const a = Array.from({ length: 30 }, (_, i) => `a${i}`).join(' ');
+    const b = Array.from({ length: 9 }, (_, i) => `b${i}`).join(' ');
+    const c = Array.from({ length: 15 }, (_, i) => `c${i}`).join(' ');
+    const m: Metinler = { namaz: [{ t: 0, metin: `${a} bitti.` }, { t: 5, metin: `Yeni ${b},` }, { t: 9, metin: `${c} hedef son mu?` }] };
+    const s = ara('hedef', [VIDEOLAR[0]], m)[0];
+    expect(s.kesit!.filter((p) => p.vurgu).map((p) => p.metin)).toEqual(['hedef']);
+    expect(s.kesit!.map((p) => p.metin).join('').split(/\s+/).length).toBeLessThanOrEqual(26);
   });
 
   it('metni olmayan video da konusu ya da başlığıyla bulunur (kesitsiz)', () => {

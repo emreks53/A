@@ -80,11 +80,15 @@ const EKLER = new Set(
 const YUMUSAMA: Record<string, string> = { p: 'b', t: 'd', k: 'g' };
 
 /** Üç harfli fiil kökünün ardından gelebilen ekler (katlanmış; kökün kendisi de). Ünsüzle biten kök: bil → bilir,
-    biliyor, bildi, bilen, bilgi, bilinir, bilip, bilse, bilmez …; ünlüyle biten: oku → okur, okuyor, okudu, okunur,
-    okuma … Kısa kök her kelimenin başında aranmaz: "bilmek" "billah"ı, "sevmek" "sevap"ı, "aramak" "arasında"yı
-    bulmaz. */
-const FIIL_EKI_UNSUZ = /^(?:$|[iu]yor|[iuea]r|m[ea]|m[iu]s|[dt][iu]|ece|aca|[ea]n|[iu][snlp]|g[iu]|s[ea]|s[iu]n|[iu]c[iu])/;
-const FIIL_EKI_UNLU = /^(?:$|r|yor|y[eaiu]|n[iu]|d[iu]|m[ea]|m[iu]s|s[ea])/;
+    biliyor, bilmiyor, bildi, bilen, bilgi, bilinir, bilip, bilse, bilsin, bilmez, bilebilir, bilemez, bilemiyor,
+    bilelim …; ünlüyle biten: oku → okur, okuyor, okumuyor, okudu, okunur, okuma, okusun … Kısa kök her kelimenin
+    başında aranmaz: "bilmek" "billah"ı, "sevmek" "sevap"ı, "aramak" "arasında"yı, "kalmak" "kaleme"yi bulmaz. */
+const FIIL_EKI_UNSUZ =
+  /^(?:$|[iu]yor|m[iu]yor|[iuea]r|m[ea]|m[iu]s|[dt][iu]|ece|aca|[ea]n|[iu][snlp]|g[iu]|s[ea]|s[iu]n(?:$|l|[iu]z)|[iu]c[iu]|[ea]bil|[ea]m[ea][zdmy]|[ea]m[iu]yor|[ea]l[iu]m)/;
+const FIIL_EKI_UNLU = /^(?:$|r|yor|m[iu]yor|y[eaiu]|n[iu]|d[iu]|m[ea]|m[iu]s|s[ea]|s[iu]n(?:$|l|[iu]z))/;
+/** Sonu ünlüyle başlayan ekte yumuşayan üç harfli fiiller (git → gidiyor, tat → tadar); başkaları yumuşamaz:
+    "sapmak" "sabır"ı, "katmak" "kadar"ı bulmaz */
+const YUMUSAYAN_FIIL = new Set(['git', 'tat', 'gut']);
 
 interface Govde {
   /** başı bunlardan biriyle başlayan kelime ekli biçimdir */
@@ -117,8 +121,8 @@ function govdeler(q: string): Govde {
 function fiilBicimi(kok: string, w: string): boolean {
   const ek = w.slice(kok.length);
   if (w.startsWith(kok)) return (/[aeiou]$/.test(kok) ? FIIL_EKI_UNLU : FIIL_EKI_UNSUZ).test(ek);
-  const yumusak = YUMUSAMA[kok[kok.length - 1]];
-  return !!yumusak && w.startsWith(kok.slice(0, -1) + yumusak) && /^[aeiou]/.test(ek) && FIIL_EKI_UNSUZ.test(ek);
+  if (!YUMUSAYAN_FIIL.has(kok)) return false;
+  return w.startsWith(kok.slice(0, -1) + YUMUSAMA[kok[kok.length - 1]]) && /^[aeiou]/.test(ek) && FIIL_EKI_UNSUZ.test(ek);
 }
 
 /** Bir sorgu kelimesinin bir metin kelimesiyle eşleşmesi: 3 aynı, 2 ekli biçim, 0 eşleşmez */
@@ -189,11 +193,14 @@ function kesitKur(kelimeler: Kelime[], eslesmeler: Int8Array, bolutler: Bolut[])
   }
   // kesit bir cümle başından başlasın: ilk eşleşmeden önceki en yakın cümle başı pencerenin içindeyse ya da beş
   // kelime gerisindeyse oradan; yoksa (bölütler altyazı satırlarıdır, cümle ortasında da bölünür) en yakın bölüt
-  // başından
+  // başından. Pencerenin eşleşmeleri kesitin dışına düşmez (son eşleşme kesitin içinde kalacak kadar geride değilse
+  // pencerenin kendi başından).
   const cumleBasi = (k: number) => k === 0 || CUMLE_ARASI.test(kelimeler[k - 1].yazi);
   const ilk = eslesmeler.findIndex((e, i) => i >= enIyi && e >= 0);
+  let sonEslesme = -1;
+  for (let i = Math.min(kelimeler.length, enIyi + PENCERE) - 1; i >= enIyi && sonEslesme < 0; i--) if (eslesmeler[i] >= 0) sonEslesme = i;
   const ust = ilk >= 0 ? ilk : enIyi;
-  const alt = Math.max(0, enIyi - 5);
+  const alt = Math.max(0, enIyi - 5, sonEslesme - PENCERE + 1);
   let bas = enIyi;
   for (const uygun of [cumleBasi, (k: number) => kelimeler[k].bas]) {
     let k = ust;

@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ara } from '../src/kenz/ara';
+import { ara, sadelestir, sorguKelimeleri } from '../src/kenz/ara';
 import { etiketYazisi, KONULAR, menbaYazisi, paylasimAdresi, surumAdresi, surumYolu, sureYazisi, tipografik } from '../src/oku/ortak';
 import { akisOku, metinlerOku, mp4Suresi, paylasimSayfasi } from './oku-videolar';
 
@@ -261,6 +261,11 @@ describe('Kenz araması (gerçek videolar ve metinler)', () => {
     const vurgular = (q: string) => ara(q, videolar, metinler).flatMap((s) => s.kesit?.filter((p) => p.vurgu).map((p) => p.metin) ?? []);
     expect(vurgular('bilmek').some((w) => /^billah/i.test(w))).toBe(false);
     expect(vurgular('sevmek').some((w) => /^sevap/i.test(w))).toBe(false);
+    expect(ilk('girmek')).toEqual(['enbiya-ve-evliyaya-muhabbet']);
+    expect(vurgular('vermek')).toContain('vermiyor,');
+    expect(vurgular('katmak').some((w) => /^kad/i.test(w))).toBe(false);
+    expect(vurgular('sapmak').some((w) => /^sab/i.test(w))).toBe(false);
+    expect(vurgular('gayret')).toEqual(['gayret']);
     for (const q of ['valide', 'ruhu', 'şefkat', 'ölüm', 'hastalık', 'şükür']) {
       for (const x of ara(q, videolar, metinler)) {
         const yazi = x.kesit?.map((p) => p.metin).join('') ?? '';
@@ -268,6 +273,27 @@ describe('Kenz araması (gerçek videolar ve metinler)', () => {
         expect(/^\p{Ll}/u.test(yazi), `${q} ${x.video.id}: ${yazi}`).toBe(false);
       }
     }
+  });
+});
+
+describe('Kenz araması: bütün metin kelimeleri', () => {
+  it('metninde aranan kelimenin kendisi geçen her sonucun kesitinde vurgu var; kesit en çok 28 kelime', () => {
+    const { videolar } = akisOku(join(kok, 'content/oku/videolar.json'), join(kok, 'public'));
+    const metinler = metinlerOku(join(kok, 'content/oku/metinler.json'), new Set(videolar.map((v) => v.id)));
+    const kelimeleri = new Map(
+      videolar.map((v) => [v.id, new Set((metinler[v.id] ?? []).filter((b) => !b.arapca).flatMap((b) => sadelestir(b.metin).match(/[\p{L}\p{N}]+/gu) ?? []))]),
+    );
+    const sorgular = [...new Set([...kelimeleri.values()].flatMap((k) => [...k]))].filter((w) => w.length >= 3 && sorguKelimeleri(w).length === 1);
+    expect(sorgular.length).toBeGreaterThan(1000);
+    const eksik: string[] = [];
+    for (const q of sorgular) {
+      for (const x of ara(q, videolar, metinler)) {
+        const kesit = x.kesit ?? [];
+        expect(kesit.map((p) => p.metin).join('').split(/\s+/).length).toBeLessThanOrEqual(28);
+        if (kelimeleri.get(x.video.id)!.has(q) && !kesit.some((p) => p.vurgu)) eksik.push(`${q} → ${x.video.id}`);
+      }
+    }
+    expect(eksik).toEqual([]);
   });
 });
 
