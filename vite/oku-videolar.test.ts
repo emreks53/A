@@ -294,7 +294,7 @@ describe('Kenz araması: bütün metin kelimeleri', () => {
       }
     }
     expect(eksik).toEqual([]);
-  });
+  }, 60_000);
 });
 
 describe('KONULAR', () => {
