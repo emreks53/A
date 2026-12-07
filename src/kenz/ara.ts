@@ -144,7 +144,12 @@ interface Kelime {
   bas: boolean;
 }
 
+/** Metinlerin kelimeleri bir kez ayrılır (her tuşta yeniden değil); metin dizisi değişmez */
+const metinOnbellek = new WeakMap<Bolut[], Kelime[]>();
+
 function metinKelimeleri(bolutler: Bolut[]): Kelime[] {
+  const hazir = metinOnbellek.get(bolutler);
+  if (hazir) return hazir;
   const liste: Kelime[] = [];
   bolutler.forEach((b, i) => {
     if (b.arapca) return;
@@ -154,7 +159,23 @@ function metinKelimeleri(bolutler: Bolut[]): Kelime[] {
       liste.push({ yazi, sade, bolut: i, bas: j === 0 });
     });
   });
+  metinOnbellek.set(bolutler, liste);
   return liste;
+}
+
+/** Videonun konularının ve başlık, eser, bölüm, kısım adlarının katlanmış kelimeleri (bir kez) */
+const videoOnbellek = new WeakMap<Video, { etiket: string[]; ust: string[] }>();
+
+function videoKelimeleri(v: Video): { etiket: string[]; ust: string[] } {
+  let k = videoOnbellek.get(v);
+  if (!k) {
+    k = {
+      etiket: v.etiketler.flatMap((e) => sadelestir(e).match(KELIME) ?? []),
+      ust: [v.baslik, v.kitap, v.bolum, v.kisim ?? ''].flatMap((e) => sadelestir(e).match(KELIME) ?? []),
+    };
+    videoOnbellek.set(v, k);
+  }
+  return k;
 }
 
 /** Kesitin kelime sayısı */
@@ -237,8 +258,7 @@ export function ara(sorgu: string, videolar: readonly Video[], metinler: Metinle
 
   const sonuclar: Sonuc[] = [];
   for (const v of videolar) {
-    const etiket = v.etiketler.flatMap((e) => sadelestir(e).match(KELIME) ?? []);
-    const ust = [v.baslik, v.kitap, v.bolum, v.kisim ?? ''].flatMap((e) => sadelestir(e).match(KELIME) ?? []);
+    const { etiket, ust } = videoKelimeleri(v);
     const bolutler = metinler[v.id] ?? [];
     const kelimeler = metinKelimeleri(bolutler);
     // her metin kelimesinin eşleştiği sorgu kelimesi (yoksa -1)
