@@ -67,6 +67,8 @@ export function altSayfaAc(s: AltSayfaSecenek): AltSayfa {
   govde.className = 'alt-sayfa__govde';
   govde.append(s.icerik);
   sayfa.append(tutamak, ust, govde);
+  // gövde kaydırıldı mı (Menba'da başlık gövdenin üstüne biner; kaydırılınca çekilir: oku.css)
+  govde.addEventListener('scroll', () => sayfa.toggleAttribute('data-kaydi', govde.scrollTop > 4), { passive: true });
 
   if (perde) kok.append(perde);
   kok.append(sayfa);

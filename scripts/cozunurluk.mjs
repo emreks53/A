@@ -1,0 +1,110 @@
+// Videoların küçük çözünürlükleri: public/videolar/<ad>.mp4 (asıl, 720 x 1280) → public/videolar/480/<ad>.mp4
+// (480 x 854) ve public/videolar/360/<ad>.mp4 (360 x 640). Oku'daki üç noktanın "Çözünürlük" seçenekleri bunlardır
+// (derlemede bulunanlar: vite/oku-videolar.ts). 1080p ve üstü yoktur: asıllar 720p'dir, site de GitHub Pages'in 1 GB
+// sınırına sığmalıdır.
+// Dosyalar depoya konmaz (.gitignore): sitenin derlemesinde (GitHub Actions, pages.yml) üretilir. Kaynak videonun
+// içeriğine göre adlandırılan bir önbellekte (.cozunurluk-onbellek; Actions'ta actions/cache) tutulur, değişmeyen
+// video yeniden kodlanmaz.
+// Kullanım: node scripts/cozunurluk.mjs [--yalniz ad1,ad2]   (ffmpeg gerekir)
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
+
+/** boy: kısa kenar (dikey videoda en); crf ve tavan: görüntü kalitesi ve bit hızı sınırı; ses: AAC bit hızı */
+export const SURUMLER = [
+  { boy: 480, crf: 25, tavan: 900, ses: '96k' },
+  { boy: 360, crf: 27, tavan: 550, ses: '64k' },
+];
+
+const kaynakDizini = resolve('public/videolar');
+const onbellek = resolve('.cozunurluk-onbellek');
+
+const yalnizIndex = process.argv.indexOf('--yalniz');
+const yalniz = yalnizIndex > 0 ? new Set(process.argv[yalnizIndex + 1].split(',').filter(Boolean)) : null;
+
+/** Dosyanın içeriğinin SHA-256 özetinin ilk 16 hanesi */
+async function ozet(yol) {
+  const h = createHash('sha256');
+  for await (const parca of createReadStream(yol)) h.update(parca);
+  return h.digest('hex').slice(0, 16);
+}
+
+function kodla(kaynak, hedef, { boy, crf, tavan, ses }) {
+  // kısa kenar boy olur (yatay videoda yükseklik, dikeyde en); öteki kenar oranla, çift sayıya
+  const olcek = `scale='if(gt(iw,ih),-2,${boy})':'if(gt(iw,ih),${boy},-2)':flags=lanczos`;
+  const r = spawnSync(
+    'ffmpeg',
+    [
+      '-nostdin', '-y', '-loglevel', 'error', '-i', kaynak,
+      '-map', '0:v:0', '-map', '0:a:0?', '-map_metadata', '-1',
+      '-vf', olcek, '-c:v', 'libx264', '-preset', 'medium', '-profile:v', 'main', '-pix_fmt', 'yuv420p',
+      '-crf', String(crf), '-maxrate', `${tavan}k`, '-bufsize', `${tavan * 2}k`,
+      '-c:a', 'aac', '-b:a', ses, '-ac', '2',
+      '-movflags', '+faststart', hedef,
+    ],
+    { stdio: 'inherit' },
+  );
+  if (r.error) throw new Error(`ffmpeg çalıştırılamadı (${r.error.message}); kurulu olmalı`);
+  if (r.status !== 0) throw new Error(`ffmpeg ${basename(kaynak)} → ${boy}p başarısız (çıkış ${r.status})`);
+}
+
+const videolar = readdirSync(kaynakDizini)
+  .filter((f) => f.endsWith('.mp4') && statSync(join(kaynakDizini, f)).isFile())
+  .filter((f) => !yalniz || yalniz.has(f.slice(0, -4)))
+  .sort();
+if (yalniz && videolar.length !== yalniz.size) {
+  const bulunan = new Set(videolar.map((f) => f.slice(0, -4)));
+  throw new Error(`public/videolar'da bulunamadı: ${[...yalniz].filter((a) => !bulunan.has(a)).join(', ')}`);
+}
+
+/** Önbellekte her sürümün kendi dizini, kodlama ayarlarıyla adlanır: ayar değişince eski kayıtlar kullanılmaz */
+const ayarDizini = (s) => join(onbellek, `${s.boy}-crf${s.crf}-${s.tavan}k-${s.ses}`);
+if (existsSync(onbellek)) {
+  const gecerli = new Set(SURUMLER.map((s) => basename(ayarDizini(s))));
+  for (const f of readdirSync(onbellek)) if (!gecerli.has(f)) rmSync(join(onbellek, f), { recursive: true, force: true });
+}
+
+let kodlanan = 0;
+const bas = Date.now();
+for (const dosya of videolar) {
+  const ad = dosya.slice(0, -4);
+  const kaynak = join(kaynakDizini, dosya);
+  const anahtar = await ozet(kaynak);
+  for (const s of SURUMLER) {
+    const kayit = join(ayarDizini(s), `${ad}-${anahtar}.mp4`);
+    if (!existsSync(kayit)) {
+      mkdirSync(ayarDizini(s), { recursive: true });
+      const gecici = `${kayit}.yaziliyor.mp4`;
+      process.stdout.write(`${dosya} → ${s.boy}p… `);
+      const t = Date.now();
+      kodla(kaynak, gecici, s);
+      renameSync(gecici, kayit);
+      kodlanan++;
+      console.log(`${((Date.now() - t) / 1000).toFixed(1)} sn, ${(statSync(kayit).size / 1e6).toFixed(1)} MB`);
+    }
+    // aynı videonun eski (değişmeden önceki) kayıtları önbellekten çıkar
+    for (const f of readdirSync(ayarDizini(s))) {
+      if (f.startsWith(`${ad}-`) && /^[0-9a-f]{16}\.mp4$/.test(f.slice(ad.length + 1)) && f !== basename(kayit)) rmSync(join(ayarDizini(s), f));
+    }
+    const hedefDizin = join(kaynakDizini, String(s.boy));
+    mkdirSync(hedefDizin, { recursive: true });
+    copyFileSync(kayit, join(hedefDizin, dosya));
+  }
+}
+
+// Asıl videosu kalmamış küçük sürümler kaldırılır (yalnız hepsi işlenince)
+if (!yalniz) {
+  const adlar = new Set(videolar);
+  for (const s of SURUMLER) {
+    const dizin = join(kaynakDizini, String(s.boy));
+    for (const f of existsSync(dizin) ? readdirSync(dizin) : []) if (!adlar.has(f)) rmSync(join(dizin, f));
+  }
+}
+
+const toplam = SURUMLER.map((s) => {
+  const dizin = join(kaynakDizini, String(s.boy));
+  const bayt = existsSync(dizin) ? readdirSync(dizin).reduce((t, f) => t + statSync(join(dizin, f)).size, 0) : 0;
+  return `${s.boy}p ${(bayt / 1e6).toFixed(0)} MB`;
+});
+console.log(`${videolar.length} video, ${kodlanan} yeni kodlama (${((Date.now() - bas) / 1000).toFixed(0)} sn); ${toplam.join(', ')}`);

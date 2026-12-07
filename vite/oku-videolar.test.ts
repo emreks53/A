@@ -1,9 +1,10 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { etiketYazisi, KONULAR, menbaYazisi, paylasimAdresi, sureYazisi, tipografik } from '../src/oku/ortak';
-import { akisOku, mp4Suresi, paylasimSayfasi } from './oku-videolar';
+import { ara } from '../src/kenz/ara';
+import { etiketYazisi, KONULAR, menbaYazisi, paylasimAdresi, surumAdresi, surumYolu, sureYazisi, tipografik } from '../src/oku/ortak';
+import { akisOku, metinlerOku, mp4Suresi, paylasimSayfasi } from './oku-videolar';
 
 const kok = resolve(__dirname, '..');
 
@@ -152,6 +153,105 @@ describe('akisOku', () => {
     // paylaşım sayfasındaki adreslerde ve çevrimdışı önbellekte sorun çıkaracak dosya adları
     expect(dene(liste([ornek({ onizleme: 'v/bir önizleme.jpg' })]))).toThrow(/yalnız küçük harf/);
     expect(dene(liste([ornek({ kapak: 'v/Bir.jpg' })]))).toThrow(/yalnız küçük harf/);
+  });
+});
+
+describe('küçük çözünürlükler', () => {
+  it('yolları ve adresleri', () => {
+    expect(surumYolu('videolar/ihlas.mp4', 480)).toBe('videolar/480/ihlas.mp4');
+    expect(surumYolu('v/a/b.mp4', 360)).toBe('v/a/360/b.mp4');
+    const v = { video: 'v/bir.mp4', surumler: [{ boy: 480 as const, video: 'v/480/bir.mp4' }] };
+    expect(surumAdresi(v, 480)).toBe('v/480/bir.mp4');
+    // olmayan sürümde ve asıl çözünürlükte asıl video
+    expect(surumAdresi(v, 360)).toBe('v/bir.mp4');
+    expect(surumAdresi(v, 720)).toBe('v/bir.mp4');
+  });
+
+  it('public/<dizin>/480 ve 360 altındaki sürümleri bulur, eksik olanı atlar', () => {
+    const iki = gecici(liste([ornek()]), [...DOSYALAR, 'v/480/bir.mp4', 'v/360/bir.mp4']);
+    expect(akisOku(iki.json, iki.pub).videolar[0].surumler).toEqual([
+      { boy: 480, video: 'v/480/bir.mp4' },
+      { boy: 360, video: 'v/360/bir.mp4' },
+    ]);
+    const bir = gecici(liste([ornek()]), [...DOSYALAR, 'v/360/bir.mp4']);
+    expect(akisOku(bir.json, bir.pub).videolar[0].surumler).toEqual([{ boy: 360, video: 'v/360/bir.mp4' }]);
+  });
+
+  it('asıl videoyla aynı uzunlukta olmayan ya da bozuk sürüm hata verir', () => {
+    const g = gecici(liste([ornek()]), [...DOSYALAR, 'v/480/bir.mp4']);
+    writeFileSync(join(g.pub, 'v/480/bir.mp4'), kucukMp4(70));
+    expect(() => akisOku(g.json, g.pub)).toThrow(/480\/bir\.mp4 bozuk ya da asıl videoyla aynı uzunlukta değil/);
+    writeFileSync(join(g.pub, 'v/480/bir.mp4'), 'bozuk');
+    expect(() => akisOku(g.json, g.pub)).toThrow(/aynı uzunlukta değil/);
+  });
+});
+
+describe('metinlerOku', () => {
+  const yaz = (icerik: unknown) => {
+    const d = mkdtempSync(join(tmpdir(), 'metin-'));
+    writeFileSync(join(d, 'metinler.json'), typeof icerik === 'string' ? icerik : JSON.stringify(icerik));
+    return join(d, 'metinler.json');
+  };
+
+  it('gerçek metinler: her videonun metni var, satırlar zaman sırasıyla, ilk satırlar Arapça değilse Türkçe', () => {
+    const { videolar } = akisOku(join(kok, 'content/oku/videolar.json'), join(kok, 'public'));
+    const kimlikler = new Set(videolar.map((v) => v.id));
+    const m = metinlerOku(join(kok, 'content/oku/metinler.json'), kimlikler);
+    // dosyadaki kimlikler video listesindekilerin aynısı (fazlası da eksiği de yok)
+    expect(Object.keys(JSON.parse(readFileSync(join(kok, 'content/oku/metinler.json'), 'utf8'))).sort()).toEqual([...kimlikler].sort());
+    for (const v of videolar) {
+      const satirlar = m[v.id];
+      expect(satirlar.some((b) => !b.arapca), v.id).toBe(true);
+      // satır video süresi içinde başlar
+      expect(satirlar[satirlar.length - 1].t, v.id).toBeLessThan(v.sure);
+      // Arapça işaretli satırda Arap harfi var, ötekilerde yok
+      for (const b of satirlar) expect(/[\u0600-\u06ff]/.test(b.metin), `${v.id} ${b.t}`).toBe(Boolean(b.arapca));
+    }
+  });
+
+  it('dosya yoksa boş; listede olmayan videonun metni atılır; boşluklar kırpılır', () => {
+    expect(metinlerOku(join(tmpdir(), 'yok-boyle-bir-dosya.json'), new Set(['bir']))).toEqual({});
+    const j = yaz({ bir: [{ t: 0, metin: ' Ey nefis! ' }, { t: 2, metin: 'بِسْمِ اللّٰهِ', arapca: true }, { t: 3, metin: 'Son', arapca: false }], iki: [{ t: 0, metin: 'x' }] });
+    expect(metinlerOku(j, new Set(['bir']))).toEqual({ bir: [{ t: 0, metin: 'Ey nefis!' }, { t: 2, metin: 'بِسْمِ اللّٰهِ', arapca: true }, { t: 3, metin: 'Son' }] });
+  });
+
+  it('hatalı dosyada anlaşılır hata verir', () => {
+    const dene = (icerik: unknown) => () => metinlerOku(yaz(icerik), new Set(['bir']));
+    expect(dene('{bozuk')).toThrow(/geçerli JSON/);
+    expect(dene([])).toThrow(/bir nesne olmalı/);
+    expect(dene({ bir: [] })).toThrow(/"bir" boş olmayan/);
+    expect(dene({ bir: [{ t: -1, metin: 'a' }] })).toThrow(/\.t sıfır ya da pozitif/);
+    expect(dene({ bir: [{ t: 2, metin: 'a' }, { t: 1, metin: 'b' }] })).toThrow(/zaman sırasıyla/);
+    expect(dene({ bir: [{ t: 0, metin: ' ' }] })).toThrow(/\.metin gerekli/);
+    expect(dene({ bir: [{ t: 0, metin: 'a', arapca: 'evet' }] })).toThrow(/\.arapca/);
+  });
+});
+
+describe('Kenz araması (gerçek videolar ve metinler)', () => {
+  const { videolar } = akisOku(join(kok, 'content/oku/videolar.json'), join(kok, 'public'));
+  const metinler = metinlerOku(join(kok, 'content/oku/metinler.json'), new Set(videolar.map((v) => v.id)));
+  const ilk = (q: string, n = 1) => ara(q, videolar, metinler).slice(0, n).map((s) => s.video.id);
+
+  it('soruyla en ilgili video önce gelir', () => {
+    expect(ilk('ihlas')).toEqual(['ihlas']);
+    expect(ilk('şükür')).toEqual(['nimet-ve-sukur']);
+    expect(ilk('kalp ebede pencere')).toEqual(['kalp-ebede-penceredir']);
+    expect(ilk('dünya misafirhane', 2).sort()).toEqual(['dunya-misafirhanesi', 'kisa-omur-cok-vazife']);
+    expect(ilk("Allah'ı tanımak")).toEqual(['fenler-haliki-tanittirir']);
+    expect(ilk('hastalık', 3).sort()).toEqual(['hastaligin-ikazi', 'hastaya-teselli', 'kimsesiz-hastaya']);
+    expect(ilk('namazın faydası', 4).every((id) => videolar.find((v) => v.id === id)!.etiketler.includes('Namaz'))).toBe(true);
+  });
+
+  it('her sonucun metinden kesiti var; kesit sorunun kelimelerini vurgular ve kısadır', () => {
+    for (const q of ['ölüm', 'cennet', 'ömür kısa', 'muhabbet']) {
+      const s = ara(q, videolar, metinler);
+      expect(s.length, q).toBeGreaterThan(0);
+      for (const x of s) {
+        expect(x.kesit, `${q} ${x.video.id}`).not.toBeNull();
+        expect(x.kesit!.map((p) => p.metin).join('').split(/\s+/).length).toBeLessThanOrEqual(28);
+      }
+      expect(s[0].kesit!.some((p) => p.vurgu), q).toBe(true);
+    }
   });
 });
 

@@ -3,6 +3,7 @@
 // sırasıyla sona). Karta dokununca video Oku'da açılır.
 import { videolar } from 'virtual:oku-videolar';
 import { etiketYazisi, kalinlikMm, kimlikYap, KULLIYAT, sureYazisi, tipografik, type Video } from '../oku/ortak';
+import type { KesitParcasi } from './ara';
 
 export interface BolumGrubu {
   bolum: string;
@@ -60,16 +61,25 @@ export function kartYeri(v: Pick<Video, 'kisim' | 'sayfa'>): string {
   return tipografik([v.kisim, v.sayfa ? `${v.sayfa}. sayfa` : undefined].filter(Boolean).join(' · '));
 }
 
-function kart(v: Video): HTMLAnchorElement {
+export interface KartSecenek {
+  /** Videonun metninden kısa kesit (Kenz'deki arama sonucu); vurgulu parçalar <mark> */
+  kesit?: KesitParcasi[] | null;
+  /** Önizleme hemen yüklensin (Kenz açıkken kurulan kart) */
+  hemen?: boolean;
+}
+
+export function kart(v: Video, s: KartSecenek = {}): HTMLAnchorElement {
   const a = el('a', 'kart');
   a.href = `#/oku/${v.id}`;
   a.dataset.video = v.id;
-  a.setAttribute('aria-label', kartEtiketi(v));
+  const kesitYazisi = s.kesit?.map((p) => p.metin).join('');
+  a.setAttribute('aria-label', kartEtiketi(v) + (kesitYazisi ? ` ${kesitYazisi}` : ''));
   const afis = el('span', 'kart__afis');
   const img = el('img', 'kart__img');
   // önizleme Kenz ilk açılınca yüklenir (kenz.ts): gizli ekranlar yerleşimde kaldığı için loading="lazy" açılışta
   // bütün görselleri indirirdi
-  img.dataset.src = import.meta.env.BASE_URL + v.onizleme;
+  if (s.hemen) img.src = import.meta.env.BASE_URL + v.onizleme;
+  else img.dataset.src = import.meta.env.BASE_URL + v.onizleme;
   img.alt = '';
   img.loading = 'lazy';
   img.decoding = 'async';
@@ -91,6 +101,11 @@ function kart(v: Video): HTMLAnchorElement {
   const etiketler = el('span', 'kart__etiketler');
   for (const e of v.etiketler) etiketler.append(el('span', 'etiket', tipografik(`#${e}`)));
   metin.append(etiketler);
+  if (s.kesit?.length) {
+    const k = el('span', 'kart__kesit');
+    for (const p of s.kesit) k.append(p.vurgu ? el('mark', undefined, p.metin) : p.metin);
+    metin.append(k);
+  }
   a.append(afis, metin);
   for (const c of a.children) c.setAttribute('aria-hidden', 'true');
   return a;

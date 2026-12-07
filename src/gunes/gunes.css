@@ -972,7 +972,10 @@
      (geniş telefon, yatay ekran, masaüstü) için ekran yüksekliğinden değil bundan ölçülür. */
   --bos: calc(100vh - max(var(--safe-top), 10px) - var(--menu-ust) - 10px);
   --kenar: 12px;
-  /* rafın derisi ve sırt yazısının mercanı (kartın küçük kapağı da bu deriden) */
+}
+/* rafın derisi ve sırt yazısının mercanı (kartın küçük kapağı da bu deriden); Menba'daki resimde de */
+.view--gunes,
+.menba__resim {
   --cilt: #961d1a;
   --sirt-yazi: #f3664f;
 }
@@ -1142,13 +1145,18 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  /* bütün raf tek katmanda çizilir: Kur'an'ın nefes alan nuru üstünden geçtiği ciltler ayrı katmana alınıp
+     ötekilerden yarım piksel kaymasın (iPhone'da iki cilt arasında dikey çizgi) */
+  will-change: transform;
 }
+/* dilimler yarımşar piksel taşar, komşusunun üstüne 1 px biner: kesirli konumlarda iki dilim arasında ince
+   boşluk ya da yarı saydam kenar kalmaz (görsel kaydırma aynı payla geri alınır, bindiği yer aynı görüntüdür) */
 .raf > li {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(var(--x) * var(--g));
-  width: calc(var(--w) * var(--g));
+  left: calc(var(--x) * var(--g) - 0.5px);
+  width: calc(var(--w) * var(--g) + 1px);
 }
 
 /* ---------- cilt: görselin kendi dilimi; sırt yazısı üstünde. Dokununca yerinden oynamaz (açılış geçişi
@@ -1159,7 +1167,7 @@
   display: block;
   background: url('../assets/gunes/raf.webp') no-repeat;
   background-size: calc(908 * var(--g)) calc(506 * var(--g));
-  background-position: calc(var(--x) * var(--g) * -1) 0;
+  background-position: calc(var(--x) * var(--g) * -1 + 0.5px) 0;
   color: var(--sirt-yazi);
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
@@ -1303,10 +1311,16 @@
   font-size: calc(41 * var(--gs));
 }
 
-/* ---------- levha: lacivert-petrol, açık kenarlı; şimdilik yalnız yazı (dokunulmaz) ----------
-   PT Serif kalın (görseldekine en yakın); levha ve yazı görseldekinden %4-5 büyük */
+/* ---------- levha: lacivert-petrol, açık kenarlı düğme; dokununca Risale-i Nur'dan kesitlerin sayfası (kaynak.ts) ----------
+   PT Serif kalın (görseldekine en yakın); levha ve yazı görseldekinden %4-5 büyük. Dokununca yerinden oynamaz,
+   yalnız bir an koyulaşır. */
 .gunes__levha {
   position: relative;
+  appearance: none;
+  border: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: filter 0.15s ease;
   flex: none;
   display: flex;
   flex-direction: column;
@@ -1335,6 +1349,13 @@
 }
 .gunes__levha span:last-child {
   font-size: calc(32 * var(--gs));
+}
+.gunes__levha:active {
+  filter: brightness(0.88);
+}
+.gunes__levha:focus-visible {
+  outline: 2px solid var(--lacivert);
+  outline-offset: 3px;
 }
 
 /* ---------- kaldığın yer kartı (levhanın altında, menünün üstünde) ---------- */
