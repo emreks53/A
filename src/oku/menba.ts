@@ -1,10 +1,12 @@
-// "Menba": videonun kaynağı, açık ten rengi sayfada. Üstte nurlu Kur'an-ı Kerim, altında iki küçük yığında Risale-i
-// Nur Külliyatı (videonun geçtiği eser yığından çekilir); altında eser, bölüm, (varsa) kısım ve sayfa, lacivert
-// "Kitapta oku" düğmesi, konuları (bir ile üç; çerçeveli düz yazı; dokunulmaz) ve (varsa) görüntü ve ses künyesi.
+// "Menba": videonun kaynağı, açık ten rengi sayfada. Üstte Güneş'teki resmin aynısı: beyaz nur yayan Kur'an-ı Kerim
+// ve altında rafta yan yana 14 cilt Risale-i Nur Külliyatı (aynı görseller, sırt adları; hiçbir cilt çekilmez,
+// dokunulmaz); altında eser, bölüm, (varsa) kısım ve sayfa, lacivert "Kitapta oku" düğmesi, konuları (bir ile üç;
+// çerçeveli düz yazı; dokunulmaz), (varsa) görüntü ve ses künyesi ve en altta kırmızı çerçeveli uyarı (videodaki
+// görseller hakikatleri temsil etmez).
 import { Capacitor } from '@capacitor/core';
 import { baglanti, kitaplar } from 'virtual:kitaplar';
+import { kuranKur, rafKur } from '../gunes/gunes';
 import { disAdres } from '../gunes/ortak';
-import { menbaCizimi } from './menba-cizim';
 import { tipografik, type Video } from './ortak';
 
 const OK_SVG =
@@ -23,9 +25,48 @@ function el<K extends keyof HTMLElementTagNameMap>(etiket: K, sinif?: string, me
   return e;
 }
 
-export function menbaIcerik(v: Video): HTMLElement {
+/** Videodaki görseller hakkında uyarı (kullanıcının metni; Menba'nın en altında, kırmızı çerçeveli) */
+export const UYARI =
+  'Videodaki görseller hiçbir şekilde hakikatlerin manalarını temsil etmez ve edemez. Metinle hiçbir bağlantısı olmayan hayal ürünüdürler. Tefekkür penceresi açma ihtimalleri içindirler. İtibar etmeyiniz, Hakikati temsil etmezler.';
+
+/** Güneş'teki resim: nurlu Kur'an ve rafta Külliyat (gunes.ts; ölçek oku.css .menba__resim). kaldir: sayfa
+    kapanınca çağrılır (pencere dinleyicisi kalkar, kapanan sayfa bellekte kalmaz). */
+function resimKur(): { resim: HTMLElement; kaldir: () => void } {
+  const resim = el('div', 'menba__resim');
+  resim.setAttribute('role', 'img');
+  resim.setAttribute('aria-label', 'Nur saçan Kur’an-ı Kerim; altında rafta Risale-i Nur Külliyatı');
+  const sahne = el('div', 'menba__sahne');
+  sahne.append(kuranKur());
+  const kulliyat = el('div', 'gunes__kulliyat');
+  const { raf, satirlariSec } = rafKur(true);
+  kulliyat.append(raf);
+  resim.append(sahne, kulliyat);
+  // iki satırlı adların dizilişi hesaplanan yazı boyuna göre: sayfaya eklenince ve ölçek değişince (pencere
+  // boyutu); sayfa kapanınca ya da hiç eklenmezse dinleyici kalkar
+  let bekleyen = 0;
+  let deneme = 0;
+  const kaldir = () => {
+    cancelAnimationFrame(bekleyen);
+    removeEventListener('resize', sec);
+  };
+  function sec(): void {
+    cancelAnimationFrame(bekleyen);
+    bekleyen = requestAnimationFrame(() => {
+      if (resim.isConnected) satirlariSec();
+      else if (++deneme > 30) kaldir();
+      else sec();
+    });
+  }
+  addEventListener('resize', sec);
+  sec();
+  return { resim, kaldir };
+}
+
+/** Menba sayfasının içeriği; kaldir sayfa kapanınca çağrılır */
+export function menbaIcerik(v: Video): { icerik: HTMLElement; kaldir: () => void } {
   const kok = el('div', 'menba');
-  kok.append(menbaCizimi(v.kitap));
+  const { resim, kaldir } = resimKur();
+  kok.append(resim);
 
   const kaynak = el('div', 'menba__kaynak');
   const eser = el('p', 'menba__eser');
@@ -96,5 +137,9 @@ export function menbaIcerik(v: Video): HTMLElement {
     }
     kok.append(ayrinti);
   }
-  return kok;
+
+  const uyari = el('p', 'menba__uyari', UYARI);
+  uyari.setAttribute('role', 'note');
+  kok.append(uyari);
+  return { icerik: kok, kaldir };
 }

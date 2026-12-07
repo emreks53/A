@@ -723,14 +723,13 @@
   padding: 0 22px calc(14px + var(--safe-bottom));
 }
 
-/* Menba: çok açık ten rengi (gül alt tonlu fildişi) sayfa; üstte nurlu Kur'an-ı Kerim, altında iki küçük yığında
-   Külliyat. Yazı lacivert ve sıcak mürekkep; altın yalnız ince çizgide ve aralıklı küçük etikette. */
+/* Menba: Güneş'in açık gül rengi zemini (beyaz nur onun üstünde görünür); üstte Güneş'teki resmin aynısı (nurlu
+   Kur'an-ı Kerim, rafta Külliyat). Yazı lacivert ve sıcak mürekkep; altın yalnız ince çizgide ve aralıklı küçük
+   etikette. */
 .alt-sayfa--menba {
   max-height: calc(100% - var(--safe-top) - 24px);
   border-radius: 26px 26px 0 0;
-  background:
-    radial-gradient(80% 30% at 50% 14%, rgba(255, 249, 236, 0.9), rgba(255, 249, 236, 0) 70%),
-    linear-gradient(180deg, var(--sabah-ust) 0%, var(--sabah) 42%, var(--sabah-alt) 100%);
+  background: linear-gradient(180deg, #f7ebec 0%, #f5e7e9 45%, #f3e3e5 100%);
   box-shadow:
     inset 0 0.5px 0 rgba(255, 255, 255, 0.9),
     0 -18px 44px rgba(20, 10, 8, 0.34);
@@ -771,28 +770,62 @@
 }
 .alt-sayfa--menba .alt-sayfa__govde {
   padding: 0 0 calc(18px + var(--safe-bottom));
+  /* Kur'an'ın nuru sayfadan geniştir: yanlarda kesilir, sayfa yana kaymaz (Güneş'te .gunes__ic gibi) */
+  overflow-x: hidden;
+  border-radius: inherit;
   scrollbar-width: none;
 }
 .alt-sayfa--menba .alt-sayfa__govde::-webkit-scrollbar {
   display: none;
 }
 
-.menba__cizim {
-  margin-top: 4px;
+/* Menba'da tutamak ve başlık sayfanın üstüne biner: kaydırılan gövde sayfanın tepesinden başlar, Kur'an'ın nuru
+   Güneş'te ekranın tepesinde kesildiği gibi sayfanın yuvarlak üst kenarında kesilir (gövdenin içinde çizgi kalmaz) */
+.alt-sayfa--menba .alt-sayfa__tutamak {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 50%;
+  margin-left: -44px;
 }
-.menba-sahne {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: min(312px, 44vh);
-  overflow: visible;
+.alt-sayfa--menba .alt-sayfa__ust {
+  position: absolute;
+  z-index: 2;
+  top: 26px;
+  left: 0;
+  right: 0;
+  transition: opacity 0.2s ease;
+}
+/* gövde kaydırılınca başlık çekilir (resmin ve yazıların üstüne binmesin; alt-sayfa.ts data-kaydi); görünmezken
+   dokunuş almaz, altındaki düğmeye dokunulur ve gövde oradan da kaydırılır (sürükleyip kapatmak tutamaktan) */
+.alt-sayfa--menba[data-kaydi] .alt-sayfa__ust {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Güneş'teki resmin aynısı (gunes.ts kuranKur, rafKur; kurallar gunes.css): Kur'an altına oturur, gölgesi rafın
+   başlıklarına biner; nur sayfanın kenarlarında kesilir, raf ve alttaki yazılar konumludur (nurun önünde).
+   Ölçek --g (görselin bir pikseli): sayfanın eninden (iki yanda 22 px) ya da ekranın yarısından (resim 1106 görsel
+   pikseli: sahne 600 + raf 506) küçük olanı; 390 x 844'te 0,381 px. */
+.menba__resim {
+  --g: max(0.15px, min(calc((min(100vw, 560px) - 44px) / 908), calc((50vh - 20px) / 1106)));
+  position: relative;
+  padding-top: 34px;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 @supports (height: 1svh) {
-  .menba-sahne {
-    max-height: min(312px, 44svh);
+  .menba__resim {
+    --g: max(0.15px, min(calc((min(100vw, 560px) - 44px) / 908), calc((50svh - 20px) / 1106)));
   }
 }
+.menba__sahne {
+  position: relative;
+  height: calc(600 * var(--g));
+}
 .menba__kaynak {
+  position: relative;
   margin: 0 24px;
   text-align: center;
 }
@@ -996,7 +1029,133 @@
   font-weight: 600;
 }
 
-/* ---------- Hız (üç noktadan): Menba'nın fildişi sayfası, kısa; alt alta beş seçenek, seçilende ince onay ---------- */
+/* Uyarı: Menba'nın en altında, kırmızı, biraz kalın, kırmızı çerçeve içinde (zeminde 6:1) */
+.menba__uyari {
+  position: relative;
+  margin: 20px 22px 0;
+  padding: 11px 14px 12px;
+  border: 2px solid #b3161e;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.35);
+  color: #b3161e;
+  font-family: var(--yazi-arayuz);
+  font-weight: 600;
+  font-size: 13.5px;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: pretty;
+}
+
+/* ---------- Hakikatin Kaynağı (Güneş'teki levhadan; gunes/kaynak.ts): Menba'nın gül rengi sayfası, uzun. Konu
+   başlıkları levhanın petrol mavisinde; kesitler EB Garamond, solda cildin kırmızısında ince çizgi; altında eser ve
+   bölüm (rnk.tr bağlantısı) ---------- */
+.alt-sayfa--kaynak {
+  max-height: calc(100% - var(--safe-top) - 24px);
+  border-radius: 26px 26px 0 0;
+  background: linear-gradient(180deg, #f7ebec 0%, #f5e7e9 45%, #f3e3e5 100%);
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.9),
+    0 -18px 44px rgba(20, 10, 8, 0.34);
+  color: var(--kalem);
+}
+.alt-perde:has(+ .alt-sayfa--kaynak) {
+  background: rgba(24, 14, 12, 0.5);
+}
+.alt-sayfa--kaynak .alt-sayfa__tutamak {
+  height: 26px;
+}
+.alt-sayfa--kaynak .alt-sayfa__tutamak::before {
+  width: 36px;
+  height: 4px;
+  margin-left: -18px;
+  border-radius: 2px;
+  background: rgba(58, 43, 39, 0.2);
+}
+.alt-sayfa--kaynak .alt-sayfa__tutamak:focus-visible {
+  outline-color: var(--lacivert);
+}
+.alt-sayfa--kaynak .alt-sayfa__ust {
+  padding: 2px 22px 8px;
+}
+.alt-sayfa--kaynak .alt-sayfa__baslik {
+  color: var(--yaldiz);
+  font-weight: 600;
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  text-align: center;
+}
+.alt-sayfa--kaynak .alt-sayfa__govde {
+  padding: 0 24px calc(22px + var(--safe-bottom));
+  /* kaydırılan yazı başlığın altında yumuşakça kaybolur (başlığa yapışık kesilmez) */
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 14px);
+  mask-image: linear-gradient(180deg, transparent 0, #000 14px);
+}
+.kaynak__bolum {
+  margin-top: 22px;
+}
+.kaynak__bolum:first-child {
+  margin-top: 12px;
+}
+.kaynak__baslik {
+  margin: 0 0 4px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--yaldiz-cizgi);
+  color: #035c88;
+  font-family: 'PT Serif', var(--eb);
+  font-weight: 700;
+  font-size: 19px;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+}
+.kaynak__kesit {
+  margin: 0;
+  padding: 14px 0 12px;
+}
+.kaynak__kesit + .kaynak__kesit {
+  border-top: 1px solid var(--yaldiz-ince);
+}
+.kaynak__metin {
+  margin: 0;
+  padding-left: 14px;
+  border-left: 2px solid rgba(150, 29, 26, 0.5);
+  font-family: var(--eb);
+  font-size: 18px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.kaynak__kunye {
+  margin: 6px 0 0 16px;
+  color: var(--kalem-2);
+  font-family: var(--yazi-arayuz);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.kaynak__kunye a {
+  display: inline-block;
+  padding: 4px 0;
+  color: #035c88;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.kaynak__kunye a:active {
+  opacity: 0.6;
+}
+.kaynak__kunye a:focus-visible {
+  outline: 2px solid var(--lacivert);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+.kaynak__dis svg {
+  width: 11px;
+  height: 11px;
+  margin-left: 4px;
+  vertical-align: -1px;
+}
+
+/* ---------- Ayarlar (üç noktadan): fildişi sayfa, kısa. Üst üste "Hız" ve "Çözünürlük" satırları (yanlarında
+   seçili değer ve ›); satıra dokununca alt alta seçenekler, seçilende ince onay; sol üstte "‹ Ayarlar" ---------- */
 .alt-sayfa--hiz {
   max-height: calc(100% - var(--safe-top) - 24px);
   border-radius: 26px 26px 0 0;
@@ -1094,6 +1253,95 @@
 .hiz__isaret svg {
   width: 100%;
   height: 100%;
+}
+
+.ayar {
+  display: flex;
+  flex-direction: column;
+  margin: 8px 0 2px;
+}
+.ayar__satir {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  margin: 0;
+  padding: 0 0 0 4px;
+  border: 0;
+  border-top: 1px solid var(--yaldiz-ince);
+  background: none;
+  color: var(--kalem);
+  font-family: var(--yazi-arayuz);
+  font-size: 17px;
+  line-height: 1;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ayar__satir:first-child {
+  border-top: 0;
+}
+.ayar__satir:active {
+  background: rgba(130, 97, 42, 0.06);
+}
+.ayar__satir:focus-visible {
+  border-radius: 10px;
+  outline: 2px solid var(--lacivert);
+  outline-offset: -2px;
+}
+.ayar__ad {
+  flex: 1;
+  font-weight: 600;
+}
+.ayar__deger {
+  color: var(--lacivert);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.ayar__ok {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  color: var(--yaldiz);
+}
+.ayar__ok svg,
+.ayar__geri svg {
+  width: 100%;
+  height: 100%;
+}
+/* "‹ Ayarlar": sayfanın sol üstünde, başlıkla aynı hizada (gövdeyle kaymaz) */
+.ayar__geri {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  left: 8px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  margin: 0;
+  padding: 0 12px 0 4px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: var(--yaldiz);
+  font-family: var(--yazi-arayuz);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ayar__geri svg {
+  width: 20px;
+  height: 20px;
+}
+.ayar__geri:active {
+  background: rgba(130, 97, 42, 0.08);
+}
+.ayar__geri:focus-visible {
+  outline: 2px solid var(--lacivert);
+  outline-offset: -2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

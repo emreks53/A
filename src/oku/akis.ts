@@ -4,11 +4,11 @@
 // (oynatma hızı).
 import { karistir, videolar } from 'virtual:oku-videolar';
 import damgaAdresi from '../assets/icons/dugum-beyaz.svg';
-import { altSayfaAc, acikSayfa } from './alt-sayfa';
-import { HIZLAR, hizIcerik, hizYazisi } from './hiz';
+import { altSayfaAc, acikSayfa, type AltSayfa } from './alt-sayfa';
+import { type Ayar, ayarIcerik, cozunurlukIcerik, cozunurlukYazisi, HIZLAR, hizIcerik, hizYazisi } from './hiz';
 import { menbaIcerik } from './menba';
 import { nesret } from './nesret';
-import { karisik, reelKaynagi, sureYazisi, tipografik, type Video } from './ortak';
+import { ASIL_COZUNURLUK, karisik, KUCUK_COZUNURLUKLER, reelKaynagi, sureYazisi, surumAdresi, tipografik, type Video } from './ortak';
 
 function el<K extends keyof HTMLElementTagNameMap>(etiket: K, sinif?: string, metin?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(etiket);
@@ -27,6 +27,27 @@ const DIGER_SVG =
   '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg>';
 const OYNAT_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor"/></svg>';
 const DURDUR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.5h3v13h-3zM13.5 5.5h3v13h-3z" fill="currentColor"/></svg>';
+
+const COZUNURLUK_ANAHTARI = 'oku-cozunurluk';
+
+/** Cihazda saklanan çözünürlük (seçeneklerde yoksa ya da okunamazsa asıl: 720) */
+function cozunurlukOku(secenekler: readonly number[]): number {
+  try {
+    const n = Number(localStorage.getItem(COZUNURLUK_ANAHTARI));
+    if (secenekler.includes(n)) return n;
+  } catch {
+    // (gizli pencere, kapalı depolama)
+  }
+  return ASIL_COZUNURLUK;
+}
+
+function cozunurlukYaz(boy: number): void {
+  try {
+    localStorage.setItem(COZUNURLUK_ANAHTARI, String(boy));
+  } catch {
+    // (saklanamazsa bu açılışta geçerli kalır)
+  }
+}
 
 /** Odak bir videodan ötekine geçerken aynı denetime taşınır */
 const DENETIMLER = ['reel__video', 'reel__ilerleme', 'reel__dugme--menba', 'reel__dugme--nesret', 'reel__dugme--diger'];
@@ -53,6 +74,8 @@ interface Oge {
   uygulamaDurdurdu: boolean;
   /** Tarayıcı kendiliğinden oynatmaya izin vermedi: dokununca oynar */
   engellendi: boolean;
+  /** Çözünürlük değişti, yeni kaynak yüklenince bu saniyeye gidilir (videodan ayrılınca silinir: baştan başlar) */
+  bekleyenSaniye: number | null;
 }
 
 export interface Akis {
@@ -108,6 +131,11 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
   let ipucuZamanlayici = 0;
   /** Oynatma hızı (hız sayfasından): akıştaki bütün videolara uygulanır */
   let hiz = 1;
+  /** Çözünürlük seçenekleri: asıl (720p) ve derlemede bulunan küçük sürümler; hiç küçük sürüm yoksa seçim yok */
+  const kucukler = KUCUK_COZUNURLUKLER.filter((b) => videolar.some((v) => v.surumler?.some((s) => s.boy === b)));
+  const cozunurluklar: number[] = kucukler.length ? [ASIL_COZUNURLUK, ...kucukler] : [];
+  /** Seçili çözünürlük (cihazda saklanır); bir videonun o sürümü yoksa asıl video oynar */
+  let cozunurluk = cozunurlukOku(cozunurluklar);
   /** Oku bu açılışta henüz gösterilmedi: ilk gösterimde istenen video (paylaşılan bağlantı) akışın başına alınır */
   let ilkGosterim = true;
 
@@ -210,6 +238,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
       elleDurdu: false,
       ayrildi: false,
       uygulamaDurdurdu: false,
+      bekleyenSaniye: null,
       engellendi: false,
     };
     hizDugmesiGuncelle(oge);
@@ -223,15 +252,19 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
       // Sayfa açıkken videonun üstündeki yazılar ve düğmeler çekilir.
       kok.dataset.sayfa = '';
       ipucuGizle();
+      const menba = menbaIcerik(v);
       altSayfaAc({
         baslik: 'Menba',
-        icerik: menbaIcerik(v),
+        icerik: menba.icerik,
         modal: true,
         sinif: 'alt-sayfa--menba',
-        kapaninca: () => delete kok.dataset.sayfa,
+        kapaninca: () => {
+          delete kok.dataset.sayfa;
+          menba.kaldir();
+        },
       });
     });
-    digerD.addEventListener('click', () => hizSayfasiAc());
+    digerD.addEventListener('click', () => ayarSayfasiAc());
 
     // Videoya dokunmak (ya da odaklıyken Enter): hata varsa yeniden dener, değilse durdurur / sürdürür.
     const dokun = () => {
@@ -269,6 +302,12 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
       else durdur(oge);
     });
     video.addEventListener('waiting', () => durumGoster(oge, 'bekliyor'));
+    video.addEventListener('loadedmetadata', () => {
+      const saniye = oge.bekleyenSaniye;
+      if (saniye === null) return;
+      oge.bekleyenSaniye = null;
+      video.currentTime = Math.min(saniye, Math.max(0, video.duration - 0.25));
+    });
     video.addEventListener('error', () => {
       durumGoster(oge, 'hata');
       if (ogeler[aktif] === oge && etkin) bildir('Video açılamadı. Yeniden denemek için videoya dokunun.');
@@ -286,7 +325,10 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
   function hizDugmesiGuncelle(o: Oge): void {
     o.digerAd.textContent = hiz === 1 ? '' : hizYazisi(hiz);
     o.digerAd.hidden = hiz === 1;
-    o.diger.setAttribute('aria-label', `Oynatma hızı: ${hizYazisi(hiz)}`);
+    o.diger.setAttribute(
+      'aria-label',
+      cozunurluklar.length ? `Ayarlar: hız ${hizYazisi(hiz)}, çözünürlük ${cozunurlukYazisi(cozunurluk)}` : `Oynatma hızı: ${hizYazisi(hiz)}`,
+    );
   }
 
   function hizUygula(yeni: number): void {
@@ -299,35 +341,116 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     }
   }
 
-  /** Üç nokta: altta "Hız" sayfası açılır; seçilen hız hemen uygulanır, sayfa kapanır. */
-  function hizSayfasiAc(): void {
+  /** Seçili çözünürlükteki video (o sürüm yoksa asıl video) */
+  function videoAdresi(v: Video): string {
+    return import.meta.env.BASE_URL + surumAdresi(v, cozunurluk);
+  }
+
+  /** Çözünürlük değişince kaynağı yüklenmiş videolar yeni sürüme geçer: izlenen video kaldığı saniyeden, oynuyorsa
+      oynayarak; ayrılınan videolar geri gelince yine baştan başlar */
+  function cozunurlukUygula(yeni: number): void {
+    if (!cozunurluklar.includes(yeni) || yeni === cozunurluk) return;
+    cozunurluk = yeni;
+    cozunurlukYaz(yeni);
+    for (const o of ogeler) {
+      hizDugmesiGuncelle(o);
+      const v = o.video;
+      const eski = v.getAttribute('src');
+      const adres = videoAdresi(o.v);
+      if (!eski || eski === adres) continue;
+      // (art arda değişimde önceki kaynak daha yüklenmediyse onun beklediği saniye)
+      const saniye = o.bekleyenSaniye ?? v.currentTime;
+      const oynuyordu = !v.paused;
+      // Kaynağın değişmesi videoyu "pause" olayı olmadan durdurur (önce pause() çağrılmaz: olayı düşer ve
+      // uygulamaDurdurdu takılı kalırdı); oynuyorduysa yeni kaynakla yeniden oynar.
+      v.src = adres;
+      o.bekleyenSaniye = !o.ayrildi && saniye > 0.05 ? saniye : null;
+      if (oynuyordu) void oynat(o);
+    }
+  }
+
+  /** Seçenekler ya da ayar satırları açılınca bu süre içindeki dokunuş (çift dokunuşun ikincisi) seçim sayılmaz */
+  let secimAcildi = 0;
+  const erken = (dokunusla: boolean) => dokunusla && performance.now() - secimAcildi < 350;
+
+  /** Bir ayarın seçenekleri: seçilen hemen uygulanır, sayfa kapanır */
+  function secimIcerik(ayar: Ayar, sayfa: () => AltSayfa, geri?: () => void): HTMLElement {
+    secimAcildi = performance.now();
+    if (ayar === 'hiz') {
+      return hizIcerik(
+        hiz,
+        (h, dokunusla) => {
+          if (erken(dokunusla)) return;
+          const degisti = h !== hiz;
+          hizUygula(h);
+          sayfa().kapat({ dokunusuTut: dokunusla });
+          if (degisti) bildir(`Hız: ${hizYazisi(h)}`);
+        },
+        geri,
+      );
+    }
+    return cozunurlukIcerik(
+      cozunurluklar,
+      cozunurluk,
+      (c, dokunusla) => {
+        if (erken(dokunusla)) return;
+        const degisti = c !== cozunurluk;
+        cozunurlukUygula(c);
+        sayfa().kapat({ dokunusuTut: dokunusla });
+        if (degisti) bildir(`Çözünürlük: ${cozunurlukYazisi(c)}`);
+      },
+      geri,
+    );
+  }
+
+  /** Klavyeyle açıldıysa odak verilen öğeye gelir ve görünür kalır (dokunuşla açılınca odak çerçevesi görünmesin) */
+  function klavyeOdagi(sayfa: AltSayfa, secici: string): void {
+    const hedef = sayfa.eleman.querySelector<HTMLElement>(secici);
+    if (!hedef || !('klavye' in document.documentElement.dataset)) {
+      sayfa.eleman.focus({ preventScroll: true });
+      return;
+    }
+    hedef.focus({ preventScroll: true });
+    // Alçak ekranda sayfa kayar: odaklanan görünür kalsın (sayfa kayarak açılırken de oranlar aynıdır)
+    const govde = hedef.closest<HTMLElement>('.alt-sayfa__govde');
+    if (govde) {
+      const g = govde.getBoundingClientRect();
+      const r = hedef.getBoundingClientRect();
+      if (r.bottom > g.bottom) govde.scrollTop += r.bottom - g.bottom;
+      else if (r.top < g.top) govde.scrollTop -= g.top - r.top;
+    }
+  }
+
+  const SECILI = '.hiz__secenek[aria-pressed="true"]';
+
+  /** Üç nokta: altta "Hız" ve "Çözünürlük" satırları; satıra dokununca o ayarın seçenekleri. Küçük sürüm yoksa
+      doğrudan hız seçenekleri. */
+  function ayarSayfasiAc(): void {
     kok.dataset.sayfa = '';
     ipucuGizle();
-    const sayfa = altSayfaAc({
-      baslik: 'Hız',
-      icerik: hizIcerik(hiz, (h, dokunusla) => {
-        const degisti = h !== hiz;
-        hizUygula(h);
-        sayfa.kapat({ dokunusuTut: dokunusla });
-        if (degisti) bildir(`Hız: ${hizYazisi(h)}`);
-      }),
+    let sayfa: AltSayfa;
+    const ana = (): HTMLElement => {
+      secimAcildi = performance.now();
+      return ayarIcerik({ hiz: hizYazisi(hiz), cozunurluk: cozunurlukYazisi(cozunurluk) }, (ayar, dokunusla) => {
+        if (erken(dokunusla)) return;
+        const baslik = ayar === 'hiz' ? 'Hız' : 'Çözünürlük';
+        const geri = () => {
+          sayfa.guncelle(ana(), 'Ayarlar');
+          klavyeOdagi(sayfa, `.ayar__satir[data-ayar="${ayar}"]`);
+        };
+        sayfa.guncelle(secimIcerik(ayar, () => sayfa, geri), baslik);
+        klavyeOdagi(sayfa, SECILI);
+      });
+    };
+    const dogrudan = !cozunurluklar.length;
+    sayfa = altSayfaAc({
+      baslik: dogrudan ? 'Hız' : 'Ayarlar',
+      icerik: dogrudan ? secimIcerik('hiz', () => sayfa) : ana(),
       modal: true,
       sinif: 'alt-sayfa--hiz',
       kapaninca: () => delete kok.dataset.sayfa,
     });
-    // Klavyeyle açıldıysa odak seçili hıza gelir (dokunuşla açılınca odak çerçevesi görünmesin)
-    const secili = sayfa.eleman.querySelector<HTMLElement>('.hiz__secenek[aria-pressed="true"]');
-    if (secili && 'klavye' in document.documentElement.dataset) {
-      secili.focus({ preventScroll: true });
-      // Alçak ekranda sayfa kayar: seçili hız görünür kalsın (sayfa kayarak açılırken de oranlar aynıdır)
-      const govde = secili.closest<HTMLElement>('.alt-sayfa__govde');
-      if (govde) {
-        const g = govde.getBoundingClientRect();
-        const r = secili.getBoundingClientRect();
-        if (r.bottom > g.bottom) govde.scrollTop += r.bottom - g.bottom;
-        else if (r.top < g.top) govde.scrollTop -= g.top - r.top;
-      }
-    }
+    klavyeOdagi(sayfa, dogrudan ? SECILI : '.ayar__satir');
   }
 
   /** Oku'nun ilk gösteriminde istenen video (paylaşılan bağlantı, Kenz'deki kart) akışın başına alınır; gerisi
@@ -430,7 +553,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     afisHazirla(i);
     for (const [j, o] of ogeler.entries()) {
       const yakin = j === i || j === i + 1;
-      if (yakin && !o.video.getAttribute('src')) o.video.src = import.meta.env.BASE_URL + o.v.video;
+      if (yakin && !o.video.getAttribute('src')) o.video.src = videoAdresi(o.v);
       o.video.preload = j === i ? 'auto' : yakin ? 'metadata' : 'none';
     }
   }
@@ -494,6 +617,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
       if (a instanceof HTMLElement && onceki.kok.contains(a)) odak = DENETIMLER.find((s) => a.classList.contains(s));
       durdur(onceki);
       onceki.ayrildi = true;
+      onceki.bekleyenSaniye = null;
       onceki.elleDurdu = false;
       onceki.engellendi = false;
       durumGoster(onceki);
@@ -511,6 +635,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     adresDegisti(o.v.id);
     if (o.ayrildi) {
       o.ayrildi = false;
+      o.bekleyenSaniye = null;
       o.video.currentTime = 0;
     }
     if (!o.elleDurdu) void oynat(o);

@@ -2,15 +2,17 @@
 // Önce dist-test/ altına deneme derlemesi yapar: kitap ve video listeleri scripts/fixtures/kitaplar.json (örnek PDF;
 // Risale metni değildir) ve scripts/fixtures/videolar.json, gerisi uygulamanın kendisi. dist-test-gercek/ altına da
 // content/ altındaki gerçek kitap ve video listeleriyle derler (PDF'siz: kitaplar RNK Neşriyat'ın okuma sitesinde
-// açılır).
-// Kullanım: npm run test:oku                            (Playwright + Chromium gerekir)
+// açılır; telefon uygulaması gibi videoların küçük çözünürlükleri olmadan: üç nokta doğrudan hızı açar). Deneme
+// videolarının 480p ve 360p sürümleri yoksa önce üretilir (scripts/cozunurluk.mjs; ffmpeg gerekir).
+// Kullanım: npm run test:oku                            (Playwright + Chromium ve ffmpeg gerekir)
 //           node scripts/oku-test.mjs --ekran <klasör>  (ayrıca her adımın ekran görüntüsünü kaydeder)
 //           node scripts/oku-test.mjs --derleme       (deneme derlemelerini atlar; dist-test/ ve dist-test-gercek/ hazırsa)
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { mkdir, readFile, stat } from 'node:fs/promises';
-import { createReadStream } from 'node:fs';
+import { createReadStream, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { extname, join, resolve } from 'node:path';
 
 const require = createRequire(import.meta.url);
@@ -28,6 +30,10 @@ if (ekranKlasoru) await mkdir(ekranKlasoru, { recursive: true });
 const root = resolve('dist-test');
 const rootGercek = resolve('dist-test-gercek');
 if (!process.argv.includes('--derleme')) {
+  // deneme videolarının küçük çözünürlükleri (önbellekteyse yalnız kopyalanır)
+  const denemeVideolari = JSON.parse(readFileSync('scripts/fixtures/videolar.json', 'utf8')).videolar.map((v) => v.video.split('/').pop().slice(0, -4));
+  const cz = spawnSync(process.execPath, ['scripts/cozunurluk.mjs', '--yalniz', denemeVideolari.join(',')], { stdio: 'inherit' });
+  if (cz.status !== 0) throw new Error('deneme videolarının küçük çözünürlükleri üretilemedi (ffmpeg kurulu mu?)');
   const { build } = await import('vite');
   // deneme derlemesi: sabit kitap ve video listeleri, videolar listedeki sırayla (adımlar bunlara göre); gerçek
   // derleme: content/ altındakiler, Oku akışı uygulamadaki gibi karışık sırayla
@@ -38,7 +44,9 @@ if (!process.argv.includes('--derleme')) {
   delete process.env.KITAPLAR_JSON;
   delete process.env.VIDEOLAR_JSON;
   delete process.env.OKU_SABIT_SIRA;
+  process.env.OKU_SURUMSUZ = '1';
   await build({ logLevel: 'warn', build: { outDir: rootGercek, emptyOutDir: true } });
+  delete process.env.OKU_SURUMSUZ;
 }
 /** Örnek kitap PDF'leri: deneme listesindeki https://kitap.deneme/… adresleri buradan verilir (Risale metni
  *  değildir). buyuk.pdf (210 sayfa, ~1 MB) her çalıştırmada üretilir: büyük kitabın parça parça indirildiği denenir. */
@@ -350,7 +358,8 @@ await adim('sağda üstten alta: Menba, Neşret ve Neşret\'in altında yazısı
   // aynı sütunda, ortalı; üç nokta en az 44 px'lik dokunma alanı
   assert.ok(Math.abs(kutular[0].orta - kutular[2].orta) < 1 && Math.abs(kutular[1].orta - kutular[2].orta) < 1);
   assert.ok(kutular[2].yukseklik >= 44, `üç nokta ${kutular[2].yukseklik}`);
-  assert.equal(kutular[2].ad, 'Oynatma hızı: Normal');
+  // deneme derlemesinde videoların küçük çözünürlükleri var: üç nokta "Ayarlar"dır (hız ve çözünürlük)
+  assert.equal(kutular[2].ad, 'Ayarlar: hız Normal, çözünürlük 720p');
 });
 
 await adim('videoya dokununca durur, yeniden dokununca sürer; ortada soluk, küçük simge kısa süre belirip söner', async () => {
@@ -462,35 +471,80 @@ await adim('geri kaydırınca önceki video baştan başlar', async () => {
   assert.equal(await duruyor(I), true);
 });
 
-await adim('Menba: nurlu Kur\'an-ı Kerim, iki yığında Külliyat (Şuâlar yığından çekilmiş); Şuâlar, On Birinci Şuâ, Altıncı Mesele, 203. sayfa', async () => {
+/** Penceredeki "resize" dinleyicilerinin sayısı (CDP) */
+async function boyutDinleyicileri() {
+  const cdp = await context.newCDPSession(page);
+  try {
+    const { result } = await cdp.send('Runtime.evaluate', { expression: 'window' });
+    const { listeners } = await cdp.send('DOMDebugger.getEventListeners', { objectId: result.objectId });
+    return listeners.filter((l) => l.type === 'resize').length;
+  } finally {
+    await cdp.detach();
+  }
+}
+
+await adim('Menba: Güneş\'teki resmin aynısı (nurlu Kur\'an-ı Kerim, rafta 14 cilt Külliyat; hiçbiri çekilmez, dokunulmaz); Şuâlar, On Birinci Şuâ, Altıncı Mesele, 203. sayfa; en altta kırmızı çerçeveli uyarı', async () => {
+  const dinleyiciOnce = await boyutDinleyicileri();
   await page.locator('.reel[data-aktif] .reel__dugme--menba').click();
   await page.waitForSelector('.alt-sayfa.acik');
   const s = '.alt-sayfa.acik';
   assert.equal(await page.locator(s).evaluate((e) => e.classList.contains('alt-sayfa--menba')), true);
   assert.equal(await page.locator(`${s} .alt-sayfa__baslik`).innerText(), 'MENBA');
-  const cizim = await page.locator(`${s} .menba__cizim`).evaluate((e) => ({
-    rol: e.getAttribute('role'),
-    ad: e.getAttribute('aria-label'),
-    one: Array.from(e.querySelectorAll('g[data-secili] text.sirt'), (t) => t.textContent),
-    yazilar: Array.from(e.querySelectorAll('text.sirt'), (t) => t.textContent),
-    yaziTipi: Array.from(new Set(Array.from(e.querySelectorAll('text.sirt'), (t) => t.closest('[font-family]').getAttribute('font-family')))),
-    nokta: e.querySelectorAll('circle').length,
-    sirtlar: e.querySelectorAll('text.sirt').length,
-    kuran: Array.from(e.querySelectorAll('.kuran-yazi'), (t) => t.textContent),
-    w: e.querySelector('svg').getBoundingClientRect().width,
-  }));
-  assert.equal(cizim.rol, 'img');
-  assert.match(cizim.ad, /Kur’an-ı Kerim/);
-  assert.match(cizim.ad, /Şuâlar yığından çekilmiş/);
-  // yığından çekilen eser tam adıyla; öbür 13 sırtta kısa adlar; hepsi EB Garamond; çizimde nokta (daire) yok;
-  // Mushaf'ın üstünde küçük altın "Kur’an" 
-  assert.deepEqual(cizim.one, ['Şuâlar']);
-  assert.equal(cizim.sirtlar, 14);
-  assert.ok(cizim.yazilar.includes('Muvâzene') && !cizim.yazilar.includes('RİSALE-İ NUR KÜLLİYATI'), JSON.stringify(cizim.yazilar));
-  assert.deepEqual(cizim.yaziTipi, ['EB Garamond, serif']);
-  assert.equal(cizim.nokta, 0);
-  assert.deepEqual(cizim.kuran, ['Kur’an']);
-  assert.equal(cizim.w, 390);
+  await page.waitForTimeout(450);
+  const resim = await page.locator(`${s} .menba__resim`).evaluate((e) => {
+    const ciltler = Array.from(e.querySelectorAll('.raf > li'), (li) => li.getBoundingClientRect());
+    return {
+      rol: e.getAttribute('role'),
+      ad: e.getAttribute('aria-label'),
+      kuran: Array.from(e.querySelectorAll('.menba__sahne img.gunes__mushaf'), (i) => new URL(i.src).pathname.split('/').pop()),
+      nur: e.querySelectorAll('.menba__sahne .gunes__nur').length,
+      gizli: e.querySelector('.raf').getAttribute('aria-hidden'),
+      cilt: ciltler.length,
+      adlar: Array.from(e.querySelectorAll('.cilt__ad'), (a) => a.textContent.trim()).filter(Boolean).length,
+      baglanti: e.querySelectorAll('a, button, [tabindex]').length,
+      ustler: Array.from(new Set(ciltler.map((r) => Math.round(r.top)))),
+      sol: Math.round(ciltler[0].left),
+      sag: Math.round(ciltler[ciltler.length - 1].right),
+      nokta: e.querySelectorAll('circle').length,
+      dokunulmaz: getComputedStyle(e).pointerEvents,
+      kuranAlt: e.querySelector('.menba__sahne').getBoundingClientRect().bottom,
+      rafUst: e.querySelector('.raf').getBoundingClientRect().top,
+    };
+  });
+  assert.equal(resim.rol, 'img');
+  assert.match(resim.ad, /Kur’an-ı Kerim/);
+  assert.match(resim.ad, /Risale-i Nur Külliyatı/);
+  // Kur'an'ın görseli ve nuru Güneş'tekiyle aynı (gunes.ts kuranKur); raf ekran okuyucudan gizli, bağlantısız, 14
+  // cilt, her birinde ad
+  assert.equal(resim.kuran.length, 1);
+  assert.match(resim.kuran[0], /^kuran[\w-]*\.webp$/);
+  assert.equal(resim.nur, 1);
+  assert.equal(resim.gizli, 'true');
+  assert.equal(resim.cilt, 14);
+  assert.equal(resim.adlar, 14);
+  assert.equal(resim.baglanti, 0);
+  // hiçbir cilt raftan çekik değil: hepsi aynı hizada; resim sayfanın içinde (390 px'te iki yanda 22 px)
+  assert.equal(resim.ustler.length, 1, `ciltlerin üstleri: ${resim.ustler}`);
+  assert.ok(resim.sol >= 21 && resim.sag <= 369, JSON.stringify(resim));
+  assert.equal(resim.nokta, 0);
+  assert.equal(resim.dokunulmaz, 'none');
+  // Kur'an rafın üstünde
+  assert.ok(resim.kuranAlt <= resim.rafUst + 1, JSON.stringify(resim));
+  // en altta kırmızı, biraz kalın, kırmızı çerçeveli uyarı (Menba'nın son öğesi)
+  const uyari = await page.locator(`${s} .menba__uyari`).evaluate((e) => {
+    const c = getComputedStyle(e);
+    return { metin: e.textContent, son: e === e.parentElement.lastElementChild, rol: e.getAttribute('role'), renk: c.color, cerceve: c.borderTopColor, kalinlik: c.borderTopWidth, agirlik: c.fontWeight, tum: ['Top', 'Right', 'Bottom', 'Left'].every((y) => c[`border${y}Style`] === 'solid') };
+  });
+  assert.deepEqual(uyari, {
+    metin: 'Videodaki görseller hiçbir şekilde hakikatlerin manalarını temsil etmez ve edemez. Metinle hiçbir bağlantısı olmayan hayal ürünüdürler. Tefekkür penceresi açma ihtimalleri içindirler. İtibar etmeyiniz, Hakikati temsil etmezler.',
+    son: true,
+    rol: 'note',
+    renk: 'rgb(179, 22, 30)',
+    cerceve: 'rgb(179, 22, 30)',
+    kalinlik: '2px',
+    agirlik: '600',
+    tum: true,
+  });
   assert.equal(await page.locator(`${s} .menba__eser`).innerText(), 'Şuâlar');
   assert.deepEqual(await page.locator(`${s} .menba__yer li`).allTextContents(), ['On Birinci Şuâ', 'Altıncı Mesele', '203. sayfa']);
   assert.deepEqual(await page.locator(`${s} .menba__etiketler li`).allTextContents(), ['#Allah’ın isimleri ve Allah’ı tanıma', '#Tefekkür mesleği', '#Allah’a ve birliğine iman']);
@@ -502,8 +556,28 @@ await adim('Menba: nurlu Kur\'an-ı Kerim, iki yığında Külliyat (Şuâlar y�
   assert.equal(await page.locator(`${s} .menba__kunye li`).count(), 2);
   // Menba açıkken videonun üstündeki her şey çekilir
   for (const x of ['.reel__dugmeler', '.reel__kaynak', '.reel__damga', '.reel__alt']) assert.equal(await opaklik(`.reel[data-aktif] ${x}`), 0, x);
+  // Kur'an'ın nuru sayfadan geniştir ama sayfa yana kaymaz (yana sürükleyince içerik yerinde kalır)
+  const govde = page.locator(`${s} .alt-sayfa__govde`);
+  assert.equal(await govde.evaluate((g) => getComputedStyle(g).overflowX), 'hidden');
+  const kutu = await page.locator(s).boundingBox();
+  const yana = await surukle(page, 320, 80, kutu.y + 140);
+  await yana.birak();
+  await page.waitForTimeout(200);
+  assert.equal(await govde.evaluate((g) => g.scrollLeft), 0);
+  assert.equal(Math.round((await page.locator(`${s} .menba__eser`).boundingBox()).x), 24);
+  // kaydırılınca çekilen başlık görünmezken dokunuş almaz (altındaki düğmeye dokunulur, gövde oradan da kayar)
+  const ust = page.locator(`${s} .alt-sayfa__ust`);
+  assert.equal(await ust.evaluate((e) => getComputedStyle(e).pointerEvents), 'auto');
+  await govde.evaluate((g) => g.scrollTo({ top: g.scrollHeight }));
+  await page.waitForFunction(() => document.querySelector('.alt-sayfa.acik').hasAttribute('data-kaydi'));
+  assert.equal(await ust.evaluate((e) => getComputedStyle(e).pointerEvents), 'none');
+  const ustKutu = await ust.boundingBox();
+  assert.equal(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.alt-sayfa__ust'), [ustKutu.x + ustKutu.width / 2, ustKutu.y + ustKutu.height / 2]), false);
+  await govde.evaluate((g) => g.scrollTo({ top: 0 }));
   await page.keyboard.press('Escape');
-  await page.waitForFunction(() => !document.querySelector('.alt-sayfa.acik'));
+  await page.waitForFunction(() => !document.querySelector('.alt-sayfa'));
+  // kapanınca pencereye eklenen dinleyici kalkar (kapanan sayfa bellekte kalmaz)
+  assert.equal(await boyutDinleyicileri(), dinleyiciOnce);
 });
 
 await adim('Menba açıkken Tab odağı pencerenin içinde tutar', async () => {
@@ -572,17 +646,46 @@ const hizlar = (p) =>
     }),
   );
 
-await adim('üç noktaya dokununca Hız sayfası açılır: 0,5× 0,75× Normal 1,25× 1,5×, Normal seçili; video sürer', async () => {
+/** Üç noktaya dokunup "Hız" satırını açar (seçenekler gelince, çift dokunuş süresi geçince döner) */
+const hizSecenekleri = async (p) => {
+  await p.locator('.reel[data-aktif] .reel__dugme--diger').click();
+  await p.waitForSelector('.alt-sayfa.acik .ayar__satir');
+  await p.waitForTimeout(400);
+  await p.locator('.alt-sayfa.acik .ayar__satir[data-ayar="hiz"]').click();
+  await p.waitForSelector('.alt-sayfa.acik .hiz__secenek');
+  await p.waitForTimeout(400);
+};
+
+await adim('üç noktaya dokununca Ayarlar açılır: üstte Hız (Normal), altında Çözünürlük (720p); Hız\'a dokununca 0,5× 0,75× Normal 1,25× 1,5×, Normal seçili, sol üstte "‹ Ayarlar"; video sürer', async () => {
   await page.locator('.reel[data-aktif] .reel__dugme--diger').click();
   await page.waitForSelector('.alt-sayfa.acik');
   const s = '.alt-sayfa.acik';
   assert.equal(await page.locator(s).evaluate((e) => e.classList.contains('alt-sayfa--hiz')), true);
-  assert.equal(await page.locator(`${s} .alt-sayfa__baslik`).innerText(), 'HIZ');
+  assert.equal(await page.locator(`${s} .alt-sayfa__baslik`).innerText(), 'AYARLAR');
   assert.equal(await page.locator(s).getAttribute('aria-modal'), 'true');
+  assert.deepEqual(await page.locator(`${s} .ayar__ad`).allInnerTexts(), ['Hız', 'Çözünürlük']);
+  assert.deepEqual(await page.locator(`${s} .ayar__deger`).allInnerTexts(), ['Normal', '720p']);
+  assert.deepEqual(await page.locator(`${s} .ayar__satir`).evaluateAll((l) => l.map((d) => d.getAttribute('aria-label'))), ['Hız: Normal', 'Çözünürlük: 720p']);
+  await page.waitForTimeout(450);
+  const satirlar = await page.locator(`${s} .ayar__satir`).evaluateAll((l) => l.map((d) => d.getBoundingClientRect()).map((r) => ({ ust: r.top, alt: r.bottom, h: r.height })));
+  assert.ok(satirlar[0].alt <= satirlar[1].ust + 1 && satirlar.every((r) => r.h >= 48 && r.alt <= 844), JSON.stringify(satirlar));
+  // Hız satırı: seçenekler; "‹ Ayarlar" geri götürür
+  await page.locator(`${s} .ayar__satir[data-ayar="hiz"]`).click();
+  await page.waitForSelector(`${s} .hiz__secenek`);
+  assert.equal(await page.locator(`${s} .alt-sayfa__baslik`).innerText(), 'HIZ');
+  assert.equal(await page.locator(`${s} .ayar__geri`).innerText(), 'Ayarlar');
   assert.deepEqual(await page.locator(`${s} .hiz__secenek`).allInnerTexts(), ['0,5×', '0,75×', 'Normal', '1,25×', '1,5×']);
   assert.deepEqual(await page.locator(`${s} .hiz__secenek`).evaluateAll((l) => l.map((d) => d.getAttribute('aria-pressed'))), ['false', 'false', 'true', 'false', 'false']);
-  // seçeneklerin her biri en az 48 px yüksek ve sayfa ekrana sığar (sayfa aşağıdan kayarak açıldıktan sonra)
-  await page.waitForTimeout(450);
+  await page.waitForTimeout(400);
+  await page.locator(`${s} .ayar__geri`).click();
+  await page.waitForSelector(`${s} .ayar__satir`);
+  assert.equal(await page.locator(`${s} .alt-sayfa__baslik`).innerText(), 'AYARLAR');
+  assert.equal(await page.locator(`${s} .hiz__secenek`).count(), 0);
+  await page.waitForTimeout(400);
+  await page.locator(`${s} .ayar__satir[data-ayar="hiz"]`).click();
+  await page.waitForSelector(`${s} .hiz__secenek`);
+  // seçeneklerin her biri en az 48 px yüksek ve sayfa ekrana sığar
+  await page.waitForTimeout(400);
   const kutular = await page.locator(`${s} .hiz__secenek`).evaluateAll((l) => l.map((d) => d.getBoundingClientRect()).map((r) => ({ h: r.height, sigar: r.bottom <= innerHeight })));
   assert.ok(kutular.every((k) => k.h >= 48 && k.sigar), JSON.stringify(kutular));
   // sayfa açıkken videonun üstündeki düğmeler çekilir; video durmaz
@@ -599,7 +702,7 @@ await adim('1,5× seçilince sayfa kapanır; bütün videolar 1,5 hızla oynar, 
     { id: F, hiz: 1.5, varsayilan: 1.5, yazi: '1,5×' },
     { id: I, hiz: 1.5, varsayilan: 1.5, yazi: '1,5×' },
   ]);
-  assert.equal(await page.locator('.reel[data-aktif] .reel__dugme--diger').getAttribute('aria-label'), 'Oynatma hızı: 1,5×');
+  assert.equal(await page.locator('.reel[data-aktif] .reel__dugme--diger').getAttribute('aria-label'), 'Ayarlar: hız 1,5×, çözünürlük 720p');
   await page.waitForTimeout(300);
   assert.equal(await opaklik('.reel[data-aktif] .reel__dugmeler'), 1);
   assert.deepEqual(await gorunenDugmeler(page), ['Menba', 'Neşret', '1,5×']);
@@ -620,11 +723,14 @@ await adim('1,5× seçilince sayfa kapanır; bütün videolar 1,5 hızla oynar, 
   await oynuyor(I);
 });
 
-await adim('klavyeyle: Enter Hız sayfasını açar, odak seçili hızda; Escape kapatır (Oku açık kalır), odak üç noktaya döner; Normal\'e dönülür', async () => {
+await adim('klavyeyle: Enter Ayarlar\'ı açar (odak Hız satırında, değeri 1,5×), Enter seçenekleri (odak seçili hızda); Escape kapatır (Oku açık kalır), odak üç noktaya döner; Normal\'e dönülür', async () => {
   const diger = page.locator('.reel[data-aktif] .reel__dugme--diger');
   await diger.focus();
   await page.keyboard.press('Enter');
   await page.waitForSelector('.alt-sayfa.acik');
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Hız: 1,5×');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.alt-sayfa.acik .hiz__secenek');
   assert.equal(await page.evaluate(() => document.activeElement?.dataset.hiz), '1.5');
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('.alt-sayfa.acik'));
@@ -633,7 +739,9 @@ await adim('klavyeyle: Enter Hız sayfasını açar, odak seçili hızda; Escape
   // hız değişmedi
   assert.equal(await page.locator('.reel[data-aktif] video').evaluate((v) => v.playbackRate), 1.5);
   await page.keyboard.press('Enter');
-  await page.waitForSelector('.alt-sayfa.acik');
+  await page.waitForSelector('.alt-sayfa.acik .ayar__satir');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.alt-sayfa.acik .hiz__secenek');
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Shift+Tab');
   assert.equal(await page.evaluate(() => document.activeElement?.dataset.hiz), '1');
@@ -647,17 +755,16 @@ await adim('klavyeyle: Enter Hız sayfasını açar, odak seçili hızda; Escape
   assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('reel__dugme--diger')));
   await page.waitForTimeout(300);
   assert.deepEqual(await gorunenDugmeler(page), ['Menba', 'Neşret', '']);
-  assert.equal(await diger.getAttribute('aria-label'), 'Oynatma hızı: Normal');
+  assert.equal(await diger.getAttribute('aria-label'), 'Ayarlar: hız Normal, çözünürlük 720p');
 });
 
-await adim('Hız sayfası perdeye dokununca kapanır; hata alıp yeniden yüklenen video seçili hızı korur', async () => {
-  await page.locator('.reel[data-aktif] .reel__dugme--diger').click();
-  await page.waitForSelector('.alt-sayfa.acik');
+await adim('Ayarlar perdeye dokununca kapanır; hata alıp yeniden yüklenen video seçili hızı korur', async () => {
+  await hizSecenekleri(page);
   await page.locator('.alt-sayfa.acik .hiz__secenek[data-hiz="0.75"]').click();
   await page.waitForFunction(() => !document.querySelector('.alt-sayfa.acik'));
   await page.locator('.reel[data-aktif] .reel__dugme--diger').click();
   await page.waitForSelector('.alt-perde.acik');
-  assert.equal(await page.evaluate(() => document.activeElement?.dataset.hiz), undefined, 'dokunuşla açılınca odak seçeneğe geçmez');
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.ayar), undefined, 'dokunuşla açılınca odak satıra geçmez');
   await page.waitForTimeout(450);
   await page.mouse.click(195, 120);
   await page.waitForFunction(() => !document.querySelector('.alt-sayfa.acik'));
@@ -672,15 +779,14 @@ await adim('Hız sayfası perdeye dokununca kapanır; hata alıp yeniden yüklen
   await page.locator('.reel[data-aktif] video').evaluate((v) => v.play());
   await oynuyor(I);
   // Normal'e dön (sonraki adımlar normal hızda)
-  await page.locator('.reel[data-aktif] .reel__dugme--diger').click();
-  await page.waitForSelector('.alt-sayfa.acik');
+  await hizSecenekleri(page);
   await page.locator('.alt-sayfa.acik .hiz__secenek[data-hiz="1"]').click();
   await page.waitForFunction(() => !document.querySelector('.alt-sayfa.acik'));
   assert.equal(await page.locator('.reel[data-aktif] video').evaluate((v) => v.playbackRate), 1);
   await page.waitForTimeout(300);
 });
 
-await adim('çift dokunuş: hız seçeneğine iki kez dokununca hız değişir, video durmaz; üç noktaya iki kez dokununca sayfa açık kalır', async () => {
+await adim('çift dokunuş: hız seçeneğine iki kez dokununca hız değişir, video durmaz; üç noktaya iki kez dokununca Ayarlar açık kalır (ikinci dokunuş satır açmaz)', async () => {
   const dokun = async (secici) => {
     const k = await page.locator(secici).boundingBox();
     await page.touchscreen.tap(k.x + k.width / 2, k.y + k.height / 2);
@@ -689,6 +795,9 @@ await adim('çift dokunuş: hız seçeneğine iki kez dokununca hız değişir, 
   await page.waitForFunction(() => !document.querySelector('.alt-sayfa, .alt-perde'));
   await dokun('.reel[data-aktif] .reel__dugme--diger');
   await page.waitForSelector('.alt-sayfa.acik');
+  await page.waitForTimeout(450);
+  await dokun('.alt-sayfa.acik .ayar__satir[data-ayar="hiz"]');
+  await page.waitForSelector('.alt-sayfa.acik .hiz__secenek');
   await page.waitForTimeout(450);
   const secenek = await page.locator('.alt-sayfa.acik .hiz__secenek[data-hiz="1.25"]').boundingBox();
   await page.touchscreen.tap(secenek.x + secenek.width / 2, secenek.y + secenek.height / 2);
@@ -706,11 +815,105 @@ await adim('çift dokunuş: hız seçeneğine iki kez dokununca hız değişir, 
   await page.touchscreen.tap(d.x + d.width / 2, d.y + d.height / 2);
   await page.waitForTimeout(500);
   assert.equal(await page.locator('.alt-sayfa.acik.alt-sayfa--hiz').count(), 1);
+  assert.equal(await page.locator('.alt-sayfa.acik .alt-sayfa__baslik').innerText(), 'AYARLAR');
+  assert.equal(await page.locator('.alt-sayfa.acik .ayar__satir').count(), 2);
+  // "‹ Ayarlar"a çift dokunuş: sayfa kısalır, ikinci dokunuş perdeye düşse de sayfa kapanmaz (Hız'dan ve Çözünürlük'ten)
+  for (const ayar of ['hiz', 'cozunurluk']) {
+    await dokun(`.alt-sayfa.acik .ayar__satir[data-ayar="${ayar}"]`);
+    await page.waitForSelector('.alt-sayfa.acik .ayar__geri');
+    await page.waitForTimeout(450);
+    const g = await page.locator('.alt-sayfa.acik .ayar__geri').boundingBox();
+    await page.touchscreen.tap(g.x + g.width / 2, g.y + g.height / 2);
+    await page.waitForTimeout(120);
+    await page.touchscreen.tap(g.x + g.width / 2, g.y + g.height / 2);
+    await page.waitForTimeout(500);
+    assert.equal(await page.locator('.alt-sayfa.acik.alt-sayfa--hiz').count(), 1, `${ayar}: sayfa açık kalmalı`);
+    assert.equal(await page.locator('.alt-sayfa.acik .alt-sayfa__baslik').innerText(), 'AYARLAR');
+    assert.equal(await page.locator('.alt-sayfa.acik .ayar__satir').count(), 2);
+  }
   // Normal'e dön
+  await page.locator('.alt-sayfa.acik .ayar__satir[data-ayar="hiz"]').click();
+  await page.waitForSelector('.alt-sayfa.acik .hiz__secenek');
+  await page.waitForTimeout(400);
   await page.locator('.alt-sayfa.acik .hiz__secenek[data-hiz="1"]').click();
   await page.waitForFunction(() => !document.querySelector('.alt-sayfa'));
   assert.equal(await page.locator('.reel[data-aktif] video').evaluate((v) => v.playbackRate), 1);
   await oynuyor(I);
+});
+
+await adim('Çözünürlük: 720p 480p 360p (4K ve 1080p yok); 480p seçilince sayfa kapanır, video kaldığı saniyeden 480p sürümüyle sürer, seçim cihazda saklanır; 720p\'ye dönülür', async () => {
+  const kaynaklar = () => page.locator('.reel video').evaluateAll((l) => l.map((v) => v.getAttribute('src')).filter(Boolean).map((a) => new URL(a, location.href).pathname.replace(/^\/A\//, '')));
+  assert.deepEqual((await kaynaklar()).sort(), [`videolar/${F}.mp4`, `videolar/${I}.mp4`]);
+  await page.locator('.reel[data-aktif] .reel__dugme--diger').click();
+  await page.waitForSelector('.alt-sayfa.acik .ayar__satir');
+  await page.waitForTimeout(400);
+  await page.locator('.alt-sayfa.acik .ayar__satir[data-ayar="cozunurluk"]').click();
+  await page.waitForSelector('.alt-sayfa.acik .hiz__secenek');
+  const s = '.alt-sayfa.acik';
+  assert.equal(await page.locator(`${s} .alt-sayfa__baslik`).innerText(), 'ÇÖZÜNÜRLÜK');
+  assert.deepEqual(await page.locator(`${s} .hiz__secenek`).allInnerTexts(), ['720p', '480p', '360p']);
+  assert.deepEqual(await page.locator(`${s} .hiz__secenek`).evaluateAll((l) => l.map((d) => d.getAttribute('aria-pressed'))), ['true', 'false', 'false']);
+  await page.waitForTimeout(400);
+  await oynuyor(I);
+  // ayrılınan önceki video 5. saniyedeymiş gibi (eski hata: geri gelince oradan sürüyordu)
+  const fAyrilis = await page.locator(`.reel[data-id="${F}"] video`).evaluate((v) => {
+    v.currentTime = Math.min(5, v.duration - 1);
+    return v.currentTime;
+  });
+  assert.ok(fAyrilis > 2, `${F} ayrılırken ${fAyrilis}`);
+  const once = await page.locator('.reel[data-aktif] video').evaluate((v) => v.currentTime);
+  await page.locator(`${s} .hiz__secenek[data-cozunurluk="480"]`).click();
+  await page.waitForFunction(() => !document.querySelector('.alt-sayfa.acik'));
+  await page.waitForFunction(() => document.querySelector('.akis__bildirim').textContent === 'Çözünürlük: 480p');
+  assert.deepEqual((await kaynaklar()).sort(), [`videolar/480/${F}.mp4`, `videolar/480/${I}.mp4`]);
+  await page.waitForFunction(() => {
+    const v = document.querySelector('.reel[data-aktif] video');
+    return v.videoHeight === 854 && !v.paused && v.readyState >= 3;
+  });
+  const sonra = await page.locator('.reel[data-aktif] video').evaluate((v) => v.currentTime);
+  assert.ok(sonra >= once - 0.3, `kaldığı yerden sürmeli: ${once} → ${sonra}`);
+  // geçişten sonra dışarıdan (medya tuşu, kulaklık) durdurma yine kullanıcının durdurması sayılır
+  await page.locator('.reel[data-aktif] video').evaluate((v) => v.pause());
+  await page.waitForFunction(() => document.querySelector('.reel[data-aktif]').dataset.durum === 'durdu');
+  await page.locator('.reel[data-aktif] video').evaluate((v) => v.play());
+  await page.waitForFunction(() => document.querySelector('.reel[data-aktif]').dataset.durum === '');
+  assert.equal(await page.locator('.reel[data-aktif] .reel__dugme--diger').getAttribute('aria-label'), 'Ayarlar: hız Normal, çözünürlük 480p');
+  assert.equal(await page.evaluate(() => localStorage.getItem('oku-cozunurluk')), '480');
+  // yeniden açılan uygulama seçimi hatırlar
+  const p2 = await context.newPage();
+  try {
+    await p2.goto(base + `#/oku/${I}`);
+    await p2.waitForFunction(() => document.querySelector('.reel[data-aktif] video')?.getAttribute('src'));
+    assert.match(await p2.locator('.reel[data-aktif] video').getAttribute('src'), /videolar\/480\/ihlas\.mp4$/);
+  } finally {
+    await p2.close();
+  }
+  // ayrılınan video (çözünürlük değişirken izlenmeyen) geri gelince yine baştan başlar
+  await page.locator('.akis').evaluate((a) => a.scrollTo({ top: 0 }));
+  await page.waitForFunction((f) => document.querySelector('.reel[data-aktif]')?.dataset.id === f, F);
+  await page.waitForFunction((f) => {
+    const v = document.querySelector(`.reel[data-id="${f}"] video`);
+    return v.videoHeight === 854 && !v.paused && v.currentTime > 0.3;
+  }, F);
+  await page.waitForTimeout(300);
+  const fSaniye = await page.locator(`.reel[data-id="${F}"] video`).evaluate((v) => v.currentTime);
+  assert.ok(fSaniye < 2, `${F} baştan başlamalı: ${fSaniye} (ayrılırken ${fAyrilis})`);
+  await page.locator('.akis').evaluate((a) => a.scrollTo({ top: a.clientHeight }));
+  await page.waitForFunction((i) => document.querySelector('.reel[data-aktif]')?.dataset.id === i, I);
+  await oynuyor(I);
+  // 720p'ye dön
+  await page.locator('.reel[data-aktif] .reel__dugme--diger').click();
+  await page.waitForSelector('.alt-sayfa.acik .ayar__satir');
+  assert.deepEqual(await page.locator(`${s} .ayar__deger`).allInnerTexts(), ['Normal', '480p']);
+  await page.waitForTimeout(400);
+  await page.locator(`${s} .ayar__satir[data-ayar="cozunurluk"]`).click();
+  await page.waitForSelector(`${s} .hiz__secenek`);
+  await page.waitForTimeout(400);
+  await page.locator(`${s} .hiz__secenek[data-cozunurluk="720"]`).click();
+  await page.waitForFunction(() => !document.querySelector('.alt-sayfa.acik'));
+  assert.deepEqual((await kaynaklar()).sort(), [`videolar/${F}.mp4`, `videolar/${I}.mp4`]);
+  await oynuyor(I);
+  assert.equal(await page.evaluate(() => localStorage.getItem('oku-cozunurluk')), '720');
 });
 
 await adim('Menba: Lem’alar, On Yedinci Lem’a, 154. sayfa; künyesiz videoda künye yok; tutamak kapatır', async () => {
@@ -720,14 +923,10 @@ await adim('Menba: Lem’alar, On Yedinci Lem’a, 154. sayfa; künyesiz videoda
   assert.equal(await page.locator(`${s} .menba__eser`).innerText(), 'Lem’alar');
   assert.deepEqual(await page.locator(`${s} .menba__yer li`).allTextContents(), ['On Yedinci Lem’a', '154. sayfa']);
   assert.deepEqual(await page.locator(`${s} .menba__etiketler li`).allTextContents(), ['#İhlas', '#Şefkat']);
-  assert.deepEqual(
-    await page.locator(`${s} .menba__cizim g[data-secili] text.sirt`).allTextContents(),
-    ['Lem’alar'],
-  );
+  // resim videoya göre değişmez: hiçbir cilt çekilmez
+  assert.equal(await page.locator(`${s} .menba__resim .raf > li`).count(), 14);
   assert.equal(await page.locator(`${s} .menba__kunye`).count(), 0);
-  // Sayfadaki her çizimin kimlikleri kendine özgüdür (iki Menba açılışı aynı kimliği kullanmaz)
-  const kimlikler = await page.evaluate(() => Array.from(document.querySelectorAll('.menba__cizim [id]'), (e) => e.id));
-  assert.equal(new Set(kimlikler).size, kimlikler.length);
+  assert.equal(await page.locator(`${s} .menba__uyari`).count(), 1);
   await page.locator(`${s} .alt-sayfa__tutamak`).click();
   await page.waitForFunction(() => !document.querySelector('.alt-sayfa.acik'));
   await page.waitForTimeout(300);
@@ -904,7 +1103,7 @@ await adim('telefon tarayıcısında (390 x 664) video kenardan kenara; yanlarda
   await page.setViewportSize({ width: 390, height: 844 });
 });
 
-await adim('alçak, yatay telefon ekranında da üç düğme ekranın içinde, ses göstergesinin altında; Hız sayfasının beş seçeneği de görünür', async () => {
+await adim('alçak, yatay telefon ekranında da üç düğme ekranın içinde, ses göstergesinin altında; Ayarlar\'ın iki satırı ve Hız\'ın beş seçeneği de görünür', async () => {
   for (const [w, h] of [[740, 300], [800, 280], [667, 375], [844, 390]]) {
     await page.setViewportSize({ width: w, height: h });
     await page.goto(base + `?yatay=${w}#/oku/${F}`);
@@ -914,8 +1113,13 @@ await adim('alçak, yatay telefon ekranında da üç düğme ekranın içinde, s
     // ses göstergesi (görünürse) en çok 46 px'e iner
     assert.ok(kutular.every((k) => k.ust >= 46 && k.alt <= h), `${w}x${h}: ${JSON.stringify(kutular)}`);
     await page.locator('.reel[data-aktif] .reel__dugme--diger').click();
-    await page.waitForSelector('.alt-sayfa.acik');
+    await page.waitForSelector('.alt-sayfa.acik .ayar__satir');
     await page.waitForTimeout(450);
+    const satirlar = await page.locator('.alt-sayfa.acik .ayar__satir').evaluateAll((l) => l.map((d) => Math.round(d.getBoundingClientRect().bottom)));
+    assert.ok(satirlar.length === 2 && satirlar.every((b) => b <= h + 0.5), `${w}x${h} satırlar: ${satirlar}`);
+    await page.locator('.alt-sayfa.acik .ayar__satir[data-ayar="hiz"]').click();
+    await page.waitForSelector('.alt-sayfa.acik .hiz__secenek');
+    await page.waitForTimeout(100);
     const secenekler = await page.locator('.alt-sayfa.acik .hiz__secenek').evaluateAll((l) => l.map((d) => d.getBoundingClientRect()).map((r) => Math.round(r.bottom)));
     assert.ok(secenekler.length === 5 && secenekler.every((b) => b <= h + 0.5), `${w}x${h} seçenekler: ${secenekler}`);
     await page.keyboard.press('Escape');
@@ -1016,6 +1220,80 @@ await adim('Kenz ayrı ekran: açık ten rengi zeminde sade kütüphane; videola
   ]);
   // İki kitapta kitap fihristi yok (üç ve daha çok kitapta çıkar)
   assert.equal(await page.locator('.fihrist').count(), 0);
+});
+
+await adim('Kenz\'de arama çubuğu (başlığın altında; "Risale\'den okumalar, eser eser" yazısı yok): yazılan soru ya da konuyla ilgili videolar, kartta görsel, başlık, konular ve video metninden en alakalı kısa kesit (eşleşen kelimeler vurgulu); temizleyince kütüphane döner', async () => {
+  const kutu = page.locator('#kenz-ara');
+  assert.equal(await kutu.getAttribute('placeholder'), 'Soru ya da konu yazın');
+  assert.equal(await kutu.getAttribute('type'), 'search');
+  assert.equal(await page.locator('form.kenz__ara').getAttribute('role'), 'search');
+  assert.equal(await page.locator('label[for="kenz-ara"]').textContent(), 'Videolarda ara');
+  assert.doesNotMatch(await page.locator('#view-kenz').innerText(), /okumalar|eser eser/i);
+  // iPhone'da odaklanınca yakınlaşmasın: yazı 16 px; çubuk başlığın altında, ekranın içinde
+  assert.equal(await kutu.evaluate((e) => getComputedStyle(e).fontSize), '16px');
+  const yer = await page.evaluate(() => ({ baslik: document.querySelector('.kenz__baslik').getBoundingClientRect(), cubuk: document.querySelector('.kenz__ara').getBoundingClientRect() }));
+  assert.ok(yer.cubuk.top >= yer.baslik.bottom && yer.cubuk.left >= 15 && yer.cubuk.right <= 375 && yer.cubuk.height >= 44, JSON.stringify(yer));
+  const sonuclar = () =>
+    page.locator('.kenz__sonuc-listesi a.kart').evaluateAll((l) =>
+      l.map((a) => ({
+        href: a.getAttribute('href'),
+        baslik: a.querySelector('.kart__ad')?.textContent ?? null,
+        gorsel: a.querySelector('img.kart__img')?.getAttribute('src') ?? null,
+        etiketler: Array.from(a.querySelectorAll('.etiket'), (e) => e.textContent),
+        kesit: a.querySelector('.kart__kesit')?.textContent ?? null,
+        vurgu: Array.from(a.querySelectorAll('.kart__kesit mark'), (m) => m.textContent),
+        ad: a.getAttribute('aria-label'),
+      })),
+    );
+  // sonuç sayısını söyleyen canlı bölge arama yokken de sayfada (gizli listenin dışında), boş ve yer kaplamaz
+  const sayiDurumu = () =>
+    page.locator('.kenz__sonuc-sayi').evaluate((e) => ({ rol: e.getAttribute('role'), gizliAtada: !!e.closest('[hidden]'), gorunum: getComputedStyle(e).display, yazi: e.textContent, boy: e.offsetHeight }));
+  assert.deepEqual(await sayiDurumu(), { rol: 'status', gizliAtada: false, gorunum: 'block', yazi: '', boy: 0 });
+  await kutu.fill('ihlas');
+  await page.waitForFunction(() => document.querySelector('.kenz__sonuc-sayi').textContent === '1 video');
+  assert.ok((await sayiDurumu()).boy > 0);
+  const [ihlas] = await sonuclar();
+  assert.equal(ihlas.href, '#/oku/ihlas');
+  assert.ok(ihlas.baslik && /ihlas-onizleme\.jpg$|ihlas[\w-]*\.jpg$/.test(ihlas.gorsel), JSON.stringify(ihlas));
+  assert.deepEqual(ihlas.etiketler, ['#İhlas', '#Şefkat']);
+  assert.ok(ihlas.vurgu.length >= 2 && ihlas.vurgu.every((m) => /^İhlas|^ihlas/.test(m)), JSON.stringify(ihlas.vurgu));
+  assert.ok(ihlas.kesit.split(/\s+/).length <= 28, ihlas.kesit);
+  assert.ok(ihlas.ad.includes(ihlas.kesit.trim()), 'ekran okuyucu kesiti de duyar');
+  // arama sürerken kütüphane gizli, sonuçlar görünür; görsel yüklenir
+  assert.equal(await page.locator('.kitap').first().isVisible(), false);
+  assert.equal(await page.locator('#kenz-sonuclar').isVisible(), true);
+  await page.waitForFunction(() => document.querySelector('.kenz__sonuc-listesi img.kart__img').naturalWidth > 0);
+  // Türkçe harfsiz, ekli yazılan soru: "Allah'ı tanımak" → "tanıttır, … tanıttırıyorlar"
+  await kutu.fill("Allah'ı tanımak");
+  await page.waitForFunction(() => document.querySelector('.kenz__sonuc-listesi a.kart')?.getAttribute('href') === '#/oku/fenler-haliki-tanittirir');
+  const [fen] = await sonuclar();
+  assert.ok(fen.vurgu.some((m) => m.startsWith('tanıttır')), JSON.stringify(fen));
+  // sonuç yok
+  await kutu.fill('zzqx');
+  await page.waitForFunction(() => document.querySelector('.kenz__sonuc-sayi').textContent === 'Bu soruyla ilgili video bulunamadı.');
+  assert.equal(await page.locator('.kenz__sonuc-listesi li').count(), 0);
+  // Escape siler, kütüphane döner
+  await kutu.press('Escape');
+  assert.equal(await kutu.inputValue(), '');
+  assert.equal(await page.locator('#kenz-sonuclar').isVisible(), false);
+  assert.deepEqual(await sayiDurumu(), { rol: 'status', gizliAtada: false, gorunum: 'block', yazi: '', boy: 0 });
+  assert.equal(await page.locator('.kitap').first().isVisible(), true);
+  // sonuca dokununca Oku o videoda açılır; geri gelince arama yerinde
+  await kutu.fill('ihlas');
+  await page.waitForFunction(() => document.querySelector('.kenz__sonuc-sayi').textContent === '1 video');
+  await page.locator('.kenz__sonuc-listesi a.kart').click();
+  await page.waitForFunction(() => document.getElementById('app').dataset.sekme === 'oku');
+  await page.waitForFunction(() => document.querySelector('.reel[data-aktif]')?.dataset.id === 'ihlas');
+  await page.goBack();
+  await page.waitForFunction(() => document.getElementById('app').dataset.sekme === 'kenz');
+  assert.equal(await kutu.inputValue(), 'ihlas');
+  // çarpı aramayı temizler, odak kutuda kalır
+  await page.locator('.kenz__ara-sil').click();
+  assert.equal(await kutu.inputValue(), '');
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'kenz-ara');
+  assert.equal(await page.locator('.kenz__ara-sil').isVisible(), false);
+  assert.equal(await page.locator('.kitap').first().isVisible(), true);
+  await kutu.blur();
 });
 
 await adim('menünün altındaki ve yanındaki bantta (saydam kalkan) görünmeyen karta dokunulmaz; kaydırma oradan da başlar', async () => {
@@ -1231,11 +1509,13 @@ await adim('Güneş kütüphanesi (kullanıcının görseli): üstte nur saçan 
     ],
   );
   assert.deepEqual(raf.filter((s) => s.yakinda).map((s) => s.ad), ['Muhâkemat']);
-  // Tek raf: ciltler soldan sağa yan yana, birbirine değer (aralık, örtüşme yok); hepsi aynı boyda ve aynı hizada.
+  // Tek raf: ciltler soldan sağa yan yana, birbirine değer (aralık yok: her dilim komşusunun üstüne tam 1 px biner,
+  // kesirli konumda iPhone'da araya ince çizgi girmesin); hepsi aynı boyda ve aynı hizada. Raf tek katmandır.
   // Raf ekranın ortasında, kenar boşluklarıyla sığar (390'da 366 px)
+  assert.equal(await page.$eval('#view-gunes .raf', (e) => getComputedStyle(e).willChange), 'transform');
   for (const [i, s] of raf.entries()) {
     assert.ok(Math.abs(s.y - raf[0].y) < 0.5 && Math.abs(s.h - raf[0].h) < 0.5, `${s.ad} ${s.y} ${s.h}`);
-    if (i) assert.ok(Math.abs(s.x - (raf[i - 1].x + raf[i - 1].w)) < 0.6, `${s.ad} ${raf[i - 1].ad} ile bitişik değil`);
+    if (i) assert.ok(Math.abs(raf[i - 1].x + raf[i - 1].w - s.x - 1) < 0.1, `${s.ad} ${raf[i - 1].ad} ile 1 px binişik değil`);
     assert.equal(s.etiket, s.yakinda ? 'SPAN' : 'A');
     assert.ok(s.gorsel && Math.abs(s.boyut[0] - s.rafEn) < 0.6 && Math.abs(s.boyut[1] - s.rafBoy) < 0.6 && Math.abs(s.kayma) < 0.6, `${s.ad} dilim ${JSON.stringify(s)}`);
   }
@@ -1318,23 +1598,23 @@ await adim('Güneş kütüphanesi (kullanıcının görseli): üstte nur saçan 
   await page.waitForTimeout(300);
   assert.equal(await sekme(), 'gunes');
   assert.equal(await page.locator('#view-gunes h1').textContent(), 'Risale-i Nur Külliyatı');
-  // Said Nursî'nin sözü (görseldeki satırlarıyla; son üç satır kalın) ve "Hakikatin Kaynağı Ne?" levhası (şimdilik yazı)
+  // Said Nursî'nin sözü (görseldeki satırlarıyla; son üç satır kalın) ve "Hakikatin Kaynağı Ne?" levhası (düğme)
   const soz = page.locator('#view-gunes .gunes__soz');
   assert.equal(
     (await soz.innerText()).replace(/\n/g, ' / '),
     'Said Nursî: Risale-i Nur’da şahıs yok, / şahs-ı manevî var. Ben bir hiçim; / Risale-i Nur, Kur’an’ın malıdır, / Kur’an’dan süzülmüştür. / Şeref ve hüsün Kur’an’ındır.',
   );
   assert.equal((await soz.locator('strong').innerText()).replace(/\n/g, ' '), 'Risale-i Nur, Kur’an’ın malıdır, Kur’an’dan süzülmüştür. Şeref ve hüsün Kur’an’ındır.');
-  assert.deepEqual(await soz.evaluate((e) => [getComputedStyle(e).fontFamily.split(',')[0], getComputedStyle(e).fontStyle, getComputedStyle(e.querySelector('strong')).fontWeight]), ['Fraunces', 'italic', '600']);
+  assert.deepEqual(await soz.evaluate((e) => [getComputedStyle(e).fontFamily.split(',')[0].replace(/"/g, ''), getComputedStyle(e).fontStyle, getComputedStyle(e.querySelector('strong')).fontWeight]), ['Crimson Pro', 'italic', '600']);
   const levha = page.locator('#view-gunes .gunes__levha');
   assert.deepEqual(await levha.evaluate((e) => [getComputedStyle(e).fontFamily.split(',')[0], getComputedStyle(e).fontWeight]), ['"PT Serif"', '700']);
   // yazı tipleri gerçekten yüklenir (yedek yazı tipine düşülmez)
   assert.deepEqual(
-    await page.evaluate(() => [...new Set([...document.fonts].filter((f) => f.status === 'loaded' && /Fraunces|PT Serif/.test(f.family)).map((f) => `${f.family.replace(/"/g, '')} ${f.style} ${f.weight}`))].sort()),
-    ['Fraunces italic 400', 'Fraunces italic 600', 'PT Serif normal 700'],
+    await page.evaluate(() => [...new Set([...document.fonts].filter((f) => f.status === 'loaded' && /Crimson Pro|PT Serif/.test(f.family)).map((f) => `${f.family.replace(/"/g, '')} ${f.style} ${f.weight}`))].sort()),
+    ['Crimson Pro italic 400', 'Crimson Pro italic 600', 'PT Serif normal 700'],
   );
   assert.equal((await levha.innerText()).replace(/\n/g, ' / '), 'Hakikatin Kaynağı Ne? / Risale-i Nur’un Ayna Tuttuğu Güneş?');
-  assert.equal(await levha.evaluate((e) => e.tagName + e.querySelectorAll('a, button').length), 'P0');
+  assert.deepEqual(await levha.evaluate((e) => [e.tagName, e.type, e.getAttribute('aria-haspopup')]), ['BUTTON', 'button', 'dialog']);
   // Hiçbir şey okunmamışken "kaldığın yer" yok; her şey ekrana sığar (kaydırma yok), sırayla: Kur'an, raf, söz, levha
   assert.equal(await page.locator('#view-gunes .gunes__devam:not([hidden])').count(), 0);
   const sira = await page.evaluate(() => {
@@ -1344,6 +1624,61 @@ await adim('Güneş kütüphanesi (kullanıcının görseli): üstte nur saçan 
   });
   assert.ok(sira.raf.bottom <= sira.soz.top && sira.soz.bottom <= sira.levha.top && sira.levha.bottom <= sira.menu - 15 && sira.kaydirma <= 0, JSON.stringify(sira));
   assert.equal(await temaRengi(), '#F7EBEC');
+  await page.goBack();
+  await sekmeOlsun('ana');
+});
+
+await adim('"Hakikatin Kaynağı Ne?" levhasına dokununca Risale-i Nur\'dan kesitler açılır: üç konu, 11 kesit, altlarında eser ve bölüm (RNK Neşriyat\'ın sitesine bağlantı); levha yerinden oynamaz; tutamak kapatır, odak levhaya döner', async () => {
+  await page.locator('.tab--gunes').click();
+  await sekmeOlsun('gunes');
+  const levha = page.locator('#view-gunes .gunes__levha');
+  const once = await levha.boundingBox();
+  await levha.click();
+  await page.waitForSelector('.alt-sayfa.acik.alt-sayfa--kaynak');
+  const s = '.alt-sayfa.acik';
+  assert.equal(await page.locator(s).getAttribute('aria-modal'), 'true');
+  assert.equal(await page.locator(`${s} .alt-sayfa__baslik`).textContent(), 'Hakikatin Kaynağı');
+  assert.deepEqual(await levha.boundingBox(), once);
+  assert.deepEqual(await page.locator(`${s} .kaynak__baslik`).allTextContents(), [
+    'Hakikatlerin güneşi ve kaynağı Kur’an’dır',
+    'Risale-i Nur Kur’an’ın tefsiridir, manasıdır, tereşşuhatıdır',
+    'Risale-i Nur Kur’an’ın malıdır',
+  ]);
+  const kesitler = await page.locator(`${s} .kaynak__kesit`).evaluateAll((l) =>
+    l.map((f) => {
+      const a = f.querySelector('.kaynak__kunye a');
+      return { metin: f.querySelector('blockquote').textContent, kunye: f.querySelector('.kaynak__kunye').textContent, adres: a?.getAttribute('href'), hedef: a?.target, ad: a?.getAttribute('aria-label') };
+    }),
+  );
+  assert.equal(kesitler.length, 11);
+  assert.match(kesitler[0].metin, /alem-i İslamın güneşi/);
+  assert.equal(kesitler[0].kunye, 'Mesnevî-i Nûriye · On Dördüncü Reşha');
+  assert.ok(kesitler.some((k) => /Kur’ân’dan tereşşuh etmiştir/.test(k.metin)));
+  assert.ok(kesitler.some((k) => /tereşşuh etmiş bir tefsiri/.test(k.metin)));
+  assert.ok(kesitler.some((k) => /Risâle-i Nur Kur’ân’ın malıdır, Kur’ân’dan süzülmüştür/.test(k.metin)));
+  for (const k of kesitler) {
+    assert.ok(k.metin.length > 60 && !/'/.test(k.metin), k.metin);
+    assert.match(k.adres, /^https:\/\/rnk\.tr\/r\?s=tr&b=[a-z0-9]+$/, k.kunye);
+    assert.equal(k.hedef, '_blank');
+    assert.equal(k.ad, `${k.kunye}; RNK Neşriyat sitesinde açılır`);
+  }
+  assert.equal(kesitler.find((k) => k.kunye.startsWith('Emirdağ')).adres, 'https://rnk.tr/r?s=tr&b=emirdag1');
+  // sayfa ekranın neredeyse tamamı; kesitler EB Garamond; kaydırılınca son kesit görünür
+  await page.waitForTimeout(450);
+  const sayfa = await page.locator(s).evaluate((e) => ({ ust: e.getBoundingClientRect().top, yazi: getComputedStyle(e.querySelector('.kaynak__metin')).fontFamily.split(',')[0] }));
+  assert.ok(sayfa.ust <= 60, JSON.stringify(sayfa));
+  assert.equal(sayfa.yazi, '"EB Garamond"');
+  await page.locator(`${s} .kaynak__kesit`).last().scrollIntoViewIfNeeded();
+  assert.equal(await page.locator(`${s} .kaynak__kesit`).last().isVisible(), true);
+  await page.locator(`${s} .alt-sayfa__tutamak`).click();
+  await page.waitForFunction(() => !document.querySelector('.alt-sayfa.acik'));
+  assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('gunes__levha')), true);
+  // klavyeyle de açılır; Escape kapatır
+  await levha.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.alt-sayfa.acik.alt-sayfa--kaynak');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('.alt-sayfa.acik'));
   await page.goBack();
   await sekmeOlsun('ana');
 });
@@ -1933,6 +2268,25 @@ await adim('gerçek kitap listesiyle (PDF yok): 14 eser RNK Neşriyat\'ın okuma
     assert.equal(await p2.evaluate(() => document.getElementById('app').dataset.sekme), 'oku');
     assert.equal(new URL(p2.url()).hash, `#/oku/${F}`);
     assert.equal(await p2.locator('.alt-sayfa.acik').count(), 1);
+    // telefon uygulaması gibi küçük çözünürlüksüz derleme: üç nokta doğrudan hız seçeneklerini açar
+    await p2.keyboard.press('Escape');
+    await p2.waitForFunction(() => !document.querySelector('.alt-sayfa'));
+    const diger = p2.locator('.reel[data-aktif] .reel__dugme--diger');
+    assert.equal(await diger.getAttribute('aria-label'), 'Oynatma hızı: Normal');
+    await diger.click();
+    await p2.waitForSelector('.alt-sayfa.acik .hiz__secenek');
+    assert.equal(await p2.locator('.alt-sayfa.acik .alt-sayfa__baslik').textContent(), 'Hız');
+    assert.deepEqual(await p2.locator('.alt-sayfa.acik .hiz__secenek').allInnerTexts(), ['0,5×', '0,75×', 'Normal', '1,25×', '1,5×']);
+    assert.equal(await p2.locator('.alt-sayfa.acik .ayar__satir, .alt-sayfa.acik .ayar__geri').count(), 0);
+    assert.match(await p2.locator(`.reel[data-id="${F}"] video`).getAttribute('src'), new RegExp(`/videolar/${F}\\.mp4$`));
+    await p2.keyboard.press('Escape');
+    await p2.waitForFunction(() => !document.querySelector('.alt-sayfa'));
+    // Kenz araması bütün videoların metinlerinde: "şükür" → Otuzuncu Lem'a'dan (Hamd ve şükür) önce
+    await p2.goto(baseGercek + '#/kenz');
+    await p2.locator('#kenz-ara').fill('şükür');
+    await p2.waitForFunction(() => document.querySelector('.kenz__sonuc-listesi a.kart')?.getAttribute('href') === '#/oku/nimet-ve-sukur');
+    assert.ok((await p2.locator('.kenz__sonuc-listesi a.kart').count()) >= 3);
+    assert.ok((await p2.locator('.kenz__sonuc-listesi a.kart').first().locator('.kart__kesit mark').allTextContents()).includes('şükür'));
   } finally {
     await c2.close();
   }

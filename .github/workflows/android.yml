@@ -28,7 +28,10 @@ jobs:
           # Derleme için gereken platform ve build-tools'u Gradle kendisi indirir.
           packages: platform-tools
       - run: npm ci
+      # uygulama videoların küçük çözünürlüklerini kullanmaz (videolar pakette; üç nokta doğrudan hızı açar)
       - run: npm run build
+        env:
+          OKU_SURUMSUZ: '1'
       - run: node scripts/yerel-paket.mjs
       - run: npx cap sync android
       - name: Debug APK derle

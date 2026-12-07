@@ -11,8 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test:visual": "node scripts/compare-mockup.mjs",
     "assets:native": "capacitor-assets generate --ios --android --iconBackgroundColor '#FCC805' --iconBackgroundColorDark '#FCC805' --splashBackgroundColor '#FCC805' --splashBackgroundColorDark '#FCC805'",
-    "cap:sync": "npm run build && node scripts/yerel-paket.mjs && cap sync",
-    "android:apk": "npm run build && node scripts/yerel-paket.mjs && cap sync android && cd android && ./gradlew assembleDebug",
+    "cap:sync": "OKU_SURUMSUZ=1 npm run build && node scripts/yerel-paket.mjs && cap sync",
+    "android:apk": "OKU_SURUMSUZ=1 npm run build && node scripts/yerel-paket.mjs && cap sync android && cd android && ./gradlew assembleDebug",
     "test": "vitest run",
     "test:oku": "node scripts/oku-test.mjs"
   },

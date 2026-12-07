@@ -120,14 +120,131 @@
   margin-top: 2px;
   color: var(--lacivert);
 }
-.kenz__alt {
-  margin: 10px 0 0;
-  color: var(--kalem-2);
-  font-family: var(--eb);
-  font-style: italic;
+/* arama çubuğu: başlığın altında, fildişi üstünde açık hap; solda büyüteç, yazı varken sağda silme */
+.kenz__ara {
+  position: relative;
+  margin: 16px 0 0;
+}
+.kenz__ara-kutu {
+  display: block;
+  width: 100%;
+  height: 46px;
+  margin: 0;
+  padding: 0 44px 0 44px;
+  border: 1px solid var(--yaldiz-cizgi);
+  border-radius: 23px;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 1px 2px rgba(70, 36, 28, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  color: var(--kalem);
+  font-family: var(--sans);
   font-weight: 500;
-  font-size: 17px;
+  /* 16 px: iPhone odaklanınca sayfayı büyütmesin */
+  font-size: 16px;
+  line-height: 1;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.kenz__ara-kutu::placeholder {
+  color: var(--kalem-3);
+  opacity: 1;
+}
+.kenz__ara-kutu::-webkit-search-cancel-button,
+.kenz__ara-kutu::-webkit-search-decoration {
+  -webkit-appearance: none;
+}
+.kenz__ara-kutu:focus-visible,
+.kenz__ara-kutu:focus {
+  border-color: var(--lacivert);
+  box-shadow: 0 0 0 3px rgba(2, 32, 100, 0.12);
+}
+.kenz__ara-simge {
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  margin-top: -10px;
+  color: var(--yaldiz);
+  pointer-events: none;
+}
+.kenz__ara-simge svg,
+.kenz__ara-sil svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.kenz__ara-sil {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  width: 38px;
+  height: 38px;
+  margin: -19px 0 0;
+  padding: 10px;
+  border: 0;
+  border-radius: 19px;
+  background: none;
+  color: var(--kalem-2);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.kenz__ara-sil[hidden] {
+  display: none;
+}
+.kenz__ara-sil:focus-visible {
+  outline: 2px solid var(--lacivert);
+  outline-offset: -2px;
+}
+
+/* arama sonuçları: kütüphanenin yerinde, kartlar alt alta; her kartta videonun metninden kısa kesit. Üstünde sonuç
+   sayısı (ekran okuyucunun canlı bölgesi: hep sayfadadır, arama yokken boştur ve yer kaplamaz). */
+.kenz__sonuc-sayi,
+.kenz__sonuclar {
+  max-width: 600px;
+  margin: 18px auto 0;
+  padding: 0 24px;
+}
+.kenz__sonuclar[hidden] {
+  display: none;
+}
+.kenz__sonuc-sayi {
+  margin-top: 22px;
+  color: var(--kalem-2);
+  font-family: var(--sans);
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.kenz__sonuc-sayi:empty {
+  margin-top: 0;
+}
+.kenz__sonuc-listesi {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kenz__sonuc-listesi > li + li {
+  margin-top: 26px;
+}
+.kenz__sonuc-listesi .kart {
+  align-items: flex-start;
+}
+.kart__kesit {
+  display: block;
+  margin-top: 10px;
+  color: var(--kalem);
+  font-family: var(--eb);
+  font-weight: 500;
+  font-size: 16px;
   line-height: 1.35;
+}
+.kart__kesit mark {
+  padding: 0 1px;
+  border-radius: 2px;
+  background: rgba(215, 120, 123, 0.24);
+  color: inherit;
+  font-weight: 600;
 }
 
 /* kitap fihristi (üç ve daha çok kitap olunca): dokununca o kitaba kayar */
@@ -426,7 +543,9 @@
 /* dar telefonlarda (390 px altı) kart biraz sıkılaşır: kenar boşluğu, afiş, ad ve konular küçülür */
 @media (max-width: 389.98px) {
   .kenz__bas,
-  .kitap {
+  .kitap,
+  .kenz__sonuc-sayi,
+  .kenz__sonuclar {
     padding: 0 20px;
   }
   .fihrist__liste {

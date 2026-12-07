@@ -5,12 +5,14 @@
 import { closeSync, existsSync, openSync, readFileSync, readSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Plugin, ViteDevServer } from 'vite';
-import { etiketYazisi, KONULAR, KULLIYAT, menbaYazisi, paylasimAdresi, tipografik, type Video } from '../src/oku/ortak.ts';
+import { etiketYazisi, KONULAR, KUCUK_COZUNURLUKLER, KULLIYAT, menbaYazisi, paylasimAdresi, surumYolu, tipografik, type Metinler, type Surum, type Video } from '../src/oku/ortak.ts';
 
 export type { Video };
 
 const SANAL = 'virtual:oku-videolar';
 const COZULMUS = '\0' + SANAL;
+const METIN_SANAL = 'virtual:oku-metinler';
+const METIN_COZULMUS = '\0' + METIN_SANAL;
 const KIMLIK = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export interface Akis {
@@ -114,6 +116,15 @@ export function akisOku(jsonYolu: string, publicDizini: string): Akis {
     if (v.kunye !== undefined && (!Array.isArray(v.kunye) || !v.kunye.every(metin))) hata(jsonYolu, `${yer}.kunye metinlerden oluşan bir liste olmalı`);
     const sure = mp4Suresi(resolve(publicDizini, v.video as string));
     if (sure === null) hata(jsonYolu, `${yer}.video: public/${v.video} geçerli bir MP4 değil ya da süresi yazılmamış (ffmpeg -movflags +faststart ile yeniden yazın)`);
+    // Küçük çözünürlükler (scripts/cozunurluk.mjs üretir; depoda yoktur): bulunanlar asılla aynı uzunlukta olmalı
+    const surumler: Surum[] = [];
+    for (const boy of KUCUK_COZUNURLUKLER) {
+      const yolS = surumYolu(v.video as string, boy);
+      if (!existsSync(resolve(publicDizini, yolS))) continue;
+      const s = mp4Suresi(resolve(publicDizini, yolS));
+      if (s === null || Math.abs(s - sure) > 1) hata(jsonYolu, `${yer}: public/${yolS} bozuk ya da asıl videoyla aynı uzunlukta değil (node scripts/cozunurluk.mjs ile yeniden üretin)`);
+      surumler.push({ boy, video: yolS });
+    }
     return {
       id: v.id,
       baslik: v.baslik.trim(),
@@ -126,10 +137,43 @@ export function akisOku(jsonYolu: string, publicDizini: string): Akis {
       video: v.video as string,
       kapak: v.kapak as string,
       onizleme: v.onizleme as string,
+      ...(surumler.length ? { surumler } : {}),
       ...(Array.isArray(v.kunye) && v.kunye.length ? { kunye: v.kunye as string[] } : {}),
     };
   });
   return { site: a.site, videolar };
+}
+
+/**
+ * Videoların okunan metinleri (content/oku/metinler.json: kimlik → [{ t: saniye, metin, arapca? }]): biçimi denetlenir,
+ * listede olmayan videonunki atılır (uçtan uca denemeler kısa listeyle derler).
+ */
+export function metinlerOku(jsonYolu: string, kimlikler: ReadonlySet<string>): Metinler {
+  if (!existsSync(jsonYolu)) return {};
+  let ham: unknown;
+  try {
+    ham = JSON.parse(readFileSync(jsonYolu, 'utf8'));
+  } catch (e) {
+    hata(jsonYolu, `okunamadı ya da geçerli JSON değil (${(e as Error).message})`);
+  }
+  if (!ham || typeof ham !== 'object' || Array.isArray(ham)) hata(jsonYolu, 'video kimliğinden satır listesine bir nesne olmalı');
+  const sonuc: Metinler = {};
+  for (const [id, satirlar] of Object.entries(ham as Record<string, unknown>)) {
+    if (!Array.isArray(satirlar) || !satirlar.length) hata(jsonYolu, `"${id}" boş olmayan bir satır listesi olmalı`);
+    let onceki = 0;
+    const liste = satirlar.map((x, i) => {
+      const b = x as Record<string, unknown>;
+      const yer = `"${id}"[${i}]`;
+      if (typeof b.t !== 'number' || !Number.isFinite(b.t) || b.t < 0) hata(jsonYolu, `${yer}.t sıfır ya da pozitif bir saniye olmalı`);
+      if (b.t < onceki) hata(jsonYolu, `${yer}.t öncekinden küçük (satırlar zaman sırasıyla olmalı)`);
+      onceki = b.t;
+      if (!metin(b.metin)) hata(jsonYolu, `${yer}.metin gerekli`);
+      if (b.arapca !== undefined && typeof b.arapca !== 'boolean') hata(jsonYolu, `${yer}.arapca true ya da false olmalı`);
+      return { t: b.t, metin: b.metin.trim(), ...(b.arapca ? { arapca: true } : {}) };
+    });
+    if (kimlikler.has(id)) sonuc[id] = liste;
+  }
+  return sonuc;
 }
 
 function kacir(s: string): string {
@@ -183,11 +227,12 @@ ${[
 `;
 }
 
-export function okuVideolar(dosya = 'content/oku/videolar.json'): Plugin {
+export function okuVideolar(dosya = 'content/oku/videolar.json', metinDosyasi = 'content/oku/metinler.json'): Plugin {
   let kok = process.cwd();
   let publicDizini = resolve(kok, 'public');
   // Uçtan uca denemeler kendi listesiyle derler (VIDEOLAR_JSON); öbür durumlarda content/ altındaki liste.
   const yol = () => resolve(kok, process.env.VIDEOLAR_JSON || dosya);
+  const metinYolu = () => resolve(kok, metinDosyasi);
   return {
     name: 'oku-videolar',
     configResolved(config) {
@@ -195,18 +240,27 @@ export function okuVideolar(dosya = 'content/oku/videolar.json'): Plugin {
       publicDizini = config.publicDir || resolve(kok, 'public');
     },
     resolveId(id) {
-      return id === SANAL ? COZULMUS : undefined;
+      return id === SANAL ? COZULMUS : id === METIN_SANAL ? METIN_COZULMUS : undefined;
     },
     load(id) {
+      if (id === METIN_COZULMUS) {
+        this.addWatchFile(yol());
+        this.addWatchFile(metinYolu());
+        const kimlikler = new Set(akisOku(yol(), publicDizini).videolar.map((v) => v.id));
+        return `export const metinler = ${JSON.stringify(metinlerOku(metinYolu(), kimlikler))};\n`;
+      }
       if (id !== COZULMUS) return undefined;
       this.addWatchFile(yol());
       const akis = akisOku(yol(), publicDizini);
       // Uygulama videoları her açılışta karışık sırayla gösterir. Uçtan uca denemeler sabit sırayla derler
       // (OKU_SABIT_SIRA=1): adımları videoların listedeki sırasına göredir.
       const karistir = process.env.OKU_SABIT_SIRA !== '1';
+      // Telefon uygulamasının derlemesi (OKU_SURUMSUZ=1) küçük çözünürlükleri kullanmaz: videolar pakettedir, üç
+      // nokta doğrudan hızı açar (yerel-paket.mjs sürümleri paketten de çıkarır)
+      const videolar = process.env.OKU_SURUMSUZ === '1' ? akis.videolar.map(({ surumler: _, ...v }) => v) : akis.videolar;
       return [
         `export const site = ${JSON.stringify(akis.site)};`,
-        `export const videolar = ${JSON.stringify(akis.videolar)};`,
+        `export const videolar = ${JSON.stringify(videolar)};`,
         `export const karistir = ${karistir};`,
         '',
       ].join('\n');
@@ -218,11 +272,13 @@ export function okuVideolar(dosya = 'content/oku/videolar.json'): Plugin {
       }
     },
     configureServer(server: ViteDevServer) {
-      server.watcher.add(yol());
+      server.watcher.add([yol(), metinYolu()]);
       server.watcher.on('change', (f) => {
-        if (resolve(f) !== yol()) return;
-        const modul = server.moduleGraph.getModuleById(COZULMUS);
-        if (modul) server.moduleGraph.invalidateModule(modul);
+        if (resolve(f) !== yol() && resolve(f) !== metinYolu()) return;
+        for (const m of [COZULMUS, METIN_COZULMUS]) {
+          const modul = server.moduleGraph.getModuleById(m);
+          if (modul) server.moduleGraph.invalidateModule(modul);
+        }
         server.ws.send({ type: 'full-reload' });
       });
       // Geliştirirken paylaşım sayfaları da açılabilsin

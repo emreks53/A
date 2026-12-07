@@ -40,7 +40,8 @@ export function altSayfaAc(s: AltSayfaSecenek): AltSayfa {
 
   const perde = s.modal ? document.createElement('div') : null;
   if (perde) perde.className = 'alt-perde';
-  const acilis = performance.now();
+  // Açılış ya da içerik değişimi (guncelle) anı: hemen ardından gelen dokunuş perdeyi kapatmaz
+  let acilis = performance.now();
 
   const sayfa = document.createElement('div');
   sayfa.className = 'alt-sayfa' + (s.sinif ? ` ${s.sinif}` : '');
@@ -67,6 +68,8 @@ export function altSayfaAc(s: AltSayfaSecenek): AltSayfa {
   govde.className = 'alt-sayfa__govde';
   govde.append(s.icerik);
   sayfa.append(tutamak, ust, govde);
+  // gövde kaydırıldı mı (Menba'da başlık gövdenin üstüne biner; kaydırılınca çekilir: oku.css)
+  govde.addEventListener('scroll', () => sayfa.toggleAttribute('data-kaydi', govde.scrollTop > 4), { passive: true });
 
   if (perde) kok.append(perde);
   kok.append(sayfa);
@@ -150,7 +153,8 @@ export function altSayfaAc(s: AltSayfaSecenek): AltSayfa {
     if (!yut) kapat();
   });
   perde?.addEventListener('click', () => {
-    // Açan dokunuşun hemen ardından gelen ikinci dokunuş (çift dokunuş) sayfayı kapatmaz.
+    // Açan dokunuşun hemen ardından gelen ikinci dokunuş (çift dokunuş) sayfayı kapatmaz; içerik değişince de
+    // (ör. "‹ Ayarlar" ile kısalan sayfada ikinci dokunuş artık perdeye düşer).
     if (performance.now() - acilis < 350) return;
     kapat({ dokunusuTut: true });
   });
@@ -191,6 +195,7 @@ export function altSayfaAc(s: AltSayfaSecenek): AltSayfa {
     sinif: s.sinif,
     kapat,
     guncelle(icerik: Node, yeniBaslik?: string) {
+      acilis = performance.now();
       govde.replaceChildren(icerik);
       govde.scrollTop = 0;
       if (yeniBaslik !== undefined) baslik.textContent = yeniBaslik;

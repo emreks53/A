@@ -4,3 +4,8 @@ declare module 'virtual:oku-videolar' {
   /** Akış her açılışta karışık sırayla mı gösterilir (uçtan uca denemelerde sabit sıra) */
   export const karistir: boolean;
 }
+
+declare module 'virtual:oku-metinler' {
+  /** Videoların okunan metinleri (Kenz'deki arama; ayrı parça olarak, gerekince yüklenir) */
+  export const metinler: import('./ortak').Metinler;
+}

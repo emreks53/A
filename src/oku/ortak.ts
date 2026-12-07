@@ -1,8 +1,7 @@
 // Oku akışının veri türleri ve hem uygulamada hem derleme eklentisinde (vite/oku-videolar.ts) kullanılan yardımcılar.
 
 /** Risale-i Nur Külliyatı, RNK Neşriyat kütüphanesindeki sırayla (Büyük Boy Eserler). Kenz'deki kitap sırası,
-    Güneş'teki raf (soldan sağa: Sözler … Muhâkemat) ve Menba çizimindeki yığınlar (sütun sütun: ilk YIGIN_SUTUN eser
-    sol yığın, üstten alta; sonra sağ yığın, en sağ altta Muhâkemat) bu sıradadır. */
+    Güneş'teki raf ve Menba'daki aynı resim (soldan sağa: Sözler … Muhâkemat) bu sıradadır. */
 export const KULLIYAT = [
   'Sözler',
   'Mektubat',
@@ -20,10 +19,7 @@ export const KULLIYAT = [
   'Muhâkemat',
 ] as const;
 
-/** Menba çizimindeki sol yığının eser sayısı (geri kalanı sağ yığın) */
-export const YIGIN_SUTUN = 7;
-
-/** Külliyat'ın ciltleri bu renktedir (Menba yığınları; Kenz CSS'te aynı değerdeki var(--cilt) ile). Güneş'in rafı
+/** Külliyat'ın ciltleri bu renktedir (kitap açılışındaki kapak; Kenz CSS'te aynı değerdeki var(--cilt) ile). Güneş'in rafı
     kullanıcının görselindeki koyu kırmızı deridir (gunes/ortak.ts GUNES_CILT). */
 export const CILT = '#D7787B';
 
@@ -59,37 +55,36 @@ export function kalinlikMm(kitap: string): number {
   return ((KALINLIK as Record<string, number | undefined>)[kitap] ?? 0.1) * SIRT_BOYU_MM;
 }
 
-/** Sırt yazısı: satırlar, Menba'daki kısa ad ve EB Garamond 600 ölçüleri (harf aralığı .01em; Chromium'da ölçüldü).
+/** Sırt yazısı: satırlar ve EB Garamond 600 ölçüleri (harf aralığı .01em; Chromium'da ölçüldü).
     em: en uzun satırın eni; hm: yazının bandın yarı yüksekliğine sığması gereken yarım yüksekliği (em);
     dy: iki satırlı adın optik kaydırması (em). tek: iki satırlı adın tek satırdaki ölçüleri; Güneş hangisinde ad
     daha büyük yazılıyorsa onu seçer (dar bantta iki satır, geniş ve ince bantta tek satır). */
 export interface SirtYazisi {
   satirlar: string[];
-  kisa: string;
   em: number;
   hm: number;
   dy?: number;
   tek?: { em: number; hm: number };
 }
 export const SIRT: Record<KulliyatEseri, SirtYazisi> = {
-  Sözler: { satirlar: ['Sözler'], kisa: 'Sözler', em: 2.517, hm: 0.375 },
-  Mektubat: { satirlar: ['Mektubat'], kisa: 'Mektubat', em: 4.103, hm: 0.375 },
-  "Lem'alar": { satirlar: ['Lem’alar'], kisa: 'Lem’alar', em: 3.539, hm: 0.375 },
-  Şuâlar: { satirlar: ['Şuâlar'], kisa: 'Şuâlar', em: 2.59, hm: 0.635 },
-  'Mesnevî-i Nûriye': { satirlar: ['Mesnevî-i Nûriye'], kisa: 'Mesnevî', em: 7.183, hm: 0.645 },
-  "İşârâtü'l-İ'câz": { satirlar: ['İşârâtü’l-İ’câz'], kisa: 'İşârât', em: 5.525, hm: 0.635 },
-  'Barla Lâhikası': { satirlar: ['Barla Lâhikası'], kisa: 'Barla', em: 5.893, hm: 0.375 },
+  Sözler: { satirlar: ['Sözler'], em: 2.517, hm: 0.375 },
+  Mektubat: { satirlar: ['Mektubat'], em: 4.103, hm: 0.375 },
+  "Lem'alar": { satirlar: ['Lem’alar'], em: 3.539, hm: 0.375 },
+  Şuâlar: { satirlar: ['Şuâlar'], em: 2.59, hm: 0.635 },
+  'Mesnevî-i Nûriye': { satirlar: ['Mesnevî-i Nûriye'], em: 7.183, hm: 0.645 },
+  "İşârâtü'l-İ'câz": { satirlar: ['İşârâtü’l-İ’câz'], em: 5.525, hm: 0.635 },
+  'Barla Lâhikası': { satirlar: ['Barla Lâhikası'], em: 5.893, hm: 0.375 },
   // 390'da tek satırda bant enine sığmak için 14,6 px'e küçülür, iki satırda 16,5 px
-  'Kastamonu Lâhikası': { satirlar: ['Kastamonu', 'Lâhikası'], kisa: 'Kastamonu', em: 4.772, hm: 0.805, dy: -0.015, tek: { em: 8.494, hm: 0.375 } },
-  'Emirdağ Lâhikası': { satirlar: ['Emirdağ Lâhikası'], kisa: 'Emirdağ', em: 7.259, hm: 0.645 },
-  'Sikke-i Tasdîk-i Gaybî': { satirlar: ['Sikke-i Tasdîk-i Gaybî'], kisa: 'Sikke', em: 9.128, hm: 0.645 },
-  'Tarihçe-i Hayat': { satirlar: ['Tarihçe-i Hayat'], kisa: 'Tarihçe', em: 6.419, hm: 0.645 },
-  'Asâ-yı Mûsâ': { satirlar: ['Asâ-yı Mûsâ'], kisa: 'Asâ-yı Mûsâ', em: 5.079, hm: 0.645 },
-  'İman ve Küfür Muvâzeneleri': { satirlar: ['İman ve Küfür', 'Muvâzeneleri'], kisa: 'Muvâzene', em: 6.107, hm: 0.9, dy: 0.07, tek: { em: 11.874, hm: 0.485 } },
-  Muhâkemat: { satirlar: ['Muhâkemat'], kisa: 'Muhâkemat', em: 4.991, hm: 0.375 },
+  'Kastamonu Lâhikası': { satirlar: ['Kastamonu', 'Lâhikası'], em: 4.772, hm: 0.805, dy: -0.015, tek: { em: 8.494, hm: 0.375 } },
+  'Emirdağ Lâhikası': { satirlar: ['Emirdağ Lâhikası'], em: 7.259, hm: 0.645 },
+  'Sikke-i Tasdîk-i Gaybî': { satirlar: ['Sikke-i Tasdîk-i Gaybî'], em: 9.128, hm: 0.645 },
+  'Tarihçe-i Hayat': { satirlar: ['Tarihçe-i Hayat'], em: 6.419, hm: 0.645 },
+  'Asâ-yı Mûsâ': { satirlar: ['Asâ-yı Mûsâ'], em: 5.079, hm: 0.645 },
+  'İman ve Küfür Muvâzeneleri': { satirlar: ['İman ve Küfür', 'Muvâzeneleri'], em: 6.107, hm: 0.9, dy: 0.07, tek: { em: 11.874, hm: 0.485 } },
+  Muhâkemat: { satirlar: ['Muhâkemat'], em: 4.991, hm: 0.375 },
 };
 
-/** Satırların em boyu (EB Garamond 600, harf aralığı .01em): Menba çizimi ve kapaktaki yazı boyu için */
+/** Satırların em boyu (EB Garamond 600, harf aralığı .01em): kapaktaki yazı boyu için */
 export const SATIR_EM: Record<string, number> = {
   Sözler: 2.517,
   Mektubat: 4.103,
@@ -180,8 +175,42 @@ export interface Video {
   video: string;
   kapak: string;
   onizleme: string;
+  /** Videonun küçük çözünürlükleri (480p, 360p): derlemede public/videolar/<boy>/ altında bulunanlar
+      (scripts/cozunurluk.mjs üretir; yoksa yalnız asıl video, 720p) */
+  surumler?: Surum[];
   /** Görüntü ve ses künyesi (lisansın gerektirdiği ya da teşekkür edilen kaynaklar) */
   kunye?: string[];
+}
+
+/** Videonun okunan metninden bir satır: saniye ve yazı (content/oku/metinler.json; Kenz'deki arama için) */
+export interface Bolut {
+  t: number;
+  metin: string;
+  /** Satır esas olarak Arapça harfli (aramada ve kesitte atlanır) */
+  arapca?: boolean;
+}
+
+/** Video kimliği → okunan metni */
+export type Metinler = Record<string, Bolut[]>;
+
+/** Asıl videonun çözünürlüğü (720 x 1280: 720p) ve üretilen küçük sürümlerinki, büyükten küçüğe */
+export const ASIL_COZUNURLUK = 720;
+export const KUCUK_COZUNURLUKLER = [480, 360] as const;
+
+export interface Surum {
+  boy: (typeof KUCUK_COZUNURLUKLER)[number];
+  /** public/ altına göre yol: "videolar/480/ihlas.mp4" */
+  video: string;
+}
+
+/** Küçük sürümün yolu: "videolar/ihlas.mp4", 480 → "videolar/480/ihlas.mp4" */
+export function surumYolu(video: string, boy: number): string {
+  return video.replace(/([^/]+)$/, `${boy}/$1`);
+}
+
+/** İstenen çözünürlükteki videonun yolu; o sürüm yoksa asıl video */
+export function surumAdresi(v: Pick<Video, 'video' | 'surumler'>, boy: number): string {
+  return v.surumler?.find((s) => s.boy === boy)?.video ?? v.video;
 }
 
 /** "Lem'alar, On Yedinci Lem'a, 154. sayfa" (kısım varsa bölümden sonra) */
