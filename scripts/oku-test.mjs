@@ -1605,7 +1605,7 @@ await adim('Güneş kütüphanesi (kullanıcının görseli): üstte nur saçan 
     'Said Nursî: Risale-i Nur’da şahıs yok, / şahs-ı manevî var. Ben bir hiçim; / Risale-i Nur, Kur’an’ın malıdır, / Kur’an’dan süzülmüştür. / Şeref ve hüsün Kur’an’ındır.',
   );
   assert.equal((await soz.locator('strong').innerText()).replace(/\n/g, ' '), 'Risale-i Nur, Kur’an’ın malıdır, Kur’an’dan süzülmüştür. Şeref ve hüsün Kur’an’ındır.');
-  assert.deepEqual(await soz.evaluate((e) => [getComputedStyle(e).fontFamily.split(',')[0], getComputedStyle(e).fontStyle, getComputedStyle(e.querySelector('strong')).fontWeight]), ['Crimson Pro', 'italic', '600']);
+  assert.deepEqual(await soz.evaluate((e) => [getComputedStyle(e).fontFamily.split(',')[0].replace(/"/g, ''), getComputedStyle(e).fontStyle, getComputedStyle(e.querySelector('strong')).fontWeight]), ['Crimson Pro', 'italic', '600']);
   const levha = page.locator('#view-gunes .gunes__levha');
   assert.deepEqual(await levha.evaluate((e) => [getComputedStyle(e).fontFamily.split(',')[0], getComputedStyle(e).fontWeight]), ['"PT Serif"', '700']);
   // yazı tipleri gerçekten yüklenir (yedek yazı tipine düşülmez)
