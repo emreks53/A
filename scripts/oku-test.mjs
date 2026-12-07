@@ -1605,13 +1605,13 @@ await adim('Güneş kütüphanesi (kullanıcının görseli): üstte nur saçan 
     'Said Nursî: Risale-i Nur’da şahıs yok, / şahs-ı manevî var. Ben bir hiçim; / Risale-i Nur, Kur’an’ın malıdır, / Kur’an’dan süzülmüştür. / Şeref ve hüsün Kur’an’ındır.',
   );
   assert.equal((await soz.locator('strong').innerText()).replace(/\n/g, ' '), 'Risale-i Nur, Kur’an’ın malıdır, Kur’an’dan süzülmüştür. Şeref ve hüsün Kur’an’ındır.');
-  assert.deepEqual(await soz.evaluate((e) => [getComputedStyle(e).fontFamily.split(',')[0], getComputedStyle(e).fontStyle, getComputedStyle(e.querySelector('strong')).fontWeight]), ['Fraunces', 'italic', '600']);
+  assert.deepEqual(await soz.evaluate((e) => [getComputedStyle(e).fontFamily.split(',')[0], getComputedStyle(e).fontStyle, getComputedStyle(e.querySelector('strong')).fontWeight]), ['Crimson Pro', 'italic', '600']);
   const levha = page.locator('#view-gunes .gunes__levha');
   assert.deepEqual(await levha.evaluate((e) => [getComputedStyle(e).fontFamily.split(',')[0], getComputedStyle(e).fontWeight]), ['"PT Serif"', '700']);
   // yazı tipleri gerçekten yüklenir (yedek yazı tipine düşülmez)
   assert.deepEqual(
-    await page.evaluate(() => [...new Set([...document.fonts].filter((f) => f.status === 'loaded' && /Fraunces|PT Serif/.test(f.family)).map((f) => `${f.family.replace(/"/g, '')} ${f.style} ${f.weight}`))].sort()),
-    ['Fraunces italic 400', 'Fraunces italic 600', 'PT Serif normal 700'],
+    await page.evaluate(() => [...new Set([...document.fonts].filter((f) => f.status === 'loaded' && /Crimson Pro|PT Serif/.test(f.family)).map((f) => `${f.family.replace(/"/g, '')} ${f.style} ${f.weight}`))].sort()),
+    ['Crimson Pro italic 400', 'Crimson Pro italic 600', 'PT Serif normal 700'],
   );
   assert.equal((await levha.innerText()).replace(/\n/g, ' / '), 'Hakikatin Kaynağı Ne? / Risale-i Nur’un Ayna Tuttuğu Güneş?');
   assert.deepEqual(await levha.evaluate((e) => [e.tagName, e.type, e.getAttribute('aria-haspopup')]), ['BUTTON', 'button', 'dialog']);

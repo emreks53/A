@@ -1288,17 +1288,18 @@
   text-orientation: sideways;
 }
 
-/* ---------- Said Nursî'nin sözü: Fraunces italik (görseldekine en yakın), son üç satır kalın ve biraz büyük ----------
+/* ---------- Said Nursî'nin sözü: Crimson Pro italik (kullanıcının seçtiği), son üç satır kalın ve biraz büyük ----------
    Görseldekinden %4,5 iri ve rafın biraz daha altında (ilk satırın taban çizgisi raftan 68 görsel pikseli aşağıda) */
 .gunes__soz {
   position: relative;
   flex: none;
   margin: calc(32 * var(--g)) 0 0;
   color: #3a1009;
-  font-family: 'Fraunces', var(--serif);
+  font-family: 'Crimson Pro', var(--serif);
   font-style: italic;
   font-weight: 400;
-  font-size: calc(35.5 * var(--gs));
+  /* (Crimson Pro'nun harfleri küçüktür: önceki yazı tipiyle aynı görünen boy için daha iri) */
+  font-size: calc(42.13 * var(--gs));
   line-height: calc(47 * var(--gs));
   text-align: center;
   white-space: nowrap;
@@ -1308,7 +1309,7 @@
 }
 .gunes__soz strong {
   font-weight: 600;
-  font-size: calc(41 * var(--gs));
+  font-size: calc(46.86 * var(--gs));
 }
 
 /* ---------- levha: lacivert-petrol, açık kenarlı düğme; dokununca Risale-i Nur'dan kesitlerin sayfası (kaynak.ts) ----------

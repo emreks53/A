@@ -15,7 +15,7 @@ src/assets/bg/             Ana ekranın arka planı: 12 en-boy oranı × 2 geni�
 src/assets/icons/          Düğüm (kullanıcının logosu; videolardaki soluk im). Alt menünün simgeleri (karası belli
                            sade dünya, güneş) ve düğüm (#dugum) index.html'in içindedir
 src/assets/fonts/          EB Garamond 500/600/500 italik (başlıklar, kitap sırtları), Tinos kalın italik (okuyucu başlıkları),
-                           Fraunces italik 400/600 ve PT Serif 700 (Güneş'teki söz ve levha) ve Encode Sans 500/600/700
+                           Crimson Pro italik 400/600 ve PT Serif 700 (Güneş'teki söz ve levha) ve Encode Sans 500/600/700
                            (arayüz) — kendi sunucumuzdan
 src/kenz/                  Kenz ekranı: arama (ara.ts) ve kitap kitap video kütüphanesi (kutuphane.ts, kenz.ts)
 src/gunes/                 Güneş: Risale-i Nur kütüphanesi (gunes.ts), PDF okuyucu (okuyucu.ts, pdf.ts: pdf.js) ve
@@ -97,8 +97,9 @@ Ne? / Risale-i Nur’un Ayna Tuttuğu Güneş?*
   kaldı) ve canlı yazıyla yeniden dizildi: eser adı ve altında "Said Nursî", sırt boyunca dikey, mercan rengi
   (#F3664F), hafif kabartma EB Garamond, görseldeki basılı yazılar gibi sırtın görünen yüzünde ortalı. Uzun adlar
   hangisi daha iri yazı veriyorsa bir ya da iki satıra dizilir ve sırta sığacak kadar küçülür (390 × 844'te Sözler
-  17,7 px, en küçüğü 7,8 px); ince sırttaki kısa ad (Muhâkemat) da yüzü doldurmaz. Söz Fraunces italiktir (ilk iki
-  satır düz, son üçü kalın), levha PT Serif kalın: görseldeki yazılara en yakın açık lisanslı yazı tipleri.
+  17,7 px, en küçüğü 7,8 px); ince sırttaki kısa ad (Muhâkemat) da yüzü doldurmaz. Söz Crimson Pro italiktir (ilk iki
+  satır düz, son üçü kalın; on açık lisanslı seçenek arasından seçildi), levha PT Serif kalın (görseldeki yazıya en
+  yakın açık lisanslı yazı tipi).
 - Raf, ekran okuyucuya "Risale-i Nur Külliyatı" başlıklı bir listedir; her cilt görselin kendi dilimi ve kendi
   bağlantısıdır (eserin adı duyulur, sırt yazısı ayrıca okunmaz). Ölçek ekranın enine ve menünün üstündeki boşluğa
   göre seçilir, görselin oranları korunur (390 × 844'te raf 366 px eninde); kısa ekranda önce Kur'an küçülür.
@@ -390,7 +391,7 @@ npm run assets:native
 - Uygulama kimliği `com.nuruhakikat.app`, adı `Nur-u Hakikat` (`capacitor.config.ts`, Android `build.gradle` /
   `strings.xml`, iOS proje dosyası). Mağazaya ilk gönderimden sonra kimlik değiştirilemez.
 - Başlık ve sırt yazı tipi EB Garamond (OFL), arayüz yazı tipi Encode Sans (OFL), okuyucu başlıklarında Tinos kalın
-  italik (Apache 2.0), Güneş'teki sözde Fraunces italik (@fontsource/fraunces 5.3.1, OFL) ve levhada PT Serif kalın
+  italik (Apache 2.0), Güneş'teki sözde Crimson Pro italik (@fontsource/crimson-pro 5.3.1, OFL) ve levhada PT Serif kalın
   (@fontsource/pt-serif 5.3.1, OFL); hepsi uygulamayla birlikte gelir.
 - Videolar `emreks53/B` deposundan: *On Birinci Şuâ'dan* (Altıncı Mesele, fenler Hâlık'ı tanıttırır;
   `claude/kurzgesagt-style-turkish-video-2on8vi` dalı) ve *On Yedinci Lem'a'dan* (ihlas;
