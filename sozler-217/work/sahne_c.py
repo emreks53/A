@@ -71,8 +71,9 @@ def build():
     L.append(gz)
 
     # ================= İÇ: şehir (kutunun içindeki diorama) =================
-    def inner(name, z, res=3.2, edge=0.55, leak=0.35, leak_col='#FFD9A6', tex=0.035, d=1.0):
-        return Layer(name, (IX0 - 14, IY0 - 14, IX1 + 14, IY1 + 14), res=res, depth=d, zpar=d, edge=edge, leak=leak, leak_r=6,
+    def inner(name, z, res=3.2, edge=0.55, leak=0.35, leak_col='#FFD9A6', tex=0.035, d=1.0, x0=IX0 - 14, x1=IX1 + 14, y0=IY0 - 14, y1=IY1 + 14):
+        # x0..y1: içeriğin bulunduğu kesit (ekranda daha az alan = daha hızlı kare)
+        return Layer(name, (x0, y0, x1, y1), res=res, depth=d, zpar=d, edge=edge, leak=leak, leak_r=6,
                      leak_col=leak_col, tex_amp=tex, fib_amp=0.035, z=z)
     sk = inner('c_gok', 10, res=1.8, leak=0.0, tex=0.04, d=0.86)
     sk.paper(rect(IX0 - 14, IY0 - 14, IX1 + 14, IY1 + 14), '#F2E8EC')
@@ -83,10 +84,11 @@ def build():
     for k in range(14):
         sk.hole(circle(rng.uniform(IX0, IX1), rng.uniform(IY0 + 6, 520), rng.uniform(0.9, 1.5)), strength=0.7, color='#FFF2E0')
     L.append(sk)
-    icb = inner('c_ic_bulut', 10.5, res=1.8, edge=0.7, leak=0.3, leak_col='#F6E2D8', tex=0.03, d=0.9)
-    for (x, y, w, h, sd) in ((330, 452, 150, 30, 61), (560, 418, 190, 34, 62), (735, 470, 120, 26, 63), (470, 548, 130, 24, 64)):
-        bulut(icb, x, y, w, h, '#A796BA', seed=sd)
-    icb.anim = lambda t: {'tx': 7.0 * (t - T0) - 20.0}
+    icb = inner('c_ic_bulut', 10.5, res=1.8, edge=0.7, leak=0.3, leak_col='#F6E2D8', tex=0.03, d=0.9, y0=380, y1=600)
+    for (x, y, w, h, sd) in ((330, 458, 150, 30, 61), (585, 440, 180, 34, 62), (750, 480, 110, 26, 63), (455, 532, 140, 26, 64),
+                             (660, 552, 120, 22, 65)):
+        bulut(icb, x, y, w, h, '#8E7DA6', seed=sd)
+    icb.anim = lambda t: {'tx': 11.0 * (t - T0) - 30.0}
     L.append(icb)
     # uzak siluet: külahlı kuleler, saat kulesi, saray blokları, serviler (lavanta)
     fa = inner('c_uzak', 11, res=3.0, leak=0.3, d=0.93)
@@ -160,7 +162,7 @@ def build():
                     rect(404, 640, 676, 870), P([(440, 646), (540, 580), (640, 646)], smooth=False))
     L.append(pa)
     # su: koyu lacivert-mor, yansımalar ayrı katmanda
-    wa = inner('c_su', 13, res=2.4, leak=0.0, tex=0.05)
+    wa = inner('c_su', 13, res=2.4, leak=0.0, tex=0.05, y0=WATER - 4)
     wa.paper(rect(IX0 - 14, WATER, IX1 + 14, IY1 + 14), '#8E96B8', grad=lambda yy, xx: mix(hexc('#A19FC0'), hexc('#7E88AD'), np.clip((yy - WATER) / 120, 0, 1)[..., None]))
     for k in range(9):
         y = WATER + 14 + k * 12
@@ -168,23 +170,35 @@ def build():
         wa.paper(stroke_path(P([(x, y), (x + 60, y)], closed=False), 1.2), '#C8CBE0', mode='mul')
     L.append(wa)
     rng = np.random.default_rng(29)
-    dl = [inner(f'c_parilti{k}', 13.2 + 0.2 * k, res=2.4, edge=0.0, leak=0.0, tex=0.02) for k in range(3)]
+    dl = [inner(f'c_parilti{k}', 13.2 + 0.2 * k, res=2.4, edge=0.0, leak=0.0, tex=0.02, y0=WATER - 6) for k in range(3)]
     r = 0; y = WATER + 4.0
     while y < IY1 + 10:
         u = (y - WATER) / (IY1 - WATER)
-        col = mix(hexc('#F6DCC6'), hexc('#CEC4E8'), min(1.0, u * 1.3))
+        col = mix(hexc('#FFEBDA'), hexc('#ECE6FF'), min(1.0, u * 1.3))
         x = IX0 - 12 + rng.uniform(0, 30)
         while x < IX1 + 12:
             ln = rng.uniform(6, 24) * (1 + 0.8 * u)
-            hh = 1.2 + 0.9 * u
-            dl[r % 3].hole(rect(x, y - hh / 2, min(x + ln, IX1 + 14), y + hh / 2, hh / 2), strength=rng.uniform(0.85, 1.0), color=col)
-            x += ln + rng.uniform(12, 40) * (1 + 0.5 * u)
-        r += 1; y += 4.2 + 2.2 * u + rng.uniform(-0.6, 0.6)
-    for k, d_ in enumerate(dl):
-        d_.anim = (lambda k: (lambda t: {'ty': 1.4 * math.sin(2 * math.pi * t / 1.6 + 2.1 * k), 'tx': 2.6 * math.sin(2 * math.pi * t / 2.3 + 1.3 * k)}))(k)
+            hh = 1.5 + 1.1 * u
+            dl[r % 3].hole(rect(x, y - hh / 2, min(x + ln, IX1 + 14), y + hh / 2, hh / 2), strength=rng.uniform(1.15, 1.35), color=col)
+            x += ln + rng.uniform(9, 30) * (1 + 0.5 * u)
+        r += 1; y += 4.6 + 2.6 * u + rng.uniform(-0.6, 0.6)
+    gl = [inner(f'c_altin_yans{k}', 13.3 + 0.2 * k, res=2.4, edge=0.0, leak=0.0, tex=0.02, x0=400, x1=680, y0=WATER - 6, y1=970) for k in range(3)]
+    for i in range(7):                     # revak pencerelerinin altın yansıması: aşağı doğru kırılan, daralan sütun
+        xx = 430 + i * 36.7
+        r = 0; y = WATER + 6.0
+        while y < 955:
+            u = (y - WATER) / 70.0
+            wd = 9.0 * (1 - 0.55 * u) * rng.uniform(0.7, 1.15)
+            dx = rng.uniform(-3, 3)
+            hh = 1.6 + 0.8 * u
+            gl[r % 3].hole(rect(xx + dx - wd, y - hh / 2, xx + dx + wd, y + hh / 2, hh / 2), strength=1.05 - 0.35 * u, color='#FFCB86')
+            r += 1; y += 4.8 + 2.4 * u
+    for k, d_ in enumerate(dl + gl):
+        d_.anim = (lambda k: (lambda t: {'ty': 2.4 * math.sin(2 * math.pi * t / 1.6 + 2.1 * k), 'tx': 2.6 * math.sin(2 * math.pi * t / 2.3 + 1.3 * k)}))(k % 3)
         L.append(d_)
+    for g_ in gl: g_.alpha_fn = lambda t: wave(t, 0)
     # yansımalar (dalgalar yanınca belirir) — dalga 1 ile
-    rf = inner('c_yansima', 14, res=2.4, leak=0.0, tex=0.02)
+    rf = inner('c_yansima', 14, res=2.4, leak=0.0, tex=0.02, x0=400, x1=680, y0=WATER - 6, y1=960)
     for i in range(7):                     # revak pencerelerinin sudaki titrek yansıması: azalan kısa çizgiler
         xx = 430 + i * 36.7
         for j, (wd, dx) in enumerate(((7, 0), (5, 2.5), (3.2, -1.5))):
@@ -200,10 +214,11 @@ def build():
     br.paper(rect(600, 888, IX1 + 14, 897, 2), '#C2AC94')
     for x in (618, 676, 726, 778, 830):
         br.paper(rect(x - 2, 862, x + 2, 890), '#5E5058'); br.paper(rect(x - 6, 852, x + 6, 864, 2), '#5E5058')
-    br.paper(rect(IX0 - 14, 960, IX1 + 14, IY1 + 14), '#7E88AD')          # köprünün altındaki su (ön)
+    br.paper(rect(606, 960, IX1 + 14, IY1 + 14), '#7E88AD')               # köprünün altındaki su (ön)
     L.append(br)
     boats = []
-    for (bx, by, sc_, sd) in ((330, 944, 1.0, 1), (500, 970, 1.2, 2)):
+    BOATS = ((420, 940, 0.95, 1, 8.0), (612, 968, 1.2, 2, -6.0), (700, 920, 0.75, 3, -5.0))
+    for (bx, by, sc_, sd, vx) in BOATS:
         b = Layer(f'c_kayik{sd}', (bx - 70 * sc_, by - 70 * sc_, bx + 70 * sc_, by + 16 * sc_), res=3.2, depth=1.0, zpar=1.0, edge=0.6, leak=0.35,
                   leak_r=6, leak_col='#FFD9A6', tex_amp=0.05, fib_amp=0.03, z=16 + sd)
         hull = P([(bx - 60 * sc_, by - 10 * sc_), (bx - 30 * sc_, by + 4 * sc_), (bx + 30 * sc_, by + 4 * sc_), (bx + 62 * sc_, by - 14 * sc_),
@@ -215,32 +230,32 @@ def build():
         b.paper(stroke_path(P([(bx + 44 * sc_, by - 10 * sc_), (bx + 50 * sc_, by - 40 * sc_)], closed=False), 1.6 * sc_), '#5A4650')
         b.paper(rect(bx + 45 * sc_, by - 50 * sc_, bx + 55 * sc_, by - 40 * sc_, 2), '#3E3238')
         ph = sd * 1.9; per = 2.8 + 0.5 * sd
-        b.anim = (lambda ph, per, bx, by: (lambda t: {'ty': 3.6 * math.sin(2 * math.pi * t / per + ph), 'tx': 9.0 * (t - T0) * (1 if bx < 400 else -0.7),
-                                                      'rot': 2.0 * math.sin(2 * math.pi * t / per + ph + 0.9), 'pivot': (bx, by)}))(ph, per, bx, by)
+        b.anim = (lambda ph, per, bx, by, vx: (lambda t: {'ty': 3.6 * math.sin(2 * math.pi * t / per + ph), 'tx': vx * (t - T0),
+                                                          'rot': 2.0 * math.sin(2 * math.pi * t / per + ph + 0.9), 'pivot': (bx, by)}))(ph, per, bx, by, vx)
         boats.append(b); L.append(b)
     # pencere dalgaları: ayrı ışık katmanları
-    w1 = inner('c_isik1', 20, res=3.2, leak=0.0, tex=0.02)
+    w1 = inner('c_isik1', 20, res=3.2, leak=0.0, tex=0.02, x0=370, x1=710, y0=630, y1=872)
     for w_ in pal_windows[8:]: w1.hole(w_, strength=1.08, color='#FFD48E')        # saray (yan köşkler hariç)
     w1.alpha_fn = lambda t: wave(t, 0)
-    w2 = inner('c_isik2', 21, res=3.0, leak=0.0, tex=0.02, d=0.93)
+    w2 = inner('c_isik2', 21, res=3.0, leak=0.0, tex=0.02, d=0.93, y0=560, y1=845)
     for w_ in far_windows: w2.hole(op(w_, pal_sil, 'diff'), strength=0.95, color='#FFCF8A')
     w2.alpha_fn = lambda t: wave(t, 1)
-    w2b = inner('c_isik2b', 21, res=3.2, leak=0.0, tex=0.02)
+    w2b = inner('c_isik2b', 21, res=3.2, leak=0.0, tex=0.02, y0=796, y1=860)
     for w_ in pal_windows[:8]: w2b.hole(w_, strength=1.05, color='#FFD48E')       # yan köşkler (saray düzleminde)
     w2b.alpha_fn = lambda t: wave(t, 1)
-    w3 = inner('c_isik3', 22, res=3.2, leak=0.0, tex=0.02)
+    w3 = inner('c_isik3', 22, res=3.2, leak=0.0, tex=0.02, x0=600, y0=844, y1=872)
     # kuleler arası fener dizisi (sarkan ip), köprü fenerleri
     rope = [(410, 624)]
     for i in range(1, 12):
         u = i / 11; x = lerp(410, 670, u); y = 624 + 30 * math.sin(math.pi * u)
         rope.append((x, y))
-    ip = inner('c_ip', 19, res=3.2, edge=0.3, leak=0.0, tex=0.02)
+    ip = inner('c_ip', 19, res=3.2, edge=0.3, leak=0.0, tex=0.02, x0=400, x1=680, y0=610, y1=680)
     ip.paper(stroke_path(P(rope, closed=False), 1.0), '#5E5058')
     for (x, y) in rope[1:-1]:
         ip.paper(stroke_path(P([(x, y), (x, y + 2)], closed=False), 0.8), '#5E5058')
         ip.paper(oval(x, y + 6, 3.4, 4.4), '#8C6E5E')
-    ip.anim = lambda t: {'sy': 1.0 + 0.11 * math.sin(2 * math.pi * t / 2.6), 'pivot': (540.0, 624.0)}
-    ipi = inner('c_ip_isik', 22.5, res=3.2, leak=0.0, tex=0.02)
+    ip.anim = lambda t: {'sy': 1.0 + 0.16 * math.sin(2 * math.pi * t / 2.6), 'pivot': (540.0, 624.0)}
+    ipi = inner('c_ip_isik', 22.5, res=3.2, leak=0.0, tex=0.02, x0=400, x1=680, y0=610, y1=680)
     for (x, y) in rope[1:-1]:
         ipi.hole(oval(x, y + 6, 3.2, 4.2), strength=1.3, color='#FFD58E')
     ipi.parent = ip; ipi.alpha_fn = lambda t: wave(t, 2)
@@ -250,15 +265,15 @@ def build():
     w3.alpha_fn = lambda t: wave(t, 2)
     L += [w1, w2, w2b, w3]
     # kayık fenerleri (kayıkla birlikte sallanır)
-    for b, (bx, by, sc_, sd) in zip(boats, ((330, 944, 1.0, 1), (500, 970, 1.2, 2))):
+    for b, (bx, by, sc_, sd, vx) in zip(boats, BOATS):
         lf = Layer(f'c_kfener{sd}', (bx + 40 * sc_, by - 56 * sc_, bx + 60 * sc_, by - 34 * sc_), res=3.2, depth=1.0, zpar=1.0, edge=0.3,
                    leak=0.0, tex_amp=0.02, z=24 + sd)
         lf.hole(rect(bx + 46.5 * sc_, by - 48.5 * sc_, bx + 53.5 * sc_, by - 41.5 * sc_, 1.5), strength=1.45, color='#FFD58E')
         lf.parent = b; lf.alpha_fn = lambda t: wave(t, 2)
         L.append(lf)
     # alacakaranlıkta süzülen birkaç kuş (yavaş)
-    for k, (x0b, y0b, sp_, sc_) in enumerate(((300, 470, 9.0, 1.0), (360, 500, 8.0, 0.9), (620, 440, -7.0, 1.1), (470, 412, 6.5, 1.15),
-                                              (720, 505, -8.0, 0.95), (530, 486, 7.5, 1.05))):
+    for k, (x0b, y0b, sp_, sc_) in enumerate(((410, 470, 9.0, 1.0), (450, 500, 8.0, 0.9), (650, 446, -7.0, 1.1), (520, 424, 6.5, 1.15),
+                                              (690, 505, -8.0, 0.95), (560, 482, 7.5, 1.05), (300, 452, 8.5, 0.9), (760, 430, -7.5, 1.0))):
         bd = Layer(f'c_kus{k}', (x0b - 14 * sc_, y0b - 9 * sc_, x0b + 14 * sc_, y0b + 9 * sc_), res=3.6, depth=1.0, zpar=1.0, edge=0.3, leak=0.0, tex_amp=0.02, z=26 + k)
         bd.paper(stroke_path(P([(x0b - 10 * sc_, y0b - 2 * sc_), (x0b - 4.5 * sc_, y0b - 4.5 * sc_), (x0b, y0b + sc_), (x0b + 4.5 * sc_, y0b - 4.5 * sc_),
                                 (x0b + 10 * sc_, y0b - 2 * sc_)], closed=False, tension=0.8), 1.6 * sc_), '#4E4658')
@@ -366,7 +381,7 @@ def build():
     Z0, Z1, ZE = 3.0, 3.1, 0.78
     def cam(t):
         a = seg(t, T0, 16.4, lambda x: x)
-        Z = lerp(Z0, Z1, a); cx = lerp(560, 532, a); cy = 676
+        Z = lerp(Z0, Z1, a); cx = lerp(560, 532, a); cy = 694
         j = pull(t)
         Z = math.exp(lerp(math.log(Z), math.log(ZE), j))
         cx = lerp(cx, 540, min(1.0, j * 1.6)); cy = lerp(cy, 896, j)

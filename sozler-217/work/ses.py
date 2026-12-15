@@ -181,10 +181,10 @@ wav(f'{OUT}/ses_16.wav', V); wav(f'{OUT}/efekt_35.wav', TR)
 print('ses', lufs(f'{OUT}/ses_16.wav'), 'efekt', lufs(f'{OUT}/efekt_35.wav'))
 M = V + TR
 wav(f'{OUT}/_miks.wav', M); Im, _ = lufs(f'{OUT}/_miks.wav')
-M *= 10 ** ((-13.45 - Im) / 20)
+M *= 10 ** ((-13.0 - Im) / 20)
 wav(f'{OUT}/_miks14.wav', M)
 # gerçek tepe sınırlayıcı: 4x örnekleme üzerinde yumuşak sınırlama, sonra 48 kHz
 sp.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{OUT}/_miks14.wav', '-af',
-        'aresample=192000,alimiter=limit=0.84:attack=4:release=80:level=false:asc=1,aresample=48000',
+        'aresample=192000,alimiter=limit=0.78:attack=4:release=80:level=false:asc=1,aresample=48000',
         '-c:a', 'pcm_s24le', f'{OUT}/miks.wav'], check=True)
 print('miks', lufs(f'{OUT}/miks.wav'))

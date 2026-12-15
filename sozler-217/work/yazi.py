@@ -112,7 +112,7 @@ def mana_katmani(path='manalar.json'):
             if t < m['in0'] or t > m['out1']: continue
             if t < m['in1']:
                 u = (t - m['in0']) / max(1e-3, m['in1'] - m['in0'])
-                a = _ease(u); dy = 7.0 * (1 - _ease_out(u))
+                a = _ease_out(u); dy = 7.0 * (1 - _ease_out(u))   # girişte (u≈0,45) ~%84 opak: kelime duyulduğunda okunur
             elif t > m['out0']:
                 a = 1 - _ease((t - m['out0']) / max(1e-3, m['out1'] - m['out0'])); dy = 0.0
             else:
