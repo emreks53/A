@@ -148,8 +148,8 @@ def build():
         if l.levels is None: l.finalize(levels=3)
 
     def cam(t):
-        pre = seg(t, 0, 4.6, lambda x: x)
-        Z = 1.0 + 0.13 * pre; cy = 960 - 30 * pre; cx = 540 + 18 * pre
+        pre = max(t, 0.0) / 4.6                      # bilinçli olarak sınırsız: sahne boyunca sabit hızlı süzülme
+        Z = 1.0 + 0.11 * pre; cy = 960 - 22 * pre; cx = 540 + 14 * pre
         u = min(max((t - 4.6) / 3.95, 0.0), 1.0); a = 0.3     # hızlanır, sonra kesmeye kadar sabit hızla sürer
         j = (u * u / (2 * a) if u < a else u - a / 2) / (1 - a / 2)
         Z *= (1 + 0.2 * j); cy -= 30 * j; cx -= 18 * j

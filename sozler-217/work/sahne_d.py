@@ -15,19 +15,22 @@ T0, T1 = 19.10, 29.75
 PIV = (550.0, 640.0)                       # hücre itişinin merkezi (pencere boşluğu, parmaklık arası)
 
 # ------------------------------------------------------------------ zaman
+def lin(t, t0, t1): return min(1.0, max(0.0, (t - t0) / (t1 - t0)))
 def door(t): return seg(t, 20.10, 20.45)
 def push(t): return ease_io((t - 20.10) / 2.30) if t > 20.10 else 0.0
 def pan(t): return ease_io((t - 22.45) / 2.35) if t > 22.45 else 0.0
-def pull(t): return ease_io((t - 24.90) / 3.50, a=0.3) if t > 24.90 else 0.0
+def pull(t): return ease_io((t - 24.90) / 3.50, a=0.42) if t > 24.90 else 0.0
 T_LAND, T_OFF, T_JOIN = 24.85, 28.45, 29.55
 
-def cell_s(t): return 1.0 + 3.4 * push(t)   # hücre katmanlarının kendi itişi (pencereden geçiş)
+S0 = 1.25
+def cell_s(t):   # hücre katmanlarının kendi itişi: pencereye doğru sabit hızlı ilerleme hissi (hiperbolik)
+    return S0 / (1 - 0.885 * seg(t, 20.12, 21.80))
 
 def cam_fn(t):
-    Z = 1.0 + 0.025 * seg(t, T0, 20.10, lambda x: x)
+    Z = 1.0 + 0.025 * lin(t, T0, 20.10)
     k = 0.5 * push(t)
-    cx = 540 + 1080 * pan(t) + 460 * pull(t) + 90 * seg(t, T_OFF, T1, lambda x: x)
-    Z *= 1 - 0.37 * pull(t)
+    cx = 540 + 1080 * pan(t) + 700 * pull(t) + 150 * lin(t, 28.2, T1)
+    Z *= (1 - 0.47 * pull(t)) * (1 - 0.035 * lin(t, 28.2, T1))
     return {'cx': cx, 'cy': 960.0, 'Z': Z, 'k': k}
 CAM = Camera(cam_fn)
 
@@ -193,32 +196,45 @@ def kafes(back, front, dr, cx, top, base, w):
 def build():
     L = []
     # ================= bahçe dünyası (pencerenin ardında; sonra kameranın dünyası)
-    sky = Layer('d_gok', (-1700, -1000, 4300, 1250), res=0.5, depth=0.10, zpar=0.05, edge=0.35, tex_amp=0.07, fib_amp=0.05, z=0)
+    sky = Layer('d_gok', (-1700, -1000, 4300, 1250), res=0.5, depth=0.10, zpar=0.05, edge=0.35, tex_amp=0.018, fib_amp=0.025, z=0)
     sky.paper(rect(-1700, -1000, 4300, 1250), '#E3EEF4',
-              grad=lambda yy, xx: mix(hexc('#D2E3EF'), hexc('#F8F0DE'), np.clip((yy[..., None] + 300) / 900, 0, 1)))
-    bulut_bandi(sky, -1700, 4300, -120, 30, '#D9E6F0', scallop=110, top=-1000, seed=1)
+              grad=lambda yy, xx: mix(hexc('#C6DEF2'), hexc('#F8F0DE'), np.clip((yy[..., None] + 300) / 900, 0, 1)))
+    bulut_bandi(sky, -1700, 4300, -120, 30, '#E4EEF6', scallop=110, top=-1000, seed=1)
     for i, (x, y, w_, h_) in enumerate(((-300, 250, 300, 64), (260, 180, 240, 54), (880, 270, 280, 60), (1500, 150, 330, 70),
                                         (2200, 260, 300, 62), (2900, 170, 340, 70), (3500, 250, 260, 56))):
         bulut(sky, x, y, w_, h_, '#FBF8F0', seed=10 + i)
-    sky.anim = lambda t: {'tx': 6 * (t - T0)}
+    sky.anim = lambda t: {'tx': 11 * (t - T0)}
     L.append(sky)
 
     # uzak tepeler ve köşkler (yüksekte)
     hl = Layer('d_tepe', (-1700, 250, 4300, 1000), res=0.85, depth=0.18, zpar=0.08, edge=0.45, leak=0.2, leak_r=10, z=1)
     hl.paper(ridge(-1700, 4300, 520, (70, 26, 9), (0.0021, 0.0071, 0.023), (1.3, 0.4, 2.2), 1000), '#BFD5C6')
-    hl.paper(ridge(-1700, 4300, 590, (40, 16, 6), (0.0033, 0.011, 0.03), (2.4, 1.2, 0.1), 1000), '#ADC9B5', mode='mul')
-    for (x, by, w_) in ((140, 470, 96), (430, 420, 120), (760, 455, 104), (-360, 500, 90), (1180, 500, 92), (1720, 480, 100),
-                        (2500, 520, 86), (3200, 470, 98)):
+    hl.paper(ridge(-1700, 4300, 590, (40, 16, 6), (0.0033, 0.011, 0.03), (2.4, 1.2, 0.1), 1000), '#E6EFE6', mode='mul')
+    KOSKS = ((140, 470, 96), (430, 420, 120), (760, 455, 104), (-360, 500, 90), (1180, 500, 92), (1720, 480, 100),
+             (2500, 520, 86), (3200, 470, 98))
+    for (x, by, w_) in KOSKS:                       # her köşk kendi yüksek tepesinin üstünde, setler halinde
+        xs_ = np.arange(x - 3.4 * w_, x + 3.4 * w_ + 1, 5.0)
+        def my(xx):
+            u = np.clip((abs(xx - x) - 0.9 * w_) / (2.5 * w_), 0, 1); u = u * u * (3 - 2 * u)
+            return by + 2 + (760 - by) * u
+        mound = P([(xx, my(xx)) for xx in xs_] + [(x + 3.4 * w_, 1000), (x - 3.4 * w_, 1000)], smooth=False)
+        hl.paper(mound, '#BFD5C6')
+        for k, dy in enumerate((0.2, 0.42)):        # set duvarları (ince açık çizgiler)
+            yy = by + dy * w_; hw = w_ * (1.05 + 0.75 * k)
+            inside = [xx for xx in np.arange(x - 3.4 * w_, x + 3.4 * w_ + 1, 3.0) if my(xx) < yy - 5]
+            if inside:
+                hl.hole(rect(inside[0] + 4, yy - 0.7, inside[-1] - 4, yy + 0.7), strength=1.02, color='#FBF8EC')
+    for (x, by, w_) in KOSKS:
         kosk(hl, x, by, w_, seed=abs(int(x)))
-        servi(hl, x - w_ * 0.95, by + 6, w_ * 1.05, w_ * 0.26, '#9EBDA6', '#94B39C', seed=abs(int(x)) + 1, slits=0.0)
-        servi(hl, x + w_ * 0.95, by + 6, w_ * 0.95, w_ * 0.24, '#9EBDA6', '#94B39C', seed=abs(int(x)) + 2, slits=0.0)
+        servi(hl, x - w_ * 0.95, by + 6, w_ * 1.05, w_ * 0.26, '#A9C6B0', '#EAF2EA', seed=abs(int(x)) + 1, slits=0.0)
+        servi(hl, x + w_ * 0.95, by + 6, w_ * 0.95, w_ * 0.24, '#A9C6B0', '#EAF2EA', seed=abs(int(x)) + 2, slits=0.0)
     L.append(hl)
 
     # geniş çayır (ufuk)
     md = Layer('d_cayir', (-1700, 560, 4300, 1250), res=0.7, depth=0.25, zpar=0.1, edge=0.45, leak=0.15, leak_r=10, z=2)
     md.paper(ridge(-1700, 4300, 640, (10, 5), (0.004, 0.013), (0.3, 1.9), 1250), '#C6DFAE')
-    md.paper(ridge(-1700, 4300, 700, (14, 6), (0.003, 0.011), (1.7, 0.6), 1250), '#B6D59D', mode='mul')
-    md.paper(ridge(-1700, 4300, 780, (12, 6), (0.0042, 0.016), (2.9, 1.1), 1250), '#ABCE93', mode='mul')
+    md.paper(ridge(-1700, 4300, 700, (14, 6), (0.003, 0.011), (1.7, 0.6), 1250), '#EEF5E6', mode='mul')
+    md.paper(ridge(-1700, 4300, 780, (12, 6), (0.0042, 0.016), (2.9, 1.1), 1250), '#ECF4E3', mode='mul')
     rng = np.random.default_rng(5)
     for k in range(60):                                      # uzak çiçek benekleri (ışık)
         x = rng.uniform(-1600, 4200); y = rng.uniform(700, 900)
@@ -233,8 +249,8 @@ def build():
     riv = P(top_pts + bot_pts, smooth=False)
     rv = Layer('d_irmak', (-1700, 740, 4300, 890), res=1.0, depth=0.3, zpar=0.12, edge=0.5, leak=0.25, leak_r=8,
                leak_col='#F2FAF8', tex_amp=0.05, z=3)
-    rv.paper(riv, '#E1F1EE')
-    rv.paper(P([(x, y + 5) for x, y in top_pts] + [(x, y - 20) for x, y in bot_pts], smooth=False), '#D2E8E6', mode='mul')
+    rv.paper(riv, '#CDE8EE')
+    rv.paper(P([(x, y + 5) for x, y in top_pts] + [(x, y - 20) for x, y in bot_pts], smooth=False), '#E4F1F4', mode='mul')
     L.append(rv)
     glints = []
     for g in range(3):                                         # akış parıltıları (sırayla, düşük kontrast)
@@ -250,13 +266,13 @@ def build():
     L += glints
 
     # orta bahçe: ağaçlar, serviler, çiçekli çalılar
-    gd = Layer('d_bahce', (-1500, 380, 4300, 1300), res=0.9, depth=0.42, zpar=0.2, edge=0.55, leak=0.35, leak_r=10, z=6)
+    gd = Layer('d_bahce', (-1500, 380, 4300, 1300), res=0.9, depth=0.42, zpar=0.2, edge=0.55, leak=0.25, leak_r=10, z=6)
     gd.paper(ridge(-1500, 4300, 902, (8, 4), (0.006, 0.019), (0.7, 2.3), 1300), '#9FCB90')
-    gd.paper(ridge(-1500, 4300, 930, (6, 3), (0.008, 0.024), (1.9, 0.4), 1300), '#8DBE80', mode='mul')
+    gd.paper(ridge(-1500, 4300, 930, (6, 3), (0.008, 0.024), (1.9, 0.4), 1300), '#E8F1E2', mode='mul')
     trees = ((-640, 300, 220), (-250, 340, 250), (90, 260, 190), (330, 300, 230), (790, 330, 240), (1040, 250, 180),
              (2050, 280, 200), (2700, 320, 230), (3300, 280, 200), (3800, 300, 220))
     for i, (x, h_, w_) in enumerate(trees):
-        agac(gd, x, 910, h_, w_, '#A8D196', '#98C487', seed=20 + i, trunk='#8E8A6C', slits=0.9, slit_col='#FFF7DE',
+        agac(gd, x, 910, h_, w_, '#A8D196', '#E2EEDA', seed=20 + i, trunk='#8E8A6C', slits=0.9, slit_col='#FFF7DE',
              lobes=7, leafcuts=False)
         rng = np.random.default_rng(90 + i)
         for k in range(6):                                     # çiçekler (taç üstünde açık benekler)
@@ -264,7 +280,7 @@ def build():
             cicek(gd, x + math.cos(a) * rr, 910 - h_ + w_ * 0.5 + math.sin(a) * rr * 0.8, w_ * 0.035,
                   petal='#FFF8F2', center='#F0C2BA', core='#F2CF72', rot=a)
     for x in (-430, 560, 1250, 2350, 3050):
-        servi(gd, x, 912, 330, 70, '#86B387', '#7AA77C', seed=int(x) % 97, slits=0.6, slit_col='#FFF6DC')
+        servi(gd, x, 912, 330, 70, '#86B387', '#E3EEDD', seed=int(x) % 97, slits=0.6, slit_col='#FFF6DC')
     rng = np.random.default_rng(11)
     for k in range(40):                                        # çim kenarında çiçek kümeleri
         x = rng.uniform(-1400, 4200); y = 920 + rng.uniform(0, 40)
@@ -275,14 +291,14 @@ def build():
 
     # büyük ağaç (kuşun konduğu) — gövde katmanı + dal (alt katman, konuşta esner)
     TX, TB = 1430.0, 1010.0
-    tr = Layer('d_agac', (1000, 60, 1900, 1100), res=1.1, depth=0.62, zpar=0.3, edge=0.6, leak=0.45, leak_r=11, z=8)
-    trunk = P([(TX - 44, TB), (TX - 30, TB - 120), (TX - 26, TB - 260), (TX - 34, TB - 380), (TX + 20, TB - 390),
-               (TX + 26, TB - 260), (TX + 30, TB - 120), (TX + 54, TB)], tension=0.7)
+    tr = Layer('d_agac', (1000, 60, 1900, 1100), res=1.1, depth=0.62, zpar=0.3, edge=0.6, leak=0.3, leak_r=11, z=8)
+    trunk = P([(TX - 44, TB), (TX - 30, TB - 120), (TX - 26, TB - 260), (TX - 24, TB - 420), (TX - 14, TB - 540),
+               (TX + 8, TB - 545), (TX + 20, TB - 420), (TX + 26, TB - 260), (TX + 30, TB - 120), (TX + 54, TB)], tension=0.7)
     br2 = union(stroke_path(P([(TX + 4, TB - 330), (TX + 120, TB - 470), (TX + 190, TB - 520)], closed=False), 18),
                 stroke_path(P([(TX - 10, TB - 360), (TX - 70, TB - 520)], closed=False), 16))
     tr.paper(union(trunk, br2), '#6E6A52')
-    tr.paper(P([(TX + 6, TB - 30), (TX + 14, TB - 200), (TX + 10, TB - 360), (TX + 22, TB - 370), (TX + 28, TB - 200), (TX + 36, TB - 20)],
-               tension=0.8), '#5E5A45', mode='mul')
+    tr.paper(P([(TX + 4, TB - 10), (TX + 10, TB - 200), (TX + 8, TB - 400), (TX + 18, TB - 400), (TX + 26, TB - 200), (TX + 40, TB - 10)],
+               tension=0.8), '#E2DCCB', mode='mul')
     crown = []
     rng = np.random.default_rng(3)
     cc = [(TX - 120, 430, 170), (TX + 60, 380, 200), (TX + 230, 460, 160), (TX - 20, 260, 170), (TX + 170, 270, 150),
@@ -293,7 +309,7 @@ def build():
     tr.paper(cr, '#8FC38A')
     for i in range(5):
         x = TX + rng.uniform(-200, 250); y = rng.uniform(220, 470)
-        tr.paper(op(blob(x, y, 120, 90, n=8, irr=0.1, seed=60 + i), cr, 'inter'), '#80B57C', mode='mul')
+        tr.paper(op(blob(x, y, 120, 90, n=8, irr=0.1, seed=60 + i), cr, 'inter'), '#E0EDD8', mode='mul')
     for i in range(70):                                        # yaprak yarıkları
         a = rng.uniform(0, 2 * math.pi); rd = rng.uniform(0.2, 0.95)
         x = TX + 40 + math.cos(a) * 330 * rd; y = 330 + math.sin(a) * 230 * rd
@@ -303,12 +319,12 @@ def build():
         cicek(tr, TX + 40 + math.cos(a) * 320 * rd, 330 + math.sin(a) * 220 * rd, rng.uniform(9, 13), petal='#FFF8F2',
               center='#F0C2BA', core='#F2CF72', rot=a)
     tr.pivot = (TX, TB)
-    tr.anim = lambda t: {'rot': 0.35 * math.sin(2 * math.pi * t / 3.6), 'pivot': (TX, TB)}
+    tr.anim = lambda t: {'rot': 0.6 * math.sin(2 * math.pi * t / 3.6), 'pivot': (TX, TB)}
     L.append(tr)
     # konulacak dal (soldan uzanır)
     BJ = (TX - 22, TB - 250)                                   # dalın gövdeye bağlandığı yer
     BP = (1200.0, 742.0)                                       # konma noktası (dal üstü)
-    bl = Layer('d_dal', (1020, 640, 1440, 800), res=1.6, depth=0.62, zpar=0.3, edge=0.6, leak=0.45, leak_r=9, z=7.5)
+    bl = Layer('d_dal', (980, 600, 1460, 830), res=1.6, depth=0.62, zpar=0.3, edge=0.6, leak=0.45, leak_r=9, z=7.5)
     brp = P([(BJ[0], BJ[1] - 14), (1320, 742), (1200, 736), (1110, 722), (1052, 700), (1046, 708), (1108, 734),
              (1200, 752), (1320, 760), (BJ[0], BJ[1] + 16)], tension=0.8)
     bl.paper(brp, '#6E6A52')
@@ -329,6 +345,26 @@ def build():
     bl.anim = dal_anim
     L.append(bl)
 
+    # süzülen çiçek yaprakları (seyrek, yavaş; bant üstünde kalır)
+    rng = np.random.default_rng(404)
+    for i in range(26):
+        pl = Layer(f'd_yaprak{i}', (-14, -14, 14, 14), res=2.0, depth=0.62, zpar=0.3, edge=0.5, leak=0.0, tex_amp=0.03, z=8.6)
+        pl.paper(leaf(0, 0, 13, 7, 0), '#FFF4F0')
+        pl.paper(leaf(2, 0, 6, 3, 0), '#F2D2CC', mode='mul')
+        pl.finalize(levels=2)
+        x0 = rng.uniform(100, 2400); y0 = rng.uniform(0, 1); per = rng.uniform(15, 22); ph = rng.uniform(0, 6.28)
+        vx = rng.uniform(10, 22); spn = rng.uniform(2.2, 3.4)
+        def pa(t, x0=x0, y0=y0, per=per, ph=ph, vx=vx, spn=spn):
+            u = (y0 + (t - T0) / per) % 1.0
+            return {'tx': x0 + vx * (t - T0) + 26 * math.sin(2 * math.pi * t / spn + ph), 'ty': 160 + 720 * u,
+                    'rot': 50 * math.sin(2 * math.pi * t / (spn * 0.8) + ph), 'sy': 0.55 + 0.45 * math.cos(2 * math.pi * t / spn + ph),
+                    'pivot': (0, 0)}
+        def pal(t, y0=y0, per=per):
+            u = (y0 + (t - T0) / per) % 1.0
+            return min(1.0, u / 0.12, (1 - u) / 0.12) * 0.9
+        pl.anim = pa; pl.alpha_fn = pal
+        L.append(pl)
+
     # ön plan: koyu yeşil zemin (mana bandı sakin)
     fg = Layer('d_on', (-500, 900, 3200, 2700), res=0.7, depth=0.85, zpar=0.42, edge=0.55, leak=0.3, leak_r=10, z=12)
     rgf = ridge(-500, 3200, 1004, (10, 5, 2), (0.004, 0.013, 0.04), (0.4, 1.8, 0.9), 2700)
@@ -345,19 +381,19 @@ def build():
     L.append(fg)
 
     # sürü: beyaz kuşlar, uzakta yatay yaylarla süzülür
-    FD, FZ = 0.3, 0.12
+    FD, FZ = 0.5, 0.25
     flock = []
-    slots = [(0, 0), (-90, 34), (-150, -26), (-230, 52), (-260, -8), (-330, 30), (-60, -50)]
-    FX0, FY0, FV = 980.0, 300.0, 46.0
+    slots = [(0, 0), (-95, 52), (-160, -40), (-245, 64), (-290, -18), (-330, 34), (-70, -66)]
+    FX0, FY0, FV = 1860.0, 745.0, 14.0
     def flock_pt(i, t):
         ox, oy = slots[i]
         x = FX0 + ox + FV * (t - T0) + 10 * math.sin(t * 0.7 + i)
         y = FY0 + oy + 26 * math.sin(2 * math.pi * (t - T0) / 7.5 + i * 0.6) + 6 * math.sin(t * 1.3 + i * 2)
         return x, y
     for i in range(len(slots)):
-        fb = Kus(f'd_suru{i}', res=1.0, depth=FD, zpar=FZ, z=5.5 + i * 0.01, edge=0.5, tone='#FFFFFF', far='#EEF1F5',
+        fb = Kus(f'd_suru{i}', res=1.0, depth=FD, zpar=FZ, z=7.0 + i * 0.01, edge=0.5, tone='#FFFFFF', far='#EEF1F5',
                  detail=False)
-        sc = 0.4 + 0.04 * ((i * 3) % 4)
+        sc = 0.58 + 0.05 * ((i * 3) % 4)
         def place(t, i=i, sc=sc):
             x, y = flock_pt(i, t); x2, y2 = flock_pt(i, t + 0.1)
             r = max(-12, min(12, math.degrees(math.atan2(y2 - y, x2 - x)) * 0.6))
@@ -371,18 +407,19 @@ def build():
         L += fb.layers()
 
     # ================= hücre (yakın; kendi itişiyle pencereden geçilir)
-    cell_vis = lambda t: t < 22.2
+    cell_vis = lambda t: t < 21.85
     wl = Layer('d_duvar', (-40, -40, 1120, 1960), res=1.45, depth=1.0, zpar=0.0, edge=0.7, leak=0.0, tex_amp=0.12, z=20)
     WIN = arch(330, 750, 1000, 330, 'round')
     OUT = arch(300, 780, 1030, 300, 'round')
-    wl.paper(rect(-40, -40, 1120, 1960), '#57504A')
+    wl.paper(rect(-40, -40, 1120, 1960), '#57504A', grad=lambda yy, xx: mix(hexc('#3E3732'), hexc('#7C7064'),
+             np.exp(-(((xx - 540) / 520) ** 2 + ((yy - 640) / 600) ** 2))[..., None] * 0.9))
     derz(wl, -40, 1120, -40, 1040, 104, 52, 0.17, skip=lambda x0, x1, y: x1 > 286 and x0 < 794 and y > 284)
     derz(wl, -40, 1120, 1404, 1960, 104, 52, 0.12)
     wl.cut(OUT)
     wl.paper(op(OUT, WIN, 'diff'), '#8C8173')                                   # pencere iç yüzü (duvar kalınlığı)
     wl.paper(op(OUT, arch(312, 768, 1030, 312, 'round'), 'diff'), '#776D61', mode='mul')
-    wl.paper(rect(270, 1000, 810, 1040, 4), '#9C907F')                          # eşik taşı
-    wl.paper(rect(270, 1034, 810, 1046, 3), '#4A433D', mode='mul')
+    wl.paper(rect(270, 1000, 810, 1040, 4), '#5E554C')                          # eşik taşı (bantta sakin)
+    wl.paper(rect(270, 1034, 810, 1046, 3), '#9A9088', mode='mul')
     for x in (470.0, 618.0):                                                     # demir parmaklıklar
         wl.paper(rect(x - 7, 300, x + 7, 1004, 3), '#211C1C')
     wl.paper(rect(330, 556, 750, 568, 3), '#211C1C')
@@ -407,8 +444,8 @@ def build():
     L += [kb, kf, kd]
 
     # ================= ana kuş (ekran uzayında yol; hücre/dal ile bağlı)
-    bird = Kus('d_kus', res=2.2, depth=1.0, zpar=0.0, z=24)
-    PERCH = (CAGE_CX - 8, CAGE_BASE - 58 - 15)                 # tünekte gövde ortası (hücre koord.)
+    bird = Kus('d_kus', res=2.2, depth=1.0, zpar=0.0, z=23.5)   # arka teller (21) ile ön teller (26) arasında
+    PERCH = (CAGE_CX + 10, CAGE_BASE - 58 - 15)                # tünekte gövde ortası (hücre koord.)
     SILL = (dx0 + 30, CAGE_BASE - 14)
 
     def to_screen_cell(t, x, y):
@@ -424,7 +461,7 @@ def build():
 
     def flock_slot_screen(t):
         cs = CAM.state(t)
-        x, y = flock_pt(0, t); x += 110; y += 40
+        x, y = flock_pt(0, t); x -= 175; y += 78
         M = M_view(cs, FD, FZ)
         v = M @ np.array([x, y, 1.0]); return v[0], v[1], M[0, 0]
 
@@ -434,14 +471,14 @@ def build():
         x, y = PERCH
         if 19.35 < t < 19.95:
             u = (t - 19.35) / 0.6
-            x += 22 * math.sin(u * math.pi * 3.0) * math.sin(u * math.pi)
+            x += 9 * math.sin(u * math.pi * 3.0) * math.sin(u * math.pi)
             y -= 70 * math.sin(u * math.pi) ** 0.8 + 10 * math.sin(u * math.pi * 6) * math.sin(u * math.pi)
         hop = seg(t, 20.26, 20.44)
         x = lerp(x, SILL[0], hop); y = lerp(y, SILL[1], hop) - 34 * math.sin(math.pi * hop)
         return x, y
 
     # serbest uçuş yolu (ekran): anahtar noktalar
-    FREE = [(20.62, 520, 690, 0.62), (21.0, 572, 616, 0.68), (21.5, 600, 574, 0.74), (22.0, 610, 586, 0.78),
+    FREE = [(20.62, 500, 720, 0.74), (21.0, 548, 640, 0.76), (21.5, 584, 590, 0.78), (22.0, 604, 584, 0.8),
             (22.45, 604, 600, 0.8), (23.1, 676, 560, 0.84), (23.8, 690, 590, 0.86), (24.4, 610, 650, 0.88)]
     FT = np.array([k[0] for k in FREE])
     def free_pos(t):
@@ -457,8 +494,8 @@ def build():
             S = SIG_CAGE * sc
             if t > 20.44:                                         # eşikten çıkış: serbest yola bağlan
                 w = seg(t, 20.44, 20.62)
-                X2, Y2 = lerp(X, 520, w), lerp(Y, 690, w) - 10 * math.sin(math.pi * w)
-                return X2, Y2, lerp(S, 0.62, w)
+                X2, Y2 = lerp(X, 500, w), lerp(Y, 720, w) - 10 * math.sin(math.pi * w)
+                return X2, Y2, lerp(S, 0.74, w)
             return X, Y, S
         if t < T_LAND:
             X, Y, S = free_pos(min(t, 24.4))
@@ -474,7 +511,7 @@ def build():
             fx, fy, fs = flock_slot_screen(t)
             w = seg(t, T_OFF, T_JOIN, lambda x: ease_io(x, 0.3))
             arc = -110 * math.sin(math.pi * min(1, w)) * (1 - w * 0.5)
-            return lerp(X, fx, w), lerp(Y, fy, w) + arc, lerp(S, 0.44 * fs, w)
+            return lerp(X, fx, w), lerp(Y, fy, w) + arc, lerp(S, 0.64 * fs, w)
         return X, Y, S
 
     def bird_rot(t):
@@ -545,20 +582,16 @@ def build():
 
     def backlight(t, cs):
         # sabah: ufukta (orta-üst) en aydınlık; üst ve alt daha sakin; yukarıdan inen ışık yok
-        BL = bl_grad((0.82, 0.85, 0.92), (0.44, 0.45, 0.43), mid=(1.12, 1.05, 0.92), midy=0.36)
+        BL = bl_grad((0.86, 0.89, 0.95), (0.42, 0.43, 0.41), mid=(0.97, 0.93, 0.84), midy=0.36)
         # mana bandı: 1040–1380 arası biraz daha sakin
         yb = motor._BYY
         band = np.clip(1 - np.abs(yb - 1210) / 260, 0, 1) ** 1.2
         BL = BL * (1 - 0.18 * band)[..., None]
-        c = 1 - seg(t, 20.6, 21.8)
-        if c > 0:                                                  # hücre: pencereden giren ışığın duvara vuruşu
-            wx, wy, sc = to_screen_cell(t, 540, 680)
-            BL = bl_ellipse(BL, wx, wy, 560 * sc, 640 * sc, (1.0, 0.86, 0.66), k=0.55 * c, power=1.6)
         return BL.astype(np.float32)
 
     sc = Scene('D', T0, T1, CAM, backlight, L)
     sc.bloom = (0.9, 0.28)
-    sc.bird = bird
+    sc.bird = bird; sc.bird_xyz = bird_xyz
     return sc
 
 def _spline(T, V, t):

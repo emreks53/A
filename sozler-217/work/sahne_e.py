@@ -10,12 +10,12 @@ from kagit import *
 from figur import Yolcu, MAN_T, SLEEVE_T
 
 T0, T1 = 29.75, 34.70
-XB = 1180.0                       # çarşının bittiği yer (tasarım x)
+XB = 820.0                        # çarşının bittiği yer (tasarım x, zeminde)
 F_BACK, F_MID, F_FRONT = 935.0, 965.0, 995.0     # sıraların ayak hizası
 
 def slip(t): return seg(t, 31.3, 31.9)            # yolcu kalabalıktan sıyrılır
 def journey(t): return ease_io((t - 31.3) / 3.3)  # kamera yolculuğu 31,3–34,6
-def dawn_t(t): return seg(t, 31.6, 34.5)          # ortamın serinleyip şafağa dönmesi
+def dawn_t(t): return seg(t, 31.6, 34.2)          # ortamın serinleyip şafağa dönmesi
 
 def stops_grad(stops):
     """Dikey çok duraklı arka ışık: stops = [(y_px, (r,g,b)), ...]"""
@@ -127,9 +127,10 @@ def kisi(name, x0, v, feet, s, depth, z, period, phase0, yuk=False, flip=False, 
         y = Layer(name + '_yuk', (-110 * s, -480 * s, 40 * s, -250 * s), res=1.7, depth=depth, z=z + 2.5, edge=0.35,
                   leak=0.0, tex_amp=0.05, fib_amp=0.03)
         if yuk == 'sepet':     # başta sepet
-            y.paper(P([(-30 * s, -428 * s), (34 * s, -428 * s), (26 * s, -462 * s), (-22 * s, -462 * s)], smooth=False), '#2C2428')
-            for k in range(4): y.paper(circle((-14 + k * 10) * s, -466 * s, 8 * s), '#2C2428')
-            y.paper(rect(-30 * s, -444 * s, 34 * s, -441 * s), '#4A3C3A', mode='mul')
+            y.paper(P([(-20 * s, -424 * s), (28 * s, -424 * s), (44 * s, -452 * s), (-36 * s, -452 * s)], smooth=False), '#2C2428')
+            for k, (fx, fr) in enumerate(((-24, 10), (-8, 12), (10, 11), (28, 10), (2, 9))):
+                y.paper(circle(fx * s, (-456 - (6 if k == 4 else 0)) * s, fr * s), '#2C2428')
+            y.paper(rect(-30 * s, -440 * s, 38 * s, -437.5 * s), '#4A3C3A', mode='mul')
         else:                  # sırtta çuval, ağzı bağlı
             sack = P([(-28 * s, -392 * s), (-14 * s, -404 * s), (-30 * s, -414 * s), (-44 * s, -404 * s), (-70 * s, -380 * s),
                       (-86 * s, -330 * s), (-80 * s, -284 * s), (-48 * s, -272 * s), (-24 * s, -296 * s), (-20 * s, -350 * s)], tension=0.9)
@@ -183,6 +184,24 @@ def araba(name, x0, v, feet, depth, z, s=1.0):
     body.finalize(levels=2); wheel.finalize(levels=2)
     return [body, wheel]
 
+def genis_fener(man, s, res, depth, z):
+    """figur.Yolcu feneriyle birebir aynı çizim; tuval geniş (sızma ışığı kutu gibi kesilmesin)."""
+    from figur import LANTERN_FRAME
+    f = Layer(man.name + '_fener', (40 * s - 34, -232 * s - 34, 112 * s + 34, -110 * s + 34), res=res * 1.3, depth=depth, z=z + 7,
+              edge=0.4, leak=0.9, leak_r=10, leak_col='#FFC47A', tex_amp=0.04, fib_amp=0.02)
+    cx = 74 * s
+    f.paper(stroke_path(P([(cx - 7 * s, -214 * s), (cx, -230 * s), (cx + 7 * s, -214 * s)], closed=False, smooth=True), 2.4 * s), LANTERN_FRAME)
+    f.paper(P([(cx - 22 * s, -196 * s), (cx - 16 * s, -206 * s), (cx, -214 * s), (cx + 16 * s, -206 * s), (cx + 22 * s, -196 * s)]), LANTERN_FRAME)
+    f.paper(rect(cx - 25 * s, -198 * s, cx + 25 * s, -191 * s, 2 * s), LANTERN_FRAME)
+    f.paper(rect(cx - 21 * s, -191 * s, cx + 21 * s, -134 * s, 3 * s), LANTERN_FRAME)
+    for i, (a, b) in enumerate(((-18, -8), (-5, 5), (8, 18))):
+        f.hole(rect(cx + a * s, -186 * s, cx + b * s, -140 * s, 1.2 * s), strength=1.55 if i == 1 else 1.3, color='#FFD58A')
+    f.paper(P([(cx - 25 * s, -134 * s), (cx + 25 * s, -134 * s), (cx + 18 * s, -124 * s), (cx - 18 * s, -124 * s)], smooth=False), LANTERN_FRAME)
+    f.pivot = (cx, -214 * s)
+    f.parent = man.root
+    man.parts[man.parts.index(man.fener)] = f
+    man.fener = f
+
 # ------------------------------------------------------------------ sahne
 def build():
     L = []
@@ -200,37 +219,40 @@ def build():
     far.paper(ridge(-300, 2300, 690, (22, 10, 4), (0.0035, 0.011, 0.03), (1.2, 0.4, 2.2), 1150), '#B8C3CE')
     far.paper(ridge(-300, 2300, 728, (16, 7), (0.005, 0.017), (2.9, 0.8), 1150), '#A9B8C2', mode='mul')
     L.append(far)
-    tr = Layer('e_agac', (600, 420, 1800, 1000), res=0.95, depth=0.46, edge=0.5, leak=0.35, leak_r=10, z=2)
-    tr.paper(ridge(600, 1800, 820, (8, 4), (0.008, 0.023), (0.6, 1.9), 1000), '#94A79E')
+    tr = Layer('e_agac', (-300, 420, 1800, 1000), res=0.95, depth=0.46, edge=0.5, leak=0.35, leak_r=10, z=2)
+    tr.paper(ridge(-300, 1800, 820, (8, 4), (0.008, 0.023), (0.6, 1.9), 1000), '#94A79E')
+    for (x, h, w, sd) in ((60, 280, 60, 11), (420, 330, 66, 12)):
+        servi(tr, x, 826, h, w, '#7D9488', '#71887C', seed=sd, slits=0.9, slit_col='#F2F1EA')
+    for (x, h, w, sd) in ((220, 230, 196, 13), (560, 210, 180, 14)):
+        agac(tr, x, 826, h, w, '#8CA296', '#DCE4DE', seed=sd, slits=0.9, slit_col='#F2F1EA', leafcuts=False, trunk='#6E7A70')
     for (x, h, w, sd) in ((800, 300, 64, 1), (868, 360, 72, 2), (1270, 330, 68, 3), (1500, 280, 60, 4)):
-        servi(tr, x, 826, h, w, '#7D9488', '#71887C', seed=sd, slits=0.35, slit_col='#E8EEF0')
+        servi(tr, x, 826, h, w, '#7D9488', '#71887C', seed=sd, slits=0.9, slit_col='#F2F1EA')
     for (x, h, w, sd) in ((1020, 220, 190, 5), (1160, 250, 210, 6), (1400, 200, 170, 7)):
-        agac(tr, x, 826, h, w, '#8CA296', '#DCE4DE', seed=sd, slits=0.22, slit_col='#E8EEF0', leafcuts=False, trunk='#6E7A70')
+        agac(tr, x, 826, h, w, '#8CA296', '#DCE4DE', seed=sd, slits=0.9, slit_col='#F2F1EA', leafcuts=False, trunk='#6E7A70')
     L.append(tr)
-    md = Layer('e_cayir', (500, 780, 2400, 1060), res=0.9, depth=0.66, edge=0.45, leak=0.25, leak_r=9, z=2.5)
-    md.paper(ridge(500, 2400, 872, (7, 3), (0.006, 0.02), (2.2, 0.5), 1060), '#7E9488')
-    md.paper(ridge(500, 2400, 900, (5, 2), (0.009, 0.03), (0.9, 2.4), 1060), '#DDE4DE', mode='mul')
+    md = Layer('e_cayir', (-300, 780, 2400, 1060), res=0.9, depth=0.66, edge=0.45, leak=0.25, leak_r=9, z=2.5)
+    md.paper(ridge(-300, 2400, 872, (7, 3), (0.006, 0.02), (2.2, 0.5), 1060), '#7E9488')
+    md.paper(ridge(-300, 2400, 900, (5, 2), (0.009, 0.03), (0.9, 2.4), 1060), '#DDE4DE', mode='mul')
     rng0 = np.random.default_rng(77)
-    for k in range(14):
-        x = rng0.uniform(760, 2350)
+    for k in range(22):
+        x = rng0.uniform(-250, 2350)
         blobp = blob(x, 878 + 6 * math.sin(x * 0.006 + 2.2), rng0.uniform(26, 48), rng0.uniform(12, 20), n=8, irr=0.12, seed=500 + k)
         md.paper(blobp, '#748B7F')
     L.append(md)
     # ---- çarşı evleri
-    hs = Layer('e_ev', (-400, 260, 1120, 1000), res=0.95, depth=0.85, edge=0.6, leak=0.15, leak_r=10, leak_col='#FFD2A0', z=3)
-    for i, (x0, x1, top) in enumerate(((-380, -170, 360), (-160, 60, 420), (70, 260, 340), (270, 480, 400),
-                                       (490, 700, 350), (710, 880, 430), (890, 1050, 470))):
+    hs = Layer('e_ev', (-600, 260, 820, 1000), res=0.95, depth=0.85, edge=0.6, leak=0.15, leak_r=10, leak_col='#FFD2A0', z=3)
+    for i, (x0, x1, top) in enumerate(((-560, -400, 380), (-390, -200, 360), (-190, 10, 420), (20, 200, 340), (210, 400, 400), (410, 590, 350), (600, 760, 410))):
         ev(hs, x0, x1, 990, top, seed=60 + i, lit=0.65)
     L.append(hs)
     # ---- tezgâhlar ve tenteler
-    st = Layer('e_tezgah', (-400, 560, 1120, 1000), res=1.05, depth=0.9, edge=0.6, leak=0.5, leak_r=10, leak_col='#FFCF96', z=4)
-    for i, (x0, x1) in enumerate(((-370, -180), (-160, 30), (50, 240), (260, 450), (470, 660), (680, 870), (890, 1070))):
+    st = Layer('e_tezgah', (-600, 560, 820, 1000), res=1.05, depth=0.85, edge=0.6, leak=0.5, leak_r=10, leak_col='#FFCF96', z=4)
+    for i, (x0, x1) in enumerate(((-570, -400), (-390, -200), (-190, 0), (20, 210), (230, 420), (440, 620), (640, 770))):
         tezgah(st, x0 + 12, x1 - 12, 700, 960, seed=80 + i)
         tente(st, x0, x1, 700, 70, col=('#D8B48C', '#CFAE90', '#D6BA94')[i % 3], stripe=('#B48660', '#A87E66', '#B08A62')[i % 3], seed=i)
     L.append(st)
     fen = []
-    for i, x in enumerate((-70, 145, 355, 565, 775, 980)):
-        fen.append(fenerci(f'e_fener{i}', x, 702, 0.9, 0.9, 5 + i * 0.01, per=2.6 + 0.3 * (i % 3), ph=i * 1.7))
+    for i, x in enumerate((-485, -295, -95, 115, 325, 530, 705)):
+        fen.append(fenerci(f'e_fener{i}', x, 702, 0.9, 0.85, 5 + i * 0.01, per=2.6 + 0.3 * (i % 3), ph=i * 1.7))
     for f in fen: f.finalize(levels=2)
     L += fen
     # ---- zemin şeritleri
@@ -238,9 +260,11 @@ def build():
         g = Layer(name, (x0, top - 40, x1, bottom), res=1.0, depth=d, edge=0.5, leak=0.3, leak_r=8, z=z)
         rg = ridge(x0, x1, top, (3, 1.5), (0.013, 0.05), (seed, seed * 1.7), bottom,
                    extra=lambda xs: np.clip((xs - XB) / 260, 0, 1) * 16)
-        g.paper(rg, mead)
-        street = op(rg, P([(x0, top - 60), (XB - 40, top - 60), (XB + 60, top + 40), (XB + 20, bottom), (x0, bottom)], smooth=False), 'inter')
-        g.paper(street, col)
+        c0, c1 = hexc(col), hexc(mead)
+        def gr(yy, xx):
+            u = np.clip((xx - (XB - 160)) / 360.0, 0, 1); u = u * u * (3 - 2 * u)
+            return c0[None, None, :] * (1 - u[..., None]) + c1[None, None, :] * u[..., None]
+        g.paper(rg, None, grad=gr)                 # sokaktan çayıra yumuşak geçiş (mana bandında dikiş yok)
         return g, rg
     z1, _ = zemin('e_zemin1', 0.9, 6, 924, seed=1)
     L.append(z1)
@@ -264,25 +288,26 @@ def build():
 
     # ---- kalabalık (hepsi erkek; sade koyu siluetler)
     crowd = []
-    back = [(-140, 55, False), (80, -60, 'cuval'), (290, 48, False), (520, -52, 'sepet'), (705, -58, 'cuval'), (930, -56, False), (1110, -50, False)]
+    back = [(-330, 52, False), (-160, 55, False), (40, -60, 'cuval'), (240, 48, False), (430, -52, 'sepet'), (600, -58, 'cuval'), (760, -56, False)]
     for i, (x, v, yk) in enumerate(back):
         crowd.append(kisi(f'e_k{i}', x, v, F_BACK, 0.5, 0.9, 10 + i, 0.78, i * 0.37, yuk=yk, flip=v < 0, alpha=0.9, seed=i))
-    mid = [(30, -70, 'cuval'), (245, 78, False), (735, -64, 'sepet'), (905, -66, 'cuval'), (1080, -60, False)]
+    mid = [(-260, 66, False), (-60, -70, 'cuval'), (170, 78, False), (330, -64, 'sepet'), (720, -66, 'cuval')]
     for i, (x, v, yk) in enumerate(mid):
         crowd.append(kisi(f'e_o{i}', x, v, F_MID, 0.58 * (1 + 0.04 * ((i % 3) - 1)), 1.0, 30 + i, 0.72, 0.2 + i * 0.29, yuk=yk, flip=v < 0, seed=10 + i))
-    front = [(-70, 62, False), (165, -76, 'cuval'), (880, -70, False), (1120, -58, 'sepet')]
+    front = [(-150, 62, False), (120, -76, 'cuval'), (430, 58, False), (800, -70, 'sepet')]
     for i, (x, v, yk) in enumerate(front):
         crowd.append(kisi(f'e_n{i}', x, v, F_FRONT, 0.66, 1.1, 60 + i, 0.7, 0.55 + i * 0.31, yuk=yk, flip=v < 0, seed=20 + i))
     # el arabası ve iten adam
-    push = kisi('e_iten', 1015, -44, F_BACK + 14, 0.55, 0.95, 21, 0.82, 0.1, flip=True, seed=40, arm_down=False)
+    push = kisi('e_iten', 790, -44, F_BACK + 14, 0.55, 0.95, 21, 0.82, 0.1, flip=True, seed=40, arm_down=False)
     crowd.append(push)
-    cart = araba('e_araba', 1015 - 112, -44, F_BACK + 14, 0.95, 20, s=0.82)
+    cart = araba('e_araba', 790 - 112, -44, F_BACK + 14, 0.95, 20, s=0.82)
     for m in crowd: L += m.layers()
     L += cart
 
     # ---- yolcu (A'daki adam; yandan, sağa yürür, fenerli)
     man = Yolcu('e_yolcu', s=0.58, res=2.0, depth=1.0, z=52, leak=0.0, fener=True)
-    X0 = 465.0; V0, V1 = 68.0, 225.0
+    genis_fener(man, 0.58, 2.0, 1.0, 52)
+    X0 = 560.0; V0, V1 = 68.0, 225.0
     def vel(t): return V0 + (V1 - V0) * slip(t)
     _tt = np.linspace(T0, T1 + 1.0, 1200); _xx = X0 + np.concatenate([[0], np.cumsum((vel_vec := np.array([vel(q) for q in _tt]))[1:] * np.diff(_tt))])
     def pos(t):
@@ -295,7 +320,7 @@ def build():
     L += man.layers()
 
     # ---- ön plan (alt): çarşı sandıkları / şafak otları
-    fg = Layer('e_on', (-500, 1380, 3100, 2100), res=0.8, depth=1.35, edge=0.45, leak=0.3, leak_r=10, z=90)
+    fg = Layer('e_on', (-700, 1380, 1000, 2100), res=0.8, depth=1.35, edge=0.45, leak=0.3, leak_r=10, z=90)
     D = '#1E1A1E'
     def sandik(x, y, w, h):
         fg.paper(rect(x - w / 2, y - h, x + w / 2, y, 4), D)
@@ -308,9 +333,11 @@ def build():
         fg.paper(P([(x - r * 0.35, y - r * 2.1), (x + r * 0.35, y - r * 2.1), (x + r * 0.4, y - r * 1.9), (x + r, y - r * 1.2),
                     (x + r * 0.8, y - r * 0.2), (x + r * 0.5, y), (x - r * 0.5, y), (x - r * 0.8, y - r * 0.2), (x - r, y - r * 1.2),
                     (x - r * 0.4, y - r * 1.9)], tension=0.8), D)
-    sandik(-160, 1700, 200, 150); sandik(-150, 1560, 150, 110); cuv(60, 1700, 170, 170, 1); sandik(290, 1700, 220, 130)
-    kup(500, 1700, 80); cuv(690, 1700, 150, 150, 2); sandik(880, 1700, 190, 160); sandik(905, 1548, 140, 100); kup(1080, 1700, 66)
-    fg.paper(rect(-500, 1690, 1220, 2100), D)
+    sandik(-360, 1700, 200, 150); sandik(-350, 1560, 150, 110); cuv(-140, 1700, 170, 170, 1); sandik(90, 1700, 220, 130)
+    kup(300, 1700, 80); cuv(490, 1700, 150, 150, 2); sandik(680, 1700, 190, 160); sandik(705, 1548, 140, 100); kup(860, 1700, 66)
+    fg.paper(rect(-700, 1690, 980, 2100), D)
+    fg.finalize(levels=3); L.append(fg)
+    fg = Layer('e_on2', (1000, 1380, 3100, 2100), res=0.8, depth=1.35, edge=0.45, leak=0.3, leak_r=10, z=91)
     ot(fg, 1700, 1720, 360, 12, '#1D2420', seed=401, spread=160)
     ot(fg, 2150, 1700, 420, 13, '#1D2420', seed=402, spread=170)
     ot(fg, 2550, 1720, 380, 12, '#1D2420', seed=403, spread=160)
@@ -322,6 +349,46 @@ def build():
 
     for l in L:
         if l.levels is None: l.finalize(levels=3)
+    # ---- sabah sisi: kâğıt sis bantları soldan süzülüp çarşının üstüne kat kat iner; yolcunun ardında kalır
+    def sis_bandi(name, yc, h, xr, col, z, sd):
+        rng = np.random.default_rng(sd)
+        lay = Layer(name, (-1900, yc - h * 0.75, 140, yc + h * 0.62), res=0.7, depth=0.85, edge=0.4, leak=0.0,
+                    tex_amp=0.06, fib_amp=0.03, z=z)
+        p = rect(-1900, yc - h * 0.4, -h * 0.4, yc + h * 0.5)
+        x = -1900
+        while x < -h * 0.3:                    # üst kenar kabarıkları
+            r = h * rng.uniform(0.22, 0.34)
+            p = op(p, circle(x, yc - h * 0.38 + rng.uniform(-6, 6), r), 'union')
+            x += r * 1.2
+        p = op(p, circle(-h * 0.42, yc + h * 0.06, h * 0.44), 'union')    # yuvarlak uç ve küçük kabarıklar
+        p = op(p, circle(-h * 0.2, yc - h * 0.22, h * 0.2), 'union')
+        p = op(p, circle(-h * 0.3, yc + h * 0.38, h * 0.16), 'union')
+        p = op(p, rect(-2000, yc + h * 0.5, 300, yc + h), 'diff')
+        lay.paper(p, col)
+        lay.paper(op(p, rect(-2000, yc + h * 0.18, 300, yc + h), 'inter'), '#E6EAF0', mode='mul')
+        lay.finalize(levels=3)
+        return lay
+    bands = [sis_bandi('e_sis0', 430, 330, 0, '#C9D1DC', 49, 1), sis_bandi('e_sis1', 680, 310, 0, '#C1CAD6', 50, 2),
+             sis_bandi('e_sis2', 915, 290, 0, '#B8C2CF', 51, 3)]
+    back_m = Layer('e_sis_arka', (-1900, 250, 60, 1070), res=0.5, depth=0.85, edge=0.3, leak=0.0, tex_amp=0.05, fib_amp=0.02, z=48)
+    bp = rect(-1900, 280, -150, 1055)
+    rngb = np.random.default_rng(9); yb = 300.0
+    while yb < 1050:
+        rb = rngb.uniform(55, 85)
+        bp = op(bp, circle(-150 - rb * 0.2 + rngb.uniform(-10, 10), yb, rb), 'union'); yb += rb * 1.15
+    back_m.paper(op(bp, rect(-2000, 1056, 200, 1200), 'diff'), '#BDC6D2')
+    back_m.finalize(levels=3)
+    back_m.anim = lambda t: {'tx': lerp(840 - 1500, 840, seg(t, 31.85, 32.95)) + 14.0 * max(0.0, t - 32.95)}
+    back_m.alpha_fn = lambda t: min(1.0, max(0.0, (t - 31.8) / 0.25))
+    L.append(back_m)
+    for k, (b, xe) in enumerate(zip(bands, (800, 880, 840))):
+        t0k = 31.75 + 0.12 * k
+        def an(t, xe=xe, t0k=t0k):
+            u = seg(t, t0k, t0k + 1.05)
+            return {'tx': lerp(xe - 1500, xe, u) + 14.0 * max(0.0, t - t0k - 1.05)}
+        b.anim = an
+        b.alpha_fn = (lambda t0k: (lambda t: min(1.0, max(0.0, (t - t0k) / 0.25))))(t0k)
+    L += bands
 
     # ---- kamera: kalabalığa hafif itme, 31,3'ten sonra yolcuyla sağa yolculuk (yukarı bakış yok)
     def cam(t):
@@ -333,22 +400,22 @@ def build():
         return {'cx': cx, 'cy': 925, 'Z': Z, 'k': 0.06 * pre * (1 - 0.5 * j)}
     camera = Camera(cam)
 
-    STALLS = [(-275, 840), (-65, 840), (145, 840), (355, 840), (565, 840), (775, 840), (980, 840)]
+    STALLS = [(-485, 840), (-295, 840), (-95, 840), (115, 840), (325, 840), (530, 840), (705, 840)]
     def backlight(t, cs):
         dusk = stops_grad([(0, (0.17, 0.13, 0.27)), (360, (0.36, 0.22, 0.32)), (640, (0.95, 0.55, 0.34)),
-                           (900, (0.55, 0.32, 0.22)), (1080, (0.13, 0.10, 0.11)), (1920, (0.07, 0.06, 0.08))])
+                           (900, (0.55, 0.32, 0.22)), (1080, (0.21, 0.16, 0.16)), (1500, (0.13, 0.10, 0.11)), (1920, (0.08, 0.07, 0.09))])
         dawn = stops_grad([(0, (0.48, 0.55, 0.74)), (420, (0.68, 0.70, 0.84)), (700, (0.98, 0.88, 0.84)),
-                           (900, (0.78, 0.76, 0.78)), (1080, (0.30, 0.32, 0.37)), (1920, (0.16, 0.17, 0.21))])
-        bx, _ = screen_pt(cs, 0.85, 0.85, 1050, 0)
+                           (900, (0.78, 0.76, 0.78)), (1080, (0.32, 0.34, 0.39)), (1500, (0.22, 0.23, 0.28)), (1920, (0.15, 0.16, 0.2))])
+        bx, _ = screen_pt(cs, 0.85, 0.85, 780, 0)
         u = np.clip((motor._BXX - bx) / 760 + 0.45, 0, 1)
         u = u * u * (3 - 2 * u)
-        u = np.maximum(u, 0.72 * dawn_t(t))[..., None]
+        u = np.maximum(u * (0.25 + 0.75 * dawn_t(t)), 0.95 * dawn_t(t))[..., None]
         BL = dusk * (1 - u) + dawn * u
         # dükkân ışıkları (sıcak, alçak) — dünya tarafında
         for (x, y) in STALLS:
-            sx, sy = screen_pt(cs, 0.9, 0.9, x, y)
+            sx, sy = screen_pt(cs, 0.85, 0.85, x, y)
             if -300 < sx < 1380:
-                BL = bl_ellipse(BL, sx, sy, 150 * cs[2], 120 * cs[2], (1.0, 0.62, 0.32), k=0.55 * (1 - 0.85 * dawn_t(t)), power=1.5)
+                BL = bl_ellipse(BL, sx, sy, 150 * cs[2], 120 * cs[2], (1.0, 0.62, 0.32), k=0.55 * (1 - 0.6 * dawn_t(t)), power=1.5)
         # yolcunun feneri
         lx, ly = man.lantern_world(t)
         sx, sy = screen_pt(cs, 1.0, 1.0, lx, ly)

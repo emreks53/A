@@ -10,10 +10,10 @@ from motor import *
 from kagit import *
 
 T0, T1 = 8.55, 13.60
-DOOR_C = (540.0, 790.0)                     # kapı açıklığı merkezi (tasarım)
+DOOR_C = (540.0, 805.0)                     # kapı açıklığı merkezi (tasarım)
 BASE_Y = 1010.0                             # kapının ve kuyunun zemin çizgisi
 WELL = (540.0, 992.0, 205.0, 50.0)          # kuyu ağzı: merkez, yarıçaplar
-OPEN = (408.0, 672.0, 1010.0, 560.0, 742.0)  # açıklık: x0, x1, taban, tepe, kemer başlangıcı
+OPEN = (408.0, 672.0, 1010.0, 590.0, 730.0)  # açıklık: x0, x1, taban, tepe, kemer başlangıcı
 
 def morph(t): return seg(t, 10.40, 11.08)          # kuyu → kapı
 def seam(t): return seg(t, 10.70, 11.30)           # kanat aralıklarında ışık
@@ -40,7 +40,7 @@ def build():
     cl = Layer('b_bulut', (-500, 300, 1600, 760), res=0.75, depth=0.14, edge=0.45, leak=0.2, leak_r=8, z=1)
     bulut(cl, 170, 560, 360, 70, '#E6ECF7', seed=31); bulut(cl, 905, 470, 330, 64, '#E6ECF7', seed=32)
     bulut(cl, 1350, 620, 300, 60, '#E6ECF7', seed=33); bulut(cl, -320, 430, 280, 56, '#E6ECF7', seed=34)
-    cl.anim = lambda t: {'tx': 7.0 * (t - T0)}
+    cl.anim = lambda t: {'tx': 13.0 * (t - T0)}
     L.append(cl)
     # ---- uzak tepeler
     h1 = Layer('b_tepe', (-400, 640, 1500, 1150), res=0.75, depth=0.22, edge=0.4, leak=0.25, leak_r=10, z=2)
@@ -80,7 +80,7 @@ def build():
                    leak_r=11, z=5 + (0 if k >= 2 else 2))
         servi(sv, x, by, h, w, c1, c2, seed=sd, slits=0.36, slit_col='#DCE6EE')
         ph = k * 1.7; per = 3.4 + 0.25 * k
-        sv.anim = (lambda ph, per, pv: (lambda t: {'rot': 0.75 * math.sin(2 * math.pi * t / per + ph), 'pivot': pv}))(ph, per, (x, by))
+        sv.anim = (lambda ph, per, pv: (lambda t: {'rot': 1.3 * math.sin(2 * math.pi * t / per + ph), 'pivot': pv}))(ph, per, (x, by))
         L.append(sv)
     # ---- orta zemin: kuyunun bulunduğu düzlem
     z2 = Layer('b_z2', (-500, 880, 1600, 2150), res=1.0, depth=0.95, edge=0.6, leak=0.35, leak_r=10, z=6)
@@ -153,51 +153,54 @@ def build():
     o0.paper(clip, '#FFF6E6', grad=g0)
     o0.alpha_fn = lambda t: door_alpha(t)
     L.append(o0)
-    o1 = otesi('b_o1', 11)          # uzak: katman katman solgun dağlar, ince ağaç sırası
-    o1.paper(op(ridge(x0 - 14, x1 + 14, 716, (16, 6), (0.022, 0.06), (0.5, 1.6), yb + 14, step=3), clip, 'inter'), '#E9D2B8')
-    o1.paper(op(ridge(x0 - 14, x1 + 14, 762, (10, 4), (0.03, 0.08), (2.2, 0.3), yb + 14, step=3), clip, 'inter'), '#F4ECCF')
-    o1.paper(op(ridge(x0 - 14, x1 + 14, 790, (6, 3), (0.04, 0.1), (1.0, 2.0), yb + 14, step=3), clip, 'inter'), '#EEE8C6', mode='mul')
-    for k in range(10):
-        x = x0 + 8 + k * (x1 - x0 - 16) / 9
-        o1.paper(op(blob(x, 786 + 4 * math.sin(k * 1.3), 12, 9, n=7, irr=0.1, seed=k + 80), clip, 'inter'), '#E0E0AE')
+    o1 = otesi('b_o1', 11)          # uzak: katman katman solgun tepeler
+    o1.paper(op(ridge(x0 - 14, x1 + 14, 748, (12, 5), (0.022, 0.06), (0.5, 1.6), yb + 14, step=3), clip, 'inter'), '#EBD8C0')
+    o1.paper(op(ridge(x0 - 14, x1 + 14, 778, (8, 3), (0.03, 0.08), (2.2, 0.3), yb + 14, step=3), clip, 'inter'), '#F3EBCD')
+    o1.paper(op(ridge(x0 - 14, x1 + 14, 798, (5, 2), (0.04, 0.1), (1.0, 2.0), yb + 14, step=3), clip, 'inter'), '#EEE8C6', mode='mul')
     o1.alpha_fn = lambda t: door_alpha(t) * step(t, 0)
     o1.anim = lambda t: {'ty': 8 * (1 - step(t, 0)), 's': 1 + 0.012 * seg(t, 12.3, 14.2), 'pivot': (540.0, 900.0)}
     L.append(o1)
-    o2 = otesi('b_o2', 12)          # orta: bahçe ağaçları
-    o2.paper(op(ridge(x0 - 14, x1 + 14, 846, (5, 2), (0.035, 0.09), (1.4, 0.2), yb + 14, step=3), clip, 'inter'), '#DCE6AC')
-    for (x, h, w, sd) in ((452, 120, 86, 44), (540, 168, 116, 42), (628, 132, 92, 43), (690, 96, 70, 45)):
-        agac(o2, x, 852, h, w, '#CFE2A2', '#C2D894', seed=sd, trunk='#C5B48C', slits=1.1, slit_col='#FFFBEA', lobes=6, leafcuts=False)
+    o2 = otesi('b_o2', 12)          # orta-uzak: bahçe ağaçları (küçük, uzakta)
+    o2.paper(op(ridge(x0 - 14, x1 + 14, 822, (3, 1.5), (0.04, 0.1), (1.4, 0.2), yb + 14, step=3), clip, 'inter'), '#DFE8B2')
+    for (x, h, w, sd) in ((420, 58, 42, 51), (462, 72, 52, 52), (506, 62, 46, 53), (580, 84, 60, 54), (626, 64, 46, 55),
+                          (664, 74, 54, 56), (542, 52, 38, 57)):
+        agac(o2, x, 826, h, w, '#D2E4A6', '#C6DA98', seed=sd, trunk='#C9B990', slits=1.05, slit_col='#FFFBEA', lobes=5, leafcuts=False)
     o2.cut(op(rect(x0 - 40, yt - 40, x1 + 40, yb + 40), clip, 'diff'))
     o2.alpha_fn = lambda t: door_alpha(t) * step(t, 1)
-    o2.anim = lambda t: {'ty': 8 * (1 - step(t, 1)), 's': 1 + 0.03 * seg(t, 12.3, 14.2), 'pivot': (540.0, 940.0)}
+    o2.anim = lambda t: {'ty': 8 * (1 - step(t, 1)), 's': 1 + 0.025 * seg(t, 12.3, 14.2), 'pivot': (540.0, 940.0)}
     L.append(o2)
-    o3 = otesi('b_o3', 13)          # yakın: çayır, kıvrılarak gelen ırmak (ışık), çiçekler
-    o3.paper(op(ridge(x0 - 14, x1 + 14, 900, (4, 2), (0.04, 0.1), (0.3, 1.9), yb + 14, step=3), clip, 'inter'), '#CFE0A0')
-    river = P([(548, 900), (566, 912), (548, 930), (498, 952), (470, 980), (462, 1012), (560, 1012), (582, 982),
-               (606, 952), (616, 926), (592, 909), (562, 900)], tension=0.9)
-    o3.hole(op(river, clip, 'inter'), strength=0.95, color='#EAF6F4')
-    for (xa_, ya_, xb_, yb_) in ((520, 962, 552, 948), (500, 990, 530, 978), (566, 930, 590, 920)):
-        o3.paper(op(stroke_path(P([(xa_, ya_), (xb_, yb_)], closed=False), 1.5), river, 'inter'), '#C9DCDC', mode='mul')
-    for (x, y) in ((424, 934), (446, 958), (430, 990), (642, 930), (660, 962), (638, 994), (500, 922), (612, 1000)):
-        cicek(o3, x, y, 7.0, petal='#FFFDF6', center='#F2C6B8', core='#F3CF6A', glow=0.0)
+    o3 = otesi('b_o3', 13)          # yakın: çayır; uzaktan gelip genişleyen ırmak (ışık), birkaç çiçek
+    o3.paper(op(ridge(x0 - 14, x1 + 14, 838, (2.5, 1.2), (0.04, 0.1), (0.3, 1.9), yb + 14, step=3), clip, 'inter'), '#CADDA0')
+    # ırmak: uzaktan ince gelip kıvrılarak genişler
+    cl_ = [(552, 838), (560, 852), (556, 868), (536, 886), (518, 906), (514, 930), (530, 954), (560, 978), (572, 1000), (566, 1022)]
+    wd_ = [1.5, 3, 5, 8, 11, 14, 18, 23, 28, 32]
+    left_ = [(x - w, y) for (x, y), w in zip(cl_, wd_)]; right_ = [(x + w, y) for (x, y), w in zip(cl_, wd_)]
+    river = P(left_ + right_[::-1], tension=0.8)
+    o3.paper(op(stroke_path(P(left_, closed=False), 3.2), clip, 'inter'), '#B9C98A')          # kıyı
+    o3.paper(op(stroke_path(P(right_, closed=False), 3.2), clip, 'inter'), '#B9C98A')
+    o3.hole(op(river, clip, 'inter'), strength=0.96, color='#D6EEF4')
+    for (xa_, ya_, xb_, yb_) in ((516, 924, 530, 918), (528, 958, 548, 952), (556, 990, 578, 984), (544, 882, 552, 878)):
+        o3.paper(op(stroke_path(P([(xa_, ya_), (xb_, yb_)], closed=False), 1.3), river, 'inter'), '#BCD6DA', mode='mul')
+    for (x, y, r_) in ((430, 950, 6.5), (448, 986, 7.5), (650, 944, 6.5), (636, 990, 7.5), (466, 902, 4.5), (622, 900, 4.5)):
+        cicek(o3, x, y, r_, petal='#FFFDF6', center='#F2C6B8', core='#F3CF6A', glow=0.0)
     o3.cut(op(rect(x0 - 40, yt - 40, x1 + 40, yb + 40), clip, 'diff'))
     o3.alpha_fn = lambda t: door_alpha(t) * step(t, 2)
-    o3.anim = lambda t: {'ty': 8 * (1 - step(t, 2)), 's': 1 + 0.05 * seg(t, 12.3, 14.2), 'pivot': (540.0, 1000.0)}
+    o3.anim = lambda t: {'ty': 8 * (1 - step(t, 2)), 's': 1 + 0.045 * seg(t, 12.3, 14.2), 'pivot': (540.0, 1000.0)}
     L.append(o3)
     # kanatlar: koyu ahşap, oyma panellerde ince ışık aralıkları; menteşeden içeri açılır
     mid_x = (x0 + x1) / 2
     def kanat(name, xa, xb, hinge, sgn, zz):
         k = Layer(name, (xa - 6, yt - 8, xb + 6, yb + 4), res=2.0, depth=0.97, edge=0.5, leak=0.0, tex_amp=0.06, fib_amp=0.04, z=zz)
         half = op(door_open_path(0), rect(xa, yt - 20, xb, yb + 10), 'inter')
-        k.paper(half, '#3A2C26')
+        k.paper(half, '#5C4536')
         inset = op(arch(x0 + 16, x1 - 16, yb - 22, yt + 22, 'pointed', spring=sp + 6), rect(xa + 10, yt, xb - 10, yb), 'inter')
-        k.paper(inset, '#2A1F1B', mode='mul')
+        k.paper(inset, '#4A3A30', mode='mul')
         k.hole(op(stroke_path(inset, 1.4), half, 'inter'), strength=0.42, color='#FFD8A0')
         # kafes (meşebek) delikleri: üst bölümde küçük baklavalar
         cxp = (xa + xb) / 2
         for r_ in range(5):
             for c_ in range(-2, 3):
-                x_ = cxp + c_ * 15 + (7.5 if r_ % 2 else 0); y_ = 660 + r_ * 15
+                x_ = cxp + c_ * 15 + (7.5 if r_ % 2 else 0); y_ = 672 + r_ * 15
                 d = op(P([(x_, y_ - 4.6), (x_ + 4.6, y_), (x_, y_ + 4.6), (x_ - 4.6, y_)], smooth=False), inset, 'inter')
                 k.hole(d, strength=0.7, color='#FFD8A0')
         knock = stroke_path(circle(xb - 14 if sgn < 0 else xa + 14, 860, 7), 1.8)
@@ -227,8 +230,9 @@ def build():
     band = op(arch(x0 - 18, x1 + 18, yb, yt - 22, 'pointed', spring=sp), arch(x0 - 10, x1 + 10, yb, yt - 12, 'pointed', spring=sp), 'diff')
     fr.hole(band, strength=0.8, color='#FFE0AA')
     for k in range(15):                                                               # kemer üstü iğne delikleri
+        if 6 <= k <= 8: continue
         a = math.pi * (0.06 + 0.88 * k / 14)
-        fr.hole(circle(540 - math.cos(a) * 156, sp - math.sin(a) * 176 + 8, 2.3), strength=0.85, color='#FFE0AA')
+        fr.hole(circle(540 - math.cos(a) * 158, sp - math.sin(a) * 164 + 4, 2.3), strength=0.85, color='#FFE0AA')
     for x in range(352, 730, 16):                                                     # saçak altı dişler
         fr.hole(rect(x, 518, x + 8, 525), strength=0.5, color='#FFD9A6')
     for (cx_, cy_) in ((392, 556), (688, 556)):                                       # köşe rozetleri (geometrik)
@@ -244,18 +248,28 @@ def build():
         o = Layer(f'b_ot{k}', (x0g - 210, yg - 480, x0g + 210, yg + 30), res=0.9, depth=1.5, edge=0.45, leak=0.4, leak_r=8, z=30 + k)
         ot(o, x0g, yg, h, n, '#1B2622', seed=k + 90, spread=130)
         ph = rng.uniform(0, 6.28); per = rng.uniform(2.6, 3.3)
-        o.anim = (lambda ph, per, pv: (lambda t: {'rot': 1.4 * math.sin(2 * math.pi * t / per + ph), 'pivot': pv}))(ph, per, (x0g, yg))
+        o.anim = (lambda ph, per, pv: (lambda t: {'rot': 2.2 * math.sin(2 * math.pi * t / per + ph), 'pivot': pv}))(ph, per, (x0g, yg))
         L.append(o)
+    import zlib
+    for l in L: l.seed = zlib.crc32(l.name.encode()) % 100000       # süreçten bağımsız, sabit doku
     for l in L:
         if l.levels is None: l.finalize(levels=3)
+    for ly, sg0 in ((o0, 22.0), (o1, 22.0)):              # yakın planda benek görünmesin: kaplamaya göre normalize yumuşatma
+        for lv_i, lv in enumerate(ly.levels):
+            sg = max(0.8, sg0 / 2 ** lv_i)
+            a_ = lv[..., 3].astype(np.float32) / 255.0
+            rgb = lv[..., :3].astype(np.float32)
+            num = cv2.GaussianBlur(rgb, (0, 0), sg); den = cv2.GaussianBlur(a_, (0, 0), sg)[..., None]
+            rgb = np.where(den > 1e-3, num / np.maximum(den, 1e-3), 0) * a_[..., None]
+            lv[..., :3] = np.clip(rgb, 0, 255).astype(np.uint8)
 
     def cam(t):
         a = seg(t, T0, 12.30, lambda x: x)
-        Z = 1.0 + 0.10 * a; cx = 552 - 12 * a; cy = 960 - 22 * a
+        Z = 1.0 + 0.04 * a; cx = 560 - 26 * a; cy = 960 - 22 * a
         j = ease_io((t - 12.30) / 1.85) if t > 12.30 else 0.0
-        Z *= 1 + 0.78 * j
-        cy = lerp(cy, 962, j); cx = lerp(cx, 540, j)
-        return {'cx': cx, 'cy': cy, 'Z': Z, 'k': 0.05 * a + 0.1 * j}
+        Z *= 1 + 0.6 * j
+        cy = lerp(cy, 966, j); cx = lerp(cx, 540, j)
+        return {'cx': cx, 'cy': cy, 'Z': Z, 'k': 0.2 * a + 0.1 * j}      # derinlik farkı: itmede katmanlar ayrışır (paralaks)
     camera = Camera(cam)
 
     def backlight(t, cs):
@@ -272,7 +286,7 @@ def build():
         # kapının ardındaki ışık
         dx, dy = screen_pt(cs, 0.97, 0.97, *DOOR_C)
         s = seam(t); o = opening(t)
-        br = 1 + 0.06 * math.sin(2 * math.pi * t / 2.4)
+        br = 1 + 0.08 * math.sin(2 * math.pi * t / 2.4)
         if s > 0:
             BL = bl_ellipse(BL, dx, dy + 40 * S, 300 * S, 330 * S, (1.0, 0.76, 0.48), k=0.55 * s * br * (1 - 0.75 * o), power=1.5)
             BL = bl_ellipse(BL, dx, wy + 30 * S, 380 * S, 90 * S, (1.0, 0.72, 0.45), k=0.16 * s * br, power=1.3)  # eşik önüne sızan
@@ -289,7 +303,8 @@ def build():
             col = mix((1.0, 0.86, 0.66), (1.0, 0.80, 0.56), yy[..., None])
             BL = BL + (mk * 0.74 * o * br)[..., None] * col
             BL = bl_ellipse(BL, dx, dy + 30 * S, 230 * S, 330 * S, (1.0, 0.80, 0.55), k=0.10 * o, power=1.6)
-            BL = bl_ellipse(BL, dx, wy + 34 * S, 260 * S, 60 * S, (1.0, 0.82, 0.58), k=0.16 * o, power=1.4)
+            g_ = seg(t, 12.35, 13.9)
+            BL = bl_ellipse(BL, dx, wy + 30 * S, lerp(220, 560, g_) * S, lerp(50, 130, g_) * S, (1.0, 0.80, 0.56), k=0.2 * o, power=1.5)
         return BL.astype(np.float32)
     sc = Scene('B', T0, T1, camera, backlight, L)
     sc.bloom = (0.86, 0.32)
