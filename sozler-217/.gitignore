@@ -1,0 +1,12 @@
+# büyük/türetilmiş ya da kullanıcıya ait girdiler
+in/
+work/cikti/
+work/kareler/
+work/stil/
+work/katalog.html
+work/katalog.json
+work/fonts/*.tgz
+work/fonts/package/
+work/__pycache__/
+*.wav
+*.mp4
