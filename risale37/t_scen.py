@@ -1,0 +1,17 @@
+from scenery import *
+import time
+t=time.time()
+cv=Image.new('RGBA',(1080,1920),(0,0,0,255))
+sky=sky_img(1080,1100,sun=(800,640),hy=0.62,halo=300); cv.alpha_composite(sky,(0,0))
+cv.alpha_composite(sun_img(70),(730,570))
+cv.alpha_composite(cloud_img(260,110,seed=1),(80,300)); cv.alpha_composite(cloud_img(180,80,seed=2),(700,200))
+h1=hill_img(1080,700,ridge(1080,90,[(40,700),(14,260)],seed=3),'teal','petrol',seed=4); cv.alpha_composite(h1,(0,620))
+h2=hill_img(1080,900,ridge(1080,120,[(50,900),(18,300)],seed=5),'emerald','petrol','leaf2',hi='mustard',seed=6); cv.alpha_composite(h2,(0,900))
+tr,m=tree_img(420,520,seed=7,n_fruit=9); cv.alpha_composite(tr,(40,560))
+fr=fruit_img(14)
+for fx,fy in m['fruits']: cv.alpha_composite(fr,(int(40+fx-fr.size[0]/2),int(560+fy-fr.size[1]+18)))
+for i in range(8): cv.alpha_composite(grass_img(70,90,seed=i),(i*130+20,1500))
+for i in range(5): cv.alpha_composite(flower_img(22,seed=i,stem_h=60),(i*200+40,1600))
+cv.alpha_composite(bird_img(70,up=True),(500,420)); cv.alpha_composite(bird_img(70,up=False),(600,460))
+cv.alpha_composite(seccade_img(),(600,1200)); cv.alpha_composite(shadow_img(90,14),(620,1260))
+cv.convert('RGB').save('t_scen.png'); print(time.time()-t)

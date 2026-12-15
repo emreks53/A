@@ -1,0 +1,17 @@
+__pycache__/
+assets/
+keyframes/
+previews/
+segs/
+out/
+audio/
+fonts/package/
+fonts/*.tgz
+fonts/tmp-*
+katalog.html
+katalog.json
+ref/
+kapanis/
+t_*.png
+test_fig.png
+*.mp4
