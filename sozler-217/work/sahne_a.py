@@ -73,7 +73,7 @@ def build():
         agac(tr, x, 905, h, w, c1, c2, seed=sd, slits=0.42, slit_col='#DCE8E0', leafcuts=False)
     L.append(tr)
     # ---- duvar ve taç kapı
-    wl = Layer('a_duvar', (-300, 470, 1400, 930), res=1.35, depth=GD, edge=0.7, leak=0.75, leak_r=12, z=4)
+    wl = Layer('a_duvar', (-300, 400, 1400, 960), res=1.35, depth=GD, edge=0.7, leak=0.75, leak_r=12, z=4)
     wall = rect(-300, 800, 1400, 918)
     portal = P([(398, 918), (398, 538), (386, 530), (386, 512), (540, 492), (694, 512), (694, 530), (682, 538), (682, 918)], smooth=False)
     wl.paper(union(wall, portal), '#E8D9BF')
@@ -152,7 +152,7 @@ def build():
         Z = 1.0 + 0.13 * pre; cy = 960 - 30 * pre; cx = 540 + 18 * pre
         u = min(max((t - 4.6) / 3.95, 0.0), 1.0); a = 0.3     # hızlanır, sonra kesmeye kadar sabit hızla sürer
         j = (u * u / (2 * a) if u < a else u - a / 2) / (1 - a / 2)
-        Z *= (1 + 0.2 * j); cy -= 120 * j; cx -= 18 * j
+        Z *= (1 + 0.2 * j); cy -= 30 * j; cx -= 18 * j
         return {'cx': cx, 'cy': cy, 'Z': Z, 'k': 0.05 * pre + 0.12 * j}
     camera = Camera(cam)
 

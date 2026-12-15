@@ -29,10 +29,10 @@ def stops_grad(stops):
 def ev(lay, x0, x1, base, top, seed, lit=0.6):
     rng = np.random.default_rng(seed)
     w = x1 - x0
-    lay.paper(rect(x0, top, x1, base), '#CDBDAA')
+    lay.paper(rect(x0, top, x1, base), '#B9A690')
     # cumba: üst katta öne taşan kutu; altında payandalar
     cy0 = top + 30; cy1 = top + 150
-    lay.paper(rect(x0 - 14, cy0, x1 + 14, cy1), '#C4B19C')
+    lay.paper(rect(x0 - 14, cy0, x1 + 14, cy1), '#AE9A84')
     lay.paper(rect(x0 - 14, cy1 - 7, x1 + 14, cy1), '#8F7864', mode='mul')
     lay.paper(rect(x0 - 14, cy0, x1 + 14, cy0 + 6), '#A08A76', mode='mul')
     for k in range(3):
@@ -205,10 +205,19 @@ def build():
     for (x, h, w, sd) in ((800, 300, 64, 1), (868, 360, 72, 2), (1270, 330, 68, 3), (1500, 280, 60, 4)):
         servi(tr, x, 826, h, w, '#7D9488', '#71887C', seed=sd, slits=0.35, slit_col='#E8EEF0')
     for (x, h, w, sd) in ((1020, 220, 190, 5), (1160, 250, 210, 6), (1400, 200, 170, 7)):
-        agac(tr, x, 826, h, w, '#8CA296', '#80968A', seed=sd, slits=0.35, slit_col='#E8EEF0', leafcuts=False, trunk='#6E7A70')
+        agac(tr, x, 826, h, w, '#8CA296', '#DCE4DE', seed=sd, slits=0.22, slit_col='#E8EEF0', leafcuts=False, trunk='#6E7A70')
     L.append(tr)
+    md = Layer('e_cayir', (500, 780, 2400, 1060), res=0.9, depth=0.66, edge=0.45, leak=0.25, leak_r=9, z=2.5)
+    md.paper(ridge(500, 2400, 872, (7, 3), (0.006, 0.02), (2.2, 0.5), 1060), '#7E9488')
+    md.paper(ridge(500, 2400, 900, (5, 2), (0.009, 0.03), (0.9, 2.4), 1060), '#DDE4DE', mode='mul')
+    rng0 = np.random.default_rng(77)
+    for k in range(14):
+        x = rng0.uniform(760, 2350)
+        blobp = blob(x, 878 + 6 * math.sin(x * 0.006 + 2.2), rng0.uniform(26, 48), rng0.uniform(12, 20), n=8, irr=0.12, seed=500 + k)
+        md.paper(blobp, '#748B7F')
+    L.append(md)
     # ---- çarşı evleri
-    hs = Layer('e_ev', (-400, 260, 1120, 1000), res=0.95, depth=0.85, edge=0.6, leak=0.28, leak_r=10, leak_col='#FFD2A0', z=3)
+    hs = Layer('e_ev', (-400, 260, 1120, 1000), res=0.95, depth=0.85, edge=0.6, leak=0.15, leak_r=10, leak_col='#FFD2A0', z=3)
     for i, (x0, x1, top) in enumerate(((-380, -170, 360), (-160, 60, 420), (70, 260, 340), (270, 480, 400),
                                        (490, 700, 350), (710, 880, 430), (890, 1050, 470))):
         ev(hs, x0, x1, 990, top, seed=60 + i, lit=0.65)
@@ -273,7 +282,7 @@ def build():
 
     # ---- yolcu (A'daki adam; yandan, sağa yürür, fenerli)
     man = Yolcu('e_yolcu', s=0.58, res=2.0, depth=1.0, z=52, leak=0.0, fener=True)
-    X0 = 465.0; V0, V1 = 68.0, 232.0
+    X0 = 465.0; V0, V1 = 68.0, 225.0
     def vel(t): return V0 + (V1 - V0) * slip(t)
     _tt = np.linspace(T0, T1 + 1.0, 1200); _xx = X0 + np.concatenate([[0], np.cumsum((vel_vec := np.array([vel(q) for q in _tt]))[1:] * np.diff(_tt))])
     def pos(t):
@@ -316,11 +325,12 @@ def build():
 
     # ---- kamera: kalabalığa hafif itme, 31,3'ten sonra yolcuyla sağa yolculuk (yukarı bakış yok)
     def cam(t):
-        pre = seg(t, T0, 31.3, lambda x: x)
-        j = journey(t)
-        cx = lerp(515, 560, pre) + (1450 - 560) * j
+        pre = seg(t, T0, 31.3, lambda x: min(1.0, max(0.0, x)))
+        j = ease_io((t - 31.3) / 1.7, 0.5)                    # izlemeye yumuşak geçiş
+        track = float(np.interp(t, _tt, _xx)) + 175.0          # yolcunun önünde boşluk bırakarak izle
+        cx = lerp(lerp(515, 560, pre), track, j)
         Z = lerp(1.0, 1.05, pre) * (1 - 0.04 * j)
-        return {'cx': cx, 'cy': 925, 'Z': Z, 'k': 0.06 * pre + 0.03 * (1 - j)}
+        return {'cx': cx, 'cy': 925, 'Z': Z, 'k': 0.06 * pre * (1 - 0.5 * j)}
     camera = Camera(cam)
 
     STALLS = [(-275, 840), (-65, 840), (145, 840), (355, 840), (565, 840), (775, 840), (980, 840)]
@@ -338,13 +348,12 @@ def build():
         for (x, y) in STALLS:
             sx, sy = screen_pt(cs, 0.9, 0.9, x, y)
             if -300 < sx < 1380:
-                BL = bl_ellipse(BL, sx, sy, 150 * cs[2], 120 * cs[2], (1.0, 0.62, 0.32), k=0.55, power=1.5)
-        # yolcunun feneri: şafak serinledikçe sönükleşir (gün ışığında küçük kalır)
+                BL = bl_ellipse(BL, sx, sy, 150 * cs[2], 120 * cs[2], (1.0, 0.62, 0.32), k=0.55 * (1 - 0.85 * dawn_t(t)), power=1.5)
+        # yolcunun feneri
         lx, ly = man.lantern_world(t)
         sx, sy = screen_pt(cs, 1.0, 1.0, lx, ly)
-        kk = 1.0 - 0.75 * dawn_t(t)
-        BL = bl_ellipse(BL, sx, sy + 20, 170, 140, (1.0, 0.66, 0.34), k=0.55 * kk, power=1.8)
-        BL = bl_radial(BL, sx, sy, 60, (1.0, 0.84, 0.58), k=0.6 * kk, power=2.0)
+        BL = bl_ellipse(BL, sx, sy + 20, 160, 130, (1.0, 0.66, 0.34), k=0.5, power=1.8)     # iman nuru: sıcak, sabit
+        BL = bl_radial(BL, sx, sy, 58, (1.0, 0.84, 0.58), k=0.6, power=2.0)
         return BL.astype(np.float32)
     sc = Scene('E', T0, T1, camera, backlight, L)
     sc.bloom = (0.86, 0.3)
