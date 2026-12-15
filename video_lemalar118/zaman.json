@@ -1,0 +1,509 @@
+{
+ "fps": 30,
+ "anlatim_son": 81.59,
+ "gecis_bas": 82.7,
+ "son": 83.5,
+ "sahneler": [
+  {
+   "no": 1,
+   "t0": 0.0,
+   "t1": 8.2
+  },
+  {
+   "no": 2,
+   "t0": 8.2,
+   "t1": 14.85
+  },
+  {
+   "no": 3,
+   "t0": 14.85,
+   "t1": 18.6
+  },
+  {
+   "no": 4,
+   "t0": 18.6,
+   "t1": 22.9
+  },
+  {
+   "no": 5,
+   "t0": 22.9,
+   "t1": 39.6
+  },
+  {
+   "no": 6,
+   "t0": 39.6,
+   "t1": 45.2
+  },
+  {
+   "no": 7,
+   "t0": 45.2,
+   "t1": 54.1
+  },
+  {
+   "no": 8,
+   "t0": 54.1,
+   "t1": 65.9
+  },
+  {
+   "no": 9,
+   "t0": 65.9,
+   "t1": 74.4
+  },
+  {
+   "no": 10,
+   "t0": 74.4,
+   "t1": 78.9
+  },
+  {
+   "no": 11,
+   "t0": 78.9,
+   "t1": 83.5
+  }
+ ],
+ "olaylar": [
+  {
+   "t": 0.0,
+   "tur": "acilis",
+   "ack": "bahçe yolu, adam yürür",
+   "ana": true
+  },
+  {
+   "t": 0.6,
+   "tur": "guvercin",
+   "ack": "güvercinler",
+   "ana": true
+  },
+  {
+   "t": 1.6,
+   "tur": "yolculuk",
+   "ack": "kamera kapıya yolculuk",
+   "ana": true
+  },
+  {
+   "t": 6.3,
+   "tur": "itis",
+   "ack": "adam durur, kamera kilide iter",
+   "ana": true
+  },
+  {
+   "t": 8.2,
+   "tur": "kesme",
+   "ack": "Ravza ve havuz",
+   "ana": true
+  },
+  {
+   "t": 9.2,
+   "tur": "guvercin",
+   "ack": "güvercinler kubbe önünden",
+   "ana": true
+  },
+  {
+   "t": 11.5,
+   "tur": "yolculuk",
+   "ack": "kamera minareye (dellâl)",
+   "ana": true
+  },
+  {
+   "t": 14.85,
+   "tur": "kesme",
+   "ack": "Mushaf, kürsü, pencere",
+   "ana": true
+  },
+  {
+   "t": 16.2,
+   "tur": "itis",
+   "ack": "kamera Mushaf'a iter",
+   "ana": true
+  },
+  {
+   "t": 18.6,
+   "tur": "kesme",
+   "ack": "güllü yolda yürüyüş",
+   "ana": true
+  },
+  {
+   "t": 19.0,
+   "tur": "yolculuk",
+   "ack": "kamera adamla kayar",
+   "ana": true
+  },
+  {
+   "t": 20.6,
+   "tur": "acilim",
+   "ack": "uzakta Ravza görünür",
+   "ana": true
+  },
+  {
+   "t": 22.9,
+   "tur": "kesme",
+   "ack": "diz çökmüş adam, tesbih",
+   "ana": true
+  },
+  {
+   "t": 26.0,
+   "tur": "ikincil",
+   "ack": "tesbih tanesi çekilir (döngü)",
+   "ana": false
+  },
+  {
+   "t": 26.6,
+   "tur": "gul",
+   "ack": "ilk gül",
+   "ana": true
+  },
+  {
+   "t": 28.4,
+   "tur": "kayma",
+   "ack": "kamera yola kayar",
+   "ana": false
+  },
+  {
+   "t": 29.1,
+   "tur": "gul",
+   "ack": "güller 3 adım",
+   "ana": true
+  },
+  {
+   "t": 30.0,
+   "tur": "ikincil",
+   "ack": "tesbih tanesi çekilir (döngü)",
+   "ana": false
+  },
+  {
+   "t": 33.7,
+   "tur": "yolculuk",
+   "ack": "kamera yol boyunca Ravza'ya; güller 5 adım",
+   "ana": true
+  },
+  {
+   "t": 38.9,
+   "tur": "guvercin",
+   "ack": "güvercinler",
+   "ana": true
+  },
+  {
+   "t": 39.6,
+   "tur": "kesme",
+   "ack": "adama yakın plan",
+   "ana": true
+  },
+  {
+   "t": 40.8,
+   "tur": "itis",
+   "ack": "kamera itişi",
+   "ana": false
+  },
+  {
+   "t": 41.3,
+   "tur": "ikincil",
+   "ack": "tesbih tanesi çekilir (döngü)",
+   "ana": false
+  },
+  {
+   "t": 41.9,
+   "tur": "gul",
+   "ack": "yanında gül açar",
+   "ana": true
+  },
+  {
+   "t": 43.9,
+   "tur": "kayma",
+   "ack": "kamera yola kayar",
+   "ana": true
+  },
+  {
+   "t": 45.2,
+   "tur": "kesme",
+   "ack": "Ravza bahçesi",
+   "ana": true
+  },
+  {
+   "t": 46.4,
+   "tur": "yolculuk",
+   "ack": "uzun geri çekiliş: etrafta oturan ümmet",
+   "ana": true
+  },
+  {
+   "t": 52.0,
+   "tur": "gul",
+   "ack": "aralarında güller 4 adım",
+   "ana": true
+  },
+  {
+   "t": 54.1,
+   "tur": "kesme",
+   "ack": "diyar diyar şehirler ve göl",
+   "ana": true
+  },
+  {
+   "t": 55.8,
+   "tur": "gul",
+   "ack": "şehirlerde güller 6 adım",
+   "ana": true
+  },
+  {
+   "t": 58.0,
+   "tur": "yolculuk",
+   "ack": "geri çekiliş",
+   "ana": true
+  },
+  {
+   "t": 61.0,
+   "tur": "gul",
+   "ack": "kenar şehirlerde güller",
+   "ana": true
+  },
+  {
+   "t": 63.9,
+   "tur": "gul",
+   "ack": "son güller",
+   "ana": false
+  },
+  {
+   "t": 65.9,
+   "tur": "kesme",
+   "ack": "hazine kapısı",
+   "ana": true
+  },
+  {
+   "t": 70.7,
+   "tur": "yolculuk",
+   "ack": "kamera duvarın üstüne yükselir, içeride Yeşil Kubbe",
+   "ana": true
+  },
+  {
+   "t": 73.2,
+   "tur": "guvercin",
+   "ack": "güvercinler",
+   "ana": true
+  },
+  {
+   "t": 74.4,
+   "tur": "kesme",
+   "ack": "kapıda adam",
+   "ana": true
+  },
+  {
+   "t": 75.3,
+   "tur": "anahtar",
+   "ack": "altın anahtar belirir",
+   "ana": true
+  },
+  {
+   "t": 75.45,
+   "tur": "kol",
+   "ack": "anahtar kilide uzanır",
+   "ana": false
+  },
+  {
+   "t": 78.9,
+   "tur": "kesme",
+   "ack": "geniş plan, tesbihli adam",
+   "ana": true
+  },
+  {
+   "t": 79.9,
+   "tur": "ikincil",
+   "ack": "tesbih tanesi çekilir (döngü)",
+   "ana": false
+  },
+  {
+   "t": 81.0,
+   "tur": "kapi",
+   "ack": "kapı açılır: güllü bahçe ve Yeşil Kubbe",
+   "ana": true
+  },
+  {
+   "t": 81.4,
+   "tur": "gul",
+   "ack": "eşikte güller 3 adım (kapının bağlı parçası)",
+   "ana": false
+  }
+ ],
+ "manalar": [
+  {
+   "mana": "sonsuz",
+   "giris": 2.88,
+   "pencere": [
+    2.48,
+    3.68
+   ]
+  },
+  {
+   "mana": "nur hazinesi",
+   "giris": 4.081,
+   "pencere": [
+    3.681,
+    4.881
+   ]
+  },
+  {
+   "mana": "temsilcisi",
+   "giris": 10.662,
+   "pencere": [
+    10.262,
+    11.462
+   ]
+  },
+  {
+   "mana": "güzel anlatan",
+   "giris": 12.802,
+   "pencere": [
+    12.402,
+    13.602
+   ]
+  },
+  {
+   "mana": "ilan edicisi",
+   "giris": 14.002,
+   "pencere": [
+    13.602,
+    14.802
+   ]
+  },
+  {
+   "mana": "âlemlere rahmet",
+   "giris": 15.342,
+   "pencere": [
+    14.942,
+    16.142
+   ]
+  },
+  {
+   "mana": "isimlendirilen",
+   "giris": 17.583,
+   "pencere": [
+    17.183,
+    18.383
+   ]
+  },
+  {
+   "mana": "tâbiliğidir",
+   "giris": 21.723,
+   "pencere": [
+    21.323,
+    22.523
+   ]
+  },
+  {
+   "mana": "âlemlere rahmet",
+   "giris": 23.724,
+   "pencere": [
+    23.324,
+    24.524
+   ]
+  },
+  {
+   "mana": "cisimleşmiş rahmete",
+   "giris": 25.084,
+   "pencere": [
+    24.684,
+    25.884
+   ]
+  },
+  {
+   "mana": "canlı",
+   "giris": 32.305,
+   "pencere": [
+    31.905,
+    33.105
+   ]
+  },
+  {
+   "mana": "cisimleşmiş",
+   "giris": 32.825,
+   "pencere": [
+    32.425,
+    33.625
+   ]
+  },
+  {
+   "mana": "âlemlere rahmet olanın",
+   "giris": 36.546,
+   "pencere": [
+    36.146,
+    37.346
+   ]
+  },
+  {
+   "mana": "ulaşmasına",
+   "giris": 38.046,
+   "pencere": [
+    37.646,
+    38.846
+   ]
+  },
+  {
+   "mana": "âlemlere rahmet olana",
+   "giris": 43.087,
+   "pencere": [
+    42.687,
+    43.887
+   ]
+  },
+  {
+   "mana": "Rahman'ın rahmetine",
+   "giris": 47.147,
+   "pencere": [
+    46.747,
+    47.947
+   ]
+  },
+  {
+   "mana": "edin",
+   "giris": 48.388,
+   "pencere": [
+    47.988,
+    49.188
+   ]
+  },
+  {
+   "mana": "bütün",
+   "giris": 49.948,
+   "pencere": [
+    49.548,
+    50.748
+   ]
+  },
+  {
+   "mana": "âlemlere rahmet",
+   "giris": 51.088,
+   "pencere": [
+    50.688,
+    51.888
+   ]
+  },
+  {
+   "mana": "çoklukla",
+   "giris": 54.929,
+   "pencere": [
+    54.529,
+    55.729
+   ]
+  },
+  {
+   "mana": "Allah'ın hediyesi",
+   "giris": 60.05,
+   "pencere": [
+    59.65,
+    60.85
+   ]
+  },
+  {
+   "mana": "özetle",
+   "giris": 66.751,
+   "pencere": [
+    66.351,
+    67.551
+   ]
+  },
+  {
+   "mana": "rahmet hazinesinin",
+   "giris": 68.191,
+   "pencere": [
+    67.791,
+    68.991
+   ]
+  }
+ ]
+}

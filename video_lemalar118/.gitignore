@@ -1,0 +1,7 @@
+onbellek/
+parcalar/
+test/
+__pycache__/
+*.mp4
+*.wav
+*.log

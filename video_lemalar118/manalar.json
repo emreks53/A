@@ -1,0 +1,420 @@
+[
+ {
+  "ifade": "ebedî",
+  "mana": "sonsuz",
+  "yukari": [],
+  "i0": 6,
+  "i1": 6,
+  "giris": 2.88,
+  "ifade_son": 3.261,
+  "bel_bas": 2.78,
+  "bel_son": 3.0,
+  "cek_bas": 3.831,
+  "cek_son": 3.981,
+  "tam_gorunur": 0.83,
+  "pencere": [
+   2.48,
+   3.68
+  ]
+ },
+ {
+  "ifade": "hazine-i nur",
+  "mana": "nur hazinesi",
+  "yukari": [],
+  "i0": 9,
+  "i1": 10,
+  "giris": 4.081,
+  "ifade_son": 4.701,
+  "bel_bas": 3.981,
+  "bel_son": 4.201,
+  "cek_bas": 5.901,
+  "cek_son": 6.251,
+  "tam_gorunur": 1.7,
+  "pencere": [
+   3.681,
+   4.881
+  ]
+ },
+ {
+  "ifade": "mümessili",
+  "mana": "temsilcisi",
+  "yukari": [],
+  "i0": 22,
+  "i1": 22,
+  "giris": 10.662,
+  "ifade_son": 11.182,
+  "bel_bas": 10.562,
+  "bel_son": 10.782,
+  "cek_bas": 12.552,
+  "cek_son": 12.702,
+  "tam_gorunur": 1.77,
+  "pencere": [
+   10.262,
+   11.462
+  ]
+ },
+ {
+  "ifade": "beliğ",
+  "mana": "güzel anlatan",
+  "yukari": [],
+  "i0": 27,
+  "i1": 27,
+  "giris": 12.802,
+  "ifade_son": 13.022,
+  "bel_bas": 12.702,
+  "bel_son": 12.922,
+  "cek_bas": 13.752,
+  "cek_son": 13.902,
+  "tam_gorunur": 0.83,
+  "pencere": [
+   12.402,
+   13.602
+  ]
+ },
+ {
+  "ifade": "dellâlı",
+  "mana": "ilan edicisi",
+  "yukari": [],
+  "i0": 31,
+  "i1": 31,
+  "giris": 14.002,
+  "ifade_son": 14.442,
+  "bel_bas": 13.902,
+  "bel_son": 14.122,
+  "cek_bas": 15.092,
+  "cek_son": 15.242,
+  "tam_gorunur": 0.97,
+  "pencere": [
+   13.602,
+   14.802
+  ]
+ },
+ {
+  "ifade": "Rahmeten li'l-âlemîn",
+  "mana": "âlemlere rahmet",
+  "yukari": [],
+  "i0": 34,
+  "i1": 35,
+  "giris": 15.342,
+  "ifade_son": 16.343,
+  "bel_bas": 15.242,
+  "bel_son": 15.462,
+  "cek_bas": 17.333,
+  "cek_son": 17.483,
+  "tam_gorunur": 1.87,
+  "pencere": [
+   14.942,
+   16.142
+  ]
+ },
+ {
+  "ifade": "tesmiye edilen",
+  "mana": "isimlendirilen",
+  "yukari": [],
+  "i0": 38,
+  "i1": 39,
+  "giris": 17.583,
+  "ifade_son": 18.383,
+  "bel_bas": 17.483,
+  "bel_son": 17.703,
+  "cek_bas": 19.583,
+  "cek_son": 19.933,
+  "tam_gorunur": 1.88,
+  "pencere": [
+   17.183,
+   18.383
+  ]
+ },
+ {
+  "ifade": "tebaiyetidir.",
+  "mana": "tâbiliğidir",
+  "yukari": [],
+  "i0": 46,
+  "i1": 46,
+  "giris": 21.723,
+  "ifade_son": 22.524,
+  "bel_bas": 21.623,
+  "bel_son": 21.843,
+  "cek_bas": 23.474,
+  "cek_son": 23.624,
+  "tam_gorunur": 1.63,
+  "pencere": [
+   21.323,
+   22.523
+  ]
+ },
+ {
+  "ifade": "Rahmeten li'l-âlemîn",
+  "mana": "âlemlere rahmet",
+  "yukari": [],
+  "i0": 49,
+  "i1": 50,
+  "giris": 23.724,
+  "ifade_son": 24.644,
+  "bel_bas": 23.624,
+  "bel_son": 23.844,
+  "cek_bas": 24.834,
+  "cek_son": 24.984,
+  "tam_gorunur": 0.99,
+  "pencere": [
+   23.324,
+   24.524
+  ]
+ },
+ {
+  "ifade": "rahmet-i mücessemeye",
+  "mana": "cisimleşmiş rahmete",
+  "yukari": [],
+  "i0": 52,
+  "i1": 53,
+  "giris": 25.084,
+  "ifade_son": 26.064,
+  "bel_bas": 24.984,
+  "bel_son": 25.204,
+  "cek_bas": 27.264,
+  "cek_son": 27.614,
+  "tam_gorunur": 2.06,
+  "pencere": [
+   24.684,
+   25.884
+  ]
+ },
+ {
+  "ifade": "zîhayat",
+  "mana": "canlı",
+  "yukari": [],
+  "i0": 63,
+  "i1": 63,
+  "giris": 32.305,
+  "ifade_son": 32.745,
+  "bel_bas": 32.205,
+  "bel_son": 32.305,
+  "cek_bas": 32.625,
+  "cek_son": 32.725,
+  "tam_gorunur": 0.32,
+  "pencere": [
+   31.905,
+   33.105
+  ]
+ },
+ {
+  "ifade": "mücessem",
+  "mana": "cisimleşmiş",
+  "yukari": [],
+  "i0": 64,
+  "i1": 64,
+  "giris": 32.825,
+  "ifade_son": 33.265,
+  "bel_bas": 32.725,
+  "bel_son": 32.825,
+  "cek_bas": 34.465,
+  "cek_son": 34.815,
+  "tam_gorunur": 1.64,
+  "pencere": [
+   32.425,
+   33.625
+  ]
+ },
+ {
+  "ifade": "Rahmeten li'l-âlemîn'in",
+  "mana": "âlemlere rahmet olanın",
+  "yukari": [],
+  "i0": 72,
+  "i1": 73,
+  "giris": 36.546,
+  "ifade_son": 37.746,
+  "bel_bas": 36.446,
+  "bel_son": 36.666,
+  "cek_bas": 37.796,
+  "cek_son": 37.946,
+  "tam_gorunur": 1.13,
+  "pencere": [
+   36.146,
+   37.346
+  ]
+ },
+ {
+  "ifade": "vusulüne",
+  "mana": "ulaşmasına",
+  "yukari": [],
+  "i0": 74,
+  "i1": 74,
+  "giris": 38.046,
+  "ifade_son": 38.506,
+  "bel_bas": 37.946,
+  "bel_son": 38.166,
+  "cek_bas": 39.706,
+  "cek_son": 40.056,
+  "tam_gorunur": 1.54,
+  "pencere": [
+   37.646,
+   38.846
+  ]
+ },
+ {
+  "ifade": "Rahmeten li'l-âlemîn'e",
+  "mana": "âlemlere rahmet olana",
+  "yukari": [],
+  "i0": 82,
+  "i1": 83,
+  "giris": 43.087,
+  "ifade_son": 44.147,
+  "bel_bas": 42.987,
+  "bel_son": 43.207,
+  "cek_bas": 45.347,
+  "cek_son": 45.697,
+  "tam_gorunur": 2.14,
+  "pencere": [
+   42.687,
+   43.887
+  ]
+ },
+ {
+  "ifade": "rahmet-i Rahman'a",
+  "mana": "Rahman'ın rahmetine",
+  "yukari": [
+   "Rahman'ın"
+  ],
+  "i0": 90,
+  "i1": 91,
+  "giris": 47.147,
+  "ifade_son": 47.988,
+  "bel_bas": 47.047,
+  "bel_son": 47.267,
+  "cek_bas": 48.138,
+  "cek_son": 48.288,
+  "tam_gorunur": 0.87,
+  "pencere": [
+   46.747,
+   47.947
+  ]
+ },
+ {
+  "ifade": "ittihaz et.",
+  "mana": "edin",
+  "yukari": [],
+  "i0": 93,
+  "i1": 94,
+  "giris": 48.388,
+  "ifade_son": 48.928,
+  "bel_bas": 48.288,
+  "bel_son": 48.508,
+  "cek_bas": 49.698,
+  "cek_son": 49.848,
+  "tam_gorunur": 1.19,
+  "pencere": [
+   47.988,
+   49.188
+  ]
+ },
+ {
+  "ifade": "Umum",
+  "mana": "bütün",
+  "yukari": [],
+  "i0": 95,
+  "i1": 95,
+  "giris": 49.948,
+  "ifade_son": 50.148,
+  "bel_bas": 49.848,
+  "bel_son": 50.068,
+  "cek_bas": 50.838,
+  "cek_son": 50.988,
+  "tam_gorunur": 0.77,
+  "pencere": [
+   49.548,
+   50.748
+  ]
+ },
+ {
+  "ifade": "Rahmeten li'l-âlemîn",
+  "mana": "âlemlere rahmet",
+  "yukari": [],
+  "i0": 97,
+  "i1": 98,
+  "giris": 51.088,
+  "ifade_son": 52.068,
+  "bel_bas": 50.988,
+  "bel_son": 51.208,
+  "cek_bas": 53.268,
+  "cek_son": 53.618,
+  "tam_gorunur": 2.06,
+  "pencere": [
+   50.688,
+   51.888
+  ]
+ },
+ {
+  "ifade": "kesretle",
+  "mana": "çoklukla",
+  "yukari": [],
+  "i0": 105,
+  "i1": 105,
+  "giris": 54.929,
+  "ifade_son": 55.449,
+  "bel_bas": 54.829,
+  "bel_son": 55.049,
+  "cek_bas": 56.649,
+  "cek_son": 56.999,
+  "tam_gorunur": 1.6,
+  "pencere": [
+   54.529,
+   55.729
+  ]
+ },
+ {
+  "ifade": "hediye-i İlahiye",
+  "mana": "Allah'ın hediyesi",
+  "yukari": [
+   "Allah'ın"
+  ],
+  "i0": 115,
+  "i1": 116,
+  "giris": 60.05,
+  "ifade_son": 60.89,
+  "bel_bas": 59.95,
+  "bel_son": 60.17,
+  "cek_bas": 62.09,
+  "cek_son": 62.44,
+  "tam_gorunur": 1.92,
+  "pencere": [
+   59.65,
+   60.85
+  ]
+ },
+ {
+  "ifade": "Elhasıl:",
+  "mana": "özetle",
+  "yukari": [],
+  "i0": 129,
+  "i1": 129,
+  "giris": 66.751,
+  "ifade_son": 67.291,
+  "bel_bas": 66.651,
+  "bel_son": 66.871,
+  "cek_bas": 67.941,
+  "cek_son": 68.091,
+  "tam_gorunur": 1.07,
+  "pencere": [
+   66.351,
+   67.551
+  ]
+ },
+ {
+  "ifade": "Hazine-i rahmetin",
+  "mana": "rahmet hazinesinin",
+  "yukari": [],
+  "i0": 130,
+  "i1": 131,
+  "giris": 68.191,
+  "ifade_son": 69.071,
+  "bel_bas": 68.091,
+  "bel_son": 68.311,
+  "cek_bas": 70.271,
+  "cek_son": 70.621,
+  "tam_gorunur": 1.96,
+  "pencere": [
+   67.791,
+   68.991
+  ]
+ }
+]
