@@ -82,13 +82,13 @@ def build():
         c.anim = (lambda v: (lambda t: {'tx': v * (t - T0)}))(v)
         L.append(c)
     # ---- uzak tepeler (arkasında doğan ışık: kenarları sıcak parlar)
-    h0 = Layer('f_tepe0', (-300, 600, 1400, 1100), res=0.75, depth=0.18, edge=0.55, leak=0.75, leak_r=14, leak_col='#FFE6BE', z=1)
+    h0 = Layer('f_tepe0', (-300, 600, 1400, 1100), res=0.75, depth=0.18, edge=0.55, leak=0.32, leak_r=14, leak_col='#FFE6BE', z=1)
     h0.paper(ridge(-300, 1400, 728, (18, 9, 4), (0.004, 0.011, 0.03), (2.1, 0.6, 1.4), 1100), '#A9BAD2')
     h0.paper(ridge(-300, 1400, 752, (12, 5), (0.006, 0.02), (0.4, 2.2), 1100), '#DCE2EC', mode='mul')
     h0.finalize(levels=3)
     L.append(h0)
     # ---- orta uzak tepe ve uzaktaki bahçe (küçük, puslu, genel)
-    h1 = Layer('f_tepe1', (-300, 680, 1400, 1100), res=0.8, depth=0.28, edge=0.5, leak=0.5, leak_r=11, leak_col='#FFEBCB', z=2)
+    h1 = Layer('f_tepe1', (-300, 680, 1400, 1100), res=0.8, depth=0.28, edge=0.5, leak=0.35, leak_r=11, leak_col='#FFEBCB', z=2)
     h1.paper(ridge(-300, 1400, 786, (10, 6, 3), (0.005, 0.014, 0.04), (1.0, 2.4, 0.3), 1100,
                    extra=lambda xs: -18 * np.exp(-((xs - 395) / 160) ** 2)), '#A6C0AE')
     gx, gy = 395, 772
@@ -150,7 +150,7 @@ def build():
             stem.paper(leaf(fx - rr * 0.55, fy - rr * 0.7, rr * 1.2, rr * 0.45, -35), '#77A06A')
             stem.paper(oval(fx, fy - rr * 2.35, rr * 0.28, rr * 0.4), '#8DB07A')            # tomurcuk
             stem.finalize(levels=2)
-            hd = Layer(f'f_cicek{gi}{k}', (fx - rr * 1.6, fy - rr * 3.9, fx + rr * 1.6, fy - rr * 0.7), res=2.4, depth=0.8, edge=0.4,
+            hd = Layer(f'f_cicek{gi}{k}', (fx - rr * 1.6 - 22, fy - rr * 3.9 - 22, fx + rr * 1.6 + 22, fy - rr * 0.7 + 22), res=2.4, depth=0.8, edge=0.4,
                        leak=0.35, leak_r=6, leak_col='#FFF4DC', z=6.3)
             cicek(hd, fx, fy - rr * 2.3, rr, petal=petals[k % 3], center='#F0BCB0', core='#EDC25A', rot=0.3 * k + gi, glow=0.9)
             hd.finalize(levels=2)
@@ -208,12 +208,12 @@ def build():
     camera = Camera(cam)
 
     def backlight(t, cs):
-        BL = stops_grad([(0, (0.56, 0.70, 0.92)), (420, (0.76, 0.84, 0.94)), (690, (0.93, 0.88, 0.80)), (790, (0.92, 0.86, 0.77)),
+        BL = stops_grad([(0, (0.56, 0.70, 0.92)), (420, (0.76, 0.84, 0.94)), (690, (0.84, 0.80, 0.72)), (790, (0.84, 0.78, 0.69)),
                          (950, (0.80, 0.78, 0.70)), (1075, (0.50, 0.52, 0.55)), (1500, (0.40, 0.42, 0.46)), (1920, (0.34, 0.36, 0.40))])
         d = dawn(t); sp = spread(t)
         hx, hy = screen_pt(cs, 0.18, 0.18, 760, 742)
         # tepelerin ardından kabaran sıcak ışık: kaynak gizli, yatay ve alçak
-        BL = bl_ellipse(BL, hx, hy, 720 * cs[2], 105 * cs[2], (1.0, 0.72, 0.44), k=0.16 + 0.36 * d, power=1.3)
+        BL = bl_ellipse(BL, hx, hy, 720 * cs[2], 105 * cs[2], (1.0, 0.58, 0.28), k=0.07 + 0.21 * d, power=1.3)
         # vadiye yatay yayılan ılık ışık
         vx, vy = screen_pt(cs, 0.5, 0.5, 700, 880)
         BL = bl_ellipse(BL, vx, vy, (260 + 760 * sp) * cs[2], 140 * cs[2], (1.0, 0.80, 0.55), k=0.3 * d, power=1.2)

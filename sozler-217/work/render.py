@@ -12,6 +12,7 @@ if '--sahne' in sys.argv:
 OUT = 'cikti'
 os.makedirs(OUT + '/parca', exist_ok=True)
 STEP = 2 if ONIZ else 1
+TAG = ('o' if ONIZ else 't') + ('_' + ''.join(sorted(SEC)) if SEC else '')
 OW, OH = (540, 960) if ONIZ else (1080, 1920)
 FPS_OUT = Z.FPS // STEP
 
@@ -25,7 +26,7 @@ _cache = {}
 def scene(ad):
     if ad not in _cache:
         if ad == 'K':
-            import kapanis; _cache[ad] = kapanis.Kapanis()
+            import kapanis; _cache[ad] = kapanis.Kapanis(yer_tutucu=ONIZ)
         else:
             _cache[ad] = importlib.import_module('sahne_' + ad.lower()).build()
     return _cache[ad]
@@ -74,7 +75,7 @@ def enc_cmd(path):
 def job(args):
     idx, frames = args
     cv2.setNumThreads(1)
-    path = f'{OUT}/parca/{"o" if ONIZ else "t"}_{idx:04d}.mp4'
+    path = f'{OUT}/parca/{TAG}_{idx:04d}.mp4'
     p = sp.Popen(enc_cmd(path), stdin=sp.PIPE)
     t0 = time.time()
     for i in frames:
@@ -102,10 +103,10 @@ def main():
         for r in pool.imap_unordered(job, list(enumerate(jobs))):
             res.append(r); print(r, f'{len(res)}/{len(jobs)}', round(time.time() - t0), 's', flush=True)
     res.sort()
-    lst = f'{OUT}/parca/liste_{"o" if ONIZ else "t"}.txt'
+    lst = f'{OUT}/parca/liste_{TAG}.txt'
     with open(lst, 'w') as f:
         for _, p, _, _ in res: f.write(f"file '{os.path.abspath(p)}'\n")
-    out = f'{OUT}/{"onizleme" if ONIZ else "video"}_sessiz.mp4'
+    out = f'{OUT}/{"onizleme" if ONIZ else "video"}{"_" + "".join(sorted(SEC)) if SEC else ""}_sessiz.mp4'
     sp.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', out], check=True)
     print('yazıldı', out, round(time.time() - t0), 's')
 

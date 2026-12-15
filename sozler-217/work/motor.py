@@ -211,7 +211,7 @@ class Layer:
         self.depth = depth; self.zpar = depth if zpar is None else zpar
         self.edge = edge; self.leak = leak; self.leak_r = leak_r; self.leak_col = hexc(leak_col)
         self.tex_amp = tex_amp; self.fib_amp = fib_amp
-        self.seed = seed if seed is not None else (abs(hash(name)) % 100000)
+        self.seed = seed if seed is not None else (__import__('zlib').crc32(name.encode()) % 100000)
         self.z = z
         self.mx = skia.Matrix(); self.mx.setScaleTranslate(self.res, self.res, -self.x0 * self.res, -self.y0 * self.res)
         self.levels = None

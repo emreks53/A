@@ -70,7 +70,7 @@ class Yolcu:
         self.el = (74 * s, -236 * s)
         self.fener = None
         if fener:
-            f = Layer(name + '_fener', (40 * s, -232 * s, 112 * s, -110 * s), res=res * 1.3, depth=depth, z=z + 7,
+            f = Layer(name + '_fener', (10 * s, -262 * s, 142 * s, -80 * s), res=res * 1.3, depth=depth, z=z + 7,
                       edge=0.4, leak=0.9, leak_r=10, leak_col='#FFC47A', tex_amp=0.04, fib_amp=0.02)
             cx = 74 * s
             # halka ve kulp
@@ -209,7 +209,7 @@ class YolcuArka:
         rk.pivot = (44 * s, -352 * s)
         self.sag_kol = rk
         self.el = (70 * s, -228 * s)
-        f = Layer(name + '_fener', (36 * s, -226 * s, 104 * s, -110 * s), res=res * 1.3, depth=depth, z=z + 6,
+        f = Layer(name + '_fener', (6 * s, -256 * s, 134 * s, -80 * s), res=res * 1.3, depth=depth, z=z + 6,
                   edge=0.4, leak=0.9, leak_r=10, leak_col='#FFC47A', tex_amp=0.04, fib_amp=0.02)
         cx = 70 * s; top = -208
         f.paper(stroke_path(P([(cx - 7 * s, (top + 6) * s), (cx, (top - 10) * s), (cx + 7 * s, (top + 6) * s)], closed=False), 2.4 * s), LANTERN_FRAME)

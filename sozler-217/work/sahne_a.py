@@ -38,10 +38,10 @@ def build():
     bulut_bandi(sky, -300, 1400, 150, 26, '#C3D2EC', scallop=70, top=-250, seed=2)
     L.append(sky)
     bl = Layer('a_bulut', (-300, 200, 1500, 640), res=0.7, depth=0.12, edge=0.35, leak=0.0, tex_amp=0.06, fib_amp=0.04, z=0)
-    bulut(bl, 190, 560, 330, 74, '#EEF2F9', seed=3)
-    bulut(bl, 880, 470, 300, 66, '#EEF2F9', seed=4)
+    bulut(bl, 190, 560, 330, 74, '#F6F8FC', seed=3)
+    bulut(bl, 880, 470, 300, 66, '#F6F8FC', seed=4)
     bulut(bl, 620, 300, 220, 52, '#E8EEF8', seed=5)
-    bl.anim = lambda t: {'tx': 9.0 * t, 'pivot': (540, 400)}
+    bl.anim = lambda t: {'tx': 15.0 * t, 'pivot': (540, 400)}
     L.append(bl)
     # ---- uzak tepeler
     h1 = Layer('a_tepe1', (-300, 640, 1400, 1150), res=0.75, depth=0.2, edge=0.4, leak=0.25, leak_r=10, z=1)
@@ -121,6 +121,14 @@ def build():
     g5.paper(rg5, '#3D5748')
     g5.paper(op(path_poly(1440, 2100), rg5, 'inter'), '#5F5B48')
     L.append(g5)
+    # ---- ışık alan orta plan ot öbekleri (salınır; mana bandının üstünde)
+    for k, (x, yb, h, n, d) in enumerate(((330, 935, 46, 6, 0.70), (760, 932, 50, 6, 0.70), (420, 1012, 60, 7, 0.84),
+                                         (690, 1008, 64, 7, 0.84), (250, 1060, 74, 8, 0.95), (850, 1056, 78, 8, 0.95))):
+        o = Layer(f'a_otm{k}', (x - 90, yb - h - 30, x + 90, yb + 12), res=1.2, depth=d, edge=0.5, leak=0.35, leak_r=7, z=8 + (k // 2) * 0.5)
+        ot(o, x, yb, h, n, '#2E4236', seed=70 + k, spread=60)
+        ph = k * 1.7; per = 2.2 + 0.35 * k
+        o.anim = (lambda x, yb, ph, per: (lambda t: {'rot': 3.2 * math.sin(2 * math.pi * t / per + ph), 'pivot': (x, yb)}))(x, yb, ph, per)
+        L.append(o)
     # ---- yolcu
     man = YolcuArka('a_yolcu', s=0.62, res=2.2, depth=1.0, z=20, leak=0.0)
     def pos(t):
@@ -149,15 +157,17 @@ def build():
 
     def cam(t):
         pre = max(t, 0.0) / 4.6                      # bilinçli olarak sınırsız: sahne boyunca sabit hızlı süzülme
-        Z = 1.0 + 0.11 * pre; cy = 960 - 22 * pre; cx = 540 + 14 * pre
+        Z = 1.0 + 0.11 * pre; cy = 960 - 22 * pre; cx = 500 + 30 * pre
         u = min(max((t - 4.6) / 3.95, 0.0), 1.0); a = 0.3     # hızlanır, sonra kesmeye kadar sabit hızla sürer
         j = (u * u / (2 * a) if u < a else u - a / 2) / (1 - a / 2)
-        Z *= (1 + 0.2 * j); cy -= 30 * j; cx -= 18 * j
-        return {'cx': cx, 'cy': cy, 'Z': Z, 'k': 0.05 * pre + 0.12 * j}
+        Z *= (1 + 0.2 * j); cy -= 30 * j; cx -= 12 * j
+        return {'cx': cx, 'cy': cy, 'Z': Z, 'k': 0.09 * pre + 0.22 * j}
     camera = Camera(cam)
 
     def backlight(t, cs):
-        BL = bl_grad((0.15, 0.18, 0.32), (0.05, 0.06, 0.085), mid=(0.065, 0.075, 0.12), midy=0.45)
+        BL = bl_grad((0.15, 0.18, 0.32), (0.10, 0.115, 0.16), mid=(0.08, 0.09, 0.14), midy=0.45)
+        hx, hy = screen_pt(cs, 0.3, 0.3, 540, 820)          # ufukta serin gece aydınlığı (silüetler okunsun)
+        BL = bl_ellipse(BL, hx, hy, 900, 300, (0.16, 0.20, 0.34), k=1.0, power=1.4)
         g = gate_on(t); w = wave(t)
         gx, gy = screen_pt(cs, GD, GD, *GATE)
         d = np.sqrt(((motor._BXX - gx) / 600) ** 2 + ((motor._BYY - gy) / 430) ** 2)

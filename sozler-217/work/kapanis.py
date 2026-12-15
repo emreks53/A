@@ -11,8 +11,10 @@ W, H = 1080, 1920
 def _srgb_to_lin(x): return np.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4)
 
 class Kapanis:
-    def __init__(self, path=FOTO):
+    def __init__(self, path=FOTO, yer_tutucu=False):
         im = cv2.imread(path, cv2.IMREAD_COLOR)
+        if im is None and yer_tutucu:          # yalnız önizleme: düz sıcak zemin (teslimde asla)
+            im = np.zeros((1920, 1080, 3), np.uint8); im[:] = (70, 100, 130)
         if im is None: raise FileNotFoundError(path)
         im = cv2.cvtColor(im, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
         h, w = im.shape[:2]
