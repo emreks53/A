@@ -209,7 +209,6 @@ def build():
     # uzak tepeler ve köşkler (yüksekte)
     hl = Layer('d_tepe', (-1700, 250, 4300, 1000), res=0.85, depth=0.18, zpar=0.08, edge=0.45, leak=0.2, leak_r=10, z=1)
     hl.paper(ridge(-1700, 4300, 520, (70, 26, 9), (0.0021, 0.0071, 0.023), (1.3, 0.4, 2.2), 1000), '#BFD5C6')
-    hl.paper(ridge(-1700, 4300, 590, (40, 16, 6), (0.0033, 0.011, 0.03), (2.4, 1.2, 0.1), 1000), '#E6EFE6', mode='mul')
     KOSKS = ((140, 470, 96), (430, 420, 120), (760, 455, 104), (-360, 500, 90), (1180, 500, 92), (1720, 480, 100),
              (2500, 520, 86), (3200, 470, 98))
     for (x, by, w_) in KOSKS:                       # her köşk kendi yüksek tepesinin üstünde, setler halinde
@@ -224,6 +223,8 @@ def build():
             inside = [xx for xx in np.arange(x - 3.4 * w_, x + 3.4 * w_ + 1, 3.0) if my(xx) < yy - 5]
             if inside:
                 hl.hole(rect(inside[0] + 4, yy - 0.7, inside[-1] - 4, yy + 0.7), strength=1.02, color='#FBF8EC')
+    # alt yamaç gölgesi tepelerden SONRA: iki tepe arasındaki çentikte tek başına kalıp üçgen leke yapmasın
+    hl.paper(ridge(-1700, 4300, 590, (40, 16, 6), (0.0033, 0.011, 0.03), (2.4, 1.2, 0.1), 1000), '#E6EFE6', mode='mul')
     for (x, by, w_) in KOSKS:
         kosk(hl, x, by, w_, seed=abs(int(x)))
         servi(hl, x - w_ * 0.95, by + 6, w_ * 1.05, w_ * 0.26, '#A9C6B0', '#EAF2EA', seed=abs(int(x)) + 1, slits=0.0)

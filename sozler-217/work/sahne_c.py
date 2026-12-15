@@ -214,7 +214,6 @@ def build():
     br.paper(rect(600, 888, IX1 + 14, 897, 2), '#C2AC94')
     for x in (618, 676, 726, 778, 830):
         br.paper(rect(x - 2, 862, x + 2, 890), '#5E5058'); br.paper(rect(x - 6, 852, x + 6, 864, 2), '#5E5058')
-    br.paper(rect(606, 960, IX1 + 14, IY1 + 14), '#7E88AD')               # köprünün altındaki su (ön)
     L.append(br)
     boats = []
     BOATS = ((420, 940, 0.95, 1, 8.0), (612, 968, 1.2, 2, -6.0), (700, 920, 0.75, 3, -5.0))
@@ -306,7 +305,7 @@ def build():
         fr.hole(circle(219, y, 2.1), strength=0.8, color='#FFF0CE'); fr.hole(circle(861, y, 2.1), strength=0.8, color='#FFF0CE')
     for x in np.arange(262, 830, 22):
         fr.hole(circle(x, 303, 2.1), strength=0.8, color='#FFF0CE'); fr.hole(circle(x, 1027, 2.1), strength=0.8, color='#FFF0CE')
-    for x in np.arange(190, 892, 14):
+    for x in np.arange(203, 870, 14):
         fr.hole(rect(x, 278, x + 7, 284), strength=0.6, color='#FFE9BA')
     for x in np.arange(186, 896, 26):
         fr.hole(rect(x, 1070, x + 14, 1074, 1.5), strength=0.55, color='#FFE9BA')

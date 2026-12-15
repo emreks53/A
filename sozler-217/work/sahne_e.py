@@ -337,7 +337,7 @@ def build():
     kup(300, 1700, 80); cuv(490, 1700, 150, 150, 2); sandik(680, 1700, 190, 160); sandik(705, 1548, 140, 100); kup(860, 1700, 66)
     fg.paper(rect(-700, 1690, 980, 2100), D)
     fg.finalize(levels=3); L.append(fg)
-    fg = Layer('e_on2', (1000, 1380, 3100, 2100), res=0.8, depth=1.35, edge=0.45, leak=0.3, leak_r=10, z=91)
+    fg = Layer('e_on2', (1000, 1200, 3100, 2100), res=0.8, depth=1.35, edge=0.45, leak=0.3, leak_r=10, z=91)
     ot(fg, 1700, 1720, 360, 12, '#1D2420', seed=401, spread=160)
     ot(fg, 2150, 1700, 420, 13, '#1D2420', seed=402, spread=170)
     ot(fg, 2550, 1720, 380, 12, '#1D2420', seed=403, spread=160)

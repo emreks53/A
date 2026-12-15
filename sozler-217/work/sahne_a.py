@@ -77,7 +77,8 @@ def build():
     wall = rect(-300, 800, 1400, 918)
     portal = P([(398, 918), (398, 538), (386, 530), (386, 512), (540, 492), (694, 512), (694, 530), (682, 538), (682, 918)], smooth=False)
     wl.paper(union(wall, portal), '#E8D9BF')
-    wl.paper(rect(-300, 792, 1400, 812, 4), '#D7C4A2', mode='mul')                   # duvar harpuştası
+    for (hx0, hx1) in ((-300, 398), (682, 1400)):                                   # duvar harpuştası (kapı sütunlarında kesilir)
+        wl.paper(rect(hx0, 792, hx1, 812, 4), '#D7C4A2', mode='mul')
     wl.paper(P([(386, 512), (540, 492), (694, 512), (694, 530), (386, 530)], smooth=False), '#D0BA96', mode='mul')
     wl.paper(rect(408, 548, 672, 918), '#DFCCAB', mode='mul')                        # kapı alınlığı paneli
     tas_derz(wl, -300, 1400, 812, 918, 74, 27, strength=0.32, skip=lambda x, y: 392 < x < 688)
@@ -165,9 +166,9 @@ def build():
     camera = Camera(cam)
 
     def backlight(t, cs):
-        BL = bl_grad((0.15, 0.18, 0.32), (0.10, 0.115, 0.16), mid=(0.08, 0.09, 0.14), midy=0.45)
+        BL = bl_grad((0.20, 0.24, 0.42), (0.135, 0.155, 0.215), mid=(0.11, 0.12, 0.19), midy=0.45)
         hx, hy = screen_pt(cs, 0.3, 0.3, 540, 820)          # ufukta serin gece aydınlığı (silüetler okunsun)
-        BL = bl_ellipse(BL, hx, hy, 900, 300, (0.16, 0.20, 0.34), k=1.0, power=1.4)
+        BL = bl_ellipse(BL, hx, hy, 900, 300, (0.21, 0.26, 0.44), k=1.0, power=1.4)
         g = gate_on(t); w = wave(t)
         gx, gy = screen_pt(cs, GD, GD, *GATE)
         d = np.sqrt(((motor._BXX - gx) / 600) ** 2 + ((motor._BYY - gy) / 430) ** 2)
