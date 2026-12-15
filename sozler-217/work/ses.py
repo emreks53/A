@@ -112,8 +112,8 @@ koy(norm(nefes(1.4, 200, 1100, a=0.4)), 12.25, -6.5)             # kapı açıl�
 for k, t in enumerate((14.90, 15.30, 15.70)):                    # pencereler (çok hafif)
     koy(norm(kagit(0.25, dens=120, f0=1500, f1=3800)), t - 0.02, -15 + k, pan=(-0.3, 0.1, 0.35)[k])
 koy(norm(nefes(2.2, 180, 900, a=0.9)), 16.30, -7)                # geri çekilme
-for k in range(3):                                               # parmaklıklar kademeli iner
-    koy(norm(kagit(0.32, dens=180, f0=1300, f1=3400)), 17.80 + k * 0.4, -12)
+for t in (17.80, 18.22, 18.64):                                  # parmaklıklar kademeli iner
+    koy(norm(kagit(0.32, dens=180, f0=1300, f1=3400)), t - 0.02, -12)
 koy(norm(kanat(0.5, 11)), 19.55, -14)                            # kafeste huzursuz çırpınma
 koy(norm(kagit(0.35, dens=150)), 20.05, -12)                     # kafes kapısı
 koy(norm(kanat(1.1, 8.5)), 20.15, -8)                            # kuş çıkar
@@ -124,6 +124,7 @@ koy(norm(kagit(0.3, dens=90, f0=900, f1=2600)), 25.05, -15)
 koy(norm(kanat(1.2, 8.0)), 28.40, -8)                            # havalanır, sürüye katılır
 koy(norm(nefes(1.6, 220, 950, a=0.5)), 28.50, -10)
 koy(norm(nefes(1.6, 200, 900, a=0.6)), 31.25, -9)                # yolcu sıyrılır
+koy(norm(nefes(1.4, 160, 700, a=0.7)), 31.70, -14)               # sis perdesi
 for k, t in enumerate((35.80, 36.20, 36.60)):                    # çiçekler açar
     koy(norm(kagit(0.3, dens=110, f0=1200, f1=3200)), t - 0.02, -15, pan=(-0.25, 0.25, 0.0)[k])
 koy(norm(nefes(2.0, 180, 850, a=0.8)), 36.95, -9)                # ileri süzülme

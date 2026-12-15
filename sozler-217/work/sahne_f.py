@@ -10,9 +10,10 @@ from kagit import *
 from figur import YolcuArka, LANTERN_FRAME
 
 T0, T1 = 34.70, 40.20
-TEND = 41.0                          # kapanışla çapraz geçiş bitene kadar
+TEND = 41.0
+WIND_A = 0.25                          # kapanışla çapraz geçiş bitene kadar
 
-def glide(t): return ease_io((t - 37.0) / (TEND - 37.0), 0.36)     # 37,0'dan sonra yol boyunca ileri
+def glide(t): return ease_io((t - 37.0) / (41.8 - 37.0), 0.26)     # 41,0'da hâlâ süzülüyor (kapanış geçişinde durmaz)     # 37,0'dan sonra yol boyunca ileri
 def dawn(t): return seg(t, 38.0, 39.7)                             # sıcak ışığın kabarması
 def spread(t): return seg(t, 38.0, 40.4)                           # vadiye yatay yayılma
 
@@ -55,11 +56,22 @@ def genis_fener_arka(man, s, res, depth, z):
     man.parts[man.parts.index(man.fener)] = f
     man.fener = f
 
+class Capa:
+    """Ekrana bağlı çapa (görünmez ebeveyn): pivot dünyada (x0,yb); ekranda fn(t, cam) -> (Xs, Ys, net ölçek)."""
+    def __init__(self, x0, yb, depth, fn, camfn):
+        self.pivot = (x0, yb); self.parent = None
+        def anim(t):
+            c = camfn(t); S = c['Z'] * (1 + c['k'] * depth)
+            ecx = motor.W / 2 + (c['cx'] - motor.W / 2) * depth; ecy = motor.H / 2 + (c['cy'] - motor.H / 2) * depth
+            Xs, Ys, sig = fn(t, c)
+            return {'tx': (Xs - motor.W / 2) / S + ecx - x0, 'ty': (Ys - motor.H / 2) / S + ecy - yb, 's': sig / S, 'pivot': (x0, yb)}
+        self.anim = anim
+
 def kus(name, x0, y0, v, sz, depth, z, per, ph):
     """Uzakta süzülen küçük kuş (yatay; kanat çırpma döngüsü)."""
     b = Layer(name, (-sz * 1.3, -sz * 0.8, sz * 1.3, sz * 0.6), res=2.0, depth=depth, z=z, edge=0.3, leak=0.0, tex_amp=0.03, fib_amp=0.0)
     b.paper(P([(-sz * 1.2, -sz * 0.35), (-sz * 0.5, -sz * 0.45), (0, sz * 0.12), (sz * 0.5, -sz * 0.45), (sz * 1.2, -sz * 0.35),
-               (sz * 0.5, -sz * 0.18), (0, sz * 0.35), (-sz * 0.5, -sz * 0.18)], tension=0.7), '#6E7684')
+               (sz * 0.5, -sz * 0.18), (0, sz * 0.35), (-sz * 0.5, -sz * 0.18)], tension=0.7), '#4E5664')
     b.finalize(levels=2)
     b.anim = lambda t: {'tx': x0 + v * (t - T0), 'ty': y0 + 4 * math.sin(t * 1.3 + ph), 'sy': 0.55 + 0.45 * abs(math.cos(math.pi * t / per + ph)),
                         'sx': 1.0, 'pivot': (0.0, 0.0)}
@@ -75,8 +87,9 @@ def build():
     bulut_bandi(sky, -300, 1400, 170, 22, '#D9E1EC', scallop=78, top=-250, seed=32)
     sky.finalize(levels=3)
     L.append(sky)
-    for i, (cx, cy, w, h, v) in enumerate(((210, 430, 300, 66, 5.0), (860, 360, 250, 58, 4.0), (620, 560, 200, 46, 6.0))):
-        c = Layer(f'f_bulut{i}', (cx - w, cy - h * 1.4, cx + w, cy + h), res=0.8, depth=0.13, edge=0.5, leak=0.45, leak_r=12, leak_col='#FFF6E8', z=0.5 + i * 0.1)
+    for i, (cx, cy, w, h, v, d) in enumerate(((150, 430, 300, 66, 42, 0.13), (830, 360, 250, 58, 34, 0.13), (600, 565, 200, 46, 50, 0.15),
+                                              (-150, 235, 260, 56, 39, 0.12), (430, 250, 200, 46, 35, 0.12), (1000, 600, 170, 40, 56, 0.16))):
+        c = Layer(f'f_bulut{i}', (cx - w, cy - h * 1.4, cx + w, cy + h), res=0.8, depth=d, edge=0.5, leak=0.45, leak_r=12, leak_col='#FFF6E8', z=0.5 + i * 0.1)
         bulut(c, cx, cy, w, h, '#FFFDF8', seed=40 + i)
         c.finalize(levels=3)
         c.anim = (lambda v: (lambda t: {'tx': v * (t - T0)}))(v)
@@ -128,13 +141,20 @@ def build():
         grounds[nm] = (g, rg)
         L.append(g)
     # f_tepe3 üstünde birkaç yuvarlak ağaç ve servi (orta mesafe derinliği)
-    tr = Layer('f_agac', (-300, 640, 1400, 920), res=0.95, depth=0.5, edge=0.55, leak=0.3, leak_r=11, leak_col='#FFEBCB', z=3.5)
-    for (x, h, w, sd) in ((-40, 190, 160, 1), (130, 150, 120, 2), (860, 200, 170, 3), (1060, 170, 140, 4)):
-        agac(tr, x, 905, h, w, '#93B88A', '#E2EADC', seed=80 + sd, slits=0.95, slit_col='#FBF8EC', leafcuts=False, trunk='#8A9A78', lobes=6)
-    for (x, h) in ((40, 250), (960, 270), (735, 210)):
-        servi(tr, x, 905, h, 50, '#82A67C', '#E6ECE0', seed=int(x) + 3, slits=0.95, slit_col='#FBF8EC')
-    tr.finalize(levels=3)
-    L.append(tr)
+    trees = [('a', -40, 190, 160, 1), ('a', 130, 150, 120, 2), ('a', 860, 200, 170, 3), ('a', 1060, 170, 140, 4),
+             ('s', 40, 250, 50, 0), ('s', 960, 270, 50, 0), ('s', 735, 210, 50, 0)]
+    for i, (kind, x, h, w, sd) in enumerate(trees):
+        tr = Layer(f'f_agac{i}', (x - w * 0.9 - 45, 905 - h * 1.15 - 45, x + w * 0.9 + 45, 925), res=0.95, depth=0.5, edge=0.55,
+                   leak=0.3, leak_r=11, leak_col='#FFEBCB', z=3.5 + 0.01 * i)
+        if kind == 'a':
+            agac(tr, x, 905, h, w, '#93B88A', '#E2EADC', seed=80 + sd, slits=0.95, slit_col='#FBF8EC', leafcuts=False, trunk='#8A9A78', lobes=6)
+        else:
+            servi(tr, x, 905, h, w, '#82A67C', '#E6ECE0', seed=int(x) + 3, slits=0.95, slit_col='#FBF8EC')
+        tr.finalize(levels=3)
+        per = 3.1 + 0.37 * i; ph = 1.3 * i; amp = 1.0 if kind == 'a' else 1.2
+        tr.anim = (lambda per, ph, amp, pv: (lambda t: {'rot': amp * math.sin(2 * math.pi * t / per + ph) + 0.3 * amp * math.sin(2 * math.pi * t / (per * 0.47) + 2 * ph),
+                                                        'pivot': pv}))(per, ph, amp, (x, 905))
+        L.append(tr)
 
     # ---- yol kenarında açan çiçekler (35,8 / 36,2 / 36,6), f_z1 derinliğinde
     flowers = []
@@ -177,48 +197,79 @@ def build():
     L += man.layers()
 
     # ---- uzak kuşlar (yatay süzülüş)
-    for i, (x, y, v, sz, per, ph) in enumerate(((-60, 520, 34, 9, 0.5, 0.0), (-130, 552, 30, 7.5, 0.46, 1.2), (980, 470, -26, 8, 0.54, 2.1))):
+    for i, (x, y, v, sz, per, ph) in enumerate(((-40, 500, 62, 13, 0.62, 0.0), (-110, 530, 58, 11, 0.58, 1.2), (-170, 486, 60, 10, 0.66, 2.0),
+                                                 (1120, 440, -52, 12, 0.6, 2.1), (1190, 468, -50, 10, 0.55, 0.7))):
         L.append(kus(f'f_kus{i}', x, y, v, sz, 0.2, 1.5 + 0.01 * i, per, ph))
 
-    # ---- ön plan: kenarlarda otlar ve büyük çiçekler (salınır)
+    # ---- ön plan: alt köşelerde iri ot ve çiçek öbekleri (ekrana bağlı çapa; kamera itişinde kadrajdan kaçmaz, yanal paralaks verir)
     rng = np.random.default_rng(91)
-    for k, (x0, yb, n, h) in enumerate(((40, 1990, 9, 430), (1040, 1990, 9, 450), (210, 2010, 5, 260), (880, 2010, 6, 280))):
-        o = Layer(f'f_on{k}', (x0 - 230, yb - 560, x0 + 230, yb + 30), res=0.9, depth=1.35, edge=0.5, leak=0.35, leak_r=9, leak_col='#FFF0D4', z=20 + k)
-        ot(o, x0, yb, h, n, '#3F6A45', seed=900 + k, spread=130)
-        for j in range(2):
-            cx = x0 + rng.uniform(-100, 100); cy = yb - h * rng.uniform(0.6, 0.9)
-            o.paper(stroke_path(P([(cx, cy), (cx + rng.uniform(-12, 12), yb)], closed=False), 4), '#3F6A45')
-            o.paper(leaf(cx - 26, cy + 70, 60, 22, -30), '#4C7A50')
-            cicek(o, cx, cy, 30, petal='#FFFCF6', center='#F0BCB0', core='#EDC25A', rot=rng.uniform(0, 1), glow=0.9)
-        o.finalize(levels=3)
-        ph = rng.uniform(0, 6.28); per = rng.uniform(2.6, 3.4)
-        o.anim = (lambda ph, per, pv: (lambda t: {'rot': 1.4 * math.sin(2 * math.pi * t / per + ph), 'pivot': pv}))(ph, per, (x0, yb))
-        L.append(o)
+    CX0 = 532.0                       # yanal kaymanın ortası: öbekler köşelerde kalır, iki yana eşit kayar
+    def capa_fn(Xs0, Ys0):
+        def fn(t, c):
+            g = glide(t); dx = c['cx'] - CX0
+            u = t - T0                  # kamera hep ilerlediği için yakın otlar yavaşça dışa ve aşağı kayar (ekranda durağan kalmaz)
+            return Xs0 + math.copysign(17.0, Xs0 - 540) * u + (Xs0 - 540) * 0.06 * g - 1.45 * dx, Ys0 + 19.0 * u + 24 * g, 1.0 + 0.12 * g
+        return fn
+    clumps = ((125, 1915, 15, 470, 2.6), (955, 1915, 15, 480, 2.9), (300, 1945, 9, 300, 2.3), (780, 1945, 9, 320, 2.5))
+    for k, (x0, yb, n, h, amp) in enumerate(clumps):
+        cap = Capa(x0, yb, 1.35, capa_fn(x0, yb), lambda t: cam(t))
+        for q, (col, hh, nn, sp, dz) in enumerate((('#35553A', h, n, 170, 0.0), ('#243D29', h * 0.78, n, 140, 0.3))):
+            o = Layer(f'f_on{k}{q}', (x0 - 260, yb - hh - 90, x0 + 260, yb + 40), res=0.9, depth=1.35, edge=0.5, leak=0.55, leak_r=9, leak_col='#FFE2B0', z=20 + k + dz)
+            ot(o, x0 + (q * 30 - 15), yb, hh, nn, col, seed=900 + 10 * k + q, spread=sp)
+            o.finalize(levels=3)
+            ph = rng.uniform(0, 6.28); per = rng.uniform(2.0, 3.4); am = amp * (1.0 if q == 0 else 0.85)
+            o.anim = (lambda ph, per, amp, pv: (lambda t: {'rot': amp * math.sin(2 * math.pi * t / per + ph) + 0.35 * amp * math.sin(2 * math.pi * t / (per * 0.53) + 2 * ph),
+                                                           'pivot': pv}))(ph, per, am, (x0, yb))
+            o.parent = cap
+            L.append(o)
+        for j in range(2 if k < 2 else 1):
+            fx = x0 + rng.uniform(-110, 110); fy = yb - h * rng.uniform(0.62, 0.88); r = 30 if k < 2 else 24
+            fl = Layer(f'f_onc{k}{j}', (fx - r * 2 - 40, fy - r * 2 - 40, fx + r * 2 + 40, yb + 40), res=1.0, depth=1.35, edge=0.45,
+                       leak=0.35, leak_r=8, leak_col='#FFF0D4', z=20.5 + k + 0.1 * j)
+            fl.paper(stroke_path(P([(fx, fy), (fx + rng.uniform(-14, 14), (fy + yb) / 2), (fx + rng.uniform(-10, 10), yb)], closed=False), 4.5), '#4F7D4C')
+            fl.paper(leaf(fx - 28, fy + 80, 64, 22, -30), '#5E8C58')
+            cicek(fl, fx, fy, r, petal='#FFFCF6', center='#F0BCB0', core='#EDC25A', rot=rng.uniform(0, 1), glow=0.9)
+            fl.finalize(levels=3)
+            ph2 = rng.uniform(0, 6.28); per2 = rng.uniform(1.8, 3.0); amp2 = rng.uniform(2.6, 3.5)
+            fl.anim = (lambda ph, per, amp, pv: (lambda t: {'rot': amp * math.sin(2 * math.pi * t / per + ph), 'pivot': pv}))(ph2, per2, amp2, (fx, yb))
+            fl.parent = cap
+            L.append(fl)
 
     for l in L:
         if l.levels is None: l.finalize(levels=3)
 
     # ---- kamera: önce yatay kayma, 37,0'dan sonra yol boyunca ileri itme (yukarı dönüş yok)
     def cam(t):
-        a = seg(t, T0, 37.0, lambda x: min(1.0, max(0.0, x)))
+        a = seg(t, T0, 37.8, lambda x: min(1.0, max(0.0, x)))
         g = glide(t)
-        cx = lerp(505, 548, a) + (512 - 548) * g
-        Z = lerp(1.0, 1.02, a) * (1 + 0.24 * g)
-        return {'cx': cx, 'cy': 940, 'Z': Z, 'k': 0.03 * a + 0.22 * g}
+        cx = lerp(480, 585, 1 - (1 - a) ** 2) + (525 - 585) * g          # kesmeden hareketle girer, 37,8'e doğru yumuşakça durur
+        Z = (1.0 + 0.018 * (t - T0)) * (1 + 0.32 * g)                  # sahne boyu çok yavaş sürekli yaklaşma + 37,0'dan itiş
+        k = 0.08 * a + 0.12 * g
+        # yakın çayırın sırtı (f_z2, dünya y 1062) ekranda ~1082'de kalsın: mana bandı (1075–1344) hep sakin, tek tonlu çayır
+        cy = max(940.0, 1062.0 - 122.0 / (Z * (1 + k)))
+        return {'cx': cx, 'cy': cy, 'Z': Z, 'k': k}
     camera = Camera(cam)
 
     def backlight(t, cs):
         BL = stops_grad([(0, (0.56, 0.70, 0.92)), (420, (0.76, 0.84, 0.94)), (690, (0.84, 0.80, 0.72)), (790, (0.84, 0.78, 0.69)),
-                         (950, (0.80, 0.78, 0.70)), (1075, (0.50, 0.52, 0.55)), (1500, (0.40, 0.42, 0.46)), (1920, (0.34, 0.36, 0.40))])
+                         (950, (0.80, 0.78, 0.70)), (1075, (0.50, 0.52, 0.55)), (1500, (0.44, 0.46, 0.49)), (1920, (0.40, 0.42, 0.45))])
         d = dawn(t); sp = spread(t)
         hx, hy = screen_pt(cs, 0.18, 0.18, 760, 742)
         # tepelerin ardından kabaran sıcak ışık: kaynak gizli, yatay ve alçak
         BL = bl_ellipse(BL, hx, hy, 720 * cs[2], 105 * cs[2], (1.0, 0.58, 0.28), k=0.07 + 0.21 * d, power=1.3)
         # vadiye yatay yayılan ılık ışık
-        vx, vy = screen_pt(cs, 0.5, 0.5, 700, 880)
+        vx, vy = screen_pt(cs, 0.5, 0.5, lerp(300, 780, sp), 880)
         BL = bl_ellipse(BL, vx, vy, (260 + 760 * sp) * cs[2], 140 * cs[2], (1.0, 0.80, 0.55), k=0.3 * d, power=1.2)
         # gölgedeki yakın çayıra çok hafif ılıklık (mana bandı orta-koyu kalır)
         BL = BL + (np.clip((motor._BYY - 1000) / 300, 0, 1) * np.clip((1500 - motor._BYY) / 300, 0, 1))[..., None] * np.array([0.05, 0.035, 0.0], np.float32) * sp
+        # tepe çayırlarında rüzgâr dalgaları: soldan sağa yürüyen yumuşak aydınlık şeritler (mana bandına girmez)
+        xx = motor._BXX; yy = motor._BYY
+        hy = screen_pt(cs, 0.42, 0.42, 540, 838)[1]
+        m = np.clip((yy - hy - 8) / 50, 0, 1) * np.clip((1066 - yy) / 40, 0, 1)
+        ph = 2 * np.pi * (xx * 0.94 + (yy - 900) * 0.9) / 400 - 4.0 * t
+        w = (0.5 + 0.5 * np.sin(ph)) ** 2
+        env = 0.65 + 0.35 * np.sin(xx / 520 - 0.5 * t)
+        BL = BL * (1 + WIND_A * (w - 0.375) * m * env)[..., None]
         # yolcunun feneri: sıcak ve sabit
         lx, ly = man.lantern_world(t)
         sx, sy = screen_pt(cs, 0.8, 0.8, lx, ly)

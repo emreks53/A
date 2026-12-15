@@ -60,12 +60,12 @@ def _split(words, font, maxw):
     return best[1]
 
 class _Metin:
-    def __init__(self, A, x0, y0):
+    def __init__(self, A, x0, y0, golge=1.0):
         self.A = A; self.x0 = x0; self.y0 = y0
         self.S1 = cv2.GaussianBlur(np.pad(A, 0), (0, 0), 2.2)
         self.S1 = np.roll(self.S1, 2, axis=0) * 0.8
         self.S2 = cv2.GaussianBlur(A, (0, 0), 16.0) * 0.68
-        self.S2 = np.clip(self.S2 * 1.6, 0, 0.68)
+        self.S2 = np.clip(self.S2 * 1.6 * golge, 0, 0.68 * golge)
 
     def draw(self, F, alpha, dy=0.0):
         if alpha <= 0.002: return F
@@ -132,7 +132,7 @@ def kunye_katmani(t0, y_top=1000, gap=0.5, dur=0.7, sizes=(88, 64, 64, 64)):
         font = ImageFont.truetype(FONT_UP if i == 0 else FONT_IT, sz, layout_engine=ImageFont.Layout.RAQM)
         y += sz * (1.0 if i == 0 else 1.18)
         A, x0, y0 = _render_lines([[(_typo(s), False)]], font, sz, 0, sz, y)
-        items.append((t0 + i * gap, _Metin(A, x0, y0)))
+        items.append((t0 + i * gap, _Metin(A, x0, y0, golge=1.18)))
         if i == 0: y += 14
 
     def fn(F, t):

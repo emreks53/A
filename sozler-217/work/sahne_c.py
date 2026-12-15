@@ -45,7 +45,7 @@ def build():
     ob = Layer('c_dis_bulut', (-900, -200, 2000, 1000), res=0.6, depth=0.4, zpar=0.3, edge=0.4, leak=0.25, leak_r=10, leak_col='#FFF6E4', z=1)
     for (x, y, w, h, sd) in ((-380, 760, 620, 30, 1), (1380, 700, 680, 32, 3), (1120, 860, 420, 24, 4), (-120, 900, 460, 24, 5)):
         bulut(ob, x, y, w, h, '#FFF9F0', seed=sd)
-    ob.anim = lambda t: {'tx': 5.0 * (t - T0)}
+    ob.anim = lambda t: {'tx': 12.0 * (t - T0)}
     L.append(ob)
     o1 = Layer('c_dis_ufuk1', (-900, 900, 2000, 1400), res=0.8, depth=0.5, zpar=0.4, edge=0.45, leak=0.3, leak_r=10, leak_col='#FFF4DE', tex_amp=0.02, fib_amp=0.02, z=2)
     o1.paper(ridge(-900, 2000, 1000, (16, 7, 3), (0.003, 0.011, 0.03), (0.4, 1.9, 0.8), 1400), '#DCE3EE')
@@ -83,6 +83,11 @@ def build():
     for k in range(14):
         sk.hole(circle(rng.uniform(IX0, IX1), rng.uniform(IY0 + 6, 520), rng.uniform(0.9, 1.5)), strength=0.7, color='#FFF2E0')
     L.append(sk)
+    icb = inner('c_ic_bulut', 10.5, res=1.8, edge=0.7, leak=0.3, leak_col='#F6E2D8', tex=0.03, d=0.9)
+    for (x, y, w, h, sd) in ((330, 452, 150, 30, 61), (560, 418, 190, 34, 62), (735, 470, 120, 26, 63), (470, 548, 130, 24, 64)):
+        bulut(icb, x, y, w, h, '#A796BA', seed=sd)
+    icb.anim = lambda t: {'tx': 7.0 * (t - T0) - 20.0}
+    L.append(icb)
     # uzak siluet: külahlı kuleler, saat kulesi, saray blokları, serviler (lavanta)
     fa = inner('c_uzak', 11, res=3.0, leak=0.3, d=0.93)
     FAR = '#9D91B5'; FROOF = '#9184AC'
@@ -162,12 +167,28 @@ def build():
         x = IX0 + (k * 97) % 520
         wa.paper(stroke_path(P([(x, y), (x + 60, y)], closed=False), 1.2), '#C8CBE0', mode='mul')
     L.append(wa)
+    rng = np.random.default_rng(29)
+    dl = [inner(f'c_parilti{k}', 13.2 + 0.2 * k, res=2.4, edge=0.0, leak=0.0, tex=0.02) for k in range(3)]
+    r = 0; y = WATER + 4.0
+    while y < IY1 + 10:
+        u = (y - WATER) / (IY1 - WATER)
+        col = mix(hexc('#F6DCC6'), hexc('#CEC4E8'), min(1.0, u * 1.3))
+        x = IX0 - 12 + rng.uniform(0, 30)
+        while x < IX1 + 12:
+            ln = rng.uniform(6, 24) * (1 + 0.8 * u)
+            hh = 1.2 + 0.9 * u
+            dl[r % 3].hole(rect(x, y - hh / 2, min(x + ln, IX1 + 14), y + hh / 2, hh / 2), strength=rng.uniform(0.85, 1.0), color=col)
+            x += ln + rng.uniform(12, 40) * (1 + 0.5 * u)
+        r += 1; y += 4.2 + 2.2 * u + rng.uniform(-0.6, 0.6)
+    for k, d_ in enumerate(dl):
+        d_.anim = (lambda k: (lambda t: {'ty': 1.4 * math.sin(2 * math.pi * t / 1.6 + 2.1 * k), 'tx': 2.6 * math.sin(2 * math.pi * t / 2.3 + 1.3 * k)}))(k)
+        L.append(d_)
     # yansımalar (dalgalar yanınca belirir) — dalga 1 ile
     rf = inner('c_yansima', 14, res=2.4, leak=0.0, tex=0.02)
     for i in range(7):                     # revak pencerelerinin sudaki titrek yansıması: azalan kısa çizgiler
         xx = 430 + i * 36.7
         for j, (wd, dx) in enumerate(((7, 0), (5, 2.5), (3.2, -1.5))):
-            rf.hole(rect(xx - wd + dx, WATER + 10 + j * 13, xx + wd + dx, WATER + 12.2 + j * 13, 1.1), strength=0.62, color='#FFC98A')
+            rf.hole(rect(xx - wd + dx, WATER + 10 + j * 13, xx + wd + dx, WATER + 12.2 + j * 13, 1.1), strength=1.0, color='#FFC98A')
     rf.alpha_fn = lambda t: wave(t, 0) * (0.85 + 0.15 * math.sin(2 * math.pi * t / 1.7))
     rf.anim = lambda t: {'tx': 3.5 * math.sin(2 * math.pi * t / 1.6)}
     L.append(rf)
@@ -213,9 +234,17 @@ def build():
     for i in range(1, 12):
         u = i / 11; x = lerp(410, 670, u); y = 624 + 30 * math.sin(math.pi * u)
         rope.append((x, y))
-    w3.paper(stroke_path(P(rope, closed=False), 1.0), '#5E5058')
+    ip = inner('c_ip', 19, res=3.2, edge=0.3, leak=0.0, tex=0.02)
+    ip.paper(stroke_path(P(rope, closed=False), 1.0), '#5E5058')
     for (x, y) in rope[1:-1]:
-        w3.hole(oval(x, y + 6, 3.2, 4.2), strength=1.3, color='#FFD58E')
+        ip.paper(stroke_path(P([(x, y), (x, y + 2)], closed=False), 0.8), '#5E5058')
+        ip.paper(oval(x, y + 6, 3.4, 4.4), '#8C6E5E')
+    ip.anim = lambda t: {'sy': 1.0 + 0.11 * math.sin(2 * math.pi * t / 2.6), 'pivot': (540.0, 624.0)}
+    ipi = inner('c_ip_isik', 22.5, res=3.2, leak=0.0, tex=0.02)
+    for (x, y) in rope[1:-1]:
+        ipi.hole(oval(x, y + 6, 3.2, 4.2), strength=1.3, color='#FFD58E')
+    ipi.parent = ip; ipi.alpha_fn = lambda t: wave(t, 2)
+    L += [ip, ipi]
     for x in (618, 676, 726, 778, 830):
         w3.hole(rect(x - 4, 854, x + 4, 862, 1.5), strength=1.4, color='#FFDFA0')
     w3.alpha_fn = lambda t: wave(t, 2)
@@ -228,12 +257,13 @@ def build():
         lf.parent = b; lf.alpha_fn = lambda t: wave(t, 2)
         L.append(lf)
     # alacakaranlıkta süzülen birkaç kuş (yavaş)
-    for k, (x0b, y0b, sp_) in enumerate(((300, 470, 9.0), (360, 500, 8.0), (620, 440, -7.0))):
-        bd = Layer(f'c_kus{k}', (x0b - 12, y0b - 8, x0b + 12, y0b + 8), res=3.6, depth=1.0, zpar=1.0, edge=0.3, leak=0.0, tex_amp=0.02, z=26 + k)
-        bd.paper(stroke_path(P([(x0b - 9, y0b - 2), (x0b - 4, y0b - 4), (x0b, y0b + 1), (x0b + 4, y0b - 4), (x0b + 9, y0b - 2)],
-                               closed=False, tension=0.8), 1.4), '#4E4658')
-        bd.anim = (lambda sp_, ph: (lambda t: {'tx': sp_ * (t - T0), 'ty': 2.0 * math.sin(2 * math.pi * t / 1.3 + ph),
-                                               'sy': 1.0 + 0.25 * math.sin(2 * math.pi * t / 0.55 + ph), 'pivot': (x0b, y0b)}))(sp_, k * 1.3)
+    for k, (x0b, y0b, sp_, sc_) in enumerate(((300, 470, 9.0, 1.0), (360, 500, 8.0, 0.9), (620, 440, -7.0, 1.1), (470, 412, 6.5, 1.15),
+                                              (720, 505, -8.0, 0.95), (530, 486, 7.5, 1.05))):
+        bd = Layer(f'c_kus{k}', (x0b - 14 * sc_, y0b - 9 * sc_, x0b + 14 * sc_, y0b + 9 * sc_), res=3.6, depth=1.0, zpar=1.0, edge=0.3, leak=0.0, tex_amp=0.02, z=26 + k)
+        bd.paper(stroke_path(P([(x0b - 10 * sc_, y0b - 2 * sc_), (x0b - 4.5 * sc_, y0b - 4.5 * sc_), (x0b, y0b + sc_), (x0b + 4.5 * sc_, y0b - 4.5 * sc_),
+                                (x0b + 10 * sc_, y0b - 2 * sc_)], closed=False, tension=0.8), 1.6 * sc_), '#4E4658')
+        bd.anim = (lambda sp_, ph, x0b, y0b, per: (lambda t: {'tx': sp_ * (t - T0), 'ty': 2.0 * math.sin(2 * math.pi * t / 1.3 + ph),
+                                               'sy': 1.0 + 0.3 * math.sin(2 * math.pi * t / per + ph), 'pivot': (x0b, y0b)}))(sp_, k * 1.3, x0b, y0b, 0.5 + 0.06 * k)
         L.append(bd)
 
     # ================= YALDIZLI KUTU (çerçeve) =================

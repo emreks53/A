@@ -4,7 +4,7 @@ import zaman as Z
 
 FOTO = os.environ.get('KAPANIS_FOTO', '../kapanis/kapanis_9x16.png')
 # künyenin yeri (fotoğrafa göre ayarlanır): y_top = ilk satırın üstü
-KUNYE_YER = dict(y_top=980)
+KUNYE_YER = dict(y_top=610)                  # vadi/dağ bandı (gökyüzü ve bulutlar çok açık)
 ZOOM = 0.04
 W, H = 1080, 1920
 
@@ -30,8 +30,8 @@ class Kapanis:
         self.grain = [cv2.GaussianBlur(rng.normal(0, 1, (H, W)).astype(np.float32), (0, 0), 0.7) for _ in range(8)]
 
     def frame(self, t):
-        u = np.clip((t - Z.GECIS0) / (Z.BITIS - Z.GECIS0), 0, 1)
-        u = u * u * (3 - 2 * u) * 0.35 + u * 0.65          # neredeyse doğrusal, yumuşak başlangıç/bitiş
+        u = np.clip((t - Z.GECIS0) / (Z.BITIS - 1.1 - Z.GECIS0), 0, 1)   # son 1,1 sn sabit
+        u = u * u * (3 - 2 * u)                              # yumuşak başlar, yumuşak durur
         s = 1.0 + ZOOM * u
         # kaynak koordinatında görünen pencere (merkez sabit, hafif üst-orta odak)
         cw, ch = self.w / s, self.h / s
@@ -39,7 +39,7 @@ class Kapanis:
         sx, sy = W / cw, H / ch
         M = np.float32([[sx, 0, -(cx - cw / 2) * sx], [0, sy, -(cy - ch / 2) * sy]])
         F = cv2.warpAffine(self.im, M, (W, H), flags=cv2.INTER_AREA if sx < 1 else cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
-        g = self.grain[int(round(t * Z.FPS)) % len(self.grain)]
+        g = self.grain[min(int(round(t * Z.FPS)), int(round((Z.BITIS - 1.1) * Z.FPS))) % len(self.grain)]
         lum = F.mean(axis=2, keepdims=True)
         amp = 0.012 * (0.5 + 0.5 * np.sqrt(np.clip(lum, 0, 1)))  # gölgede daha az
         return np.clip(F + g[..., None] * amp, 0, 1)

@@ -37,25 +37,46 @@ def build():
         x = rng.uniform(-200, 1300); y = rng.uniform(-200, 380)
         sky.hole(circle(x, y, rng.uniform(1.3, 2.2)), strength=rng.uniform(0.55, 0.9), color='#E8EEFF')
     L.append(sky)
-    cl = Layer('b_bulut', (-500, 300, 1600, 760), res=0.75, depth=0.14, edge=0.45, leak=0.2, leak_r=8, z=1)
-    bulut(cl, 170, 560, 360, 70, '#E6ECF7', seed=31); bulut(cl, 905, 470, 330, 64, '#E6ECF7', seed=32)
-    bulut(cl, 1350, 620, 300, 60, '#E6ECF7', seed=33); bulut(cl, -320, 430, 280, 56, '#E6ECF7', seed=34)
-    cl.anim = lambda t: {'tx': 13.0 * (t - T0)}
+    cl = Layer('b_bulut', (-700, 300, 1700, 760), res=0.75, depth=0.14, edge=0.7, leak=0.3, leak_r=8, leak_col='#C9D3EA', z=1)
+    for (x, y, w, h, sd) in ((170, 560, 380, 92, 31), (905, 470, 350, 84, 32), (1400, 620, 320, 78, 33), (-330, 430, 300, 72, 34),
+                             (-560, 610, 260, 66, 35), (560, 380, 240, 60, 36), (1250, 330, 280, 64, 37)):
+        bulut(cl, x, y, w, h, '#7D89A9', seed=sd)
+    cl.anim = lambda t: {'tx': -21.0 * (t - T0)}
     L.append(cl)
+    cl2 = Layer('b_bulut2', (-700, 600, 1700, 800), res=0.75, depth=0.2, edge=0.6, leak=0.25, leak_r=8, leak_col='#C9D3EA', z=1.5)
+    for (x, y, w, h, sd) in ((-260, 716, 520, 30, 41), (420, 690, 460, 26, 42), (1040, 724, 560, 32, 43), (1560, 700, 400, 26, 44)):
+        bulut(cl2, x, y, w, h, '#A3AECA', seed=sd)
+    cl2.anim = lambda t: {'tx': -9.0 * (t - T0)}
+    L.append(cl2)
     # ---- uzak tepeler
-    h1 = Layer('b_tepe', (-400, 640, 1500, 1150), res=0.75, depth=0.22, edge=0.4, leak=0.25, leak_r=10, z=2)
+    h1 = Layer('b_tepe', (-400, 640, 1500, 1150), res=0.75, depth=0.30, edge=0.4, leak=0.25, leak_r=10, z=2)
     h1.paper(ridge(-400, 1500, 786, (22, 9, 4), (0.004, 0.013, 0.03), (2.2, 0.4, 1.7), 1150), '#B4C6D6')
     h1.paper(ridge(-400, 1500, 818, (14, 6), (0.006, 0.02), (0.6, 2.4), 1150), '#A6BACB', mode='mul')
     L.append(h1)
     # ---- arka servi sırası (uzak, tek katman)
-    sr = Layer('b_servi_arka', (-400, 330, 1500, 900), res=0.85, depth=0.36, edge=0.5, leak=0.45, leak_r=10, z=3)
-    for x, h, w, sd in ((-150, 380, 80, 1), (-40, 300, 66, 2), (150, 330, 72, 3), (300, 250, 58, 4), (420, 280, 60, 5),
-                        (660, 270, 60, 6), (770, 300, 66, 7), (930, 360, 78, 8), (1060, 290, 64, 9), (1220, 350, 74, 10)):
-        servi(sr, x, 880, h, w, '#8CA3A4', '#7F9799', seed=sd, slits=0.0)
+    sr = Layer('b_servi_arka', (-400, 830, 1500, 900), res=0.85, depth=0.5, edge=0.5, leak=0.45, leak_r=10, z=3.2)
     sr.paper(ridge(-400, 1500, 868, (5, 3), (0.012, 0.04), (0.3, 1.1), 900), '#8CA3A4')
     L.append(sr)
+    for i, (x, h, w, sd) in enumerate(((-150, 380, 80, 1), (-40, 300, 66, 2), (150, 330, 72, 3), (300, 250, 58, 4), (420, 280, 60, 5),
+                                       (660, 270, 60, 6), (770, 300, 66, 7), (930, 360, 78, 8), (1060, 290, 64, 9), (1220, 350, 74, 10))):
+        sa = Layer(f'b_servi_arka{i}', (x - w * 0.75, 880 - h - 24, x + w * 0.75, 892), res=0.85, depth=0.5, edge=0.5, leak=0.45, leak_r=10, z=3.1)
+        servi(sa, x, 884, h + 4, w, '#819A9C', '#768F92', seed=sd, slits=0.0)
+        ph = 0.9 * i + 0.4; per = 3.0 + 0.37 * (i % 4)
+        sa.anim = (lambda ph, per, pv: (lambda t: {'rot': 2.1 * math.sin(2 * math.pi * t / per + ph), 'pivot': pv}))(ph, per, (x, 884))
+        L.append(sa)
+    # alçak sis şeridi: arka servilerin diplerinde, yavaşça sürüklenir (soluk, ince; korku sisi değil, akşam buğusu)
+    ms = Layer('b_sis', (-700, 830, 1700, 912), res=0.75, depth=0.7, edge=0.4, leak=0.0, tex_amp=0.04, z=4.5)
+    rng = np.random.default_rng(17)
+    for (x0m, x1m, ym, sd) in ((-700, 300, 878, 1), (380, 1100, 872, 2), (1180, 1700, 880, 3)):
+        p = rect(x0m, ym, x1m, 910, 8)
+        x = x0m + 20
+        while x < x1m - 20:
+            p = op(p, circle(x, ym + rng.uniform(-2, 4), rng.uniform(10, 17)), 'union'); x += rng.uniform(20, 32)
+        ms.paper(p, '#B7C1D6', alpha=0.5)
+    ms.anim = lambda t: {'tx': -15.0 * (t - T0)}
+    L.append(ms)
     # ---- arka zemin: kabristan (sade şahideler)
-    z1 = Layer('b_z1', (-400, 820, 1500, 1200), res=1.0, depth=0.55, edge=0.55, leak=0.35, leak_r=10, z=4)
+    z1 = Layer('b_z1', (-400, 820, 1500, 1200), res=1.0, depth=0.62, edge=0.55, leak=0.35, leak_r=10, z=4)
     rg1 = ridge(-400, 1500, 872, (6, 3), (0.008, 0.03), (1.1, 0.2), 1200)
     z1.paper(rg1, '#8AA493')
     stones = ((92, 872, 26, 64, -3), (148, 876, 22, 50, 4), (236, 870, 24, 58, -2), (318, 875, 20, 44, 6),
@@ -71,16 +92,16 @@ def build():
         x = rng.uniform(-380, 1480); ot(z1, x, 874 + 4 * math.sin(x * 0.01), 20 * rng.uniform(0.7, 1.2), 4, '#8AA493', seed=k + 70)
     L.append(z1)
     # ---- ön servi ağaçları: ayrı katmanlar, kökten salınır
-    for k, (x, h, w, d, sd, c1, c2) in enumerate(((60, 640, 132, 0.72, 11, '#6F887C', '#637C70'),
-                                                   (1010, 680, 140, 0.74, 12, '#6F887C', '#637C70'),
-                                                   (222, 470, 98, 0.62, 13, '#7D958A', '#71897E'),
-                                                   (862, 500, 104, 0.63, 14, '#7D958A', '#71897E'))):
+    for k, (x, h, w, d, sd, c1, c2) in enumerate(((60, 640, 132, 1.15, 11, '#6F887C', '#637C70'),
+                                                   (1010, 680, 140, 1.15, 12, '#6F887C', '#637C70'),
+                                                   (222, 470, 98, 1.0, 13, '#7D958A', '#71897E'),
+                                                   (862, 500, 104, 1.0, 14, '#7D958A', '#71897E'))):
         by = 1000 if k < 2 else 920
         sv = Layer(f'b_servi{k}', (x - w * 0.7, by - h - 20, x + w * 0.7, by + 10), res=1.05, depth=d, edge=0.55, leak=0.5,
                    leak_r=11, z=5 + (0 if k >= 2 else 2))
         servi(sv, x, by, h, w, c1, c2, seed=sd, slits=0.36, slit_col='#DCE6EE')
         ph = k * 1.7; per = 3.4 + 0.25 * k
-        sv.anim = (lambda ph, per, pv: (lambda t: {'rot': 1.3 * math.sin(2 * math.pi * t / per + ph), 'pivot': pv}))(ph, per, (x, by))
+        sv.anim = (lambda ph, per, pv: (lambda t: {'rot': 2.4 * math.sin(2 * math.pi * t / per + ph), 'pivot': pv}))(ph, per, (x, by))
         L.append(sv)
     # ---- orta zemin: kuyunun bulunduğu düzlem
     z2 = Layer('b_z2', (-500, 880, 1600, 2150), res=1.0, depth=0.95, edge=0.6, leak=0.35, leak_r=10, z=6)
@@ -248,7 +269,7 @@ def build():
         o = Layer(f'b_ot{k}', (x0g - 210, yg - 480, x0g + 210, yg + 30), res=0.9, depth=1.5, edge=0.45, leak=0.4, leak_r=8, z=30 + k)
         ot(o, x0g, yg, h, n, '#1B2622', seed=k + 90, spread=130)
         ph = rng.uniform(0, 6.28); per = rng.uniform(2.6, 3.3)
-        o.anim = (lambda ph, per, pv: (lambda t: {'rot': 2.2 * math.sin(2 * math.pi * t / per + ph), 'pivot': pv}))(ph, per, (x0g, yg))
+        o.anim = (lambda ph, per, pv: (lambda t: {'rot': 3.0 * math.sin(2 * math.pi * t / per + ph), 'pivot': pv}))(ph, per, (x0g, yg))
         L.append(o)
     import zlib
     for l in L: l.seed = zlib.crc32(l.name.encode()) % 100000       # süreçten bağımsız, sabit doku
@@ -265,17 +286,26 @@ def build():
 
     def cam(t):
         a = seg(t, T0, 12.30, lambda x: x)
-        Z = 1.0 + 0.04 * a; cx = 560 - 26 * a; cy = 960 - 22 * a
+        u = seg(t, T0, T1, lambda x: x)
+        Z = 1.0 + 0.04 * a; cx = 690 - 170 * u; cy = 945 + 60 * u      # yanal kayış + hafif iniş (yukarı değil)
         j = ease_io((t - 12.30) / 1.85) if t > 12.30 else 0.0
         Z *= 1 + 0.6 * j
-        cy = lerp(cy, 966, j); cx = lerp(cx, 540, j)
-        return {'cx': cx, 'cy': cy, 'Z': Z, 'k': 0.2 * a + 0.1 * j}      # derinlik farkı: itmede katmanlar ayrışır (paralaks)
+        return {'cx': cx, 'cy': cy, 'Z': Z, 'k': 0.06 * a + 0.24 * j}      # derinlik farkı: itmede katmanlar ayrışır (paralaks)
     camera = Camera(cam)
 
     def backlight(t, cs):
-        BL = bl_grad((0.17, 0.20, 0.38), (0.085, 0.095, 0.13), mid=(0.21, 0.22, 0.35), midy=0.44)
+        # alacakaranlık: ufukta aydınlık bir şerit (siluetler ona karşı okunur), zemin hızla kararır; ufuk çizgisine bağlı
+        cx_, cy_, Z_, k_ = cs
+        So = Z_ * (1 + k_ * 0.5)
+        Yd = (H / 2 + (cy_ - H / 2) * 0.5) + (motor._BYY - H / 2) / So
+        pts = [(-400, (0.21, 0.26, 0.50)), (300, (0.26, 0.30, 0.55)), (560, (0.36, 0.36, 0.57)), (800, (0.52, 0.45, 0.58)),
+               (870, (0.48, 0.41, 0.52)), (930, (0.23, 0.23, 0.30)), (1040, (0.13, 0.14, 0.19)), (1400, (0.095, 0.105, 0.145)),
+               (2400, (0.08, 0.09, 0.12))]
+        BL = np.zeros(Yd.shape + (3,), np.float32)
+        for c_ in range(3):
+            BL[..., c_] = np.interp(Yd, [p[0] for p in pts], [p[1][c_] for p in pts])
         # batı ufkunda solgun sıcaklık (sol alçak; yukarıdan değil)
-        hx, hy = screen_pt(cs, 0.22, 0.22, -40, 800)
+        hx, hy = screen_pt(cs, 0.30, 0.30, -40, 800)
         BL = bl_ellipse(BL, hx, hy, 760, 300, (0.34, 0.22, 0.20), k=1.0, power=1.4)
         # kuyunun çevresi: soğuk, hafif loş
         wx, wy = screen_pt(cs, 0.97, 0.97, 540, 992)
@@ -301,7 +331,7 @@ def build():
             mk = cv2.GaussianBlur(mk, (0, 0), 2.2 * S)
             yy = np.clip((motor._BYY - (dy - 200 * S)) / (420 * S), 0, 1)
             col = mix((1.0, 0.86, 0.66), (1.0, 0.80, 0.56), yy[..., None])
-            BL = BL + (mk * 0.74 * o * br)[..., None] * col
+            BL = BL * (1 - (mk * o * 0.6)[..., None]) + (mk * 0.74 * o * br)[..., None] * col   # açıklıkta gök ışığı değil, öte âlemin ışığı
             BL = bl_ellipse(BL, dx, dy + 30 * S, 230 * S, 330 * S, (1.0, 0.80, 0.55), k=0.10 * o, power=1.6)
             g_ = seg(t, 12.35, 13.9)
             BL = bl_ellipse(BL, dx, wy + 30 * S, lerp(220, 560, g_) * S, lerp(50, 130, g_) * S, (1.0, 0.80, 0.56), k=0.2 * o, power=1.5)
