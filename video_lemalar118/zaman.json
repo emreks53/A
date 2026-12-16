@@ -124,19 +124,13 @@
   {
    "t": 19.0,
    "tur": "yolculuk",
-   "ack": "kamera adamla kayar",
-   "ana": true
-  },
-  {
-   "t": 20.6,
-   "tur": "acilim",
-   "ack": "uzakta Ravza görünür",
+   "ack": "kamera adamla kayar; uzakta Ravza",
    "ana": true
   },
   {
    "t": 22.9,
    "tur": "kesme",
-   "ack": "diz çökmüş adam, tesbih",
+   "ack": "diz çökmüş adam, tesbih; uzakta Ravza",
    "ana": true
   },
   {
@@ -176,15 +170,15 @@
    "ana": true
   },
   {
-   "t": 38.9,
-   "tur": "guvercin",
-   "ack": "güvercinler",
+   "t": 39.6,
+   "tur": "kesme",
+   "ack": "adama yakın plan; uzakta Ravza",
    "ana": true
   },
   {
-   "t": 39.6,
-   "tur": "kesme",
-   "ack": "adama yakın plan",
+   "t": 40.3,
+   "tur": "guvercin",
+   "ack": "güvercinler Ravza'nın üstünden",
    "ana": true
   },
   {

@@ -147,6 +147,12 @@ def govde_diz(k, renk='civit', kusak='kusak', basrenk=None):
     p = yumusak_yol(DIZ_CUBBE, True, 0.42)
     koyu = ton(C(renk), -0.28)
     k.boya(p, renk, mod='dikey', vurus_w=3.2, sapma=0.06, yogunluk=2.0, uzunluk=(4, 10), isik=(-50, 100))
+    # beyaz entari: kuşağın altından ön açıklık boyunca kucağa iner (ayakta pozdaki şeridin devamı)
+    en = yumusak_yol([(29, -110), (36.5, -110), (40, -88), (58, -71), (82, -57), (79, -52), (55, -64), (35, -80), (30, -96)], True, 0.3)
+    k.c.save(); k.c.clipPath(p, skia.ClipOp.kIntersect, True)
+    k.beyaz_boya(en, yon='dikey', vurus_w=2.0)
+    k.cizgi(en, ton(C('entari'), -0.25)[:3] + (180,), w=0.9)
+    k.c.restore()
     for a, b, c_ in [((-24, -106), (-30, -60), (-40, -6)), ((20, -84), (56, -40), (92, -8)), ((0, -100), (30, -40), (52, -4))]:
         q = skia.Path(); q.moveTo(*a); q.quadTo(*b, *c_)
         k.cizgi(q, koyu[:3] + (115,), w=1.5)

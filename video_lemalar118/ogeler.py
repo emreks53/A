@@ -349,7 +349,7 @@ def minare(k, x, by, h, w, seed=0):
             k.doldur(yol([(xx - sw * 0.03, yy - w * 0.25), (xx + sw * 0.03, yy - w * 0.25), (xx + sw * 0.03, yy - w * 0.45), (xx - sw * 0.03, yy - w * 0.45)]), 'kirmizi')
         k.altin(kor, w=0.8)
     # pencereler
-    for yy in (by - h * 0.15, by - h * 0.58):
+    for yy in (by - h * 0.23, by - h * 0.58):   # alttaki pencere kaidenin bandının üstünde kalır
         kemer_pencere(k, x, yy, w * 0.28, w * 0.55, cerceve=None)
     # külah: soğanımsı beyaz
     ky = by - h * 0.82

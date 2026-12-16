@@ -82,14 +82,20 @@ def cicek_tarlasi(sahne, satirlar, x0, x1, seed=0, turler=('lale', 'karanfil', '
                            rot=salin(r.uniform(2.2, 3.0), r.uniform(1.6, 2.4), r.random())))
     return havuz
 
-BULUT_HIZ = 2.0
-def bulut_dugumleri(kat, liste, t0, seed=0):
-    """liste: [(x, y, L, t, hiz)]"""
+BULUT_HIZ = 4.2
+def bulut_ozellik(liste, seed=0):
+    """her bulut için (sprite tohumu, salınım periyodu, faz): rastgele dizi kapalı bulutlarda da tüketilir"""
     r = np.random.default_rng(seed)
-    for (x, y, L, tt, v) in liste:
-        sp = sp_bulut(L, tt, int(r.integers(0, 6)))
+    return [(int(r.integers(0, 6)), r.uniform(5, 8), r.random()) for _ in liste]
+
+def bulut_dugumleri(kat, liste, t0, seed=0):
+    """liste: [(x, y, L, t, hiz[, acik])] — acik=0 olan bulut çizilmez"""
+    for b, (sd, per, faz) in zip(liste, bulut_ozellik(liste, seed)):
+        x, y, L, tt, v = b[:5]
+        if len(b) > 5 and not b[5]: continue
+        sp = sp_bulut(L, tt, sd)
         kat.ekle(Dugum(sp, x=(lambda x, v: (lambda t: x + BULUT_HIZ * v * (t - t0)))(x, v),
-                       y=salin(2.5, r.uniform(5, 8), r.random(), y)))
+                       y=salin(2.5, per, faz, y)))
 
 def guvercin_suru(kat, t0, t1, yol_fn, n=3, sc=1.0, seed=0, flip=False):
     """yol_fn(u, i) -> (x, y): u=0..1 uçuş ilerlemesi; her kuş farklı fazda kanat çırpar"""

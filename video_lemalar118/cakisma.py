@@ -10,9 +10,9 @@ from figur import Figur
 
 RAVZA = {  # sahne: [(D, cx, by, s, minareli)]  — katman (yazar) koordinatında
     2: [(1000, 540, 1000, 1.0, True)],
-    4: [(1800, 1250, 990, 0.62, True)],
-    5: [(1000, S.RV5_X, 1002, 0.95, True)],
-    6: [(1000, S.RV5_X, 1002, 0.95, True)],
+    4: [(S.RV4['D'], S.RV4['x'], S.RV4['y'], S.RV4['s'], True)],
+    5: [(S.RV5['D'], S.RV5['x'], S.RV5['y'], S.RV5['s'], True)],
+    6: [(S.RV5['D'], S.RV5['x'], S.RV5['y'], S.RV5['s'], True)],
     7: [(1000, 540, 962, 0.92, True)],
     8: [(2000, 545, 800, 0.30, True)],
 }

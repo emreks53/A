@@ -250,9 +250,12 @@ class Katman:
         # kâğıt lif dokusu (yalnız boyalı piksellerde) + çok yumuşak perdah dalgası
         a = img[..., 3:4] / 255
         lif = ndimage.gaussian_filter(r.normal(0, 1, (H, W)).astype(np.float32), (0.6 * self.res, 2.2 * self.res))
-        lif /= (lif.std() + 1e-6)
+        lif = np.clip((lif - lif.mean()) / max(float(lif.std()), 0.05), -4, 4)
         dal = ndimage.gaussian_filter(r.normal(0, 1, (H // 8 + 1, W // 8 + 1)).astype(np.float32), 6)
-        dal = ndimage.zoom(dal / (dal.std() + 1e-6), (H / dal.shape[0], W / dal.shape[1]), order=1)[:H, :W]
+        dal = dal - dal.mean()                       # küçük sprite'ta alan neredeyse sabit: ortalama çıkarılmazsa
+        dal = dal / max(float(dal.std()), 0.05)      # bölme onu ±yüzlerce kat büyütür (siyah/beyaz gül hatası)
+        dal = np.clip(dal, -3, 3)
+        dal = ndimage.zoom(dal, (H / dal.shape[0], W / dal.shape[1]), order=1)[:H, :W]
         mod = 1 + kagit * 0.5 * lif + perdah * dal
         img[..., :3] = np.clip(img[..., :3] * mod[..., None], 0, 255)
         self.arr = img.astype(np.uint8)

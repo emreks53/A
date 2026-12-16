@@ -1,0 +1,153 @@
+# bulut_yerlestir.py — bulut kurdelelerinin yerini render tabanlı tarayarak seçer, bulutlar.json'a yazar.
+# Her dünya (aynı bulut listesini kullanan sahneler) için 0.1 sn arayla gök ve bulut katmanları dışındaki her şey
+# (ağaç, kubbe, minare, kapı, figür, zemin) 1/4 ölçekte çizilir; maske ~28 px (tam boy) genişletilir.
+# Bulutlar büyükten küçüğe tek tek yerleştirilir: hiçbir karede engele ya da önceki bir buluta değmeyen adaylar
+# arasından, karede az bulut olan anlarda görünen ve öbür bulutlardan uzak duranı seçilir.
+# kullanım: python3 bulut_yerlestir.py [dünya ...]   (dünyalar: k1 k9 k10 k11 d2 d4 d5 d7 d8)
+import sys, json, os, math, numpy as np, skia, cv2
+from multiprocessing import Pool
+import sahneler as S
+import dunya
+from motor import W, H
+
+SC = 0.25            # maske ölçeği
+GEN = 7              # engel genişletme (maske pikseli; tam boyda ~28 px)
+BGEN = 4             # buluttan buluta pay
+ADIM = 0.1
+def agirlik(n, tavan):
+    """karede zaten n bulut varken bir tane daha görünmesinin değeri (tavan: gök alanına göre en çok bulut)"""
+    return [1.0, 1.0, 0.85, 0.55][n] if n < tavan else -0.8 * (n - tavan + 1)
+DUNYALAR = {'k1': [1], 'k9': [9], 'k10': [10], 'k11': [11], 'd2': [2], 'd4': [4], 'd5': [5, 6], 'd7': [7], 'd8': [8]}
+MW, MH = int(W * SC), int(H * SC)
+
+def _maske(arg):
+    i, ts = arg
+    S.OLAY.clear()
+    sh = S.SAHNELER[i - 1]()
+    out = []
+    for t in ts:
+        surf = skia.Surface(MW, MH); cv = surf.getCanvas(); cv.clear(skia.Color(0, 0, 0, 0))
+        cv.scale(SC, SC)
+        for D, d in sh.katmanlar:
+            if D in (8000, 5000): continue
+            s, ox, oy = sh.matris(D, t)
+            cv.save(); cv.translate(W / 2 + ox, H / 2 + oy); cv.scale(s, s); cv.translate(-W / 2, -H / 2)
+            d.ciz(cv, t, 1.0); cv.restore()
+        a = surf.makeImageSnapshot().toarray(colorType=skia.kRGBA_8888_ColorType)[..., 3]
+        m = (a > 40).astype(np.uint8)
+        m = cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * GEN + 1, 2 * GEN + 1)))
+        out.append(m)
+    return np.array(out)
+
+def kareler(sahneler):
+    """[(sahne, t, kamera matrisi D=5000)], maskeler"""
+    isler = []
+    for i in sahneler:
+        sh = S.SAHNELER[i - 1]()
+        ts = list(np.arange(sh.t0, sh.t1 - 1e-6, ADIM))
+        for k in range(0, len(ts), 12):
+            isler.append((i, ts[k:k + 12]))
+    with Pool(4) as p:
+        parcalar = p.map(_maske, isler)
+    bilgi = []
+    for (i, ts) in isler:
+        sh = S.SAHNELER[i - 1]()
+        for t in ts:
+            bilgi.append((i, t, sh.t0, sh.matris(5000, t)))
+    return bilgi, np.concatenate(parcalar)
+
+def sablon(sp, s):
+    a = sp.arr[..., 3].astype(np.float32) / 255
+    w = max(1, int(round(a.shape[1] / sp.res * s * SC))); h = max(1, int(round(a.shape[0] / sp.res * s * SC)))
+    return (cv2.resize(a, (w, h), interpolation=cv2.INTER_AREA) > 0.25).astype(np.float32)
+
+def yerlestir(ad):
+    seed, liste = S.bulut_listesi(ad)
+    liste = [tuple(b[:5]) for b in S.BULUT_VARSAYILAN[ad][1]]
+    oz = dunya.bulut_ozellik(liste, seed)
+    bilgi, M = kareler(DUNYALAR[ad])
+    nF = len(bilgi)
+    tavan = int(np.clip(round((1 - M.mean()) / 0.08), 1, 4))
+    print(f'{ad}: {nF} kare, engel oranı %{M.mean() * 100:.1f}, karede en çok {tavan} bulut', flush=True)
+    dolu = np.zeros_like(M)                          # yerleşmiş bulutlar (genişletilmiş)
+    say = np.zeros(nF)                               # karede görünen bulut sayısı
+    merkezler = [[] for _ in range(nF)]
+    xs = np.arange(-1700, 2900, 10.0); ys = np.arange(170, 660, 10.0)
+    sira = sorted(range(len(liste)), key=lambda j: -liste[j][2] * liste[j][3])
+    sonuc = [None] * len(liste)
+    for j in sira:
+        x0, y0, L, tt, v = liste[j]
+        sp = dunya.sp_bulut(L, tt, oz[j][0])
+        bw, bh = sp.arr.shape[1] / sp.res, sp.arr.shape[0] / sp.res
+        lx = sp.ox - sp.pivot[0]; ly = sp.oy - sp.pivot[1]
+        cak = np.zeros((len(ys), len(xs))); gor = np.zeros((len(ys), len(xs))); puan = np.zeros((len(ys), len(xs)))
+        sab = {}
+        for f, (i, t, t0, (s, ox, oy)) in enumerate(bilgi):
+            ks = round(s, 2)
+            if ks not in sab: sab[ks] = sablon(sp, ks)
+            tp = sab[ks]; th, tw = tp.shape
+            P = max(th, tw) + 2
+            eng = np.pad(np.maximum(M[f], dolu[f]).astype(np.float32), P)
+            kor = cv2.matchTemplate(eng, tp, cv2.TM_CCORR)
+            X = xs + dunya.BULUT_HIZ * v * (t - t0) + lx
+            sx = (W / 2 + s * (X - W / 2) + ox) * SC
+            sy = (H / 2 + s * (ys + ly - H / 2) + oy) * SC
+            ix = np.round(sx).astype(int) + P; iy = np.round(sy).astype(int) + P
+            okx = (ix >= 0) & (ix < kor.shape[1]); oky = (iy >= 0) & (iy < kor.shape[0])
+            ixc = np.clip(ix, 0, kor.shape[1] - 1); iyc = np.clip(iy, 0, kor.shape[0] - 1)
+            k = kor[iyc[:, None], ixc[None, :]] * (oky[:, None] & okx[None, :])
+            cak += k
+            # görünürlük: kurdelenin en az %60'ı karede
+            vx = (np.minimum(sx + tw, MW) - np.maximum(sx, 0)) / tw > 0.6
+            vy = (sy >= 0) & (sy + th <= MH)
+            g = vy[:, None] & vx[None, :]
+            gor += g
+            # öbür bulutlara uzaklık (tam boy px)
+            cxs = (sx + tw / 2) / SC; cys = (sy + th / 2) / SC
+            if merkezler[f]:
+                d = np.full((len(ys), len(xs)), 1e9); sira_ = np.zeros((len(ys), len(xs)), bool)
+                for (mx, my) in merkezler[f]:
+                    dx = np.abs(cxs[None, :] - mx); dy = np.abs(cys[:, None] - my)
+                    d = np.minimum(d, np.hypot(dx, dy * 1.2))
+                    sira_ |= (dy < 70) & (dx < 1100)         # aynı hizada yan yana dizilmesin
+                yay = np.where(sira_, -1.0, np.clip(d / 420, 0, 1))
+            else:
+                yay = 1.0
+            ag = agirlik(int(say[f]), tavan)
+            puan += g * (ag * (0.3 + 0.7 * yay) if ag > 0 else ag)
+            # kenarda yarım kalan kurdele (yalnız kıvrımı görünen) hafif cezalı
+            kism = (np.minimum(sx + tw, MW) - np.maximum(sx, 0)) / tw
+            puan -= 0.3 * (vy[:, None] & ((kism > 0.02) & (kism <= 0.6))[None, :])
+        gecerli = (cak < 0.5) & (gor > 0) & (puan > 0.05 * nF)
+        if not gecerli.any():
+            print(f'  bulut {j} (L={L}) yer bulunamadı → kapalı', flush=True)
+            sonuc[j] = [x0, y0, L, tt, v, 0]; continue
+        p = np.where(gecerli, puan * (1 - 0.15 * (ys < 215))[:, None], -1)
+        iy, ix = np.unravel_index(np.argmax(p), p.shape)
+        x, y = float(xs[ix]), float(ys[iy])
+        sonuc[j] = [x, y, L, tt, v]
+        # yerleşen bulutu kareye işle
+        for f, (i, t, t0, (s, ox, oy)) in enumerate(bilgi):
+            tp = sab[round(s, 2)]; th, tw = tp.shape
+            X = x + dunya.BULUT_HIZ * v * (t - t0) + lx
+            px = int(round((W / 2 + s * (X - W / 2) + ox) * SC)); py = int(round((H / 2 + s * (y + ly - H / 2) + oy) * SC))
+            if px + tw <= 0 or px >= MW or py + th <= 0 or py >= MH: continue
+            m = np.zeros((MH, MW), np.uint8)
+            x0_, y0_ = max(px, 0), max(py, 0); x1_, y1_ = min(px + tw, MW), min(py + th, MH)
+            m[y0_:y1_, x0_:x1_] = tp[y0_ - py:y1_ - py, x0_ - px:x1_ - px] > 0
+            m = cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * BGEN + 1, 2 * BGEN + 1)))
+            dolu[f] |= m
+            vx = (min(px + tw, MW) - max(px, 0)) / tw > 0.6
+            if vx and py >= 0 and py + th <= MH:
+                say[f] += 1; merkezler[f].append(((px + tw / 2) / SC, (py + th / 2) / SC))
+        print(f'  bulut {j} (L={L}, v={v}): ({x0},{y0}) → ({x:.0f},{y:.0f})  görünür %{gor[iy, ix] / nF * 100:.0f}', flush=True)
+    print(f'  karede bulut: ort {say.mean():.2f}, en az {int(say.min())}, hiç bulutsuz kare %{(say == 0).mean() * 100:.0f}', flush=True)
+    return sonuc
+
+if __name__ == '__main__':
+    adlar = sys.argv[1:] or list(DUNYALAR)
+    yol = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bulutlar.json')
+    mevcut = json.load(open(yol, encoding='utf-8')) if os.path.exists(yol) else {}
+    for ad in adlar:
+        mevcut[ad] = yerlestir(ad)
+        json.dump(mevcut, open(yol, 'w', encoding='utf-8'), indent=1)
