@@ -44,6 +44,9 @@ BULUT_VARSAYILAN = {
     'd8': (12, [(-200, 230, 260, 15, 8), (380, 130, 220, 14, 7), (860, 260, 250, 15, 9), (1300, 160, 220, 14, 8), (150, 420, 210, 13, 9), (1050, 470, 200, 12, 10)]),
 }
 for _k in ('k1', 'k9', 'k10', 'k11'): BULUT_VARSAYILAN[_k] = BULUT_VARSAYILAN['kapi']
+# ek, kısa kurdeleler (örnek görselde karede ~5 bulut): yerleri yine bulut_yerlestir.py seçer
+for _k, (_sd, _l) in list(BULUT_VARSAYILAN.items()):
+    BULUT_VARSAYILAN[_k] = (_sd, _l + [(0, 300, 190, 13, 10), (0, 300, 170, 12, 11), (0, 300, 210, 13, 9), (0, 300, 160, 12, 12)])
 _BJ = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bulutlar.json')
 BULUTLAR = json.load(open(_BJ, encoding='utf-8')) if os.path.exists(_BJ) else {}
 
@@ -100,20 +103,20 @@ def kapi_dunyasi(sh, t0, ic_ravza=False, vinyet=None, kanat_acilis=None, bulut='
         if ic_ravza and 1530 < x < 1980:
             r.random(); continue
         if r.random() < 0.5:
-            ic.ekle(Dugum(sp_selvi(int(r.uniform(430, 520)), 64, i % 4), x=x + r.normal(0, 20), y=1000, rot=salin(1.4, 4.5, r.random())))
+            ic.ekle(Dugum(sp_selvi(int(r.uniform(430, 520)), 64, i % 4), x=x + r.normal(0, 20), y=1000, rot=salin(1.7, 3.5, r.random())))
         else:
-            ic.ekle(Dugum(sp_hurma(int(r.uniform(330, 380)), i % 3), x=x + r.normal(0, 20), y=990, rot=salin(1.9, 5.0, r.random())))
+            ic.ekle(Dugum(sp_hurma(int(r.uniform(330, 380)), i % 3), x=x + r.normal(0, 20), y=990, rot=salin(2.2, 3.8, r.random())))
     # dış bahçe (duvarın solu)
     db = sh.katman(1150)
     for i, x in enumerate([-560, -330, -90, 160, 420, 700, 960]):
         if i % 2 == 0 and x < 300:      # adamın yolunun ardında hurma yok (taç başın çevresinde hale gibi açılıyordu)
-            db.ekle(Dugum(sp_hurma(int(330 + 30 * (i % 3)), i % 3), x=x, y=1000, rot=salin(1.9, 4.8, i * 0.21)))
+            db.ekle(Dugum(sp_hurma(int(330 + 30 * (i % 3)), i % 3), x=x, y=1000, rot=salin(2.2, 3.7, i * 0.21)))
         else:
-            db.ekle(Dugum(sp_selvi(int(520 + 30 * (i % 3)), 70, i % 4), x=x, y=1000, rot=salin(1.4, 4.2, i * 0.17)))
+            db.ekle(Dugum(sp_selvi(int(520 + 30 * (i % 3)), 70, i % 4), x=x, y=1000, rot=salin(1.7, 3.3, i * 0.17)))
     on_bahce = sh.katman(1000)
     for i, x in enumerate(np.arange(-640, 1100, 235)):
         on_bahce.ekle(Dugum(sp_cit(180, 62, i % 3), x=x, y=1000))
-        on_bahce.ekle(Dugum(sp_gul_cali(120, 80, i % 4), x=x + 205, y=1000, rot=salin(1.9, 3.4, i * 0.3)))
+        on_bahce.ekle(Dugum(sp_gul_cali(120, 80, i % 4), x=x + 205, y=1000, rot=salin(2.2, 3.4, i * 0.3)))
     # duvar + taç kapı
     def duvar_ciz(k):
         duvar(k, DUVAR_X0, DUVAR_X1, G, 330, seed=4)
@@ -201,11 +204,11 @@ def sahne2():
     gok_katmani(sh, T0, 'd2')  # minare/alemle hiç kesişmez (cakisma.py)
     arka = sh.katman(1250)
     for i, x in enumerate([-180, 60, 1020, 1260]):
-        arka.ekle(Dugum(sp_hurma(int(360 + 25 * (i % 2)), i % 3), x=x, y=1002, rot=salin(1.9, 4.6, i * 0.27)))
+        arka.ekle(Dugum(sp_hurma(int(360 + 25 * (i % 2)), i % 3), x=x, y=1002, rot=salin(2.2, 3.6, i * 0.27)))
     rv = onbellek('r2_ravza', lambda: parca(lambda k: ravza(k, 540, G, 1.0, True, seed=5), 180, 330, 900, G + 4, 1.6, (0, 0), 5))
     ana = sh.katman(1000)
     for x, h, sd in [(118, 610, 1), (962, 600, 2), (-110, 560, 3), (1190, 560, 0)]:
-        ana.ekle(Dugum(sp_selvi(h, 72, sd), x=x, y=G + 2, rot=salin(1.4, 4.4, sd * 0.3)))
+        ana.ekle(Dugum(sp_selvi(h, 72, sd), x=x, y=G + 2, rot=salin(1.7, 3.5, sd * 0.3)))
     ana.ekle(Dugum(rv))
     def hv(k):
         p = yol([(-700, G - 2), (1800, G - 2), (1800, G + 40), (-700, G + 40)])
@@ -255,7 +258,7 @@ def sahne3():
     mk = sh.katman(3000)
     mk.ekle(Dugum(mz))
     for j, (x, h) in enumerate([(250, 300), (330, 360), (760, 340), (840, 290)]):   # pencereden görünen selviler rüzgârla salınır
-        mk.ekle(Dugum(sp_selvi(h, 46, int(x) % 4 + 20), x=x, y=752, rot=salin(1.6, 3.6 + 0.5 * j, 0.23 * j)))
+        mk.ekle(Dugum(sp_selvi(h, 46, int(x) % 4 + 20), x=x, y=752, rot=salin(1.6, 3.0 + 0.3 * j, 0.23 * j)))
     def duvar_ic(k):
         ic_duvar(k, -320, 1400, -320, G, 700)
         pencere_cerceve(k, 540, 640, 300, 420)
@@ -324,10 +327,10 @@ def sahne4():
     for i, x in enumerate(np.arange(-500, 2300, 200)):
         h = int(r.uniform(380, 460)); xx = x + r.normal(0, 18); faz = r.random()
         if not serbest_mi([(kam4, T0, T1)], 1300, xx, 34, _engel4): continue
-        sv.ekle(Dugum(sp_selvi(h, 62, i % 4), x=xx, y=1000, rot=salin(1.4, 4.2, faz)))
+        sv.ekle(Dugum(sp_selvi(h, 62, i % 4), x=xx, y=1000, rot=salin(1.7, 3.3, faz)))
     ana = sh.katman(1000)
     for i, x in enumerate(np.arange(-400, 2700, 150)):
-        ana.ekle(Dugum(sp_gul_cali(130, 86, (i % 4) + 10, n=5, s=17), x=x + r.normal(0, 10), y=G + 2, rot=salin(1.7, 3.3, r.random())))
+        ana.ekle(Dugum(sp_gul_cali(130, 86, (i % 4) + 10, n=5, s=17), x=x + r.normal(0, 10), y=G + 2, rot=salin(2.0, 3.3, r.random())))
     zm = zemin_sp('yol4', -700, 3000, G - 8, 2600, yol_ust=(G - 6, G + 44), res=1.25)
     ana.ekle(Dugum(zm))
     ana.ekle(adam().yuruyen(x_adam, y=G + 18))
@@ -352,17 +355,18 @@ def kam5(t):
     T0 = 22.9
     a = min(t - T0, 5.5) / 5.5
     z = lerp(1.10, 1.25, a) + 0.015 * max(0.0, t - 28.4)
-    cx = lerp(560, 600, a)
-    cx = lerp(cx, cx + 60, smooth((t - 28.4) / 4.8))
+    cx = lerp(540, 620, a)                                       # yavaş yana süzülme (paralaks)
+    cx = lerp(cx, cx + 40, smooth((t - 28.4) / 4.8))            # yola kayar; adam kadrajda kalır
     u = yolculuk_u(t, 33.7, 36.9, 1.2, 2.0)
     cx = lerp(cx, 885, u); z = lerp(z, 1.56, u)
     z += 0.035 * max(0.0, t - 36.9)
+    e = max(0.0, t - 36.9); cx += 18 * e * smooth(e / 1.2)
     return cx, 1000 - 92 / z, z
 
 def kam6(t):
     T0 = 39.6
     a = (t - T0) / 5.6
-    z = lerp(1.24, 1.42, a); cx = lerp(605, 640, a)
+    z = lerp(1.24, 1.42, a); cx = lerp(555, 600, a)
     v = yolculuk_u(t, 43.9, 45.6, 0.6, 0.9)
     cx = lerp(cx, 900, v)
     return cx, 1000 - 92 / z, z
@@ -410,20 +414,20 @@ def dunya5(sh, t0, guller, cek):
     uz.ekle(Dugum(uzak_bant('5', -900, 2700, BANT5_UST, 1130)))
     uz.ekle(Dugum(sp_ravza_uzak(), x=RV5['x'], y=RV5['y']))
     # Ravza'nın sağında, aynı uzak bantta selvi ve hurma (örnek görseldeki gibi yanında selvi)
-    uz.ekle(Dugum(sp_selvi(330, 52, 2), x=RV5['x'] + 236, y=RV5['y'] + 4, rot=salin(1.2, 4.6, 0.4)),
-            Dugum(sp_hurma(300, 1), x=RV5['x'] + 400, y=RV5['y'] + 6, rot=salin(1.6, 5.1, 0.7)),
-            Dugum(sp_selvi(300, 50, 3), x=RV5['x'] + 520, y=RV5['y'] + 4, rot=salin(1.2, 4.1, 0.1)))
+    uz.ekle(Dugum(sp_selvi(330, 52, 2), x=RV5['x'] + 236, y=RV5['y'] + 4, rot=salin(1.5, 3.6, 0.4)),
+            Dugum(sp_hurma(300, 1), x=RV5['x'] + 400, y=RV5['y'] + 6, rot=salin(1.8, 3.9, 0.7)),
+            Dugum(sp_selvi(300, 50, 3), x=RV5['x'] + 520, y=RV5['y'] + 4, rot=salin(1.5, 3.3, 0.1)))
     pl = sh.katman(1250)
     r = np.random.default_rng(9)
     for i, x in enumerate(np.arange(-300, 2900, 260)):
         h = int(r.uniform(320, 380)); xx = x + r.normal(0, 30); faz = r.random()
         if not serbest_mi(KAM56, 1250, xx, 0.48 * h, _engel5): continue
-        pl.ekle(Dugum(sp_hurma(h, i % 3), x=xx, y=1002, rot=salin(1.9, 4.8, faz)))
+        pl.ekle(Dugum(sp_hurma(h, i % 3), x=xx, y=1002, rot=salin(2.2, 3.7, faz)))
     sv = sh.katman(1100)
     for i, x in enumerate(np.arange(-200, 3000, 230)):
         h = int(r.uniform(470, 540)); xx = x + r.normal(0, 16); faz = r.random()
         if not serbest_mi(KAM56, 1100, xx, 36, _engel5): continue
-        sv.ekle(Dugum(sp_selvi(h, 66, i % 4), x=xx, y=1002, rot=salin(1.4, 4.3, faz)))
+        sv.ekle(Dugum(sp_selvi(h, 66, i % 4), x=xx, y=1002, rot=salin(1.7, 3.4, faz)))
     ana = sh.katman(1000)
     for i, x in enumerate(np.arange(-500, 1960, 190)):
         ana.ekle(Dugum(sp_cit(176, 64, i % 3 + 4), x=x, y=G + 4))
@@ -478,10 +482,10 @@ def sahne7():
     r = np.random.default_rng(15)
     pl = sh.katman(1300)
     for i, x in enumerate([-900, -620, -360, 1440, 1700, 1980]):
-        pl.ekle(Dugum(sp_hurma(int(r.uniform(330, 390)), i % 3), x=x, y=962, rot=salin(1.9, 4.8, r.random())))
+        pl.ekle(Dugum(sp_hurma(int(r.uniform(330, 390)), i % 3), x=x, y=962, rot=salin(2.2, 3.7, r.random())))
     sv = sh.katman(1080)
     for i, x in enumerate([-760, -480, 150, 930, 1560, 1840]):
-        sv.ekle(Dugum(sp_selvi(int(r.uniform(500, 580)), 70, i % 4), x=x, y=962, rot=salin(1.4, 4.3, r.random())))
+        sv.ekle(Dugum(sp_selvi(int(r.uniform(500, 580)), 70, i % 4), x=x, y=962, rot=salin(1.7, 3.4, r.random())))
     ana = sh.katman(1000)
     rv = onbellek('r7_ravza', lambda: parca(lambda k: ravza(k, 0, 0, 0.92, True, seed=17), -270, -640, 270, 4, 1.4, (0, 0), 17))
     ana.ekle(Dugum(rv, x=540, y=962))

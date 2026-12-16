@@ -16,7 +16,7 @@ BGEN = 4             # buluttan buluta pay
 ADIM = 0.1
 def agirlik(n, tavan):
     """karede zaten n bulut varken bir tane daha görünmesinin değeri (tavan: gök alanına göre en çok bulut)"""
-    return [1.0, 1.0, 0.85, 0.55][n] if n < tavan else -0.8 * (n - tavan + 1)
+    return [1.0, 1.0, 0.85, 0.7, 0.55][n] if n < tavan else -0.8 * (n - tavan + 1)
 DUNYALAR = {'k1': [1], 'k9': [9], 'k10': [10], 'k11': [11], 'd2': [2], 'd4': [4], 'd5': [5, 6], 'd7': [7], 'd8': [8]}
 MW, MH = int(W * SC), int(H * SC)
 
@@ -67,7 +67,7 @@ def yerlestir(ad):
     oz = dunya.bulut_ozellik(liste, seed)
     bilgi, M = kareler(DUNYALAR[ad])
     nF = len(bilgi)
-    tavan = int(np.clip(round((1 - M.mean()) / 0.08), 1, 4))
+    tavan = int(np.clip(round((1 - M.mean()) / 0.065), 1, 5))   # örnek görselde karede ~5 bulut kurdelesi var
     print(f'{ad}: {nF} kare, engel oranı %{M.mean() * 100:.1f}, karede en çok {tavan} bulut', flush=True)
     dolu = np.zeros_like(M)                          # yerleşmiş bulutlar (genişletilmiş)
     say = np.zeros(nF)                               # karede görünen bulut sayısı
