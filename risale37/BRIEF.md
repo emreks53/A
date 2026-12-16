@@ -204,3 +204,28 @@ salınımlar ve yeşil üstüne yeşil hareketler bu eşiği neredeyse hiç geç
 - CPU 4 çekirdek: aynı anda en fazla **bir** render süreci çalıştır. Uzun önizlemeyi arka planda başlatıp bitmesini bekle.
 - Tam boy kare süresi en çok ~1,2 sn.
 - Komşu planlarla kesme: kesmeden önceki son kare ile ilk kareyi yan yana koy (ör. `render.py frames 28.27 28.3`). Işık, adam ve dünya tutarlı mı bak.
+
+## 3. TUR — KANONİK FİGÜR VE MOTOR (2026-12-16, ana oturum)
+
+**A) Kanonik figür = figure.py (yeni).** D denetiminde kolların anatomik olarak çok uzun olduğu bulundu (parmak ucu diz hizasında).
+D'nin düzeltilmiş adamı figure.py'ye taşındı; artık bütün planlar AYNI KİŞİDİR ve şu ölçülere uyar:
+- `figure.build_parts(k=1.0, rim=None)`: k çözünürlük çarpanı (çapalar k ile ölçeklenir; Node'a scale=s/k ver), rim = None ya da
+  (ten_kenar_rengi, kumaş_kenar_rengi) — sahnenin ışığına göre kenar parlaması. Parçalar: head, body, sitbody, uarm_near/far,
+  farm_near/far, hand_near/far, foot, foot_far, lid (göz kırpma; başın yerelinde (82,62)).
+- Ölçüler: `UARM_L=62` (omuz→dirsek), `FARM_L=50` (dirsek→bilek); `SHOULDER=(84,52)` gövde yerelinde, `ELBOW=(30,76)` üst kol
+  yerelinde (ön kol pivotu), `WRIST=(31,60)` ön kol yerelinde (el çapası). Ön kol görüntüsüz bir Node'dur, çocukları [el, yen]:
+  **el yenin ARKASINDA** çizilir (yarıya kadar yenin içinde). Ayakta: parmak ucu yerden boyun ~%38'i, dirsek ~%56, kuşak gövdede
+  y 118–135.5. Sakal elmacık altından başlar (yanak açık), renk hair→wood %30, ince bıyık ve ağız boşluğu. Yen bileğe doğru açılır.
+  Gövde çok hafif S. Oturuş gövdesinde (sitbody) kuşak aynı yükseklikte, arkada İKİ ayrı çıplak ayak tabanı.
+- `figure.figure(...)` (A ve B bunu kullanır) yeni parçalarla çalışır. Yerel kopyası olan planlar (C, E, F1, F2, G):
+  yerel parça çizimini `figure.build_parts(k=KF, rim=(...))` ile DEĞİŞTİR (kendi önbellek adınla sakla) ya da birebir aynı
+  geometriyi kullan; kendi poz/IK kodunu yeni kol boylarına göre yeniden ayarla (uzanma, tutma, kitap, sepet: el hedefe
+  değmeli; eski 98/102 boylarına göre yazılmış açıları yeniden çöz). Sahneye özgü renk notu (ışık, gece tonu) serbesttir ama
+  biçim ve oran aynı kalır. Kontrol: figürün göründüğü her olay anında tam boy kare + uç pozlar.
+
+**B) engine.blit artık trilinear.** Sert mip eşiği yakınlaşmada dokuyu tek karede keskinleştirip yumuşatıyordu. Artık iki mip
+seviyesi kesirli log2 ölçeğe göre önçarpımlı harmanlanıyor (sc 0.66→0.46), büyük çıktılar cv2 ile dönüştürülüyor ve kırpma
+tuval boyutuna göre yapılıyor (global W,H değil). D ve F1'in yerel dblit kopyaları kalabilir.
+
+**C) Kesme sürekliliği (tam video denetimi bunlara bakacak):** aynı kişi (oran, kıyafet, renk), ışığın saate göre mantıklı
+ilerleyişi (şafak → gün → akşam → gece → ...), kesmede kamera hızının sıçramaması, mana bandının kesmenin iki yanında sakin olması.

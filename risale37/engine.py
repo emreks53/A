@@ -68,33 +68,85 @@ def draw_node(canvas, node, M, t, alpha_mul=1.0):
     for c in node.children:
         draw_node(canvas, c, Mn, t, a)
 
+# ---- yumuşak mip geçişi (trilinear): sert eşik yakınlaşmada dokuyu tek karede keskinleştirip yumuşatıyordu (D denetimi).
+# İki mip seviyesi kesirli log2 ölçeğe göre önçarpımlı harmanlanır; büyük çıktılar cv2 ile dönüştürülür (hızlı).
+import cv2
+from lib import smooth
+MIP_A, MIP_B = 0.66, 0.46
+_MSPAN = math.log2(MIP_A / MIP_B)
+FAST_PX = 60000
+
+def _pmul(u8):
+    o = u8.copy()
+    o[..., :3] = (u8[..., :3].astype(np.uint16) * u8[..., 3:4].astype(np.uint16) // 255).astype(np.uint8)
+    return o
+
+def _node_pm(node, lvl):
+    c = node.__dict__.setdefault('_pmc', {})
+    if lvl not in c:
+        im = node.img if lvl == 0 else node.mip()[lvl]
+        c[lvl] = _pmul(np.asarray(im.convert('RGBA')))
+    return c[lvl]
+
+def _xf(img, f, Mn, X0, Y0, X1, Y1):
+    Mi = np.linalg.inv(mT(-X0, -Y0) @ Mn @ mS(f))
+    return img.transform((X1 - X0, Y1 - Y0), Image.AFFINE, (Mi[0, 0], Mi[0, 1], Mi[0, 2], Mi[1, 0], Mi[1, 1], Mi[1, 2]), resample=Image.BICUBIC)
+
+def _xf_cv(src, f, Mn, X0, Y0, X1, Y1):
+    M = (mT(-X0, -Y0) @ Mn @ mS(f))[:2].astype(np.float64)
+    return cv2.warpAffine(src, M, (X1 - X0, Y1 - Y0), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=(0, 0, 0, 0))
+
+def _unpm(o, a=1.0):
+    al = o[..., 3:4].astype(np.float32)
+    rgb = o[..., :3].astype(np.float32) * (255.0 / np.maximum(al, 1.0))
+    al = al * a if a < 0.999 else al
+    return Image.fromarray(np.dstack([np.clip(rgb, 0, 255), np.clip(al, 0, 255)]).astype(np.uint8), 'RGBA')
+
+def mip_levels(node, sc):
+    """[(seviye, ağırlık)]: sc ≥ MIP_A tam çözünürlük; altında log2 ölçeğe göre iki seviye harmanı"""
+    u = math.log2(MIP_A / sc) if sc < MIP_A else -1.0
+    if u < 0: return [(0, 1.0)]
+    nm = len(node.mip()); n = min(int(u), nm - 1); n1 = min(n + 1, nm - 1)
+    wg = float(smooth(0.0, 1.0, (u - int(u)) / _MSPAN))
+    if n1 == n or wg < 0.004: return [(n, 1.0)]
+    if wg > 0.996: return [(n1, 1.0)]
+    return [(n, 1 - wg), (n1, wg)]
+
 def blit(canvas, node, Mn, a):
     sc = math.sqrt(abs(np.linalg.det(Mn[:2, :2])))
     if sc < 1e-3: return
-    mips = node.mip(); lvl = 0
-    while lvl + 1 < len(mips) and sc * (2 ** (lvl + 1)) <= 1.0 / 0.9 and sc * 2 ** lvl < 0.62:
-        lvl += 1
-    img = mips[lvl]; f = 2 ** lvl
-    M2 = Mn @ mS(f)  # mip pikselinden ekrana
-    w, h = img.size
-    corners = np.array([[0, 0, 1], [w, 0, 1], [0, h, 1], [w, h, 1]], np.float64).T
-    sc_ = M2 @ corners
-    x0 = int(math.floor(sc_[0].min())) - 1; x1 = int(math.ceil(sc_[0].max())) + 1
-    y0 = int(math.floor(sc_[1].min())) - 1; y1 = int(math.ceil(sc_[1].max())) + 1
-    X0, Y0 = max(0, x0), max(0, y0); X1, Y1 = min(W, x1), min(H, y1)
+    w, h = node.img.size
+    p = Mn @ np.array([[0, 0, 1], [w, 0, 1], [0, h, 1], [w, h, 1]], np.float64).T
+    X0 = max(0, int(math.floor(p[0].min())) - 1); Y0 = max(0, int(math.floor(p[1].min())) - 1)
+    X1 = min(canvas.width, int(math.ceil(p[0].max())) + 1); Y1 = min(canvas.height, int(math.ceil(p[1].max())) + 1)
     if X1 <= X0 or Y1 <= Y0: return
-    Mi = np.linalg.inv(mT(-X0, -Y0) @ M2)
-    coeffs = (Mi[0, 0], Mi[0, 1], Mi[0, 2], Mi[1, 0], Mi[1, 1], Mi[1, 2])
-    out = img.transform((X1 - X0, Y1 - Y0), Image.AFFINE, coeffs, resample=Image.BICUBIC)
+    lv = mip_levels(node, sc)
+    if (X1 - X0) * (Y1 - Y0) > FAST_PX and node.blend != 'add':
+        acc = None
+        for lvl, wt in lv:
+            o = _xf_cv(_node_pm(node, lvl), 2 ** lvl, Mn, X0, Y0, X1, Y1)
+            if len(lv) == 1: acc = o
+            else: acc = o.astype(np.float32) * wt if acc is None else acc + o.astype(np.float32) * wt
+        if acc.dtype != np.uint8: acc = np.clip(acc + 0.5, 0, 255).astype(np.uint8)
+        canvas.alpha_composite(_unpm(acc, a), (X0, Y0))
+        return
+    if len(lv) == 1:
+        lvl = lv[0][0]
+        out = _xf(node.img if lvl == 0 else node.mip()[lvl], 2 ** lvl, Mn, X0, Y0, X1, Y1)
+    else:
+        (n, w0), (n1, wg) = lv; mips = node.mip()
+        A_ = np.asarray(_xf(mips[n], 2 ** n, Mn, X0, Y0, X1, Y1), np.float32)
+        B_ = np.asarray(_xf(mips[n1], 2 ** n1, Mn, X0, Y0, X1, Y1), np.float32)
+        al = A_[..., 3:] * (1 - wg) + B_[..., 3:] * wg
+        rgb = (A_[..., :3] * A_[..., 3:] * (1 - wg) + B_[..., :3] * B_[..., 3:] * wg) / np.maximum(al, 1e-3)
+        out = Image.fromarray(np.dstack([np.clip(rgb, 0, 255), al]).astype(np.uint8), 'RGBA')
     if a < 0.999:
-        r, g, b, al = out.split()
-        al = al.point(lambda v: int(v * a + 0.5))
-        out = Image.merge('RGBA', (r, g, b, al))
+        r_, g_, b_, al_ = out.split()
+        out = Image.merge('RGBA', (r_, g_, b_, al_.point(lambda v: int(v * a + 0.5))))
     if node.blend == 'add':
-        base = canvas.crop((X0, Y0, X1, Y1))
-        arr = np.asarray(base, np.float32); o = np.asarray(out, np.float32)
-        arr[..., :3] = np.clip(arr[..., :3] + o[..., :3] * (o[..., 3:4] / 255.0), 0, 255)
-        canvas.paste(Image.fromarray(arr.astype(np.uint8), 'RGBA'), (X0, Y0))
+        base = np.asarray(canvas.crop((X0, Y0, X1, Y1)), np.float32); o = np.asarray(out, np.float32)
+        base[..., :3] = np.clip(base[..., :3] + o[..., :3] * (o[..., 3:4] / 255.0), 0, 255)
+        canvas.paste(Image.fromarray(base.astype(np.uint8), 'RGBA'), (X0, Y0))
     else:
         canvas.alpha_composite(out, (X0, Y0))
 
