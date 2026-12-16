@@ -157,3 +157,50 @@ kremden sıcak güle döner ve yumuşakça büyür (82.5–83.5) · 83.6 kamera 
 **ufka kadar sonsuza uzanan sofralar ve bahçeler**, fenerli ağaç sıraları, sisle kaybolan uzaklık · 84.6 grup: fenerler sıra sıra,
 uzaklaşarak yanar (84.6, 84.9) · 87.4 grup: sıralar boyunca meyve/çiçek açar (87.4, 87.75, 88.1, 88.45) · 89.0 kuş sürüsü uzaklara uçar ·
 91.72'de kapanışa kesme. Son 1 sn sakin (kamera çok yavaş).
+
+---
+## 2. TUR — KESİN KAPILAR VE ORTAK NOTLAR (2026-12-16; yukarıdakilerle birlikte geçerli, çelişirse bu bölüm geçerli)
+
+### A) Dinamiklik kapısı (skill'in "Son kontrol" maddesi — tutmazsa video teslim edilemez)
+İlk turda bütün planlar hedefin ALTINDA ölçüldü (yarım çözünürlük önizleme, `tools/dinamiklik_olc.py`):
+A %2.75 · B %1.70 · C %2.41 · D %0.70 · E %1.50 yerel alan medyanı (hedef %4–10); kamera yakınlaşması 0.9–1.9 %/sn (hedef itme/çekme %2–8/sn); E'de kamera hareketli %69 (hedef ≥70), durgun %7 (hedef ≤5).
+**Her plan için kapı** (önizleme: `python3 render.py seg T0 T1 previews/<kod>_prev.mp4 0.5`, ölçüm: `python3 tools/dinamiklik_olc.py previews/<kod>_prev.mp4`):
+- yerel alan medyanı **≥ %4.5** (≤ %10). Yalnız C ve F2'de (planın yarısı edep penceresi) **≥ %3.5** kabul; ama bütün videonun medyanı ≥ %4 olmalı.
+- kamera hareketli **≥ %75**, durgun **≤ %3**; sakin itme/çekme saniyede **%2–8**; kamera yolculuğu ~1 ekran / 3–3,5 sn.
+- Ölçüm aracı DEĞİŞTİRİLMEZ ve kandırılmaz: her karede yeniden rastgele tane, titreyen doku, flaş, yanıp sönme, hızlı renk değişimi YASAK.
+**Neden düşük çıktı:** araç 0,25 sn arayla, 360 px genişlikte, kamera düzeltmesinden sonra >14 gri seviye değişen pikselleri sayar. 1–3°'lik yavaş
+salınımlar ve yeşil üstüne yeşil hareketler bu eşiği neredeyse hiç geçmez. **Manayı gölgelemeden yükseltmenin yolları** (hepsi döngüdür, olay sayılmaz):
+1. **Paralaks:** kamera hareket ederken farklı derinlikteki taneli katmanlar birbirine göre kayar ve en büyük, en doğal katkıyı bu verir. Derinlikleri
+   belirgin ayır: uzak 0.3–0.6, orta 0.8–1.0, ön plan 1.4–2.2 (alt bölümde ve kenarlarda, bandın DIŞINDA). Kamera hızını hedef aralığa çıkar.
+2. **Rüzgâr dalgaları:** tarla, çayır, ot ve taç üstünde ilerleyen yumuşak bir ışık–gölge kuşağı. Alanı geniş tut; bandın dışında 20–40 gri seviye
+   kontrast, bandın içinde düşük. Otlar dalga geçerken 4–8° eğilsin; uçlar açık tonla parlasın.
+3. **Bulut gölgeleri:** gündüz planlarında araziyi yavaşça geçen büyük, yumuşak, taneli koyu lekeler.
+4. **Canlı öğeler:** kuş sürüleri, kelebek, düşen yaprak, sakin polen ve toz zerresi akışı, baca dumanı, su parıltısı, koyunlar; figürde nefes,
+   göz kırpma, etek ve yen salınımı.
+5. Hareketin çoğu **üst ve alt bölümde** olsun; mana bandında (y 1075–1345) düşük kontrastlı ve yavaş kalsın. Her eklemeyi "manayı gölgeliyor mu?" diye
+   sına; odak tek kalır.
+Ölçümü raporla: `kamera hareketli | yakınlaşma | kayma | yerel medyan | durgun`. Ayrıca kapıyı geçen son önizlemenin yolunu yaz.
+
+### B) Figür sürekliliği ve kusurları
+- `figure.py` güncellendi: **ayaklar çıplak ayak (ten rengi `skin`/`skin2`)**, çünkü seccadeye ve kilime ayakkabıyla basmak edebe aykırıdır.
+  Diz çökmüş oturuşta arkadaki ayak tabanları `skin2`. El artık ayrı parça (`hand_near/hand_far`), bu yüzden `fs` kısaltması eli basıklaştırmıyor.
+  Ayakta (`step=None`) ayaklar hafif ayrık. **Yerel figür kopyası olan planlar (C, D, E ve kopya yapan herkes) bu üç değişikliği kendi kopyasına
+  uygulamalı.**
+- Figür bütün videoda **aynı kişi**: takke (krem), sakal (`hair`), cübbe (`robe/robe2/deep/lav`), kuşak (`teal`), ten, oranlar aynı. Yüksek
+  çözünürlüklü yerel kopya serbest (C'nin `_parts_hi`/`kneel_figure` 1.5x yaklaşımı), ama siluet, oran ve renk değişmez.
+- Yürüyüşte ayak kayması ("moonwalk") olmayacak. Doğrusu B'nin `foot_state` yaklaşımı: adım planı gövdenin konumuna bağlı, yere basan ayak dünyada sabit.
+- Kol ve elin her uç karesine tam boy bak: boru gibi görünen kol, kopuk eklem, gövdeye gömülen el olmayacak.
+
+### C) Sofra ve dünya sürekliliği
+- Sofra C'deki tasarımdır (`shots/shot_c.py`: `_cloth` mercan/krem yuvarlak bez, `_sini` alçak yuvarlak ahşap sini, yemekler). Başka plan bunu
+  kendi önekiyle ve **aynı biçimle** çizer. Kodu kendi modülüne kopyala; C'nin `assets/c_*.png` dosyalarını doğrudan okuma, çünkü C eşzamanlı güncelleniyor olabilir.
+- C, A'nın `assets/a_far.png, a_mid.png, a_meadow.png, a_cloud0/1.png, a_tree0-2.png` dosyalarını doğrudan okuyor. A'yı düzelten ajan bunları
+  aynı ad, boyut ve çapayla, atomik biçimde (geçici dosyaya yazıp `os.replace` ile) günceller; `rm assets/a_*` YAPMAZ.
+
+### D) Çalışma düzeni (aynı anda 4 ajan çalışıyor)
+- Scratchpad'de yalnız `/tmp/claude-0/s/278644516734/scratchpad/<kod>_<aşama>/` altında çalış (ör. `.../f1_build/`); başka klasöre yazma.
+- Yalnız kendi `shots/shot_<kod>.py` dosyanı, kendi `assets/<kod>_*` önbelleğini, `previews/<kod>_prev*.mp4` ve `keyframes/` altındaki kendi zaman aralığının
+  karelerini (ve `keyframes/contact_<KOD>.png`) değiştir. Paylaşılan dosyalar salt okunur. **Git işlemi yok.**
+- CPU 4 çekirdek: aynı anda en fazla **bir** render süreci çalıştır. Uzun önizlemeyi arka planda başlatıp bitmesini bekle.
+- Tam boy kare süresi en çok ~1,2 sn.
+- Komşu planlarla kesme: kesmeden önceki son kare ile ilk kareyi yan yana koy (ör. `render.py frames 28.27 28.3`). Işık, adam ve dünya tutarlı mı bak.
