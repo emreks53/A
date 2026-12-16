@@ -81,6 +81,9 @@ def dalga(t, per, faz=0.0, gen=1.0):
 def _v(x, t):
     return x(t) if callable(x) else x
 
+# yalnız bulut yerleştirme maskesi için: [mod, iç sayaç]; mod None (hepsi), 'figursuz' ya da 'figur' (yalnız insan figürleri)
+MASKE_FILTRE = [None, 0]
+
 class Dugum:
     """Sahne ağacı düğümü. x,y: ebeveyn koordinatında pivot yeri; rot derece; sc ölçek (ya da sx,sy);
     alfa; flip: yatay ayna; sp: Sprite (pivotu yerel 0,0'a oturur); cocuklar: alt düğümler (çizim sırası);
@@ -96,6 +99,8 @@ class Dugum:
 
     def ciz(self, cv, t, a_ust=1.0):
         if t < self.t0 or t >= self.t1: return
+        fig = getattr(self, 'figur', False)
+        if fig and MASKE_FILTRE[0] == 'figursuz': return
         a = a_ust * _v(self.alfa, t)
         if a <= 0.002: return
         sc = _v(self.sc, t)
@@ -112,7 +117,9 @@ class Dugum:
         if self.klip is not None:
             kp = _v(self.klip, t)
             if kp is not None: cv.clipPath(kp, skia.ClipOp.kIntersect, True)
-        if self.sp is not None:
+        if fig: MASKE_FILTRE[1] += 1
+        kendi = MASKE_FILTRE[0] != 'figur' or MASKE_FILTRE[1] > 0
+        if self.sp is not None and kendi:
             sp = self.sp
             cv.save()
             cv.translate(sp.ox - sp.pivot[0], sp.oy - sp.pivot[1])
@@ -121,10 +128,11 @@ class Dugum:
             if a < 0.999: paint.setAlphaf(a)
             cv.drawImage(sp.img, 0, 0, SAMP, paint)
             cv.restore()
-        if self.ciz_fn is not None:
+        if self.ciz_fn is not None and kendi:
             self.ciz_fn(cv, t, a)
         for c in self.cocuklar:
             c.ciz(cv, t, a)
+        if fig: MASKE_FILTRE[1] -= 1
         cv.restore()
 
 # ---------------------------------------------------------------- sahne ve kamera

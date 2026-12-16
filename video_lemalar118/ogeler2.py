@@ -262,18 +262,16 @@ def ic_duvar(k, x0, x1, y0, y1, cini_y):
     s_ = 60
     for yy in np.arange(cini_y + 18, y1 - 10, s_):
         for xx in np.arange(x0 + s_ / 2, x1, s_):
-            # dörtlü yaprak (lapis) + turkuaz göbek
+            # sekiz yapraklı gül (lapis) + turkuaz göbek: dörtlü "+" düzeni telefonda haç gibi okunuyordu
             cy_ = yy + s_ / 2 - 30
-            for a in range(4):
-                ang = a * math.pi / 2
-                ex, ey = xx + math.cos(ang) * 11, cy_ + math.sin(ang) * 11
-                lp = skia.Path(); lp.addOval(skia.Rect(-10, -5.5, 10, 5.5))
+            for a in range(8):
+                ang = a * math.pi / 4 + math.pi / 8
+                ex, ey = xx + math.cos(ang) * 9.5, cy_ + math.sin(ang) * 9.5
+                lp = skia.Path(); lp.addOval(skia.Rect(-7.5, -3.6, 7.5, 3.6))
                 m = skia.Matrix(); m.setRotate(math.degrees(ang)); m.postTranslate(ex, ey); lp.transform(m)
                 k.doldur(lp, (120, 152, 200, 165))
             cp = skia.Path(); cp.addCircle(xx, cy_, 4.5); k.doldur(cp, (84, 166, 172, 200))
-            for a in range(4):
-                ang = a * math.pi / 2 + math.pi / 4
-                dp = skia.Path(); dp.addCircle(xx + math.cos(ang) * 21, cy_ + math.sin(ang) * 21, 2.2); k.doldur(dp, (200, 90, 80, 150))
+            rp = skia.Path(); rp.addCircle(xx, cy_, 20.5); k.cizgi(rp, (200, 90, 80, 110), w=1.4)   # ince kırmızı halka
     kirmizi_bant(k, x0, x1, cini_y - 8, 14)
     kirmizi_bant(k, x0, x1, y1 - 12, 12, baklava=False)
 

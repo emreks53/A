@@ -7,12 +7,15 @@
 import sys, json, os, math, numpy as np, skia, cv2
 from multiprocessing import Pool
 import sahneler as S
+import motor
 import dunya
 from motor import W, H
 
 SC = 0.25            # maske ölçeği
 GEN = 7              # engel genişletme (maske pikseli; tam boyda ~28 px)
 BGEN = 4             # buluttan buluta pay
+KUS_PAY = 10         # bir kuşun kurdelenin önünden geçtiği kare sayısı sınırı (0.1 sn adım; hepsi toplam)
+UST = 36             # insan figürünün üstünde ek boşluk (maske pikseli; tam boyda ~145 px; GEN ile ~170 px)
 ADIM = 0.1
 def agirlik(n, tavan):
     """karede zaten n bulut varken bir tane daha görünmesinin değeri (tavan: gök alanına göre en çok bulut)"""
@@ -26,17 +29,25 @@ def _maske(arg):
     sh = S.SAHNELER[i - 1]()
     out = []
     for t in ts:
-        surf = skia.Surface(MW, MH); cv = surf.getCanvas(); cv.clear(skia.Color(0, 0, 0, 0))
-        cv.scale(SC, SC)
-        for D, d in sh.katmanlar:
-            if D in (8000, 5000): continue
-            s, ox, oy = sh.matris(D, t)
-            cv.save(); cv.translate(W / 2 + ox, H / 2 + oy); cv.scale(s, s); cv.translate(-W / 2, -H / 2)
-            d.ciz(cv, t, 1.0); cv.restore()
-        a = surf.makeImageSnapshot().toarray(colorType=skia.kRGBA_8888_ColorType)[..., 3]
-        m = (a > 40).astype(np.uint8)
-        m = cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * GEN + 1, 2 * GEN + 1)))
-        out.append(m)
+        ms = []
+        # üç geçiş: (1) figürsüz sahne, (2) yalnız insan figürleri, (3) yalnız kuşlar
+        for kus, mod in ((False, 'figursuz'), (False, 'figur'), (True, None)):
+            motor.MASKE_FILTRE[:] = [mod, 0]
+            surf = skia.Surface(MW, MH); cv = surf.getCanvas(); cv.clear(skia.Color(0, 0, 0, 0))
+            cv.scale(SC, SC)
+            for D, d in sh.katmanlar:
+                if D in (8000, 5000) or getattr(d, 'kus', False) != kus: continue
+                s, ox, oy = sh.matris(D, t)
+                cv.save(); cv.translate(W / 2 + ox, H / 2 + oy); cv.scale(s, s); cv.translate(-W / 2, -H / 2)
+                d.ciz(cv, t, 1.0); cv.restore()
+            a = surf.makeImageSnapshot().toarray(colorType=skia.kRGBA_8888_ColorType)[..., 3]
+            ms.append((a > 40).astype(np.uint8))
+        motor.MASKE_FILTRE[:] = [None, 0]
+        el = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
+        m = cv2.dilate(ms[0], el(GEN))
+        # insan figürü: kurdele başın üstünde asılı durmasın (gölgelik / bulut motifi gibi okunmasın)
+        m |= cv2.dilate(cv2.dilate(ms[1], el(GEN)), np.ones((UST + 1, 1), np.uint8), anchor=(0, 0))
+        out.append(np.stack([m, cv2.dilate(ms[2], el(2))]))   # [engel, kuş]
     return np.array(out)
 
 def kareler(sahneler):
@@ -49,12 +60,13 @@ def kareler(sahneler):
             isler.append((i, ts[k:k + 12]))
     with Pool(4) as p:
         parcalar = p.map(_maske, isler)
+    MK = np.concatenate(parcalar)
     bilgi = []
     for (i, ts) in isler:
         sh = S.SAHNELER[i - 1]()
         for t in ts:
             bilgi.append((i, t, sh.t0, sh.matris(5000, t)))
-    return bilgi, np.concatenate(parcalar)
+    return bilgi, MK[:, 0], MK[:, 1]
 
 def sablon(sp, s):
     a = sp.arr[..., 3].astype(np.float32) / 255
@@ -65,7 +77,7 @@ def yerlestir(ad):
     seed, liste = S.bulut_listesi(ad)
     liste = [tuple(b[:5]) for b in S.BULUT_VARSAYILAN[ad][1]]
     oz = dunya.bulut_ozellik(liste, seed)
-    bilgi, M = kareler(DUNYALAR[ad])
+    bilgi, M, K = kareler(DUNYALAR[ad])
     nF = len(bilgi)
     tavan = int(np.clip(round((1 - M.mean()) / 0.065), 1, 5))   # örnek görselde karede ~5 bulut kurdelesi var
     print(f'{ad}: {nF} kare, engel oranı %{M.mean() * 100:.1f}, karede en çok {tavan} bulut', flush=True)
@@ -80,7 +92,7 @@ def yerlestir(ad):
         sp = dunya.sp_bulut(L, tt, oz[j][0])
         bw, bh = sp.arr.shape[1] / sp.res, sp.arr.shape[0] / sp.res
         lx = sp.ox - sp.pivot[0]; ly = sp.oy - sp.pivot[1]
-        cak = np.zeros((len(ys), len(xs))); gor = np.zeros((len(ys), len(xs))); puan = np.zeros((len(ys), len(xs)))
+        cak = np.zeros((len(ys), len(xs))); kus = np.zeros((len(ys), len(xs))); gor = np.zeros((len(ys), len(xs))); puan = np.zeros((len(ys), len(xs)))
         sab = {}
         for f, (i, t, t0, (s, ox, oy)) in enumerate(bilgi):
             ks = round(s, 2)
@@ -97,6 +109,9 @@ def yerlestir(ad):
             ixc = np.clip(ix, 0, kor.shape[1] - 1); iyc = np.clip(iy, 0, kor.shape[0] - 1)
             k = kor[iyc[:, None], ixc[None, :]] * (oky[:, None] & okx[None, :])
             cak += k
+            if K[f].any():                   # kuş kurdelenin önünden kısa bir an geçebilir (en çok 0,3 sn)
+                kk = cv2.matchTemplate(np.pad(K[f].astype(np.float32), P), tp, cv2.TM_CCORR)
+                kus += (kk[iyc[:, None], ixc[None, :]] * (oky[:, None] & okx[None, :])) > 0.5
             # görünürlük: kurdelenin en az %60'ı karede
             vx = (np.minimum(sx + tw, MW) - np.maximum(sx, 0)) / tw > 0.6
             vy = (sy >= 0) & (sy + th <= MH)
@@ -118,7 +133,7 @@ def yerlestir(ad):
             # kenarda yarım kalan kurdele (yalnız kıvrımı görünen) hafif cezalı
             kism = (np.minimum(sx + tw, MW) - np.maximum(sx, 0)) / tw
             puan -= 0.3 * (vy[:, None] & ((kism > 0.02) & (kism <= 0.6))[None, :])
-        gecerli = (cak < 0.5) & (gor > 0) & (puan > 0.05 * nF)
+        gecerli = (cak < 0.5) & (kus <= KUS_PAY) & (gor > 0) & (puan > 0.05 * nF)
         if not gecerli.any():
             print(f'  bulut {j} (L={L}) yer bulunamadı → kapalı', flush=True)
             sonuc[j] = [x0, y0, L, tt, v, 0]; continue

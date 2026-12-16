@@ -84,7 +84,7 @@ def _kule(k, x, G_, h=430, w=96):
     dikey_bant(k, x - w / 2 + 8, G_ - h + 30, G_ - 20, 10)
     dikey_bant(k, x + w / 2 - 18, G_ - h + 30, G_ - 20, 10)
 
-def kapi_dunyasi(sh, t0, ic_ravza=False, vinyet=None, kanat_acilis=None, bulut='kapi'):
+def kapi_dunyasi(sh, t0, ic_ravza=False, vinyet=None, kanat_acilis=None, bulut='kapi', ic_ravza_yer=(712, 1155)):
     gok_katmani(sh, t0, bulut)   # her sahnenin bulutları ayrı yerleşir (bulut_yerlestir.py)
     if ic_ravza:
         def ic_bahce(k):
@@ -94,13 +94,13 @@ def kapi_dunyasi(sh, t0, ic_ravza=False, vinyet=None, kanat_acilis=None, bulut='
             ravza(k, 0, 0, 0.68, False, seed=21)
         rv = onbellek('kd_ravza_ic6', lambda: parca(ic_bahce, -420, -560, 420, 300, 1.6, (0, 0), 21))
         # sahne 9: vinç sonunda kapının sağ ardında görünür; başta duvarın ardında gizli
-        ic_rv = authored(sh, 4900, 712, 1155, sh.t1 - 0.01)
+        ic_rv = authored(sh, 4900, ic_ravza_yer[0], ic_ravza_yer[1], sh.t1 - 0.01)
         sh.katman(4900).ekle(Dugum(rv, x=ic_rv[0], y=ic_rv[1]))
     # iç bahçe ağaç uçları (duvarın ardında)
     ic = sh.katman(1300)
     r = np.random.default_rng(5)
     for i, x in enumerate(np.arange(1260, 2700, 120)):
-        if ic_ravza and 1530 < x < 1980:
+        if ic_ravza and 1530 < x < 2050:      # Yeşil Kubbe'nin önünü (ve kasnağının sağ ucunu) kapatmasın
             r.random(); continue
         if r.random() < 0.5:
             ic.ekle(Dugum(sp_selvi(int(r.uniform(430, 520)), 64, i % 4), x=x + r.normal(0, 20), y=1000, rot=salin(1.7, 3.5, r.random())))
@@ -148,7 +148,7 @@ def kapi_dunyasi(sh, t0, ic_ravza=False, vinyet=None, kanat_acilis=None, bulut='
                   Dugum(kg, x=KX + KAPI_W / 2, y=G, sx=lambda t: 1 - 0.86 * ac(t)))
     kat.ekle(kanatlar)
     # zemin (yol + çimen)
-    zm = zemin_sp('kapi', -900, 3400, G - 8, 2700, yol_ust=(G - 6, G + 44), res=1.25)
+    zm = zemin_sp('kapi2', -900, 3400, G - 8, 2700, yol_ust=(G - 9, G + 44), res=1.25)   # yol çimenin üst kenarından başlar: duvar dibinde yeşil çizgi kalmaz
     sh.katman(1000).ekle(Dugum(zm))
     return sh
 
@@ -174,7 +174,7 @@ def sahne1():
         return 433.5 + 190 * 5.4 + 190 * (s - s * s / (2 * 0.9))
     def kam(t):
         u = yolculuk_u(t, 1.6, 5.4, 1.2, 2.0)
-        cx = lerp(620, 1700, u) + 6 * (t - 5.4 if t > 5.4 else 0)
+        cx = lerp(556, 1700, u) + 6 * (t - 5.4 if t > 5.4 else 0)    # başta duvarın köşe kulesi tümüyle kadraj dışında (kenarda yarım kule kalmaz)
         z = 1.0 + 0.022 * t
         p = yolculuk_u(t, 6.3, 8.2, 0.7, 1.2)
         cx = lerp(cx, 1716, p); cy = lerp(950, 870, p); z = lerp(z, 1.46, p)
@@ -185,7 +185,7 @@ def sahne1():
     sh.katman(1000).ekle(fg.yuruyen(x_adam, y=G + 18, sc=ADAM_KAPI))
     # güvercinler (1.3): soldan sağa, göğün altında
     kat = Dugum(); sh.katmanlar.insert(2, (1250, kat))      # gök ve bulutların hemen önü, kapının ardı
-    guvercin_suru(kat, 0.6, 6.1, lambda u, i: (lerp(-160, 2700, u) + i * 70, 420 + i * 38 - 40 * math.sin(u * 3.1)), n=3, sc=0.95, seed=3)
+    guvercin_suru(kat, 0.6, 6.1, lambda u, i: (lerp(-160, 2700, u) + i * 190, 322 + i * 30 - 30 * math.sin(u * 3.1) - 170 * u), n=3, sc=0.95, seed=3)   # selvi uçlarının ve kapının mazgallarının üstünden
     kapi_cicekleri(sh)
     olay(0.0, 'acilis', 'bahçe yolu, adam yürür')
     olay(0.6, 'guvercin', 'güvercinler')
@@ -205,6 +205,9 @@ def sahne2():
     arka = sh.katman(1250)
     for i, x in enumerate([-180, 60, 1020, 1260]):
         arka.ekle(Dugum(sp_hurma(int(360 + 25 * (i % 2)), i % 3), x=x, y=1002, rot=salin(2.2, 3.6, i * 0.27)))
+    # güvercinler (9.2; katman Ravza'dan önce eklenir, yani ardında çizilir): kubbenin ardından havalanıp sağa süzülür; minarenin önünden geçmez (dikey gövdeyle haç gibi bir kesişim
+    # oluşmasın); havalanıp sağdaki selvinin ucunun ~100 px üstünden geçer. Kubbenin ardından çıktıkları için birden belirmezler.
+    guvercin_suru(sh.katman(1100), 9.2, 14.2, lambda u, i: (lerp(560, 1600, u) + i * 46, 640 - 400 * (1 - (1 - min(1.0, u / 0.45)) ** 2) + i * 30), n=3, sc=0.9, seed=8)
     rv = onbellek('r2_ravza', lambda: parca(lambda k: ravza(k, 540, G, 1.0, True, seed=5), 180, 330, 900, G + 4, 1.6, (0, 0), 5))
     ana = sh.katman(1000)
     for x, h, sd in [(118, 610, 1), (962, 600, 2), (-110, 560, 3), (1190, 560, 0)]:
@@ -231,11 +234,9 @@ def sahne2():
             q = skia.Path(); q.moveTo(xx - L / 2, y); q.quadTo(xx, y - 3, xx + L / 2, y)
             cv.drawPath(q, p)
     sh.katman(1000).ekle(Dugum(ciz=dalga_ciz))
-    # güvercinler (9.2): kubbenin önünden
-    guvercin_suru(sh.katman(1100), 9.2, 14.2, lambda u, i: (lerp(-50, 1300, u) - i * 32, 640 + i * 44 - 60 * math.sin(u * 2.8)), n=3, sc=0.9, seed=8)   # üçü de 'temsilcisi' (10.26) penceresinden önce girer
     cicek_tarlasi(sh, [(y + 12, D, s, a) for (y, D, s, a) in SATIR], -900, 2000, seed=12)
     olay(8.2, 'kesme', 'Ravza ve havuz')
-    olay(9.2, 'guvercin', 'güvercinler kubbe önünden')
+    olay(9.2, 'guvercin', 'güvercinler kubbenin ardından havalanır')
     olay(11.5, 'yolculuk', 'kamera minareye (dellâl)')
     return sh
 
@@ -263,16 +264,12 @@ def sahne3():
         ic_duvar(k, -320, 1400, -320, G, 700)
         pencere_cerceve(k, 540, 640, 300, 420)
         k.sil(sivri_kemer(540, 640, 300, 420, 0.66))
-    dw = onbellek('r3_duvar', lambda: parca(duvar_ic, -320, -320, 1400, G + 4, 1.5, (0, 0), 4))
+    dw = onbellek('r3_duvar2', lambda: parca(duvar_ic, -320, -320, 1400, G + 4, 1.5, (0, 0), 4))
     # pencere parmaklığı açıklık silindiği için ayrıca çizilir
     def parmaklik(k):
         ic = sivri_kemer(540, 640, 300, 420, 0.66)
-        k.c.save(); k.g.save(); k.c.clipPath(ic, skia.ClipOp.kIntersect, True); k.g.clipPath(ic, skia.ClipOp.kIntersect, True)
-        for xx in np.linspace(390, 690, 4)[1:-1]:
-            k.altin(yol([(xx, 220), (xx, 640)], False), w=2.4)
-        k.c.restore(); k.g.restore()
-        k.altin(ic, w=2.4)
-    pm = onbellek('r3_parmaklik2', lambda: parca(parmaklik, 380, 210, 700, 650, 2.0, (0, 0), 6))
+        k.altin(ic, w=2.4)            # yalnız kemer çizgisi: dikey çubuk yok (bulut şeridiyle "+" kesişimi oluşturuyordu)
+    pm = onbellek('r3_parmaklik3', lambda: parca(parmaklik, 380, 210, 700, 650, 2.0, (0, 0), 6))
     ana = sh.katman(1000)
     ana.ekle(Dugum(dw), Dugum(pm))
     hl = onbellek('r3_hali', lambda: parca(lambda k: hali(k, -320, 1400, G - 6, 2400, 1430), -320, G - 6, 1400, 2400, 1.25, (0, 0), 7))
@@ -288,13 +285,16 @@ def sahne3():
     def vazo(k):
         p = yumusak_yol([(-26, 0), (-34, -40), (-22, -78), (-14, -96), (-16, -112), (16, -112), (14, -96), (22, -78), (34, -40), (26, 0)], True, 0.4)
         k.beyaz_boya(p, 'dikey', vurus_w=2.4, golge=(-34, 34))
+        for c in (k.c, k.g):
+            c.save(); c.clipPath(p, skia.ClipOp.kIntersect, True)     # şeritler gövdeden taşmaz
         for yy in (-50, -90):
-            k.cizgi(yol([(-30, yy), (30, yy)], False), (61, 109, 181, 230), w=3)
+            k.cizgi(yol([(-36, yy), (36, yy)], False), (61, 109, 181, 230), w=3)
+        k.c.restore(); k.g.restore()
         for x in (-16, 0, 16):
             c = skia.Path(); c.addCircle(x, -66, 5); k.doldur(c, (61, 109, 181, 220))
             c2 = skia.Path(); c2.addCircle(x, -66, 2); k.doldur(c2, 'kirmizi')
         k.altin(p, w=1.2)
-    vz = onbellek('r3_vazo', lambda: parca(vazo, -40, -118, 40, 4, 2.5, (0, 0), 9))
+    vz = onbellek('r3_vazo2', lambda: parca(vazo, -40, -118, 40, 4, 2.5, (0, 0), 9))
     for i, vx in enumerate((180, 900)):
         for j, (dx, tur, s) in enumerate([(-10, 'lale', 18), (0, 'karanfil', 17), (11, 'lale', 18)]):
             ana.ekle(Dugum(sp_cicek(tur, s, j + i * 3), x=vx + dx, y=G - 108, rot=salin(2.8, 3.1 + j * 0.4, i * 0.3 + j * 0.2, (j - 1) * 9)))
@@ -341,7 +341,7 @@ def sahne4():
 
 # ================================================================ SAHNE 5/6 dünyası: diz çökmüş adam, güller, uzakta Ravza
 # Ravza uzak bir çayır bandının üstünde (D=1800): çitin ardında, ufka yakın; adamla aynı karede (iki kişilik plan).
-RV5 = dict(D=1800.0, x=730.0, y=878.0, s=0.60)
+RV5 = dict(D=1800.0, x=700.0, y=878.0, s=0.60)   # sağ uç arayüz şeridinin (sağdan 190 px) dışında
 BANT5_UST = 866.0
 MX5 = 290.0          # diz çökmüş adamın sırtı (yazar x)
 GUL5 = [  # (t, x, s) — güller çitin önünde; kısa: başları Ravza'nın tabanının altında kalır
@@ -354,9 +354,9 @@ GUL6 = [(41.9, 525, 30)]
 def kam5(t):
     T0 = 22.9
     a = min(t - T0, 5.5) / 5.5
-    z = lerp(1.10, 1.25, a) + 0.015 * max(0.0, t - 28.4)
-    cx = lerp(540, 620, a)                                       # yavaş yana süzülme (paralaks)
-    cx = lerp(cx, cx + 40, smooth((t - 28.4) / 4.8))            # yola kayar; adam kadrajda kalır
+    z = lerp(1.10, 1.23, a) + 0.012 * max(0.0, t - 28.4)
+    cx = lerp(530, 595, a)                                       # yavaş yana süzülme (paralaks)
+    cx = lerp(cx, cx + 15, smooth((t - 28.4) / 4.8))            # yola kayar; sarık arkası 33.7'ye dek kenardan ≥69 px içeride
     u = yolculuk_u(t, 33.7, 36.9, 1.2, 2.0)
     cx = lerp(cx, 885, u); z = lerp(z, 1.56, u)
     z += 0.035 * max(0.0, t - 36.9)
@@ -379,7 +379,7 @@ def _engel5(kam, t):
     """ekranda boş kalması gereken yatay aralıklar: Ravza (minaresiyle) ve adamın silüeti"""
     D, x, s = RV5['D'], RV5['x'], RV5['s']
     a, _ = _ekran_x(kam, D, x - 260 * s - 27 * s, t); b, _ = _ekran_x(kam, D, x + 260 * s, t)
-    m0, _ = _ekran_x(kam, 1000, MX5 - 12, t); m1, _ = _ekran_x(kam, 1000, MX5 + 165 * 1.3, t)
+    m0, _ = _ekran_x(kam, 1000, MX5 - 95, t); m1, _ = _ekran_x(kam, 1000, MX5 + 165 * 1.3, t)   # MX5-95: sırt ve sarığın arkası
     return [(a - 26, b + 26), (m0 - 46, m1 + 30)]
 
 def serbest_mi(kamlar, D, x, yg, engel, adim=0.1):
@@ -461,7 +461,7 @@ def sahne6():
     cek = cekis(list(np.arange(23.5, 45.2, 1.05)), 0.30)
     dunya5(sh, T0, GUL5 + GUL6, cek)
     on_cicekler(sh, 42.4, [(1520, 860, 120, 110)], seed=60)
-    guvercin_suru(sh.katman(1150), 40.3, 44.6, lambda u, i: (lerp(120, 1500, u) - i * 30, 500 + i * 36 - 40 * math.sin(u * 3)), n=3, sc=0.9, seed=5)   # soldan girer, Ravza'nın üstünden geçer
+    guvercin_suru(sh.katman(1150), 40.3, 44.6, lambda u, i: (lerp(40, 1500, u) - i * 30, 490 + i * 20 - 90 * math.sin(math.pi * u)), n=3, sc=0.9, seed=5)   # kadraj dışından girer; minare aleminin ~125 px üstünden yay çizerek geçer
     olay(39.6, 'kesme', 'adama yakın plan; uzakta Ravza')
     olay(40.3, 'guvercin', 'güvercinler Ravza\'nın üstünden')
     olay(40.8, 'itis', 'kamera itişi', ana=False)
@@ -496,10 +496,13 @@ def sahne7():
     # ön sıralar (D=850, 720) bandın altında, sahnenin önemsiz devamı.
     cek_genel = lambda f: (lambda t: 0.9 * t + f * 33)
     # Ravza'nın dibindeki iki sıra küçük ölçekte: diz çökmüş bir adam kaide katının yarısı kadar (dev görünmesin)
-    yerler = [(1000, 992, [(x, 0.20) for x in (-660, -555, -450, -345, -240, -135, -30, 75, 180)] +
-                          [(x, 0.20) for x in (880, 985, 1090, 1195, 1300, 1405, 1510, 1615, 1720)]),
-              (960, 1004, [(x, 0.22) for x in (-610, -500, -390, -280, -170, -60, 50, 160)] +
-                          [(x, 0.22) for x in (930, 1040, 1150, 1260, 1370, 1480, 1590, 1700)]),
+    # iki alt sıra aynı adımla (110) ve yarım adım kaydırılmış dizilir: başlar üst üste binmez.
+    # x=0 ve x=990'da üst alt sırada boşluk bırakılır: güller orada, kimsenin kucağına düşmeden açar.
+    GUL_YER7 = (0, 990)
+    yerler = [(1000, 992, [(x, 0.20) for x in range(-660, 221, 110) if x not in GUL_YER7] +
+                          [(x, 0.20) for x in range(880, 1761, 110) if x not in GUL_YER7]),
+              (960, 1004, [(x, 0.22) for x in range(-605, 166, 110)] +
+                          [(x, 0.22) for x in range(935, 1706, 110)]),
               (850, 1668, [(-520, 0.74), (-270, 0.76), (-20, 0.74), (250, 0.76), (520, 0.74), (790, 0.76), (1060, 0.74), (1320, 0.76), (1580, 0.74)]),
               (720, 2110, [(-460, 0.86), (-160, 0.88), (140, 0.86), (440, 0.88), (740, 0.86), (1040, 0.88), (1340, 0.86)])]
     n = 0
@@ -508,12 +511,13 @@ def sahne7():
         kat = katlar[D] = sh.katman(D)
         for (x, s) in lst:
             f = diger(n) if not (D == 850 and x == 250) else adam()
-            xx = x + r.normal(0, 8)
+            dx = r.normal(0, 8)
+            xx = x + (float(np.clip(dx, -6, 6)) if D > 900 else dx)   # arka alt sıralarda kayma sınırlı: yarım adım düzeni bozulmaz
             kat.ekle(f.diz_cokmus(xx, y=yy, sc=s, flip=bool(xx > 540), cek=cek_genel(r.random()), nefes_faz=r.random()))
             n += 1
     # gül açılışları (52.0, 4 adım): Ravza'nın iki yanındaki ümmetin arasında (odak bölgesi), birkaçı ön sıralarda
     adimlar = [52.0, 52.4, 52.8, 53.2]
-    gyer = {960: [(-555, 0), (985, 0), (-335, 1), (1205, 1), (-115, 2), (1425, 2), (105, 3), (1645, 3)],   # adamların arasındaki boşluklarda
+    gyer = {960: [(-10, 0), (1000, 0), (18, 1), (972, 1)],   # arka sıralardaki boşluklarda (x=0, x=990; ekranda ~90 ve ~800)
             850: [(-140, 1), (920, 2), (390, 3)],
             720: [(590, 2), (-10, 3)]}
     gboy = {960: 9, 850: 20, 720: 23}
@@ -598,12 +602,15 @@ def sahne8():
 # ================================================================ SAHNE 9 (65.9 – 74.4) hazine kapısı, vinç
 def sahne9():
     T0, T1 = 65.9, 74.4
+    # Başta Yeşil Kubbe taç kapının kulesinin ardında gizlidir (kapı kadrajın sağ yarısında);
+    # vinç sağa ve yukarı süzülürken kule sola çekilir, Ravza kulenin sağında duvarın üstünde belirir.
+    # Bitiş kadrajı: kapı tepesi ~y 495, duvar üstü ~845, kilit ~1060; Ravza ~455–855 (odak üst-orta bölümde).
     def kam(t):
         z = 1.0 + 0.034 * min(t - T0, 4.8)
         u = yolculuk_u(t, 70.7, 73.5, 1.2, 1.6)
-        return lerp(1660 + 16 * min(t - T0, 4.8), 1900, u) + 10 * max(0, t - 73.5), lerp(960, 480, u), lerp(z, 1.12, u) + 0.025 * max(0, t - 73.5)
+        return lerp(1500 + 6 * min(t - T0, 4.8), 1960, u) + 10 * max(0, t - 73.5), lerp(960, 760, u), lerp(z, 1.04, u) + 0.025 * max(0, t - 73.5)
     sh = Sahne(T0, T1, kam, 'hazine_vinc')
-    kapi_dunyasi(sh, T0, ic_ravza=True, bulut='k9')
+    kapi_dunyasi(sh, T0, ic_ravza=True, bulut='k9', ic_ravza_yer=(680, 845))
     guvercin_suru(sh.katman(1600), 73.2, 77.0, lambda u, i: (lerp(600, 2700, u) + i * 70, 200 + i * 40 - 40 * math.sin(u * 3)), n=3, sc=0.9, seed=9)
     kapi_cicekleri(sh, seed=8)
     olay(65.9, 'kesme', 'hazine kapısı')
@@ -641,12 +648,12 @@ def sahne10():
 def sahne11():
     T0, T1 = 78.9, 83.5
     def kam(t):
-        return 1664 + 12 * (t - T0), 935, 1.02 + 0.04 * (t - T0)
+        return 1724 + 8 * (t - T0), 935, 1.02 + 0.04 * (t - T0)     # kapı ortada; sol köşe kulesi kadraj dışında
     ac = lambda t: yolculuk_u(t, 81.0, 81.85, 0.35, 0.5)
     def vinyet(kat):
         def f(k):
             gok(k, 1480, 520, 1920, 1000)
-            ravza(k, 1700, 960, 0.42, True, seed=41)
+            ravza(k, 1700, 960, 0.42, False, seed=41)     # minaresiz: açılan kanadın dibinde ince minare şeridi kalmasın
             for x in (1560, 1840):
                 selvi(k, x, 965, 250, 34, seed=int(x))
             cimen_zemin(k, 1480, 955, 1920, 1160)
@@ -654,7 +661,7 @@ def sahne11():
             k.boya(p, 'toprak', mod='yatay', vurus_w=6, sapma=0.05, yogunluk=2.0, uzunluk=(3, 7))
             for i, (x, y) in enumerate([(1590, 1000), (1810, 1000), (1560, 1060), (1840, 1060), (1600, 1120), (1800, 1120)]):
                 gul(k, x, y, 15, sapli=True, seed=i)
-        v = onbellek('r11_vinyet', lambda: parca(f, 1480, 520, 1920, 1160, 1.6, (1480, 520), 41))
+        v = onbellek('r11_vinyet2', lambda: parca(f, 1480, 520, 1920, 1160, 1.6, (1480, 520), 41))
         tr = 81.3
         ex, ey = sh.ekran(1000, 1480, 520, tr)
         ax, ay = authored(sh, 1600, ex, ey, tr)

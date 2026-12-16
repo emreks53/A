@@ -287,6 +287,7 @@ class Figur:
         else:
             g.ekle(Dugum(self.kol, x=6, y=lambda t: -318 + govde_y(t), rot=lambda t: kol_rot(t, -1) + kol_ac(t)))
         g.hiz = hiz
+        g.figur = True                 # bulut yerleştirme: başın üstünde geniş boşluk
         return g
 
     def ayakta_tesbihli(self, x, y=0.0, sc=1.0, flip=False, cek=None, t0=-1e9, t1=1e9, nefes_faz=0.0):
@@ -301,6 +302,7 @@ class Figur:
         kol.ekle(Dugum(x=ax - 6, y=ay + 318, ciz=lambda cv, t, a: tesbih_ciz(cv, t, a, 0, 0, boy=50, cek=cek,
                                                                                   salin=2.0 * math.sin(t * 1.9 + nefes_faz * 6))))
         g.ekle(kol)
+        g.figur = True                 # bulut yerleştirme: başın üstünde geniş boşluk
         return g
 
     def diz_cokmus(self, x, y=0.0, sc=1.0, flip=False, cek=None, t0=-1e9, t1=1e9, nefes_faz=0.0):
@@ -312,6 +314,7 @@ class Figur:
         kol.ekle(Dugum(x=ax - 8, y=ay + 196, ciz=lambda cv, t, a: tesbih_ciz(cv, t, a, 0, 0, boy=46, cek=cek,
                                                                                   salin=1.5 * math.sin(t * 1.7 + nefes_faz * 6))))
         g.ekle(kol)
+        g.figur = True                 # bulut yerleştirme: başın üstünde geniş boşluk
         return g
 
 def cekis(anlar, sure=0.35, surekli=0.0):

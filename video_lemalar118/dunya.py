@@ -100,6 +100,7 @@ def bulut_dugumleri(kat, liste, t0, seed=0):
 def guvercin_suru(kat, t0, t1, yol_fn, n=3, sc=1.0, seed=0, flip=False):
     """yol_fn(u, i) -> (x, y): u=0..1 uçuş ilerlemesi; her kuş farklı fazda kanat çırpar"""
     g, k1, k2 = sp_guvercin()
+    kat.kus = True                      # bulut_yerlestir: kuş katmanı (yukarı ek pay uygulanmaz)
     r = np.random.default_rng(seed)
     for i in range(n):
         faz = r.random(); per = r.uniform(0.30, 0.36); gec = i * 0.18
