@@ -123,10 +123,6 @@ def kapi_kanadi(k, cx, G, sol=True, seed=0):
         for yy in np.linspace(py0 + 12, py1 - 12, 4):
             for xx in np.linspace(bx0 + 26, bx1 - 26, 3):
                 c = skia.Path(); c.addCircle(xx, yy, 2.6); k.altin(c, dolgu=True)
-    # üst kemer içi altın kıvrım
-    q = skia.Path(); xm = (bx0 + bx1) / 2
-    q.moveTo(xm, G - 270); q.cubicTo(xm - 24, G - 300, xm + 20, G - 330, xm, G - 352)
-    k.altin(q, w=1.2)
     k.c.restore(); k.g.restore()
     # kanat kenar çizgisi (orta derz)
     k.cizgi(yol([(cx, G - KAPI_H + 2), (cx, G)], False), (60, 36, 20, 200), w=2.0)

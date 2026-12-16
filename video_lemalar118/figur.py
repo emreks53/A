@@ -87,11 +87,6 @@ def govde(k, renk='civit', kusak='kusak', basrenk=None):
     for yy in (-252, -232):
         k.altin(yol([(-70, yy), (70, yy)], False), w=0.9)
     k.c.restore(); k.g.restore()
-    # kuşak ucu (önde sarkan)
-    uc = yumusak_yol([(25, -236), (35, -236), (39, -200), (31, -197)], True, 0.25)
-    k.boya(uc, kusak, mod='dikey', vurus_w=2, sapma=0.07, yogunluk=1.5, uzunluk=(3, 5))
-    k.altin(yol([(31, -199), (39.5, -202)], False), w=0.9)
-    _kontur(k, uc, ton(C(kusak), -0.35), w=0.9, a=200)
     _kontur(k, p, koyu, w=CIZ, a=230)
     # yaka (beyaz)
     y_ = serit([(-11, -333), (0, -336.5), (12, -334.5), (21, -328)], 5.5, uc=0.2)

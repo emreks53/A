@@ -79,7 +79,7 @@ def cicek_tarlasi(sahne, satirlar, x0, x1, seed=0, turler=('lale', 'karanfil', '
             if key not in havuz:
                 havuz[key] = sp_cicek(tur, s, sd + j * 10)
             kat.ekle(Dugum(havuz[key], x=x, y=y + r.normal(0, 3), sc=r.uniform(0.92, 1.08),
-                           rot=salin(r.uniform(2.2, 3.0), r.uniform(1.8, 2.8), r.random())))
+                           rot=salin(r.uniform(2.2, 3.0), r.uniform(1.6, 2.4), r.random())))
     return havuz
 
 BULUT_HIZ = 2.0
