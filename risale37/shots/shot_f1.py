@@ -137,11 +137,11 @@ SFX = [(59.9, 'wind', 0.22), (60.6, 'pop_soft', 0.3), (60.95, 'pop_soft', 0.27),
 
 # ============================ kamera ============================
 # 2. vites: hiç durmayan yavaş itme (%3.2/sn) + başta yavaş sağa kayma (30 px/sn ≈ %2.6 W/sn); dönüşte sola 10 px/sn'ye döner.
-# Yolculuk 1 (62.6–65.2): yüklü dallar boyunca YATAY ~250 px (+kayma); dönüş (65.2–67.9): adama ~256 px, cam_curve a=0.36.
+# Yolculuk 1 (62.6–65.2): yüklü dallar boyunca YATAY ~200 px (+kayma); dönüş (65.2–67.9): adama ~220 px, cam_curve a=0.36.
 # Tepe kayma ~%20 W/sn, zoom ≤%6/sn; adam hiç kadrajdan çıkmaz (sol kenarda dallara bakar). Plan sonunda yalnız itme sürer.
 CAM_OPEN = (640.0, 948.0, 0.92)
 PUSH, DRIFT_V, DRIFT_E, DRIFT_F = 0.032, 30.0, -10.0, 1.1
-D1, Z1, Z2 = 250.0, 0.03, 0.04
+D1, Z1, Z2 = 200.0, 0.03, 0.04
 X_END = 365.0                   # plan sonunda adamın kökünün ekran x'i
 
 def _drift_x(t):
@@ -168,6 +168,32 @@ def cam(t):
 def gust(t, x, per=3.4, lam=1400.0):
     """soldan sağa ilerleyen yumuşak rüzgâr dalgası (0..1)"""
     return max(0.0, math.sin(2 * math.pi * (t / per - x / lam))) ** 1.6
+
+GPER, GLAM = 3.4, 1400.0
+def gust_band(t, x):
+    """taç üstünde ilerleyen rüzgâr cephesi (dizi x, dünya): önde kısa yükseliş (~110 px), arkada uzun sönüş; gust() ile aynı hız ve dönem"""
+    d = np.mod(t / GPER - x / GLAM, 1.0) * GLAM
+    return smooth(0.0, 110.0, d) * (1.0 - smooth(220.0, 620.0, d))
+
+class LitGust:
+    """kütlenin rüzgârda dönen açık yaprak altları: sabit taneli doku, yalnız ilerleyen cephe bandında görünür (her karede yeni tane yok)"""
+    def __init__(self, img, ox, k, amp=0.9):
+        self.pm = _pmul(np.asarray(img.convert('RGBA')))
+        self.xs = (ox + np.arange(img.width, dtype=np.float32) / k)
+        self.amp = amp
+    def __call__(self, canvas, M, t, a):
+        b = gust_band(t, self.xs) * self.amp * a
+        nz = np.nonzero(b > 0.01)[0]
+        if len(nz) == 0: return
+        j0, j1 = int(nz[0]), int(nz[-1]) + 1
+        src = (self.pm[:, j0:j1].astype(np.float32) * b[None, j0:j1, None]).astype(np.uint8)
+        Mn = M @ mT(j0, 0)
+        h, w = src.shape[:2]
+        p = Mn @ np.array([[0, w, 0, w], [0, 0, h, h], [1, 1, 1, 1]], np.float64)
+        X0 = max(0, int(math.floor(p[0].min())) - 1); Y0 = max(0, int(math.floor(p[1].min())) - 1)
+        X1 = min(canvas.width, int(math.ceil(p[0].max())) + 1); Y1 = min(canvas.height, int(math.ceil(p[1].max())) + 1)
+        if X1 <= X0 or Y1 <= Y0: return
+        canvas.alpha_composite(_unpm(_xf_cv(src, 1, Mn, X0, Y0, X1, Y1)), (X0, Y0))
 
 def wind(amp, per, ph, x, base=0.0, g=0.8):
     return lambda t: base + amp * (0.55 * math.sin(2 * math.pi * t / per + ph) + g * gust(t, x) - g * 0.3)
@@ -1199,7 +1225,7 @@ def build():
         mn = Node(img, anchor=an, pos=(ccx, ccy + MASSES[i][3] * 0.6), scale=1.0 / TK,
                   rot=wind(amp, 2.7 + (i % 5) * 0.41, i * 1.3, ccx, g=1.0))
         limg, lm = TA[f'f1_massl{i}']
-        mn.children.append(Node(limg, pos=(0, 0), alpha=(lambda t, x=ccx: 0.9 * gust(t, x) ** 1.3)))
+        mn.children.append(Node(None, hook=LitGust(limg, lm['o'][0], TK)))
         mass_nodes.append(mn)
         tree.children.append(mn)
     # sarkan yaprak demetleri (kütle kenarları)
@@ -1357,7 +1383,7 @@ def build():
     return F1Shot(T0, T1, Camera(cam, ref=REF), L, bg=(40, 60, 70))
 
 # ---- kuşlar: (konma x'i, kalkış, konma, ilk gagalama) — ikisi de 63.70'ten sonra kadraj dışından girer, 64.3'ten önce konar
-BIRDS = [(1068.0, 63.72, 64.26, 64.78), (1206.0, 63.80, 64.22, 64.55)]
+BIRDS = [(1084.0, 63.72, 64.26, 64.78), (1212.0, 63.80, 64.22, 64.55)]
 BS = 1.25                                   # kuş boyu (dünya birimi / sprite K birimi)
 PECK_PER, PECK_W, PECK_A = 1.05, 0.36, 30.0
 PECK_PK = PECK_PER * PECK_W / 2             # vuruşun tepesine kadar geçen süre
@@ -1455,7 +1481,7 @@ def _bird_node(im, bi, perch, t_in, t_land, start, t_peck):
     def head_rot(t):
         return -PECK_HEAD * peck_amt(t, t_peck) - 7 * math.sin(2 * math.pi * (t + bi * 0.9) / 2.3) * idle_w(t, t_peck)
     kids = [Node(im['tail'], anchor=(2 * k, 7 * k), pos=(44 * k, 24 * k),
-                 rot=lambda t: -12 + 14 * max(0, math.sin(2 * math.pi * (t - t_land) / 1.9)) ** 8),
+                 rot=lambda t: -22 + 14 * max(0, math.sin(2 * math.pi * (t - t_land) / 1.9)) ** 8),
             Node(im['body'], anchor=(0, 0), pos=(0, 0)),
             Node(im['wing_fold'], anchor=(0, 0), pos=(0, 0), visible=perched),
             Node(im['head'], anchor=(20 * k, 24 * k), pos=(16 * k, 14 * k), rot=head_rot)]
