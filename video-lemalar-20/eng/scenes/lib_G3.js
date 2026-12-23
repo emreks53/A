@@ -264,7 +264,7 @@ function needle(ctx, o) {
   ctx.fill(stadium(x - s * o.eyeW * 0.04, o.eyeY - o.eyeH * 0.5 - o.eyeH * 0.14, o.eyeW * 0.2, o.eyeH * 0.32));
   ctx.restore();
   // göz: içi pencere
-  if (o.inner) { ctx.save(); ctx.clip(eye); o.inner(ctx); ctx.restore(); }
+  if (o.inner) { ctx.save(); ctx.clip(stadium(x, o.eyeY, o.eyeW * 0.88, o.eyeH - o.eyeW * 0.045)); o.inner(ctx); ctx.restore(); }   // iç kenar yüzlerinin altında biter: yarığın dış kenarında yeşil çizgi sızmaz
   // gözün iç kenar yüzleri (yarığın kalınlığı): ışığa bakan iç yüz (sol iç duvar) açık, karşı iç yüz koyu
   const bw = o.eyeW * 0.15;
   ctx.save(); ctx.clip(eye);
@@ -279,32 +279,55 @@ function needle(ctx, o) {
   return eye;
 }
 
-// ---------- DÜŞMAN ATLI SİLUETİ (uzak, tek ton, ayrıntısız; mızraklı) ----------
-// o: {x, y (toynak hizası), s, dir, col, t, ph}  yerel birim: at ~70 genişlik, toplam boy ~125 (mızrak ucu)
+// ---------- DÜŞMAN ATLI SİLUETİ (uzak, sade; mızraklı) ----------
+// o: {x, y (toynak hizası), s, dir, col (at), col2 (binici; verilmezse at renginden açılır), colFar (uzak bacaklar), t, ph, step (adım fazı, 1 = tam adım)}
+// yerel birim: at ~70 genişlik, toplam boy ~130 (mızrak ucu). Bacaklar eklemli (diz/dirsek + bilek + toynak), dört vuruşlu yürüyüş.
 function rider(ctx, o) {
-  const s = o.s || 1, d = o.dir || 1, t = o.t || 0, ph = o.ph || 0;
-  const bob = Math.sin(t * 1.9 + ph) * 0.9, hb = Math.sin(t * 1.3 + ph) * 1.6, flut = Math.sin(t * 3.1 + ph);
-  ctx.save(); ctx.translate(o.x, o.y); ctx.scale(s * d, s); ctx.fillStyle = o.col;
-  const leg = (x0, y0, x1, y1, x2, y2, w0, w1) => { ctx.beginPath(); ctx.moveTo(x0 - w0, y0); ctx.lineTo(x0 + w0, y0); ctx.quadraticCurveTo(x1 + w1, y1, x2 + w1 * 0.8, y2); ctx.lineTo(x2 - w1 * 1.6, y2); ctx.quadraticCurveTo(x1 - w1, y1, x0 - w0, y0); ctx.closePath(); ctx.fill(); };
-  leg(14, -30, 15, -16, 15, 0, 3.2, 1.7); leg(20, -30, 22, -15, 21, 0, 3.0, 1.6);
-  leg(-17, -31, -21, -15, -17, 0, 3.6, 1.7); leg(-11, -30, -13, -14, -9, 0, 3.2, 1.6);
-  ctx.beginPath(); ctx.moveTo(-24, -38 + bob * 0.3); ctx.bezierCurveTo(-25, -30, -18, -25, -6, -26); ctx.bezierCurveTo(6, -27, 16, -25, 22, -30);
-  ctx.bezierCurveTo(27, -35, 24, -44, 16, -45); ctx.bezierCurveTo(4, -47, -12, -46, -20, -44); ctx.quadraticCurveTo(-25, -43, -24, -38 + bob * 0.3); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(13, -44); ctx.quadraticCurveTo(19, -55, 25, -62 + hb); ctx.quadraticCurveTo(30, -64 + hb, 37, -55 + hb); ctx.quadraticCurveTo(38, -51 + hb, 34, -51 + hb);
-  ctx.quadraticCurveTo(29, -53 + hb, 26, -50 + hb); ctx.quadraticCurveTo(24, -42, 22, -33); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(25, -62 + hb); ctx.lineTo(24, -67 + hb); ctx.lineTo(28, -63 + hb); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(-23, -42); ctx.quadraticCurveTo(-31 - flut, -36, -30 - flut * 1.5, -20); ctx.quadraticCurveTo(-27, -32, -21, -37); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(-6, -44); ctx.quadraticCurveTo(-8, -58, -3, -70); ctx.lineTo(5, -70); ctx.quadraticCurveTo(8, -58, 6, -45); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(-3, -69); ctx.quadraticCurveTo(-12, -60, -17 - flut * 1.2, -46); ctx.lineTo(-9, -46); ctx.quadraticCurveTo(-7, -58, -1, -66); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(1.2, -75.5, 4.6, 5.2, 0, 0, TAU); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(-3.6, -77); ctx.quadraticCurveTo(1, -85, 5.6, -77); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(-1, -46); ctx.quadraticCurveTo(4, -40, 2, -33); ctx.lineTo(-1.5, -33); ctx.quadraticCurveTo(0, -40, -4, -45); ctx.closePath(); ctx.fill();
-  const sw = Math.sin(t * 1.1 + ph * 1.7) * 0.025;
-  ctx.save(); ctx.translate(6, -58); ctx.rotate(0.2 + sw);
-  ctx.fillRect(-0.95, -64, 1.9, 92);
-  ctx.beginPath(); ctx.moveTo(0, -76); ctx.quadraticCurveTo(3.2, -68, 0, -62); ctx.quadraticCurveTo(-3.2, -68, 0, -76); ctx.closePath(); ctx.fill();
+  const s = o.s || 1, d = o.dir || 1, t = o.t || 0, ph = o.ph || 0, st = o.step || 0;
+  const col = o.col, c2 = o.col2 || mix(col, '#C3A9B4', 0.36), cf = o.colFar || mix(col, '#D9B08C', 0.3), sp = o.colSpear || col;
+  const bob = 0.7 * Math.sin(st * TAU * 2 + ph), hb = 1.5 * Math.sin(st * TAU * 2 + ph + 0.8) + 0.6 * Math.sin(t * 1.3 + ph), flut = Math.sin(t * 3.1 + ph);
+  ctx.save(); ctx.translate(o.x, o.y); ctx.scale(s * d, s); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // bir uzuv: üst parça (kalın → ince), alt parça (ince), toynak. Ayak yere y=0'da basar.
+  const seg = (x0, y0, x1, y1, w0, w1) => { const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l; ctx.beginPath(); ctx.moveTo(x0 + nx * w0, y0 + ny * w0); ctx.lineTo(x1 + nx * w1, y1 + ny * w1); ctx.arc(x1, y1, w1, Math.atan2(ny, nx), Math.atan2(-ny, -nx), true); ctx.lineTo(x0 - nx * w0, y0 - ny * w0); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.arc(x1, y1, w1, 0, TAU); ctx.fill(); };
+  const leg = (hx, hy, f, hind, c) => {
+    const u = ((st + f) % 1 + 1) % 1, stance = u < 0.62, k = stance ? u / 0.62 : (u - 0.62) / 0.38;
+    const fx = stance ? lerp(9, -9, k) : lerp(-9, 9, k * k * (3 - 2 * k)), lift = stance ? 0 : 7 * Math.sin(Math.PI * k);
+    const ax = hx + fx + (hind ? -2 : 1), ay = -2.6 - lift, L1 = hind ? 16 : 14.5, L2 = hind ? 16.5 : 14.5;
+    // iki parçalı ters kinematik: ön bacakta diz öne, arka bacakta dirsek (iç diz) arkaya kırılır
+    const dx = ax - hx, dy = ay - hy, D = Math.min(Math.hypot(dx, dy), L1 + L2 - 0.05), al = Math.acos(clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1)), b = Math.atan2(dx, dy) + (hind ? -al : al), kx = hx + Math.sin(b) * L1, ky = hy + Math.cos(b) * L1;
+    ctx.fillStyle = c; seg(hx, hy, kx, ky, hind ? 5.6 : 4.2, 2.1); seg(kx, ky, ax, ay, 2.1, 1.35);
+    ctx.beginPath(); ctx.moveTo(ax - 1.5, ay - 0.6); ctx.lineTo(ax + 1.7, ay - 0.6); ctx.lineTo(ax + 3.1, ay + 2.6); ctx.lineTo(ax - 2.1, ay + 2.6); ctx.closePath(); ctx.fill();
+  };
+  leg(18.5, -31 + bob * 0.4, 0.75, false, cf); leg(-14, -32 + bob * 0.4, 0.5, true, cf);           // uzak bacaklar (bir ton açık)
+  ctx.fillStyle = col;
+  // kuyruk
+  ctx.beginPath(); ctx.moveTo(-22, -44 + bob); ctx.bezierCurveTo(-30 - flut, -44, -33 - flut * 1.6, -30, -30 - flut * 2, -15); ctx.bezierCurveTo(-27 - flut, -24, -26, -32, -21, -37 + bob); ctx.closePath(); ctx.fill();
+  leg(15, -31 + bob * 0.4, 0.25, false, col); leg(-18, -33 + bob * 0.4, 0, true, col);
+  // gövde: sağrı, bel, göğüs
+  ctx.save(); ctx.translate(0, bob * 0.6);
+  ctx.beginPath(); ctx.moveTo(-24.5, -38); ctx.bezierCurveTo(-25, -30, -18, -26.5, -9, -26); ctx.bezierCurveTo(2, -23.5, 12, -24, 20, -29); ctx.bezierCurveTo(26, -34, 24, -44, 16, -46);
+  ctx.bezierCurveTo(6, -44.5, -6, -44, -12, -46); ctx.bezierCurveTo(-20, -48, -25, -45, -24.5, -38); ctx.closePath(); ctx.fill();
+  // boyun + baş (kulak, çene, burun)
+  ctx.beginPath(); ctx.moveTo(11, -45); ctx.bezierCurveTo(16, -52, 19, -60, 26, -65 + hb); ctx.lineTo(26.5, -69.5 + hb); ctx.lineTo(29.6, -65 + hb); ctx.bezierCurveTo(33, -62.5 + hb, 37, -57 + hb, 40, -53.5 + hb);
+  ctx.quadraticCurveTo(41, -50 + hb, 37.4, -49.6 + hb); ctx.bezierCurveTo(34, -51 + hb, 31, -53 + hb, 28.6, -53 + hb); ctx.bezierCurveTo(27, -46, 26, -40, 22, -31); ctx.closePath(); ctx.fill();
+  // yele
+  ctx.beginPath(); ctx.moveTo(26, -66 + hb); ctx.bezierCurveTo(18, -63 - flut * 0.4, 12, -55, 8, -45); ctx.lineTo(14, -45); ctx.bezierCurveTo(16, -54, 20, -60, 26, -66 + hb); ctx.closePath(); ctx.fill();
+  // mızrak: üzengide duran dip, elden geçer
+  const sw = Math.sin(t * 1.1 + ph * 1.7) * 0.012, SX = 13.2, SY = -62;
+  ctx.save(); ctx.translate(SX, SY); ctx.rotate(0.13 + sw); ctx.fillStyle = sp; ctx.fillRect(-0.95, -58, 1.9, 94);
+  ctx.beginPath(); ctx.moveTo(0, -71); ctx.quadraticCurveTo(3.4, -63, 0, -56); ctx.quadraticCurveTo(-3.4, -63, 0, -71); ctx.closePath(); ctx.fill(); ctx.restore();
+  // binici: rüzgârda pelerin (at tonunda), gövde, bacak, mızrağı tutan kol, sarıklı baş
+  ctx.beginPath(); ctx.moveTo(-3.4, -72); ctx.bezierCurveTo(-11, -66, -15 - flut, -56, -21 - flut * 1.6, -45); ctx.quadraticCurveTo(-13, -44, -6, -46); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = c2;
+  ctx.beginPath(); ctx.moveTo(-6.6, -44); ctx.bezierCurveTo(-8, -55, -6.4, -66, -3.2, -71.5); ctx.lineTo(3.4, -71.5); ctx.bezierCurveTo(6.6, -66, 7, -55, 6, -44); ctx.quadraticCurveTo(0, -41.5, -6.6, -44); ctx.closePath(); ctx.fill();
+  seg(-0.5, -45, 9.4, -37.5, 4.6, 3); seg(9.4, -37.5, 6.6, -25, 3, 2);                                      // uyluk, baldır
+  ctx.beginPath(); ctx.moveTo(4.6, -26); ctx.lineTo(8.6, -26); ctx.lineTo(12.8, -22.6); ctx.lineTo(4.4, -22.6); ctx.closePath(); ctx.fill();   // ayak (üzengide)
+  ctx.fillStyle = col; ctx.fillRect(3.4, -22.6, 9.8, 1.3);
+  ctx.fillStyle = c2; seg(1.6, -67.5, 8.2, -58.6, 3, 2.1); seg(8.2, -58.6, SX + 0.2, SY, 2.1, 1.7);       // üst kol, ön kol → el mızrakta
+  ctx.beginPath(); ctx.arc(SX, SY, 2.2, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(1.2, -76, 4.2, 5, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-4.4, -76.6); ctx.bezierCurveTo(-5, -84.5, 6.4, -85, 6.4, -78); ctx.quadraticCurveTo(1, -79.6, -4.4, -76.6); ctx.closePath(); ctx.fill();   // sarık
   ctx.restore();
-  ctx.beginPath(); ctx.moveTo(2, -66); ctx.quadraticCurveTo(9, -62, 8, -55); ctx.lineTo(5, -55); ctx.quadraticCurveTo(5, -60, 0, -62); ctx.closePath(); ctx.fill();
   ctx.restore();
 }
 

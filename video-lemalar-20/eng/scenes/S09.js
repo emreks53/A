@@ -137,7 +137,7 @@ function draw(ctx, t, lt) {
     for (const [x, s, sd] of [[30, 1.0, 3], [118, 0.8, 6], [742, 0.72, 9], [820, 0.9, 10], [1040, 1.0, 12], [1120, 0.8, 15]])
       G.reeds(ctx, Object.assign({ x, y: bankTop(x) + (x > 700 ? 62 : 26), s, n: 10, h: 120, t: lt + sd * 0.3, light: L, seed: sd, sway: 2.2 }, rc));
     // hurma (sağ, uzak kıyıda; havuza eğilir) + havuzun üstüne sarkan uzun yaprak
-    const pc = palmCols(t, false);
+    const pc = palmCols(t);
     const pt = K.palm(ctx, Object.assign({ x: PALMX, y: PALMY, t: lt + 0.7 }, PALM, pc));
     const fr = frondAt(lt);
     const tip = G.frond(ctx, { x: pt.top[0], y: pt.top[1], ang: fr.ang, len: fr.len, droop: fr.droop, wid: fr.wid, col: pc.leaf, colSh: pc.leafSh, seed: 7 });
@@ -193,8 +193,7 @@ function manOpt(t, lt) {
   return { x: MANX, y: MANY, s: MS, dir: 1, light: L, headTilt: 0.3 + 0.06 * ease((t - T.dream) / 1.2), bow: 0.1, breathe: lt + 1.3, haze: [tc(t, '#8A6A84', '#625C86', '#2C3254'), 0.08 + 0.14 * kD(t) + 0.24 * kN(t)] };
 }
 
-function palmCols(t, dream) {
-  if (dream) return { trunk: '#9A7354', trunkSh: '#6B4C38', leaf: '#3E9A5F', leafSh: '#2A7048', leafLit: '#62B472' };
+function palmCols(t) {
   return { trunk: tc(t, '#6E5452', '#4E4458', '#22263C'), trunkSh: tc(t, '#4E3C44', '#363048', '#181C30'), leaf: tc(t, '#3E5A50', '#2E4652', '#16243A'), leafSh: tc(t, '#2C443C', '#223444', '#101A2E'), leafLit: tc(t, '#6A8A6A', '#4E6A72', '#22364C') };
 }
 // ---- su: derin renk + (gerçek ⊕ hayal) yansıma, ekran uzayında bozulup kıyı içine kırpılır; halkalar ----
@@ -210,8 +209,10 @@ function reflectScene(c, cam, t, lt, dream) {
     c.fillStyle = g; c.fillRect(X0, yT - 30, X1 - X0, yB - yT + 60);
     const mir = (y, f) => { c.save(); c.translate(0, 2 * y); c.scale(1, -1); f(); c.restore(); };
     if (dream) {
-      C.sunDisc(c, PX + 168, PY + 6, 27, '#FFF9EC', '#FFE9BE', 3.4, 0.6);
-      for (const [x, y, w, h, a] of [[PX - 60, PY + 92, 150, 11, 0.85], [PX - 8, PY + 108, 80, 8, 0.65], [PX + 214, PY + 66, 110, 9, 0.7], [PX - 236, PY + 34, 100, 8, 0.6]]) { const xx = x + 5 * lt; c.fillStyle = C.rgba('#FFFFFF', a); c.beginPath(); c.roundRect(xx - w / 2, y, w, h, h / 2); c.fill(); c.beginPath(); c.roundRect(xx - w * 0.2, y + h * 0.4, w * 0.42, h * 1.1, h * 0.55); c.fill(); }
+      C.sunDisc(c, PX + 244, PY - 12, 25, '#FFF9EC', '#FFE9BE', 3.4, 0.6);
+      const cl = new C.Path2D();
+      for (const [x, y, w, h, a] of [[PX - 60, PY + 92, 150, 11, 0.85], [PX - 8, PY + 108, 80, 8, 0.65], [PX + 214, PY + 66, 110, 9, 0.7], [PX - 236, PY + 34, 100, 8, 0.6]]) { const xx = x + 5 * lt; void a; cl.roundRect(xx - w / 2, y, w, h, h / 2); cl.roundRect(xx - w * 0.2, y + h * 0.4, w * 0.42, h * 1.1, h * 0.55); }
+      c.fillStyle = C.rgba('#FFFFFF', 0.8); c.fill(cl);   // bütün kapsüller tek yolda, tek dolgu: kesişimde ek yeri kalmaz
     } else if (kN(t) > 0.15) { // gecede birkaç yıldızın sudaki izi
       for (let i = 0; i < 16; i++) { const x = PX + (C.hash(i * 3.3 + 4) - 0.5) * 1.8 * PW, y = PY + (C.hash(i * 7.1 + 2) - 0.15) * PH, a = kN(t) * (0.35 + 0.4 * C.hash(i * 1.7)) * (0.7 + 0.3 * Math.sin(lt * 1.6 + i)); c.fillStyle = C.rgba('#E9E6F6', a); c.beginPath(); c.arc(x, y, 1.5 + C.hash(i) * 0.9, 0, TAU); c.fill(); }
     }
@@ -221,7 +222,7 @@ function reflectScene(c, cam, t, lt, dream) {
       C.fillProfile(c, d1, X0, X1, hy + 60, dream ? '#EBC79C' : tc(t, '#B68C9E', '#8A78A2', '#4C4F7C'), 6);
       C.fillProfile(c, d2, X0, X1, hy + 60, dream ? '#D9A977' : tc(t, '#8E6A82', '#665A84', '#323860'), 6);
     });
-    mir(PALMY + 4, () => K.palm(c, Object.assign({ x: PALMX, y: PALMY, t: lt + 0.7 }, PALM, palmCols(t, dream))));
+    // (hurmanın yansıması havuzun dışına düşer; kadraja yalnız kopuk bir yaprak ucu girdiği için çizilmez)
     // (yolcu havuzun ucunda oturur; yansıması sazların ve taşların ardında kalır, çizilmez)
     mir(TUY + 5, () => G.tulip(c, { x: TUX, y: TUY, s: TUS * (1 + 0.06 * aw), t: lt, open: 1, wilt: 0.8 * (1 - aw), lost: dream ? 0 : 1, light: L, seed: 2, haze: dream ? null : [tc(t, '#6E5A7E', '#4E4C78', '#1E2648'), 0.45] }));
   });
@@ -238,7 +239,7 @@ function drawWater(ctx, cam, t, lt) {
   if (kd > 0.001) {
     dctx.setTransform(1, 0, 0, 1, 0, 0); dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(box.x - 2, box.y - 2, box.w + 4, box.h + 4);
     reflectScene(dctx, cam, t, lt, true);
-    // yayılış: güneşli gök, lalenin sudaki başından çevreye doğru açılır · dağılış: damla halkası geçtiği yeri siler
+    // yayılış: güneşli gök, lalenin sudaki başından çevreye doğru açılır
     // (maske ayrı tuvalde boyanır, sonra bindirilir: degrade dolgu doğrudan 'destination-out' ile eksik boyanıyor)
     const mask = (op, cx, cy, R, soft) => {
       outx.setTransform(1, 0, 0, 1, 0, 0); outx.clearRect(box.x - 2, box.y - 2, box.w + 4, box.h + 4);
@@ -249,7 +250,8 @@ function drawWater(ctx, cam, t, lt) {
     const ki = (t - T.dream) / (T.dreamIn + 0.25);
     if (ki < 1) { const [tx, ty] = cam.toScreen(TUX, TUY + 130, 1); mask('destination-in', tx, ty, 90 + 1100 * ease(ki), 90 + 420 * ease(ki)); }
     const age = t - T.hit;
-    if (age > 0) mask('destination-out', ix, iy, Math.max(4, ringR(age) * z), 20 + ringR(age) * z * 0.72);
+    // dağılış: damlanın düştüğü sağ yandan sola geçen geniş, yumuşak bir dalga cephesi (ortada kapalı koyu daire oluşmaz: havuz göze benzemez)
+    if (age > 0.05) { const q = ease((age - 0.05) / 0.95), [rx] = cam.toScreen(PX + PW + 170, PY, 1), [lx] = cam.toScreen(PX - PW - 380, PY, 1), Rb = 1500 * z; mask('destination-out', C.lerp(rx, lx, q) + Rb, iy, Rb, 330 * z); }
     rctx.save(); rctx.setTransform(1, 0, 0, 1, 0, 0); rctx.globalAlpha = kd; rctx.drawImage(RD, box.x, box.y, box.w, box.h, box.x, box.y, box.w, box.h); rctx.restore();
   }
   // bozulma: hafif satır titreşimi · hayal belirirken dalgalanma · damla halkaları
@@ -277,15 +279,16 @@ function drawWater(ctx, cam, t, lt) {
   ctx.beginPath(); for (let i = 0; i <= 60; i++) { const th = Math.PI * 1.04 + Math.PI * 0.92 * i / 60; const [x, y] = wpt(th, 1, 1); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
   for (let i = 60; i >= 0; i--) { const th = Math.PI * 1.04 + Math.PI * 0.92 * i / 60; const [x, y] = wpt(th, 1, 1); ctx.lineTo(x, y + 4 * Math.sin(Math.PI * i / 60) + 1); } ctx.closePath(); ctx.fill();
   G.waterStreaks(ctx, { x0: PX - PW, x1: PX + PW, y0: PY - PH + 12, y1: PY + PH - 8, t: lt, n: 30, col: tc(t, '#FFF2E6', '#E6DCEC', '#A6A8D0'), a: 0.34, speed: 14, seed: 5 });
-  // halkalar (görünür izler): her dalga bir ışıklı sırt + hemen içinde koyu çukur (düz iki ton, ince)
+  // halkalar (görünür izler): kapalı çember değil; ışık alan yanlarda ucu incelen açık yaylar
+  const yay = (R, a0, a1, w) => {
+    const N = 36, P = (i, o) => { const th = a0 + (a1 - a0) * i / N, q = w * Math.pow(Math.sin(Math.PI * i / N), 0.8) * o; return [DROP.hx + (R + q) * Math.cos(th), DROP.hy + (R + q) * PH / PW * Math.sin(th)]; };
+    ctx.beginPath(); for (let i = 0; i <= N; i++) ctx.lineTo(...P(i, 0.5)); for (let i = N; i >= 0; i--) ctx.lineTo(...P(i, -0.5)); ctx.closePath(); ctx.fill();
+  };
   for (const d of RINGS) {
     const age = t - T.hit - d; if (age <= 0 || age > 1.4) continue;
-    const u = age / 1.4, R = ringR(age) + 3, k = (1 - u) * (1 - d * 0.9);
-    ctx.lineWidth = 4.2 * (1 - u * 0.45);
-    ctx.strokeStyle = C.rgba(tc(t, '#3E3050', '#2E2A4E', '#161C38'), 0.32 * k);
-    ctx.beginPath(); ctx.ellipse(DROP.hx, DROP.hy + 2, Math.max(1, R - 6), Math.max(1, R - 6) * PH / PW, 0, 0, TAU); ctx.stroke();
-    ctx.strokeStyle = C.rgba(tc(t, '#FFF0E4', '#E8DEF0', '#C4C6E6'), 0.72 * k);
-    ctx.beginPath(); ctx.ellipse(DROP.hx, DROP.hy, R, R * PH / PW, 0, 0, TAU); ctx.stroke();
+    const u = age / 1.4, R = ringR(age) + 3, k = Math.pow(1 - u, 0.8) * (1 - d * 0.9), w = 5.6 * (1 - u * 0.4), sh = d * 2.2;
+    ctx.fillStyle = C.rgba(tc(t, '#FFF6EE', '#F1EAF6', '#CFD2EC'), 0.8 * k);
+    yay(R, Math.PI * (1.04 + sh * 0.1), Math.PI * (1.62 + sh * 0.1), w); yay(R, Math.PI * (0.08 + sh * 0.12), Math.PI * (0.56 + sh * 0.12), w * 0.8);
   }
   ctx.restore();
 }

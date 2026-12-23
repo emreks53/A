@@ -24,7 +24,8 @@ const G = {
   gTop: -262, gBot: -38,      // cam uçları (yaka içinde)
   Hb: 112,                    // bir haznenin boyu (boyundan yakaya)
   R: 61, neck: 3.4,           // hazne en geniş yarı genişliği, boyun yarı genişliği
-  postX: 81,                  // yan direklerin ekseni
+  postX: 78,                  // yan direklerin ekseni (ayak topuzları ve tepelikler de aynı eksende: tek çerçeve)
+  seat: 29, plinth: 7,        // direğin oturduğu pervaz yüzü (tabandan) ve kare kaide/başlık yüksekliği
 };
 // hazne yarı genişliği: u = boyundan uzaklık / Hb (0 boyun → 1 yaka)
 function bulbW(u) {
@@ -110,7 +111,7 @@ function mixPal(a, b, k) { const o = {}; for (const key in a) o[key] = mixV(a[ke
 // ---- parçalar ----
 // tornalanmış direk profili: v 0..1 (alt → üst), yarıçap
 function postR(v) {
-  const d = Math.min(v, 1 - v) * 220; // uçtan uzaklık (yerel birim, simetrik)
+  const d = Math.min(v, 1 - v) * 230; // uçtan uzaklık (yerel birim, simetrik)
   const st = (a, w) => C.ss((a - d) / w + 0.5);   // d < a iken 1 (yumuşak basamak)
   let r = 5.0 + 0.9 * Math.exp(-(((d - 58) / 30) ** 2));       // hafif armut şişkinliği
   r += 4.4 * st(7, 1.4) + 1.6 * st(13, 3);                    // uç yakası + kısa koni
@@ -144,8 +145,8 @@ function capParts(mir) {
   // [y_alt, y_üst, yarıGenişlik, köşe]
   return [
     [-9, -22, 97, 5],    // geniş taban levhası
-    [-22, -29, 90, 2.5], // pervaz
-    [-29, -38, 69, 2],   // camı tutan yaka
+    [-22, -29, 93, 2.5], // pervaz (direklerin kaidesi bunun üstüne tam oturur)
+    [-29, -38, 61, 2],   // camı tutan yaka (iki kaidenin arasında)
   ].map(([a, b, hw, r]) => ({ y0: Math.min(Y(a), Y(b)), y1: Math.max(Y(a), Y(b)), hw, r, edgeTop: mir ? Y(a) : Y(b) }));
 }
 
@@ -266,8 +267,15 @@ function hourglass(ctx, o) {
 
   // 7) yan direkler (ön)
   for (const sx of [-G.postX, G.postX]) {
-    const pp = postPath(sx, G.gBot + 0.5, G.gTop - 0.5);
-    both((d, a) => { ctx.globalAlpha = a; cylShade(ctx, pp, sx, 9.5, pal, d, G.gTop - 2, G.gBot + 2); ctx.globalAlpha = 1; });
+    // gövde kaideden başlığa kesintisiz; uçlarda pervaza değen kare kaide + başlık (çerçeve tek parça okunur)
+    const yb = -G.seat, yt = 2 * G.cy + G.seat, h = G.plinth;
+    const pp = postPath(sx, yb - h + 0.6, yt + h - 0.6);
+    both((d, a) => { ctx.globalAlpha = a; cylShade(ctx, pp, sx, 9.5, pal, d, yt - 2, yb + 2); ctx.globalAlpha = 1; });
+    for (const [a0, a1] of [[yb - h, yb + 1], [yt - 1, yt + h]]) {
+      const q = new Path2D(); q.roundRect(sx - 12, a0, 24, a1 - a0, 1.4);
+      both((d, a) => { ctx.globalAlpha = a; cylShade(ctx, q, sx, 12, pal, d, a0 - 1, a1 + 1); ctx.globalAlpha = 1; });
+      ctx.save(); ctx.clip(q); ctx.fillStyle = rgba(pal.rib, 0.9); ctx.fillRect(sx - 12, cr > 0 ? a0 : a1 - 1.3, 24, 1.3); ctx.restore();
+    }
   }
   // 8) kapaklar (alt ve üst, ayna)
   for (const mir of [false, true]) {
@@ -279,7 +287,7 @@ function hourglass(ctx, o) {
       ctx.save(); ctx.clip(p); ctx.fillStyle = rgba(pal.rib, 0.9); ctx.fillRect(-c.hw, cr > 0 ? topEdge : topEdge - 1.6, 2 * c.hw, 1.6); ctx.restore();
     }
     // ayaklar (yuvarlak topuzlar)
-    for (const fx of [-74, 74]) {
+    for (const fx of [-G.postX, G.postX]) {
       const fy = mir ? (2 * G.cy - (-5.5)) : -5.5;
       const p = new Path2D(); p.ellipse(fx, fy, 12.5, 6.2, 0, 0, TAU);
       both((d, a) => { ctx.globalAlpha = a; cylShade(ctx, p, fx, 11, pal, d, fy - 7, fy + 7); ctx.globalAlpha = 1; });
@@ -304,7 +312,7 @@ function hourglassShadow(ctx, o) {
 const HULL = (() => {
   const P = [];
   for (const sy of [1, -1]) {
-    for (const fx of [-74, 74]) for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; P.push([fx + 12.5 * Math.cos(a), sy * (150 - 5.5 + 6.2 * Math.sin(a))]); }
+    for (const fx of [-G.postX, G.postX]) for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; P.push([fx + 12.5 * Math.cos(a), sy * (150 - 5.5 + 6.2 * Math.sin(a))]); }
     for (const cx of [-97, 97]) for (const yy of [141, 128]) P.push([cx, sy * yy]);
   }
   return P;
@@ -364,7 +372,7 @@ function domeProf(cx, by, o = {}) {
   };
 }
 // ayak diplerindeki kum yığınları (kum saati kuma gömülü durur); hx: taban ortası, sc: ölçek
-const footHeap = (hx, sc, h = 5.4) => x => { const d = Math.abs(x - hx) / sc; return sc * (h * Math.exp(-(((d - 76) / 22) ** 2)) + 1.2 * Math.exp(-((d / 60) ** 2))); };
+const footHeap = (hx, sc, h = 5.4) => x => { const d = Math.abs(x - hx) / sc; return sc * (h * Math.exp(-(((d - 78) / 22) ** 2)) + 1.2 * Math.exp(-((d / 60) ** 2))); };
 // yüz: gölgeli kumul yüzü. İki geçişli: back() arkadan (kum saatinden önce), front() kum yığınlarıyla ayakları örter; biçim ve dalgacıklar en son.
 function duneFace(ctx, o) {
   const x0 = -260, x1 = 1330, bot = 2600;   // görünen aralık + pay
@@ -381,7 +389,7 @@ function duneFace(ctx, o) {
   ctx.restore();
   // ışık yanındaki yığının ince hilali (sırtın ışık çizgisine bağlanır)
   ctx.fillStyle = o.heapLit;
-  for (const c0 of [76]) {
+  for (const c0 of [78]) {
     const N = 16, X = i => o.hx + (c0 - 3 + 27 * i / N) * o.sc; ctx.beginPath();
     for (let i = 0; i <= N; i++) { if (i) ctx.lineTo(X(i), front(X(i))); else ctx.moveTo(X(i), front(X(i))); }
     for (let i = N; i >= 0; i--) ctx.lineTo(X(i), front(X(i)) + 2.0 * o.sc * Math.sin(Math.PI * i / N));

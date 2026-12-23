@@ -169,7 +169,7 @@ function draw(ctx, t, lt) {
 
   // ---- ön yamaçlar: kıyı kumulunun eteğini çapraz kesen iki tepe. Kamera sola süzülürken sağdaki ışıklı yamaç çekilir,
   //      soldaki otlu tümsek girer; güneş battıkça ikisi de gül-mora döner ----
-  const flow = MP * lt, dz = c => C.mix(c, DUSK, 0.46 * kS), rk = { light: L, col: C.mix('#C08A6C', '#A8746C', kS), colSh: C.mix('#8A5648', '#6E4650', kS) };
+  const flow = MP * lt, dz = c => C.mix(c, DUSK, 0.46 * kS), rk = { light: L, col: C.mix('#B3A29C', '#9C848E', kS), colSh: C.mix('#6B5560', '#543F50', kS) };
   const yS = 1404 - 34 * C.ss(lt / DUR);
   G.near(ctx, cam, 1.35, yS, flow, q => {
     G.hump(ctx, q, { prof: H1, peak: 1450, light: L, lit: C.mix('#E9AC7B', '#D08A74', kS), lit2: C.mix('#D3906A', '#A8666A', kS), gh: 620, t: lt,
@@ -178,11 +178,12 @@ function draw(ctx, t, lt) {
       rim: { col: C.mix('#FFE4BE', '#FFCBA6', kS), w: 6, ph: 1.2 } });
     for (const [x, d, s, sd] of [[250, 60, 1.1, 41], [470, 96, 1.35, 33], [660, 30, 1.0, 35], [900, 150, 1.4, 37], [1130, 60, 1.2, 39], [1010, 330, 1.5, 43], [600, 300, 1.45, 45]])
       if (q.on(x)) Z.tuft(ctx, { x, y: H1(x) + d, s, t: lt + sd * 0.21, light: L, seed: sd, n: 10, h: 60, col: dz('#5F7C42'), colLit: dz('#C2C46E'), sway: 1.5 });
-    Z.pebbles(ctx, Object.assign({ x: 800, y: H1(800) + 100, s: 1.3, seed: 4 }, rk));
-    Z.pebbles(ctx, Object.assign({ x: 360, y: H1(360) + 96, s: 1.05, seed: 8, n: 3 }, rk));
     // yamacın sırtından savrulan ince kum (sağdan sola; yazı kutusunun dışında, alçak)
     K.sandVeil(ctx, { prof: x => H1(x) + 6, x0: 100, x1: 1500, t: lt + 1, k: 0.85, wind: -1, n: 26, h: 44, col: C.mix('#FFE2BC', '#FFD0B4', kS), a: 0.55 - 0.25 * kS, speed: 240, seed: 31, thK: 1.6, lenK: 1.2 });
     K.sandVeil(ctx, { prof: x => H1(x) + 90, x0: 0, x1: 1500, t: lt, k: 0.8, wind: -1, n: 26, h: 70, col: C.mix('#FFF0DC', '#FFD8C2', kS), a: 0.45 - 0.22 * kS, speed: 290, seed: 7, thK: 1.6, lenK: 1.6 });
+    // taşlar tülden sonra (içlerinden kum çizgisi geçip saydam görünmesinler)
+    Z.pebbles(ctx, Object.assign({ x: 800, y: H1(800) + 100, s: 1.3, seed: 4 }, rk));
+    Z.pebbles(ctx, Object.assign({ x: 360, y: H1(360) + 96, s: 1.05, seed: 8, n: 3 }, rk));
     K.grains(ctx, { prof: x => H1(x) + 40, x0: 0, x1: 1500, t: lt, n: 50, wind: -1, speed: 120, col: '#FBDDB8', a: 0.55, hop: 8, size: 1.2, seed: 3 });
   });
   G.near(ctx, cam, 1.75, yS, flow, q => {

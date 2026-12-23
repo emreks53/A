@@ -1,6 +1,6 @@
 // S12 (74.85–84.40) "Bekayı isteyen bir kalbe, firak çendan bir saniye de olsa seneler kadar tahribat yapar. Çünkü hadsiz firakları ihtar eder."
 // Küçük yeşil bir bahçe (alçak kerpiç duvarla çevrili; genç ağaç, çimen, taş ocak halkası). Yolcu bahçede yandan oturur; göğsünde
-// S10'daki sıcak ışık (aynı lib_G5.heartLight). Güneş alçak, arkada-solda (ışık −1): kameraya bakan yüzler gölgede, kapaklar aydınlık.
+// S10'daki sıcaklık (aynı figure.js chestWarm). Güneş alçak, arkada-solda (ışık −1): kameraya bakan yüzler gölgede, kapaklar aydınlık.
 // Olaylar: 74.85 kesme · 76.30 ufukta (sağda) toz bulutu kabarır (wind) · 78.70 TEK bir sıcak rüzgâr dalgası bahçeyi sağdan sola
 //          süpürür (78.7–79.4) (sand) · 79.75 çimen sararır, ağaç yapraklarını döker (79.75–80.5) · 80.80 arka duvar çatlayıp kısmen
 //          yıkılır; göğüsteki ışık kısılır (stone) · 82.00 kamera geri çekilir (82.0–84.3): pusun içinde sonsuza dek uzanan aynı yıkık
@@ -208,10 +208,11 @@ function drawPlot(ctx, cam, t, lt, pl, own, figDraw) {
   // zemin (çimen / kuru toprak)
   const dfc = Math.max(df, -cam.c + 0.04);
   // bahçe yere otursun: çevresinde ezilmiş toprak + sağ duvarın dışa ve öne düşen gölgesi
-  { const q = P(cam, pl.xc, (dfc + db) / 2); if (q[2] > 0.12 && db + cam.c > 0.2) { const near = pl.row.df < 0, g0 = near ? groundCol(df, dcm, t) : tone('#E0B184', dcm, dw, t);
-    groundQuad(ctx, cam, X1 - 30, X2 + 30, Math.max(dfc - 0.04, -cam.c + 0.04), db, rgba(mix(g0, '#6A4038', 0.16), 0.6));
+  { const q = P(cam, pl.xc, (dfc + db) / 2); if (q[2] > 0.12 && db + cam.c > 0.2) { const near = pl.row.df < 0, hk = 1 - hazeAmt(dcm, dw, t), hq = near ? 1 : hk, g0 = near ? groundCol(df, dcm, t) : tone('#E0B184', dcm, dw, t);
+    groundQuad(ctx, cam, X1 - 30, X2 + 30, Math.max(dfc - 0.04, -cam.c + 0.04), db, rgba(mix(g0, '#6A4038', 0.16 * hq), 0.6 * Math.min(1, 1.3 * hq)));
     const a0 = P(cam, X2, db), a1 = P(cam, X2 + 105, Math.max(db - 0.13, -cam.c + 0.05)), a2 = P(cam, X2 + 105, Math.max(dfc - 0.02, -cam.c + 0.04)), a3 = P(cam, X2, dfc + 0.02);
-    ctx.fillStyle = rgba(mix(g0, '#5A343A', 0.42), near ? 0.42 : 0.6); ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(a1[0], a1[1]); ctx.lineTo(a2[0], a2[1]); ctx.lineTo(a3[0], a3[1]); ctx.closePath(); ctx.fill(); } }
+    ctx.fillStyle = rgba(mix(g0, '#5A343A', 0.42 * hq), near ? 0.42 : 0.6 * Math.min(1, 1.3 * hq));   // gölge, sahibi olan duvarla AYNI pusta
+    ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(a1[0], a1[1]); ctx.lineTo(a2[0], a2[1]); ctx.lineTo(a3[0], a3[1]); ctx.closePath(); ctx.fill(); } }
   groundQuad(ctx, cam, X1, X2, dfc, db, tone(own ? mix(COL.lawn, COL.dryLawn, dk) : COL.dirt, dcm, dw, t));
   // arka duvarın gölgesi (kameraya doğru, sağa kayık)
   const shD = 0.2, shX = 90;
@@ -283,9 +284,7 @@ function tree(ctx, cam, t, lt, X, d, dw, own, seed) {
         const lx = x + (r2 - 0.4) * 170 * s * 2.6 + drift * s * 2.6, ly = y - (300 - r3 * 90) * s * 2.6 + fall * s * 2.6 + Math.sin(a * 5 + k) * 8 * s;
         const al = clamp(1 - (a - 1.3) / 0.8) * clamp(a / 0.12);
         if (al <= 0) continue;
-        ctx.globalAlpha = al;
-        K.leaf(ctx, { x: lx, y: ly, s: 1.15 * s * 2.6, rot: a * (3 + 4 * r1) + k, col: tone(mix('#86C06A', '#D9B85A', clamp(a * 0.8)), dc, dw, t), colSh: tone(mix('#4E9A57', '#A8843E', clamp(a * 0.8)), dc, dw, t) });
-        ctx.globalAlpha = 1;
+        K.leaf(ctx, { x: lx, y: ly, s: 1.15 * s * 2.6 * al, rot: a * (3 + 4 * r1) + k, col: tone(mix('#86C06A', '#D9B85A', clamp(a * 0.8)), dc, dw, t), colSh: tone(mix('#4E9A57', '#A8843E', clamp(a * 0.8)), dc, dw, t) });
       }
     }
   }
@@ -296,6 +295,24 @@ const BRK = { u0: 0.47, u1: 0.7 };    // yıkılan bölüm (duvar boyunca; yolcu
 // yıkılan bölümün blokları: [u merkezi, alt kenar (WALL_H oranı), genişlik (u), yükseklik (oran), gecikme, yön]
 const CHUNKS = [[0.505, 0.62, 0.045, 0.36, 0.00, -1], [0.55, 0.55, 0.05, 0.44, 0.05, 1], [0.6, 0.5, 0.055, 0.48, 0.02, -1], [0.65, 0.58, 0.05, 0.4, 0.08, 1],
   [0.525, 0.25, 0.045, 0.3, 0.16, 1], [0.585, 0.18, 0.055, 0.3, 0.12, -1], [0.635, 0.26, 0.045, 0.28, 0.2, 1], [0.675, 0.66, 0.035, 0.28, 0.1, 1]];
+// kırık kerpiç parçası: köşeleri kopuk çokgen; ışık dünyaya göre (üst-sol kenar aydınlık, sağ-alt kenar gölge), parça hangi açıda yatarsa yatsın
+function rubble(ctx, cx, cy, w, h, rot, sd, s, col) {
+  const j = k => (hash(sd * 5.7 + k * 2.3) - 0.5), co = Math.cos(rot), si = Math.sin(rot);
+  const L = [[-0.5, -0.36 + j(1) * 0.2], [-0.2 + j(2) * 0.2, -0.5], [0.34 + j(3) * 0.16, -0.46], [0.5, -0.16 + j(4) * 0.2], [0.46 + j(5) * 0.08, 0.5], [-0.3 + j(6) * 0.2, 0.5], [-0.5, 0.26 + j(7) * 0.2]];
+  const W2 = L.map(([u, v]) => [cx + u * w * co - v * h * si, cy + u * w * si + v * h * co]);
+  const poly = (dx, dy) => { const q = new Path2D(); W2.forEach(([x, y], i) => i ? q.lineTo(x + dx, y + dy) : q.moveTo(x + dx, y + dy)); q.closePath(); return q; };
+  ctx.save(); ctx.clip(poly(0, 0));
+  ctx.fillStyle = col.cap; ctx.fill(poly(0, 0));
+  ctx.fillStyle = col.sh; ctx.fill(poly(2.6 * s, 5.2 * s));                      // üst-solda ince aydınlık kenar kalır
+  ctx.save(); ctx.clip(poly(2.6 * s, 5.2 * s)); ctx.fillStyle = col.w; ctx.fill(poly(-7 * s, -3 * s)); ctx.restore();   // sağ-altta gölge yüz kalır
+  ctx.strokeStyle = col.sh; ctx.globalAlpha = 0.55; ctx.lineWidth = Math.max(0.8, 1.7 * s); ctx.beginPath();            // tuğla derzi
+  ctx.moveTo(cx - 0.6 * w * co, cy - 0.6 * w * si); ctx.lineTo(cx + 0.6 * w * co, cy + 0.6 * w * si); ctx.stroke();
+  ctx.restore();
+  return W2;
+}
+const RUB_ROT = [0.55, -0.95, 0.3, -0.5, 1.15, -0.28, 0.8, -1.2];    // yere yatış açıları
+// yığının eteğindeki küçük kırıklar: [u, öne kayma, boy, açı]
+const CRUMBS = [[0.452, 16, 17, 0.5], [0.487, 24, 12, -0.7], [0.53, 27, 15, 0.2], [0.572, 23, 11, 1.0], [0.612, 28, 16, -0.4], [0.662, 22, 13, 0.7], [0.703, 17, 18, -0.25], [0.728, 21, 10, 0.9]];
 function ownBackWall(ctx, cam, t, X1, X2, d, pr, dw) {
   const ck = crackK(t), fk = fallK(t);
   // kalan duvar: kırık kenar basamaklı (tuğla sıraları), ortada en derin
@@ -328,20 +345,24 @@ function ownBackWall(ctx, cam, t, X1, X2, d, pr, dw) {
       ctx.fillStyle = shC; ctx.beginPath(); const px0 = lerp(ax, bx, BRK.u0 - 0.03), px1 = lerp(ax, bx, BRK.u1 + 0.03), ph = 34 * s * pile;
       ctx.moveTo(px0, ay + 8 * s); ctx.quadraticCurveTo(lerp(px0, px1, 0.3), ay - ph * 1.1, lerp(px0, px1, 0.55), ay - ph); ctx.quadraticCurveTo(lerp(px0, px1, 0.85), ay - ph * 0.6, px1, ay + 8 * s); ctx.closePath(); ctx.fill();
     }
-    for (const [uc, yb, wu, hh, dl, sg] of CHUNKS) {
-      const a = clamp((fk - dl) / (1 - dl)); if (a <= 0) continue;
-      const g = C.easeIn(clamp(a * 1.15));
-      const w = wu * W, h = hh * WALL_H * s;
-      const x0 = lerp(ax, bx, uc), y0 = ay - yb * WALL_H * s;                    // bloğun alt-orta noktası (duvarda)
-      const restX = x0 + sg * w * 0.3, restY = ay + (4 + 14 * hash(uc * 9)) * s;   // duvarın dibine, önüne (yerde yatar)
-      const x = lerp(x0, restX, g), y = lerp(y0, restY, g);
-      const rot = sg * (0.12 + 0.35 * hash(uc * 3)) * Math.sin(Math.PI * Math.min(1, a * 1.3)) * 1.6 + sg * 0.12 * C.ss(a);
-      ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
-      ctx.fillStyle = wC; ctx.fillRect(-w / 2, -h, w, h);
-      ctx.fillStyle = capC; ctx.fillRect(-w / 2, -h, w, Math.min(h * 0.22, 9 * s));
-      ctx.fillStyle = shC; ctx.fillRect(sg > 0 ? w / 2 - w * 0.3 : -w / 2, -h, w * 0.3, h);
-      ctx.restore();
-    }
+    const col = { w: wC, cap: capC, sh: shC };
+    CHUNKS.map((c, i) => [c, i]).sort((p, q) => q[0][1] - p[0][1]).forEach(([[uc, yb, wu, hh, dl, sg], i]) => {
+      const a = clamp((fk - dl) / (0.86 - dl)); if (a <= 0) return;
+      const w = wu * W * (0.95 + 0.3 * hash(i * 3.1)), h = hh * WALL_H * s * 0.86, rot = RUB_ROT[i] * (a < 1 ? a : 1);
+      const co = Math.abs(Math.cos(RUB_ROT[i])), si = Math.abs(Math.sin(RUB_ROT[i])), half = (w * si + h * co) * 0.47;   // yatarken yarı yükseklik
+      const x0 = lerp(ax, bx, uc), y0 = ay - (yb + hh / 2) * WALL_H * s;                                             // duvardaki merkezi
+      const back = i < 4 ? 1 : 0;                                                                                      // arkadakiler yığının üstüne, öndekiler yere yatar
+      const x1 = x0 + sg * w * (0.35 + 0.25 * hash(i * 7.7)), gy = ay + (back ? -9 : 9 + 9 * hash(uc * 9)) * s, y1 = gy - half;
+      const x = lerp(x0, x1, a), y = lerp(y0, y1, a * a);
+      if (a > 0.55) { ctx.fillStyle = rgba('#6B4A35', 0.3 * C.ss((a - 0.55) / 0.45)); ctx.beginPath(); ctx.ellipse(x + 4 * s, gy + 1.5 * s, (w * co + h * si) * 0.55, 4.6 * s, 0, 0, TAU); ctx.fill(); }
+      rubble(ctx, x, y, w, h, rot, i + 1, s, col);
+    });
+    CRUMBS.forEach(([u, dy, z, r], i) => {
+      const k = C.ss(clamp((fk - 0.5 - 0.03 * i) / 0.2)); if (k <= 0) return;
+      const x = lerp(ax, bx, u), y = ay + dy * s - (1 - k) * 26 * s, w = z * 1.35 * s, h = z * 0.85 * s;
+      ctx.fillStyle = rgba('#6B4A35', 0.28 * k); ctx.beginPath(); ctx.ellipse(x + 3 * s, ay + (dy + z * 0.42) * s, w * 0.6, 2.8 * s, 0, 0, TAU); ctx.fill();
+      rubble(ctx, x, y, w * (0.5 + 0.5 * k), h * (0.5 + 0.5 * k), r, 20 + i, s * 0.8, col);
+    });
     // toz bulutçuğu (kısa, sakin; yere vuruşta)
     const pu = clamp((fk - 0.45) / 0.55); if (pu > 0 && pu < 1) {
       const cx = lerp(ax, bx, (BRK.u0 + BRK.u1) / 2), cy = ay - 24 * s;
@@ -369,6 +390,15 @@ function sky(ctx, t, lt, cam) {
   C.sunDisc(ctx, sx, sy, 44, mix('#FFF8EA', '#F6E2C4', dk * 0.7), '#FCE0B0', 4.4, 0.65 * (1 - 0.55 * dk));
   K.skyLayer(ctx, 'golden', { t: lt, sky: false, drift: 11, cloudCol: mix('#FBF5EC', '#EAD3B4', dk), clouds: [[-60, 300, 300, 18, 0.85], [60, 334, 150, 11, 0.7], [600, 230, 260, 16, 0.8], [700, 262, 120, 9, 0.6], [520, 420, 300, 12, 0.5]] });
 }
+// çok parçalı öğeyi söndürme: grup ayrı tuvale OPAK çizilir, sonra tek alfa ile basılır (iç daireler/bindirmeler görünmez)
+let _grpC = null;
+function group(ctx, a, y0, y1, fn) {
+  if (a >= 0.995) { ctx.save(); fn(ctx); ctx.restore(); return; }
+  if (!_grpC) _grpC = C.createCanvas(C.W, 900);
+  const h = Math.min(900, Math.ceil(y1 - y0)), g = _grpC.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, C.W, 900);
+  g.save(); g.beginPath(); g.rect(0, 0, C.W, h); g.clip(); g.translate(0, -y0); fn(g); g.restore();
+  ctx.save(); ctx.globalAlpha = a; ctx.drawImage(_grpC, 0, 0, C.W, h, 0, y0, C.W, h); ctx.restore();
+}
 function dunesAt(ctx, cam, r, lit, shade, mist, ma) {
   const dc = r.d + cam.c, s = 1 / dc, x0 = cam.xc + (-30 - V.x) * dc, x1 = cam.xc + (1110 - V.x) * dc;
   ctx.save(); ctx.translate(V.x - cam.xc * s, V.y); ctx.scale(s, s);
@@ -379,7 +409,7 @@ function dunesAt(ctx, cam, r, lit, shade, mist, ma) {
 const d0 = r => (r.d < 4 ? 1 : 0.85);
 function plain(ctx, t, lt, cam) {
   const vis = 1 - ss(C.prog(t, T.wave + 0.15, 1.5)); if (vis <= 0.01) return; const hz = hazeCol(t);
-  ctx.save(); ctx.globalAlpha = vis;
+  group(ctx, vis, 330, 1110, ctx => {
   for (const [i, r] of MID.entries()) {
     const f = [0.62, 0.44, 0.26][i]; dunesAt(ctx, cam, r, mix('#F0C592', hz, f), mix('#D39A70', hz, f), mix(hz, '#EDC498', 0.45), d0(r));
     for (const [x, d, kind, sc, sd] of FARG) {
@@ -388,11 +418,11 @@ function plain(ctx, t, lt, cam) {
       ctx.fillStyle = rgba(g('#B98A62'), 0.55); ctx.beginPath(); ctx.ellipse(sx + 60 * s, sy + 6 * s, 210 * s, 24 * s, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = g('#8DB266'); ctx.beginPath(); ctx.ellipse(sx, sy + 2 * s, 170 * s, 20 * s, 0, 0, TAU); ctx.fill();
       if (kind === 't') { const z = 2.1 * sc * s; K.tree(ctx, { x: sx, y: sy, s: z, grow: 0.62, t: lt + sd, light: L, seed: sd, sway: 1, bare: 1, trunk: g('#6E4C36'), trunkLit: g('#9A6E4E') });
-        G.crown(ctx, { x: sx, y: sy - z * 258, R: z * (96 + 14 * hash(sd)), t: lt + sd, light: L, lod: true, alpha: vis, back: g('#3B7F55'), leaf: g('#4E9A57'), lit: g('#86C06A'), hi: g('#A3D07C') }); }
+        G.crown(ctx, { x: sx, y: sy - z * 258, R: z * (96 + 14 * hash(sd)), t: lt + sd, light: L, lod: true, back: g('#3B7F55'), leaf: g('#4E9A57'), lit: g('#86C06A'), hi: g('#A3D07C') }); }
       else K.palm(ctx, { x: sx, y: sy, s: 1.7 * sc * s, h: 250, t: lt + sd, flat: true, col: g('#5C8A58'), seed: sd, sway: 0.8, lean: sd % 2 ? 0.06 : -0.05 });
     }
   }
-  ctx.restore();
+  });
 }
 function farLand(ctx, t, lt, cam) {
   const dk = dustK(t), hz = hazeCol(t);
@@ -417,7 +447,7 @@ function farLand(ctx, t, lt, cam) {
       const body = new Path2D();
       body.moveTo(puffs[0][0] - puffs[0][2], base + 30); for (const [px, py] of puffs) body.lineTo(px, py); body.lineTo(1400, puffs[puffs.length - 1][1]); body.lineTo(1400, base + 30); body.closePath();
       for (const [px, py, r] of puffs) { body.moveTo(px + r, py); body.arc(px, py, r, 0, TAU); }
-      ctx.save(); ctx.globalAlpha = fade;
+      group(ctx, fade, Math.floor(base - 420), Math.ceil(base + 40), ctx => {
       const gb = ctx.createLinearGradient(0, base - H0, 0, base + 10); gb.addColorStop(0, shd); gb.addColorStop(0.55, shd); gb.addColorStop(1, deep);
       ctx.fillStyle = gb; ctx.fill(body, 'nonzero');
       // ışık soldan-yukarıdan: her kabarcığın sol-üst hilali açık (sağdaki kabarcık bir öncekinin hilalini örter → katmanlı kabarma)
@@ -434,7 +464,7 @@ function farLand(ctx, t, lt, cam) {
       ctx.restore();
       // taban: ufuk pusuna karışır
       C.fogBand(ctx, base - 70, base + 26, hz, 0.8, -400, 1600);
-      ctx.restore();
+      });
     }
   }
 }
@@ -528,8 +558,9 @@ function rowMounds(ctx, cam, t, lt, row) {
 const E1 = Z.spline([[-900, 1660], [-160, 1650], [140, 1622], [430, 1560], [700, 1468], [920, 1380], [1130, 1312], [1380, 1280], [2100, 1360]]);
 const E2 = Z.spline([[-900, 1500], [-260, 1470], [0, 1520], [200, 1602], [460, 1712], [760, 1812], [1120, 1896], [2000, 1990]]);
 function endGround(ctx, cam, t, lt) {
+  const endK = (D, t0, w, k0) => { const u = Math.max(0, t - t0) * w, k = Math.exp(Math.log(k0) * (1 + u) * Math.exp(-u)); return { c: D / k - (D - C_END), xc: cam.xc }; };
   if (t < T.pull) return; const tq = (d, c) => mix(tone(c, 0.4, 0.42, t), hazeCol(t), 0.02);
-  nearAt(ctx, cam, 1.3 - C_END, C_END, e => {
+  nearAt(ctx, endK(1.3, 82.85, 3.7, 3.4), 1.3 - C_END, C_END, e => {
     const q = c => tq(1.3, c);
     Z.hump(ctx, { prof: E1, peak: 1380, x0: e.x0, x1: e.x1, bottom: 3200, light: L, lit: q('#B27A5C'), lit2: q('#95604E'), shade: q('#6C4442'), rs: 200, t: lt,
       ripples: { d0: 28, d1: 520, rows: 10, flat: 0.45, flatY: 1560, speed: -9, col: q('#7A4A40'), a: 0.5, colLit: q('#D8A27C'), aLit: 0.4, thick: 5.5, amp: 7, len: 340, seed: 9, persp: 1.3, x0: e.v0, x1: e.v1 },
@@ -539,7 +570,7 @@ function endGround(ctx, cam, t, lt) {
     Z.pebbles(ctx, { x: 668, y: E1(668) + 120, s: 1.2, light: L, seed: 4, col: q('#A97C66'), colSh: q('#5E3C38') });
     K.sandVeil(ctx, { prof: x => E1(x) + 6, x0: e.v0 - 100, x1: e.v1 + 100, t: lt, k: 0.85, wind: -1, n: 30, h: 44, col: q('#EBC097'), a: 0.42, speed: 280, seed: 31, thK: 1.5, lenK: 1.1 });
   });
-  nearAt(ctx, cam, 1.02 - C_END, C_END, e => {
+  nearAt(ctx, endK(1.02, 82.95, 3.7, 3.4), 1.02 - C_END, C_END, e => {
     const q = c => tq(1.02, c);
     G.ruinWall(ctx, { x: -40, y: E2(80) + 46, s: 1.0, w: 372, tilt: 0.04, light: L, col: q('#8A5D50'), colSh: q('#5E3C3A'), cap: q('#D9AA82'), joint: q('#54333A'), steps: [[-120, 204], [8, 236], [54, 272], [118, 262], [140, 204], [206, 196], [222, 128], [286, 116], [304, 58], [346, 30]] });
     Z.hump(ctx, { prof: E2, peak: -260, x0: e.x0, x1: e.x1, bottom: 3200, light: L, lit: q('#8A5B4C'), shade: q('#5C3B3D'), shade2: q('#452B31'), rs: 180, t: lt,
@@ -548,7 +579,7 @@ function endGround(ctx, cam, t, lt) {
     for (const [x, y, w] of [[352, 34, 58], [410, 52, 34], [296, 70, 30]]) Z.pebbles(ctx, { x, y: E2(x) + y, s: w / 34, n: 1, light: L, seed: x, col: q('#A07460'), colSh: q('#4E3032') });
     for (const [x, dy, s, sd, n] of [[500, 40, 1.5, 81, 11], [120, 150, 2.0, 83, 13], [820, 60, 1.6, 85, 11]]) Z.tuft(ctx, { x, y: E2(x) + dy, s, t: lt + sd * 0.2, light: L, seed: sd, n, h: 62, col: q('#4A352C'), colLit: q('#B08A58'), sway: 1.8 });
   });
-  nearAt(ctx, cam, 0.8 - C_END, C_END, e => {
+  nearAt(ctx, endK(0.8, 83.05, 3.7, 3.0), 0.8 - C_END, C_END, e => {
     const q = c => tq(0.8, c);
     for (const [x, s, n, sd] of [[1040, 3.0, 15, 91], [330, 2.1, 11, 93], [-30, 2.6, 13, 95]]) Z.tuft(ctx, { x, y: 1955, s, t: lt + sd * 0.3, light: L, seed: sd, n, h: 112, spread: 74, col: q('#35231F'), colLit: q('#A57F50'), sway: 1.9, shadow: false });
   });
@@ -580,7 +611,7 @@ function draw(ctx, t, lt) {
     // kendi bahçesinin önündeki set, güneşli kum ve yakın zemin: kendi satırıyla ön satırlar arasında (derinlik sırası)
     if (row.own) foreGround(ctx, cam, t, lt);
   }
-  endGround(ctx, cam, t, lt);
+  endGround(ctx, cam, t, lt);   // en öndeki yıkıntı ve yamaçlar kendi yolunda, 82.9'dan itibaren alttan yumuşakça yükselir (endK)
   // rüzgâr dalgası: sağdan sola geçen sıcak toz perdesi
   windWave(ctx, cam, t, lt);
   // rüzgârdan sonra havada asılı kalan toz şeritleri (bahçenin üstünde, bandın üstünde; yavaş sola sürüklenir)
@@ -600,10 +631,10 @@ function drawTraveler(ctx, cam, t, lt, pp, base) {
   const o = Object.assign({}, base, { x, y: y + 2 * s, s: fs, haze: [hazeCol(t), hz * 0.6 + 0.04], headTilt: 0.1 + 0.12 * ss(C.prog(t, T.wave - 0.1, 0.4)) * (1 - 0.4 * ss(C.prog(t, T.wave + 1.2, 1))) + 0.08 * ss(C.prog(t, T.wall + 0.3, 0.8)), bow: 0.04 + 0.05 * ss(C.prog(t, T.wall + 0.3, 0.8)) });
   // gölgesi (sağa-öne)
   ctx.save(); ctx.fillStyle = rgba(tone(mix(COL.lawnSh, COL.dryLawnSh, dryK(t)), dc, dw, t), 0.85); ctx.beginPath(); ctx.ellipse(x + 46 * fs, y + 4 * fs, 70 * fs, 9 * fs, 0, 0, TAU); ctx.fill(); ctx.restore();
-  F.seated(ctx, o);
+  // göğüs sıcaklığı: S10 ile aynı (figure.js chestWarm; yakın koldan önce, gövdeye kırpılı)
   const hk = (1 - 0.62 * ss(C.prog(t, T.wall, 0.8))) * G.heartPulse(lt);
-  const hp = G.heartPos(o);
-  G.heartLight(ctx, hp.x, hp.y, fs, 0.86 * hk * (1 - hz * 0.45));
+  o.heart = 0.86 * hk * (1 - hz * 0.45);
+  F.seated(ctx, o);
   void w;
 }
 let _waveC = null;

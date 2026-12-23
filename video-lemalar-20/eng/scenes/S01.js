@@ -120,9 +120,12 @@ function draw(ctx, t, lt) {
       for (let j = 0; j < 3; j++) {
         const ph = ((lt * (0.42 + 0.11 * j) + C.hash(cx + j)) % 1);
         const a = 0.42 * k * Math.sin(Math.PI * ph); const len = 90 * (0.4 + ph);
-        const y0 = crest(cx) - 1 + j * 2;
-        ctx.fillStyle = C.rgba('#FBE3C4', a); ctx.beginPath(); ctx.moveTo(cx, y0);
-        ctx.quadraticCurveTo(cx - len * 0.5, y0 - 7 - j * 3, cx - len, y0 - 3 + j * 4); ctx.quadraticCurveTo(cx - len * 0.5, y0 + 1, cx, y0 + 3); ctx.closePath(); ctx.fill();
+        // sırt eğrisine oturur; iki ucu da sıfır kalınlığa iner (küt kenar yok)
+        const N = 14, th = 4.4 + j * 1.5, up = j * 1.7, f = i => Math.pow(Math.sin(Math.PI * i / N), 1.3) * (1.25 - 0.5 * i / N);
+        ctx.fillStyle = C.rgba('#FBE3C4', a); ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const q = cx - len * i / N; ctx.lineTo(q, crest(q) + 0.6 - (up + th) * f(i)); }
+        for (let i = N; i >= 0; i--) { const q = cx - len * i / N; ctx.lineTo(q, crest(q) + 0.6 - up * f(i)); }
+        ctx.closePath(); ctx.fill();
       }
     }
     // ayak izleri (yolcunun ardında)

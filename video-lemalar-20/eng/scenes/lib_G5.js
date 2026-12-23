@@ -1,5 +1,5 @@
 // G5 ortak yardımcıları (S10, S11, S12). S-135 "Atmosferik Katmanlar": düz, keskin kenarlı iki ton; kontur yok.
-// - heartLight: göğüste sıcak ışık (insanın hali; S10 ve S12'de AYNI görünüm). Yukarıdan inen ışık/hale değil, göğüste yumuşak bir kor.
+// - heartPulse: göğüs sıcaklığının nefesle nabzı (insanın hali; S10 ve S12'de aynı). Çizimi figure.js chestWarm (standing/seated `heart`).
 // - pullEase: geri çekilme yolculukları için ön yüklü eğri (S11, S12; mana penceresinden önce yolun çoğu alınır).
 // - S11/S12 geri çekilmeleri tek kaçış noktalı izdüşümle kendi dosyalarında: her öğe kendi derinliğinde; kamera yalnız geri
 //   çekilir/yana kayar (yükselmez, göğe dönmez).
@@ -16,39 +16,6 @@ const TAU = Math.PI * 2;
 // figure.js nefesi: sin(t·2π/3.6). Işık nefesle birlikte çok hafif genişler (göğüs dolarken en parlak).
 const breath = t => Math.sin(t * TAU / 3.6);
 const heartPulse = t => 0.84 + 0.16 * (0.5 + 0.5 * breath(t - 0.25));
-// (x,y): göğüs noktası (figürün out.heart'ı), s: figür ölçeği, k: 0..1 şiddet
-// Göğsün İÇİNDEN gelen sıcak bir kor gibi: beyaz/sert çekirdek yok (lamba, yıldız, madalyon gibi okunmaz); ışık kumaşı ısıtır.
-function heartLight(ctx, x, y, s, k) {
-  k = clamp(k); if (k <= 0.003) return;
-  ctx.save();
-  ctx.globalCompositeOperation = 'screen';
-  // geniş, çok soluk sıcak ısınma (göğüs, sakal, kol hafifçe ısınır)
-  let g = ctx.createRadialGradient(x, y, 0, x, y, 52 * s);
-  g.addColorStop(0, rgba('#FFB060', 0.34 * k)); g.addColorStop(0.3, rgba('#F59A4E', 0.15 * k)); g.addColorStop(0.65, rgba('#E88A48', 0.035 * k)); g.addColorStop(1, rgba('#E88A48', 0));
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 52 * s, 0, TAU); ctx.fill();
-  // iç ışık (yumuşak, amber)
-  g = ctx.createRadialGradient(x, y, 0, x, y, 15 * s);
-  g.addColorStop(0, rgba('#FFD48C', 0.74 * k)); g.addColorStop(0.5, rgba('#FFC274', 0.32 * k)); g.addColorStop(1, rgba('#FFB060', 0));
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 15 * s, 0, TAU); ctx.fill();
-  ctx.restore();
-  // küçük, sıcak, kenarsız çekirdek (krem-amber; beyaz değil)
-  ctx.save();
-  g = ctx.createRadialGradient(x, y, 0, x, y, 4.6 * s);
-  g.addColorStop(0, rgba('#FFE8BC', 0.78 * k)); g.addColorStop(0.55, rgba('#FFD898', 0.42 * k)); g.addColorStop(1, rgba('#FFC67A', 0));
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 4.6 * s, 0, TAU); ctx.fill();
-  ctx.restore();
-}
-// Oturan figürde göğüs ışığının yeri: göğsün ön yüzü (gömlek şeridi), kolun ÖNÜNDE değil — yakın kol hangi pozda olursa olsun
-// ışık kolun üstünde "lamba" gibi durmasın. figure.js seated() gövde çerçevesiyle aynı dönüşüm (nefes + bow).
-function heartPos(o) {
-  const s = o.s || 1, dir = o.dir || 1;
-  const br = o.breathe != null ? Math.sin(o.breathe * TAU / 3.6) : 0, sY = -104 - br * 0.8;
-  // göğsün sol-üst kesimi (kalp hizası), gövdenin içinde: kaldırılan ön kolun 15+ birim üstünde kalır
-  const bow = (o.bow || 0) + 0.03, lx = 12.5, ly = sY + 23;
-  const dx = lx + 4, dy = ly + 26, cb = Math.cos(bow), sb = Math.sin(bow);
-  const rx = -4 + dx * cb - dy * sb, ry = -26 + dx * sb + dy * cb;
-  return { x: o.x + rx * s * dir, y: o.y + ry * s };
-}
 // Ateşböceği kıvılcımı: küçük sıcak çekirdek + yumuşak hale (screen). R: hale yarıçapı, k: şiddet
 // ateşböceği ışığı sarı-yeşildir: göğüsteki amber ışıktan ayrı okunur (iki "aynı top" görünmez)
 function spark(ctx, x, y, R, k, col = '#E6F49A') {
@@ -195,22 +162,22 @@ function ruinWall(ctx, o) {
   ctx.restore();
 }
 // ---------- yapraklı taç: üç tonlu öbekler, kenarlarında dışa bakan iki tonlu yapraklar ----------
-// {x,y (taç merkezi), R, t, light, k (1 dolu → 0 dökülmüş), back, leaf, lit, hi, sway, seed, lod}
+// {x,y (taç merkezi), R, t, light, k (1 dolu → 0 dökülmüş: öbek gövdesi küçülür, yapraklar tek tek eksilir; saydamlaşma YOK), back, leaf, lit, hi, sway, seed, lod}
 const CROWN = [[-0.62, 0.16, 0.4, 0], [0.64, 0.14, 0.4, 0], [0.02, 0.3, 0.4, 0], [-0.38, -0.3, 0.44, 1], [0.42, -0.32, 0.43, 1], [-0.86, -0.1, 0.32, 1], [0.88, -0.12, 0.31, 1], [0.02, -0.56, 0.42, 2], [-0.36, 0.02, 0.42, 2], [0.32, 0.04, 0.42, 2]];
 function crown(ctx, o) {
   const k = o.k == null ? 1 : o.k; if (k <= 0.01) return; const L = o.light || 1, R = o.R, t = o.t || 0, sw = o.sway == null ? 1 : o.sway;
-  const A0 = o.alpha == null ? 1 : o.alpha; ctx.save(); ctx.translate(o.x, o.y);
+  ctx.save(); ctx.translate(o.x, o.y);
   for (const [i, [lx, ly, lr, z]] of CROWN.entries()) {
-    const ki = clamp(k * 1.5 - 0.5 * hash(i * 3.7 + 1)); if (ki <= 0.01) continue;
-    const ph = hash(i * 5.1) * TAU, cx = lx * R + K.wob(t, 3.1, ph) * R * 0.02 * sw, cy = ly * R * 0.82 + K.wob(t, 2.6, ph + 2) * R * 0.012 * sw, r = lr * R * (0.55 + 0.45 * ki);
-    const base = z === 0 ? o.back : o.leaf, lt = z === 0 ? o.leaf : o.lit; ctx.globalAlpha = clamp(ki * 1.6) * A0;
+    const ki = clamp(k * 1.5 - 0.5 * hash(i * 3.7 + 1)); if (ki <= 0.01) continue; const full = ki >= 0.999, lk = q => full ? 1 : C.ss((ki * 1.9 - 0.9 * hash(q)) / 0.45);   // yaprağın kalanı
+    const ph = hash(i * 5.1) * TAU, cx = lx * R + K.wob(t, 3.1, ph) * R * 0.02 * sw, cy = ly * R * 0.82 + K.wob(t, 2.6, ph + 2) * R * 0.012 * sw, r = lr * R * (0.55 + 0.45 * ki), rb = r * Math.pow(C.ss((ki - 0.42) / 0.58), 0.7);
+    const base = z === 0 ? o.back : o.leaf, lt = z === 0 ? o.leaf : o.lit;
     const n = o.lod ? 0 : 22;
-    for (let j = 0; j < n; j++) { const a = (j / n) * TAU + ph + 0.2 * hash(i * 9 + j), litS = Math.cos(a) * L - Math.sin(a) * 0.7 > -0.1; const l = r * (0.26 + 0.1 * hash(i * 7 + j * 3)) * (0.4 + 0.6 * ki);
-      Z.ovalLeaf(ctx, cx + Math.cos(a) * r * 0.9, cy + Math.sin(a) * r * 0.9, a + Math.PI / 2 + (j % 2 ? 0.85 : -0.75) + 0.5 * (hash(i + j * 2.3) - 0.5) + K.wob(t, 2.1, j + ph) * 0.06 * sw, l, l * 0.42, litS ? lt : base, litS ? (z === 2 ? o.hi : o.lit) : o.leaf, L); }
-    const p = new Path2D(); p.arc(cx, cy, r, 0, TAU); ctx.fillStyle = base; ctx.fill(p);
-    ctx.save(); ctx.clip(p); ctx.fillStyle = lt; ctx.beginPath(); ctx.arc(cx + L * r * 0.3, cy - r * 0.26, r * 0.98, 0, TAU); ctx.fill(); ctx.restore();
-    if (!o.lod && z) for (let j = 0; j < 6; j++) { const a = -Math.PI / 2 + L * (0.5 + (hash(i * 4 + j) - 0.5) * 2.4), d = r * (0.2 + 0.55 * hash(i * 6 + j * 5)), l = r * 0.26; Z.ovalLeaf(ctx, cx + Math.cos(a) * d, cy + Math.sin(a) * d, a + Math.PI / 2 + (hash(j + i) - 0.5), l, l * 0.3, lt, o.hi, L); }
+    for (let j = 0; j < n; j++) { const a = (j / n) * TAU + ph + 0.2 * hash(i * 9 + j), litS = Math.cos(a) * L - Math.sin(a) * 0.7 > -0.1; const l = r * (0.26 + 0.1 * hash(i * 7 + j * 3)) * (0.75 + 0.25 * ki) * lk(i * 11 + j * 1.7), ra = 0.9 * lerp(0.35 + 0.65 * hash(i * 2 + j * 4.1), 1, clamp(ki * 1.6 - 0.4)); if (l < r * 0.03) continue;
+      Z.ovalLeaf(ctx, cx + Math.cos(a) * r * ra, cy + Math.sin(a) * r * ra, a + Math.PI / 2 + (j % 2 ? 0.85 : -0.75) + 0.5 * (hash(i + j * 2.3) - 0.5) + K.wob(t, 2.1, j + ph) * 0.06 * sw, l, l * 0.42, litS ? lt : base, litS ? (z === 2 ? o.hi : o.lit) : o.leaf, L); }
+    if (rb > 0.5) { const p = new Path2D(); p.arc(cx, cy, rb, 0, TAU); ctx.fillStyle = base; ctx.fill(p);
+    ctx.save(); ctx.clip(p); ctx.fillStyle = lt; ctx.beginPath(); ctx.arc(cx + L * rb * 0.3, cy - rb * 0.26, rb * 0.98, 0, TAU); ctx.fill(); ctx.restore(); }
+    if (!o.lod && z) for (let j = 0; j < 6; j++) { const a = -Math.PI / 2 + L * (0.5 + (hash(i * 4 + j) - 0.5) * 2.4), d = r * (0.2 + 0.55 * hash(i * 6 + j * 5)), l = r * 0.26 * lk(i * 13 + j * 2.9 + 5); if (l > r * 0.03) Z.ovalLeaf(ctx, cx + Math.cos(a) * d, cy + Math.sin(a) * d, a + Math.PI / 2 + (hash(j + i) - 0.5), l, l * 0.3, lt, o.hi, L); }
   }
   ctx.restore();
 }
-module.exports = { crown, bumpAt, ruinWall, dryBranch, duneItems, duneField, skyFill, breath, heartPulse, heartLight, heartPos, spark, groundGlow, palmsUp, shootingStar, pullEase };
+module.exports = { crown, bumpAt, ruinWall, dryBranch, duneItems, duneField, skyFill, breath, heartPulse, spark, groundGlow, palmsUp, shootingStar, pullEase };

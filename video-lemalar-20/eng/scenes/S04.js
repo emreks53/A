@@ -43,7 +43,7 @@ function camAt(lt) {
 }
 // Dönüş: önce hafifçe kalkar, havada 180°+8,6° döner (merkez yere yakın kalır: kum saatinin tepeye en yakın noktası hep ~hop kadar yukarıda),
 // bir ayağının üstüne konar ve o ayak kaymadan (temas noktası sabit) geri sallanıp düz oturur. Hiç süzülme/kayma yok.
-const pinDx = (rot) => { const gc = G.groundContact(rot); const side = Math.sign(gc.x) || 1; return side * 74 - gc.x; };  // temas ayağını dinlenme yerinde tutan merkez kayması
+const pinDx = (rot) => { const gc = G.groundContact(rot); const side = Math.sign(gc.x) || 1; return side * G.HG.postX - gc.x; };  // temas ayağını dinlenme yerinde tutan merkez kayması
 const DX_LAND = pinDx(FDIR * (Math.PI + D0));
 // kavisli tepede temas: dış örtünün her noktası kendi altındaki kum yüzeyine göre ölçülür → merkezin gereken yüksekliği (yerel birim)
 function clearance(rot, dx) {
@@ -143,7 +143,7 @@ function draw(ctx, t, lt) {
         const pu = new C.Path2D();   // tek yol (birleşim): üst üste binen bulutlar kabarcık gibi çizgi bırakmaz
         for (let j = 0; j < 4; j++) {
           const r = (4 + 11 * C.easeOut(u)) * (1 - 0.13 * j) * (0.85 + 0.3 * C.hash(j * 3.1 + sd));
-          const px = hx + sd * (74 * HGS + 8 + (16 + 64 * C.easeOut(u)) * (0.3 + 0.27 * j));
+          const px = hx + sd * (G.HG.postX * HGS + 8 + (16 + 64 * C.easeOut(u)) * (0.3 + 0.27 * j));
           const py = crest(px) - 2 - (2 + 10 * C.easeOut(u)) * (0.8 + 0.4 * C.hash(j * 1.7 + sd * 2)) - r * 0.35;
           pu.ellipse(px, py, r * 1.45, r, 0, 0, Math.PI * 2); pu.closePath();
         }

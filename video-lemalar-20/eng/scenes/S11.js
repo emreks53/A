@@ -72,29 +72,33 @@ const near = (dw, dRef, y0, fn, fade, fin) => ({ kind: 'near', dw, dRef, y0, fn,
 const finK = (fin, t) => { const u = Math.max(0, t - fin[0]) * fin[1]; return Math.exp(Math.log(fin[2]) * ((1 + u) * Math.exp(-u) * 0.9 + 0.1 * (1 - pullF(t)))); };
 const TUFT = { col: '#8A7B45', colLit: '#DCC788' }, TUFTD = { col: '#5E4C38', colLit: '#B79A62' };
 const tufts = (ctx, P, list, lt, pal, h) => { for (const [x, d, s, sd, n] of list) Z.tuft(ctx, Object.assign({ x, y: P(x) + d, s, t: lt + sd * 0.21, light: L, seed: sd, n: n || 10, h: 64, sway: 1.6, haze: [HZ, h] }, pal)); };
+// ilk çekilmenin yamaçları (F1–F3) SAYDAMLAŞMAZ: küçülürken rengi pusa karışır, öne gelen kumulların ardında kalır; ince işleri (dalgacık, ot) küçülerek söner
+const farK = (h, near, dc) => lerp(h * near, 0.93, Math.pow(C.ss((dc - 2.7) / 7.5), 0.8));
+const det = k => C.ss((k - 0.3) / 0.22), grow = (L0, g) => L0.map(a => [a[0], a[1], a[2] * g, ...a.slice(3)]);
 const NEAR = [
   near(0.55, 1.75, Y0, (ctx, e) => {
-    Z.face(ctx, { prof: F1P, x0: e.x0, x1: e.x1, bottom: 3200, yTop: 850, yMid: 1060, yBot: 1560, c0: '#80565E', c1: '#6E4748', c2: '#85584E', haze: [HZ, e.h * 0.26], rim: { col: '#E9BE93', w: 6, ph: 2.2 },
+    Z.face(ctx, { prof: F1P, x0: e.x0, x1: e.x1, bottom: 3200, yTop: 850, yMid: 1060, yBot: 1560, c0: '#80565E', c1: '#6E4748', c2: '#85584E', haze: [HZ, farK(e.h, 0.26, e.dc)], rim: { col: '#E9BE93', w: 6, ph: 2.2 },
       forms: [{ path: (() => { const q = new C.Path2D(); q.moveTo(860, 700); q.bezierCurveTo(800, 930, 620, 1010, 590, 1150); q.bezierCurveTo(560, 1290, 380, 1380, 300, 1620); q.lineTo(4000, 1620); q.lineTo(4000, 700); q.closePath(); return q; })(), col: '#8A5F60', a: 0.24 }] });
-    if (e.k > 0.32) Z.slopeRipples(ctx, { prof: F1P, x0: e.v0, x1: e.v1, d0: 50, d1: 620, rows: 9, flat: 0.45, flatY: 930, t: e.lt, speed: -7, col: '#5C3B41', a: 0.24, thick: 3.6, amp: 5, len: 400, seed: 5, persp: 1.15 });
-    if (e.k > 0.4) { tufts(ctx, F1P, [[846, 12, 0.95, 3], [1010, 40, 0.8, 5]], e.lt, TUFT, 0.15); tufts(ctx, F1P, [[390, 330, 1.0, 7], [560, 420, 1.2, 9], [300, 470, 1.3, 11]].slice(0, e.k > 1.35 ? 3 : 0), e.lt, TUFTD, 0.1); }
-  }, [5, 9]),
+    if (e.k > 0.32) Z.slopeRipples(ctx, { prof: F1P, x0: e.v0, x1: e.v1, d0: 50, d1: 620, rows: 9, flat: 0.45, flatY: 930, t: e.lt, speed: -7, col: mix('#5C3B41', HZ, farK(e.h, 0.26, e.dc)), a: 0.24 * det(e.k), thick: 3.6, amp: 5, len: 400, seed: 5, persp: 1.15 });
+    if (e.k > 0.32) { tufts(ctx, F1P, grow([[846, 12, 0.95, 3], [1010, 40, 0.8, 5]], det(e.k)), e.lt, TUFT, 0.15); tufts(ctx, F1P, [[390, 330, 1.0, 7], [560, 420, 1.2, 9], [300, 470, 1.3, 11]].slice(0, e.k > 1.35 ? 3 : 0), e.lt, TUFTD, 0.1); }
+  }),
   near(0.0, 1.2, Y0, (ctx, e) => {
-    Z.hump(ctx, { prof: F2P, peak: -420, x0: e.x0, x1: e.x1, bottom: 3200, light: L, lit: '#EBB888', lit2: '#D99C70', shade: '#A06B58', rs: 150, haze: [HZ, e.h * 0.4], t: e.lt,
-      ripples: e.k > 0.32 && { d0: 26, d1: 640, rows: 12, flat: 0.5, flatY: 1470, speed: -10, col: '#B97B56', a: 0.5, colLit: '#FFE4C0', aLit: 0.5, thick: 6, amp: 7, len: 360, seed: 9, persp: 1.3, x0: e.v0, x1: e.v1 },
+    Z.hump(ctx, { prof: F2P, peak: -420, x0: e.x0, x1: e.x1, bottom: 3200, light: L, lit: '#EBB888', lit2: '#D99C70', shade: '#A06B58', rs: 150, haze: [HZ, farK(e.h, 0.4, e.dc)], t: e.lt,
+      ripples: e.k > 0.32 && { d0: 26, d1: 640, rows: 12, flat: 0.5, flatY: 1470, speed: -10, col: '#B97B56', a: 0.5 * det(e.k), colLit: '#FFE4C0', aLit: 0.5 * det(e.k), thick: 6, amp: 7, len: 360, seed: 9, persp: 1.3, x0: e.v0, x1: e.v1 },
       rim: { col: '#FFE6C6', w: 5, ph: 1.2, x0: e.x0, x1: e.x1 } });
-    if (e.k > 0.4) {
-      tufts(ctx, F2P, [[96, 16, 1.2, 3], [215, 170, 1.4, 5], [452, 26, 1.0, 6], [700, 90, 1.25, 8], [420, 250, 1.6, 10, 12], [1010, 40, 1.1, 12]], e.lt, TUFT, 0.06);
-      Z.pebbles(ctx, { x: 330, y: F2P(330) + 96, s: 1.2, light: L, seed: 4, col: '#D0A080', colSh: '#94664C' });
-      K.sandVeil(ctx, { prof: x => F2P(x) + 6, x0: e.v0 - 100, x1: e.v1 + 100, t: e.lt, k: 0.8, wind: -1, n: 30, h: 52, col: '#FFE9CB', a: 0.42, speed: 260, seed: 31, thK: 1.3, lenK: 1.1 });
+    if (e.k > 0.32) {
+      const g = det(e.k);
+      tufts(ctx, F2P, grow([[96, 16, 1.2, 3], [215, 170, 1.4, 5], [452, 26, 1.0, 6], [700, 90, 1.25, 8], [420, 250, 1.6, 10, 12], [1010, 40, 1.1, 12]], g), e.lt, TUFT, 0.06);
+      Z.pebbles(ctx, { x: 330, y: F2P(330) + 96, s: 1.2 * g, light: L, seed: 4, col: '#D0A080', colSh: '#94664C' });
+      K.sandVeil(ctx, { prof: x => F2P(x) + 6, x0: e.v0 - 100, x1: e.v1 + 100, t: e.lt, k: 0.8 * g, wind: -1, n: 30, h: 52, col: '#FFE9CB', a: 0.42, speed: 260, seed: 31, thK: 1.3, lenK: 1.1 });
     }
-  }, [5, 9]),
+  }),
   near(-0.45, 0.75, Y0, (ctx, e) => {
-    Z.hump(ctx, { prof: F3P, peak: 1500, x0: e.x0, x1: e.x1, bottom: 3200, light: L, lit: '#E3AC7C', shade: '#96634F', shade2: '#7C4F47', rs: 200, haze: [HZ, e.h * 0.4], t: e.lt,
-      shRipples: e.k > 0.32 && { d0: 34, d1: 560, rows: 8, flat: 0.4, flatY: 1680, speed: -9, col: '#6A4038', a: 0.42, thick: 6, amp: 7, len: 380, seed: 23, persp: 1.3, x0: e.v0, x1: e.v1 },
+    Z.hump(ctx, { prof: F3P, peak: 1500, x0: e.x0, x1: e.x1, bottom: 3200, light: L, lit: '#E3AC7C', shade: '#96634F', shade2: '#7C4F47', rs: 200, haze: [HZ, farK(e.h, 0.4, e.dc)], t: e.lt,
+      shRipples: e.k > 0.32 && { d0: 34, d1: 560, rows: 8, flat: 0.4, flatY: 1680, speed: -9, col: '#6A4038', a: 0.42 * det(e.k), thick: 6, amp: 7, len: 380, seed: 23, persp: 1.3, x0: e.v0, x1: e.v1 },
       rim: { col: '#F7D2A4', w: 6, ph: 0.4, x0: e.x0, x1: e.x1 } });
-    if (e.k > 0.4) { G.dryBranch(ctx, { x: 915, y: F3P(915) + 54, s: 1.05, h: 52, ang: 0.14, w: 9, seed: 9, depth: 5, t: e.lt, light: L, col: '#4E362F', lit: '#BE916E', shadow: '#3E2422' }); tufts(ctx, F3P, [[1040, 30, 1.4, 16, 11], [700, 50, 1.3, 18], [610, 190, 2.1, 20, 13]], e.lt, TUFTD, 0.03); }
-  }, [5, 9]),
+    if (e.k > 0.32) { const g = det(e.k); G.dryBranch(ctx, { x: 915, y: F3P(915) + 54, s: 1.05 * g, h: 52, ang: 0.14, w: 9, seed: 9, depth: 5, t: e.lt, light: L, col: '#4E362F', lit: '#BE916E', shadow: '#3E2422' }); tufts(ctx, F3P, grow([[1040, 30, 1.4, 16, 11], [700, 50, 1.3, 18], [610, 190, 2.1, 20, 13]], g), e.lt, TUFTD, 0.03); }
+  }),
   // ---- son kompozisyon ----
   near(3.3 - CE, 3.3, 574, (ctx, e) => {
     Z.hump(ctx, { prof: AP, peak: 840, x0: e.x0, x1: e.x1, bottom: 3000, light: L, lit: '#E6B486', lit2: '#CF9470', gh: 700, shade: '#785055', shade2: '#7A504B', rs: 260, cy: 640, haze: [HZ, e.h * 0.4], t: e.lt,
@@ -173,7 +177,7 @@ function draw(ctx, t, lt) {
       ctx.restore();
     } else {
       ctx.save(); ctx.globalAlpha = al; ctx.translate(tx, V.y); ctx.scale(k, k); ctx.translate(-V.x, -r.y0);
-      r.fn(ctx, { k, lt, h, x0: v0 - 20, x1: v1 + 20, v0, v1, cam }); ctx.restore();
+      r.fn(ctx, { k, lt, h, dc, x0: v0 - 20, x1: v1 + 20, v0, v1, cam }); ctx.restore();
     }
   }
 }
@@ -196,8 +200,13 @@ function ownRidge(ctx, cam, t, lt, s, h) {
   }
   // tepe çizgisinde savrulan ince kum (rüzgâr sağdan)
   if (s > 0.1) for (const [X, k] of [[160, 0.8], [-420, 0.5], [700, 0.6]]) for (let j = 0; j < 3; j++) {
-    const ph = ((lt * (0.42 + 0.11 * j) + hash(X + j)) % 1), a = 0.5 * k * Math.sin(Math.PI * ph), len = 110 * (0.4 + ph) * s, x0 = xS(X), y0 = crestY(X, cam) - 1 + j * 2 * s;
-    ctx.fillStyle = rgba('#FBEBD6', a); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x0 - len * 0.5, y0 - (8 + j * 3) * s, x0 - len, y0 - (3 - j * 4) * s); ctx.quadraticCurveTo(x0 - len * 0.5, y0 + s, x0, y0 + 3 * s); ctx.closePath(); ctx.fill();
+    const ph = ((lt * (0.42 + 0.11 * j) + hash(X + j)) % 1), a = 0.5 * k * Math.sin(Math.PI * ph), len = 110 * (0.4 + ph);
+    // sırt eğrisine oturur; iki ucu da sıfır kalınlığa iner (küt kenar yok)
+    const N = 14, th = 4.6 + j * 1.5, up = j * 1.7, f = i => Math.pow(Math.sin(Math.PI * i / N), 1.3) * (1.25 - 0.5 * i / N);
+    ctx.fillStyle = rgba('#FBEBD6', a); ctx.beginPath();
+    for (let i = 0; i <= N; i++) { const q = X - len * i / N; ctx.lineTo(xS(q), crestY(q, cam) + (0.6 - (up + th) * f(i)) * s); }
+    for (let i = N; i >= 0; i--) { const q = X - len * i / N; ctx.lineTo(xS(q), crestY(q, cam) + (0.6 - up * f(i)) * s); }
+    ctx.closePath(); ctx.fill();
   }
   // yolcu (tepede, sağa bakar; asalı; nefes): uzakta da bulunabilen bir nokta kalır (boyu en az ~17 px)
   const fsc = Math.max(1.72 * s, 0.09), hzF = Math.min(0.12, h * 0.55);

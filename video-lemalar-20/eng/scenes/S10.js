@@ -9,7 +9,7 @@
 // Işık: ay kadrajın dışında sol üstte (light −1): ışık yüzleri solda, gölge sağda. Tek sıcak ışık: göğüs (ve kısa an ateşböceği).
 // Kamera: yolcuya yavaş itme (z 1.00→1.40) + sola-aşağı hafif kayma; asla yukarı değil.
 // Yolcu gece paletiyle (NPAL: aynı kıyafet, ay ışığında koyulaşmış; sırtı soldan ay ışığı alır) — pus karışımı onu arka planla aynı
-//   değere çekip silikleştiriyordu. Göğüs ışığı (lib_G5.heartLight) beyaz çekirdeksiz amber kor; ateşböceği sarı-yeşil (ayrı okunur).
+//   değere çekip silikleştiriyordu. Göğüs sıcaklığı (figure.js chestWarm) küresiz, kumaşın içten ısınması; ateşböceği sarı-yeşil (ayrı okunur).
 'use strict';
 const C = require('../core');
 const F = require('../figure');
@@ -32,7 +32,7 @@ const FIG = { x: 326, s: 2.3 };
 // Gece paleti: AYNI yolcu, aynı kıyafet; renkler ay ışığına göre koyulaşıp serinler (pus karışımı figürü arka planla aynı
 // değere çekip silikleştiriyordu). Ay ışığı soldan: sırt/omuz ışıklı ton, göğüs önü gölgede → göğüsteki sıcak ışık okunur.
 const NPAL = Object.assign({}, F.PAL, {
-  robe: '#27325A', robeLit: '#4A5B92', robeDk: '#18203D',
+  robe: '#343A6C', robeLit: '#5265A2', robeDk: '#1C2346',
   inner: '#9EA4B9', innerSh: '#5E6584', sash: '#9C8459', sashSh: '#6B5A3F',
   skin: '#9C7464', skinSh: '#6A4F4E', beard: '#1B1619', turban: '#C3C7D5', turbanSh: '#7E869F', shoe: '#1B1619',
 });
@@ -87,6 +87,14 @@ function starGlints(ctx, lt) {
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 9 * k, 0, 6.283); ctx.fill();
     ctx.fillStyle = C.rgba('#FFFDF4', 0.95 * tw); ctx.beginPath(); ctx.arc(x, y, 1.6 * k + 0.6, 0, 6.283); ctx.fill();
   }
+}
+
+// tepe çizgisinde savrulan ince kum: sırt eğrisine oturur, iki ucu da sıfır kalınlığa iner (küt kenar yok)
+function crestWisp(ctx, x, len, th, up) {
+  const N = 14, f = i => Math.pow(Math.sin(Math.PI * i / N), 1.3) * (1.25 - 0.5 * i / N); ctx.beginPath();
+  for (let i = 0; i <= N; i++) { const q = x + len * i / N; ctx.lineTo(q, crest(q) + 0.6 - up * f(i) - th * f(i)); }
+  for (let i = N; i >= 0; i--) { const q = x + len * i / N; ctx.lineTo(q, crest(q) + 0.6 - up * f(i)); }
+  ctx.closePath(); ctx.fill();
 }
 
 function draw(ctx, t, lt) {
@@ -156,8 +164,8 @@ function draw(ctx, t, lt) {
     // tepe çizgisinde rüzgârla savrulan ince kum (sağa)
     for (const [cx, k] of [[560, 0.7], [140, 0.5]]) {
       for (let j = 0; j < 3; j++) {
-        const ph = ((lt * (0.4 + 0.1 * j) + C.hash(cx + j)) % 1); const a = 0.3 * k * Math.sin(Math.PI * ph); const len = 80 * (0.4 + ph); const y0 = crest(cx) - 1 + j * 2;
-        ctx.fillStyle = C.rgba('#7E8CB6', a); ctx.beginPath(); ctx.moveTo(cx, y0); ctx.quadraticCurveTo(cx + len * 0.5, y0 - 6 - j * 3, cx + len, y0 - 2 + j * 4); ctx.quadraticCurveTo(cx + len * 0.5, y0 + 1, cx, y0 + 3); ctx.closePath(); ctx.fill();
+        const ph = ((lt * (0.4 + 0.1 * j) + C.hash(cx + j)) % 1); const a = 0.3 * k * Math.sin(Math.PI * ph); const len = 80 * (0.4 + ph);
+        ctx.fillStyle = C.rgba('#7E8CB6', a); crestWisp(ctx, cx, len, 4.2 + j * 1.4, j * 1.6);
       }
     }
     // otlar (sağdaki küme ateşböceğinin geldiği yer)
@@ -165,16 +173,11 @@ function draw(ctx, t, lt) {
     Z.tuft(ctx, { x: 708, y: crest(708) + 3, s: 0.8, t: lt + 0.9, light: L, seed: 8, n: 7, h: 50, col: N.grass, colLit: N.grassLit, sway: 1.2 });
     Z.tuft(ctx, { x: 86, y: crest(86) + 3, s: 1.0, t: lt + 0.4, light: L, seed: 6, n: 9, h: 54, col: N.grass, colLit: N.grassLit, sway: 1.2 });
     K.rock(ctx, { x: 520, y: crest(520) + 4, w: 30, h: 13, light: L, col: '#3E4A72', colSh: '#252D4C', seed: 4 });
-    // göğüs ışığının kuma vuran yansıması
-    const hk = G.heartPulse(lt);
-    G.groundGlow(ctx, FIG.x + 40, crest(FIG.x + 40) + 6, 150, 22, '#FFB866', 0.07 * hk);
-    // yolcu
-    F.seated(ctx, fo);
-    // göğüs ışığı (+ ateşböceği avuçta parlarken çok hafif artar)
+    const hk = G.heartPulse(lt);   // göğüs sıcaklığının nefesle nabzı (gövde dışında ışık/hale yok)
+    // yolcu; göğüs sıcaklığı figürün içinde, yakın koldan önce ve gövdeye kırpılı (figure.js chestWarm) + ateşböceği avuçta parlarken çok hafif artar
+    const boost = t > T.fly ? 0.12 * C.clamp((t - T.fly - 0.66) / 0.14) * (t - T.fly < 0.95 ? 1 : 1 - C.ss((t - T.fly - 0.95) / 0.3)) : 0;
+    F.seated(ctx, Object.assign(fo, { heart: 0.86 * hk + boost }));
     const ff = fireflyAt(t, out.handF || { x: 0, y: 0 });
-    const boost = ff ? 0.12 * C.clamp((t - T.fly - 0.66) / 0.14) * (t - T.fly < 0.95 ? 1 : 1 - C.ss((t - T.fly - 0.95) / 0.3)) : 0;
-    const hp = G.heartPos(fo);
-    G.heartLight(ctx, hp.x, hp.y, FIG.s, 0.86 * hk + boost);
     if (ff) {
       // avuçta parlarken avuç içine düşen sıcak ışık
       if (ff.bloom > 0) G.groundGlow(ctx, ff.x, ff.y + 6, 46, 16, '#FFD88A', 0.42 * ff.bloom);

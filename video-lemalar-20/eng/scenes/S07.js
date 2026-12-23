@@ -3,7 +3,8 @@
 //   1) 34.45 geniş, beyaz-sıcak öğle çölü; yolcu asasıyla sırtta yalnız yürür (kamera onunla kayar: paralaks). 35.45 / 35.90 /
 //      36.35 üç düşman atlı silueti sırtların ardından yükselir (kademeli grup; brief 35.10'dan +0,35: kesmeyle ≥1 sn kuralı).
 //   2) 38.10 kamera yolcuya çapalı geri çekilir (38.10–38.92): ufuk çizgisi fincanın arka dudağına, bütün çöl fincanın ağzına
-//      dönüşür; 38.65 fincan tabağıyla yakın kumulun sırtı ardından yükselir, 38.66 kum ağızdan çekilir (dudak + iç duvar), 38.90 kulp açılır.
+//      dönüşür. Porselen dudak ve iç duvar disk daha kadrajı keserken (38.22–38.62) ufkun çevresinden yükselir; fincan altın
+//      halkasıyla 38.33'ten itibaren yakın kumulun sırtı ardından çıkar (çöl hiçbir karede çepersiz görünmez), 38.70 kulp açılır.
 //   3) 39.25 kamera sağa, pusun içinde büyük bir kum tepesinin gölgesinde dik duran gümüş iğneye kayar (39.25–41.0) ve kesintisiz
 //      iğne deliğine iter (41.0–42.6): delik bir pencere, içinde güneşli yeşil çayır; deliğin kenarları kadrajdan çıkınca çayır
 //      kareyi doldurur: ağaç altında karşılıklı oturan iki dost (PAL, PAL2). 44.00 kuş çifti ağaca konar (çayır açılırken uçmakta
@@ -25,7 +26,7 @@ const TAU = Math.PI * 2;
 
 const T0 = 34.45, T1 = 44.40;
 const EV = { r: [35.45, 35.90, 36.35], reveal: 38.10, travel: 39.25, birds: 44.00 };
-const RV = { z1: 38.92, rim0: 38.66, rim1: 38.96, rise0: 38.65, rise1: 39.15, h0: 38.90, h1: 39.21 };
+const RV = { z1: 38.92, rim0: 38.22, rim1: 38.62, rise0: 38.33, rise1: 39.06, h0: 38.70, h1: 39.12 };
 const L = 1;
 const HZ = '#F7F1E8';
 
@@ -53,22 +54,33 @@ const IR1 = { base: 590, items: [{ x: -820, w: 280, h: 66, a: 1.4 }, { x: -320, 
 const IR2 = { base: 722, items: [{ x: -760, w: 300, h: 92, a: 1.5 }, { x: -230, w: 270, h: 84 }, { x: 255, w: 250, h: 90, a: 1.6, rs: 0.45 }, { x: 640, w: 270, h: 112, a: 1.6, rs: 0.42 }, { x: 1090, w: 270, h: 96 }, { x: 1600, w: 300, h: 100, a: 1.5 }, { x: 2100, w: 300, h: 90 }] };
 const IR3 = { base: 858, items: [{ x: -700, w: 320, h: 120, a: 1.5 }, { x: -170, w: 290, h: 110 }, { x: 150, w: 260, h: 132, a: 1.6, rs: 0.45 }, { x: 905, w: 280, h: 140, a: 1.7, rs: 0.42 }, { x: 1420, w: 300, h: 120 }, { x: 1960, w: 320, h: 126, a: 1.5 }] };
 const IR4 = { base: 952, items: [{ x: -560, w: 330, h: 70, a: 1.4 }, { x: -60, w: 300, h: 64 }, { x: 330, w: 300, h: 58, a: 1.5, rs: 0.45 }, { x: 760, w: 310, h: 92, a: 1.6, rs: 0.42 }, { x: 1250, w: 300, h: 74 }, { x: 1760, w: 320, h: 80 }] };
+// diziler fincanın ağız elipsini (D'de x ≈ −1885…2965) iki yandan taşar: son kumulun gölge yüzü disk içinde dik kesilmesin
+for (const [R, w, h] of [[IR0, 300, 48], [IR1, 280, 72], [IR2, 290, 96], [IR3, 300, 124], [IR4, 310, 76]]) {
+  const a = R.items[0].x, b = R.items[R.items.length - 1].x;
+  R.items = [3, 2, 1].map(k => ({ x: a - 480 * k - 30 * (k % 2), w, h: h * (1 - 0.14 * (k % 2)), a: 1.5 })).filter(d => d.x > -2700).concat(R.items, [1, 2, 3].map(k => ({ x: b + 490 * k + 26 * (k % 2), w, h: h * (1 - 0.16 * (k % 2)), a: 1.5, rs: 0.42 })).filter(d => d.x < 3700));
+}
 const P_IR2 = K.duneProfile(IR2), P_IR3 = K.duneProfile(IR3);
 const RIDERS = [
   { t: EV.r[0], x: 150, row: 3, s: 0.62, dir: 1, col: '#5A4954', ph: 0.3 },
   { t: EV.r[1], x: 905, row: 3, s: 0.58, dir: -1, col: '#5C4B56', ph: 1.7 },
   { t: EV.r[2], x: 640, row: 2, s: 0.44, dir: -1, col: '#76646F', ph: 2.9 },
 ];
-function drawRider(ctx, R, t, lt) {
-  const u = (t - R.t) / 0.32; if (u <= 0) return;
-  const prof = R.row === 3 ? P_IR3 : P_IR2;
-  const y = prof(R.x) + 3, hgt = 130 * R.s;
-  const dy = (1 - G.easeSettle(u, 1.0)) * hgt;
-  ctx.save();
-  if (u < 1.2) { ctx.beginPath(); ctx.rect(R.x - 200, y - 400, 400, 400 + 3); ctx.clip(); }   // sırtın ardından yükselir
-  const rx = R.x + R.dir * 7 * Math.max(0, t - R.t); const ry = (R.row === 3 ? P_IR3 : P_IR2)(rx) + 3;
-  G.rider(ctx, { x: rx, y: ry + dy, s: R.s, dir: R.dir, col: R.col, t: lt * 1.6, ph: R.ph });
-  ctx.restore();
+const RISE = 0.95, TIP = 134;   // çıkış süresi; mızrak ucunun yerel yüksekliği
+function drawRider(ctx, R, t, lt) { // sırtın ardındaki yokuşu tırmanıp zirveye çıkar: önce mızrak ucu, sonra binici, en son at (kumul önde çizildiği için örter)
+  const a = t - R.t; if (a <= 0) return;
+  const prof = R.row === 3 ? P_IR3 : P_IR2, u = C.clamp(a / RISE), e = 1 - Math.pow(1 - u, 1.8);
+  const run = 62 * R.s * 1.6, dist = run * e + 9 * a, rx = R.x - R.dir * (run - 2) + R.dir * dist;
+  const y0 = prof(R.x) + 3 + TIP * R.s, y = C.lerp(y0, prof(rx) + 3, e);
+  G.rider(ctx, { x: rx, y: Math.max(y, prof(rx) + 3), s: R.s, dir: R.dir, col: R.col, t: lt * 1.6, ph: R.ph, step: dist / (30 * R.s) + R.ph });
+}
+// sırttan savrulan ince kum: iki ucu da sıfıra incelen, tabanı sırt eğrisine oturan mercekler (rüzgâr sağdan). f: sırt çizgisi (x → y)
+function crestWisps(ctx, f, cx, k, lt, col, sd) {
+  for (let j = 0; j < 3; j++) {
+    const ph = (lt * (0.42 + 0.11 * j) + C.hash(sd + cx * 0.001 + j)) % 1, a = 0.42 * k * Math.sin(Math.PI * ph), len = 90 * (0.4 + ph), N = 14; if (a < 0.01) continue;
+    const up = [], lo = [], off = 16 * j;
+    for (let i = 0; i <= N; i++) { const u = i / N, x = cx - off - len * u, b = f(x) - (1.5 + 3 * j) * u * (0.6 + ph), w = (1.1 + 0.5 * j) * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.7)), 1.1); up.push([x, b - w * 1.5]); lo.push([x, b + w * 0.4]); }
+    ctx.fillStyle = C.rgba(col, a); ctx.beginPath(); ctx.moveTo(up[0][0], up[0][1]); for (const p of up) ctx.lineTo(p[0], p[1]); for (let i = N; i >= 0; i--) ctx.lineTo(lo[i][0], lo[i][1]); ctx.closePath(); ctx.fill();
+  }
 }
 // iç dünya. det: ayrıntı görünürlüğü (ölçek küçülünce ince dokular söner; bant geçişinde parlak çizgi kalmaz)
 // vis: D ekranında görünen x aralığı (çizim maliyeti: görünmeyen tepe öğeleri çizilmez); st: profil adımı (D küçülünce iri)
@@ -122,16 +134,9 @@ function drawInner(ctx, t, lt, det, vis = [-200, 1280], st = 5) {
     for (let k = 1; k <= 4; k++) { ctx.beginPath(); for (let x = SUM + 40; x <= 1500; x += 8) { const f = k / 5; const y = silhD(x) + (crestD(x) - silhD(x)) * f + Math.sin(x * 0.03 + lt * 0.9 + k * 1.7) * 2 * f; if (x === SUM + 40) ctx.moveTo(x, y); else ctx.lineTo(x, y); } ctx.stroke(); }
     ctx.restore();
     const face = new C.Path2D(); face.moveTo(X0, bot); for (let x = X0; x <= X1; x += 6) face.lineTo(x, crestD(x)); face.lineTo(X1, bot); face.closePath();
-    ctx.fillStyle = FACE0; ctx.fill(face);   // biçim ve dalgacıklar ön yüz katmanında (frontLayer) çizilir
+    ctx.fillStyle = C.mix(FACE0, '#A9715F', 0.8 * C.ss((t - EV.reveal) / 0.34)); ctx.fill(face);   // çöl küçülürken yakın kumuldan tonca ayrılır (ona yapışmaz);   // biçim ve dalgacıklar ön yüz katmanında (frontLayer) çizilir
     // sırt çizgisinde savrulan ince kum (rüzgâr sağdan)
-    for (const [cx, k] of [[SUM + 6, 0.8], [140, 0.5], [880, 0.55]]) {
-      for (let j = 0; j < 3; j++) {
-        const ph = ((lt * (0.42 + 0.11 * j) + C.hash(cx + j)) % 1);
-        const a = 0.42 * k * Math.sin(Math.PI * ph), len = 90 * (0.4 + ph), y0 = crestD(cx) - 1 + j * 2;
-        ctx.fillStyle = C.rgba('#FBE3C4', a); ctx.beginPath(); ctx.moveTo(cx, y0);
-        ctx.quadraticCurveTo(cx - len * 0.5, y0 - 7 - j * 3, cx - len, y0 - 3 + j * 4); ctx.quadraticCurveTo(cx - len * 0.5, y0 + 1, cx, y0 + 3); ctx.closePath(); ctx.fill();
-      }
-    }
+    for (const [cx, k] of [[SUM + 6, 0.8], [140, 0.5], [880, 0.55]]) crestWisps(ctx, x => crestD(x) - 1, cx, k, lt, '#FBE3C4', 1);
     // yolcunun öğle gölgesi (kısa) ve ardındaki ayak izleri
     const tx = travX(lt), ty = crestD(tx);
     ctx.fillStyle = C.rgba('#A0664C', 0.55);
@@ -175,9 +180,9 @@ const shoulderLit = x => shoulder(x) - 26 * ss3((x - 420) / 420) * (1 - ss3((x -
 
 function cupState(t) {
   const rk = C.ss((t - RV.rim0) / (RV.rim1 - RV.rim0));
-  const up = G.easeSettle((t - RV.rise0) / (RV.rise1 - RV.rise0), 0.7);
+  const up = C.easeInOut(C.clamp((t - RV.rise0) / (RV.rise1 - RV.rise0)));
   const hk = t < RV.h0 ? 0 : G.easeSettle((t - RV.h0) / (RV.h1 - RV.h0), 1.4);
-  const y = C.lerp(M_PRE[1], MY_FIN, up);
+  const y = C.lerp(M_PRE[1] - 0.145 * CUPH * rk, MY_FIN, up);   // kum yerinde durur, çeper onun çevresinde yükselir
   return { x: M_PRE[0], y, a: CUPA, h: CUPH, k: CK, L, sx: -1, rimK: rk, handle: hk, up };
 }
 
@@ -263,7 +268,9 @@ function meadowWorld(ctx, t, lt, mc) {
     ctx.fillStyle = C.rgba('#4D8F4E', 0.55); ctx.beginPath(); ctx.ellipse(TREE.x + 70, TREE.y + 12, 340, 24, 0.03, 0, TAU); ctx.fill(); ctx.restore();
     const face = new C.Path2D(); face.moveTo(X0, 3200); for (let x = X0; x <= X1; x += 6) face.lineTo(x, browY(x)); face.lineTo(X1, 3200); face.closePath();
     ctx.fillStyle = '#A5D682'; ctx.save(); ctx.translate(0, -4); ctx.fill(face); ctx.restore();   // sırtta ince ışık
-    ctx.save(); ctx.clip(face); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = faceGrad(ctx, GREEN); ctx.fillRect(0, 0, W, H); ctx.restore();
+    // iğne kadrajdayken delikten görünen zemin, öne yayılan çimden bir ton açıktır (iki ayrı yer); delik açılınca aynı tona iner (dikişsiz)
+    const far = 0.62 * (1 - ss3((t - 42.14) / 0.26));
+    ctx.save(); ctx.clip(face); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = faceGrad(ctx, far > 0 ? GREEN.map(([y, c]) => [y, C.mix(c, '#63A765', far)]) : GREEN); ctx.fillRect(0, 0, W, H); ctx.restore();
     const pr = G.tree(ctx, { x: TREE.x, y: TREE.y, s: TREE.s, t: lt, light: L, seed: TREE.seed, perchSide: 1 }); PERCH = [pr.perch, pr.perch2];
     for (const f of FR) F.seated(ctx, { x: f.x, y: f.y, s: 1.2, dir: f.dir, light: L, pal: F[f.pal], breathe: lt + (f.dir > 0 ? 0.4 : 1.9), headTilt: f.dir > 0 ? 0.04 : 0.08 });
     // tepecikte küçük otlar ve çiçekler (dostların çevresi)
@@ -303,11 +310,19 @@ const H1 = Z.spline([[-600, 1850], [-200, 1748], [200, 1628], [560, 1510], [900,
 const H2a = Z.spline([[-900, 1470], [-420, 1490], [-160, 1534], [80, 1602], [340, 1690], [620, 1782], [960, 1876], [1400, 1960], [2200, 2060], [4200, 2100]]);
 const H2b = Z.spline([[600, 2080], [1300, 2010], [1660, 1950], [1980, 1862], [2280, 1748], [2560, 1622], [2800, 1530], [3060, 1486], [3300, 1500], [3800, 1600]]);
 const REG0 = 62;                                     // delik yarı genişliği bu boya gelince çayır taşmaya başlar
-function regionOf(cm) { // çayırın ön yüze yayılan alanı (ekran): iğne deliğinin dibinden dışa ve aşağı açılan oval
+function regionOf(cm, ridge) { // çayırın ön yüze yayılan alanı (ekran): deliğin tam altındaki sırttan başlar, iki yana ve aşağı açılır
   if (!cm.E) return null; const ew = cm.z * NEEDLE.eyeW / 2; if (ew <= REG0) return null;
-  const rx = ew * 1.02 + (ew - REG0) * 0.64, ry = (ew - REG0) * 1.45; return { x: cm.E[0], y: 965, rx, ry, full: ((620 / rx) ** 2 + (980 / ry) ** 2) < 0.8 };
+  const rx = ew * 1.02 + (ew - REG0) * 0.64, ry = (ew - REG0) * 1.45; return { x: cm.E[0], y: ridge(cm.E[0]) - 2, rx, ry, full: ((620 / rx) ** 2 + (980 / ry) ** 2) < 0.8 };
 }
-const regR = (R, a) => 1 + 0.022 * Math.sin(a * 5 + 1) + 0.014 * Math.sin(a * 11 + 2.2);
+// kenar: hafif dalgalı; sırt çizgisi boyunca iki yana incelerek uzar (köşeli bitmez)
+const regR = (R, a) => 1 + 0.022 * Math.sin(a * 5 + 1) + 0.014 * Math.sin(a * 11 + 2.2) + 0.2 * Math.exp(-((Math.sin(a) / 0.34) ** 2));
+// iğnenin dibine yığılan kum: yakın kumulun sırtında, iğneyle birlikte yer değiştiren alçak kabarık (dünya x → yükseklik)
+function pileOf(t, cm, fc) {
+  if (!cm.E || t < 39.8 || t > 42.3) return null;
+  const hw = cm.z * NEEDLE.w * 0.55 / fc.z, wx = fc.x + (cm.E[0] - 540) / fc.z, A = Math.min(26, 5 + hw * 0.2) * ss3((t - 39.9) / 0.7) * (1 - ss3((t - 41.95) / 0.3)), c = hw * 0.62, w = hw * 0.5 + 15;
+  return x => A * (0.86 * Math.exp(-(((x - wx + c + 5) / (w * 1.15)) ** 2)) + Math.exp(-(((x - wx - c) / w) ** 2)));   // iki kolun dibinde birer yığın
+}
+const FCRP = (t, cm, fc) => { const p = pileOf(t, cm, fc); return p ? x => FCR(x) - p(x) : FCR; };
 function regionK(R, sx, sy) { const dx = (sx - R.x) / R.rx, dy = (sy - R.y) / R.ry; return (1 - Math.hypot(dx, dy)) * R.rx; }   // kenardan içeri uzaklık (px)
 function visIn(q, pad = 60) { return (x, y, len) => { const [sx, sy] = q.toS(x, y); return sx > -len * q.zz * 0.6 - pad && sx < W + len * q.zz * 0.6 + pad && sy < H + 40; }; }
 function humpV(ctx, q, o) { // görünen aralıkla sınırlı yamaç
@@ -337,22 +352,24 @@ function frontFace(ctx, t, lt, fc, prof, S, dk, warm, fk = 1) {
   return { X, sy };
 }
 function frontLayer(ctx, t, lt, cm) {
-  const fc = frontCam(t), cam = { x: fc.x, z: fc.z }, e = C.ss((t - EV.reveal) / 0.8), R = regionOf(cm);
+  const fc = frontCam(t), cam = { x: fc.x, z: fc.z }, e = C.ss((t - EV.reveal) / 0.8), base = FCRP(t, cm, fc), ridge = sx => fc.ya + (base(fc.x + (sx - 540) / fc.z) - 980) * fc.z, R = regionOf(cm, ridge);
   const push = 34 * ss3((t - 41.0) / 1.6), yS = 1400 + push;
-  const prof = t < EV.reveal ? x => crestD(x) + 2 : (e < 1 ? x => C.lerp(crestD(x) + 2, FCR(x), e) : FCR);
+  const prof = t < EV.reveal ? x => crestD(x) + 2 : (e < 1 ? x => C.lerp(crestD(x) + 2, FCR(x), e) : base);
   if (!R || !R.full) {
     if (e > 0) { // sırtın ışık alan ince kenarı (geri çekilmede belirir)
       const X = sx => fc.x + (sx - 540) / fc.z; ctx.fillStyle = C.rgba('#F3C79C', e); ctx.beginPath(); ctx.moveTo(-10, 1100);
       for (let sx = -10; sx <= W + 10; sx += 6) ctx.lineTo(sx, fc.ya + (prof(X(sx)) - 980) * fc.z - 2 - 2.6 * Math.max(0, 0.5 + 0.5 * Math.sin(X(sx) * 0.0062 + 0.8))); ctx.lineTo(W + 10, 1100); ctx.closePath(); ctx.fill();
     }
     frontFace(ctx, t, lt, fc, prof, SAND, '#6E4450', '#5E3A44');
-    if (e > 0) for (const [cx, k] of [[1170, 0.7], [640, 0.5], [2000, 0.6]]) for (let j = 0; j < 3; j++) { // sırttan savrulan ince kum
-      const ph = ((lt * (0.42 + 0.11 * j) + C.hash(cx + j)) % 1), a = 0.42 * k * e * Math.sin(Math.PI * ph), len = 90 * (0.4 + ph), sx = 540 + (cx - fc.x) * fc.z, y0 = fc.ya + (prof(cx) - 980) * fc.z - 2 + j * 2;
-      ctx.fillStyle = C.rgba('#FBE3C4', a); ctx.beginPath(); ctx.moveTo(sx, y0); ctx.quadraticCurveTo(sx - len * 0.5, y0 - 7 - j * 3, sx - len, y0 - 3 + j * 4); ctx.quadraticCurveTo(sx - len * 0.5, y0 + 1, sx, y0 + 3); ctx.closePath(); ctx.fill();
+    if (e > 0) for (const [cx, k] of [[1170, 0.7], [640, 0.5], [2000, 0.6]]) crestWisps(ctx, sx => fc.ya + (prof(fc.x + (sx - 540) / fc.z) - 980) * fc.z - 2, 540 + (cx - fc.x) * fc.z, k * e, lt, '#FBE3C4', cx);   // sırttan savrulan ince kum
+    if (cm.E && t > 39.6) for (const [dx, s, sd] of [[-96, 0.62, 3], [-58, 0.86, 7], [54, 0.95, 5], [88, 0.6, 9], [-250, 0.7, 11], [286, 0.75, 12]]) { // iğnenin iki yanında, sırtta kuru ot tutamları; çayır yayılınca yeşerir
+      const f0 = frontCam(41.55), wx = f0.x + (EYE_S[0] + dx * 1.45 - 540) / f0.z, sx = 540 + (wx - fc.x) * fc.z; if (sx < -60 || sx > W + 60) continue;
+      const g = R ? C.clamp((R.rx * 1.12 - Math.abs(sx - R.x)) / 60) : 0; if (g >= 1) continue;
+      Z.tuft(ctx, { x: sx, y: ridge(sx) + 5, s: s * fc.z * (1 - ss3(g)), t: lt + sd, light: L, seed: sd, n: 9, h: 58, spread: 44, col: '#7A6A3E', colLit: '#D6BE78', sway: 1.4, shadow: false });
     }
     sandSlopes(ctx, t, lt, cam, yS);
   }
-  if (R) meadowFront(ctx, t, lt, fc, cam, yS, R, cm);
+  if (R) meadowFront(ctx, t, lt, fc, cam, yS, R, cm, base, ridge);
 }
 function sandSlopes(ctx, t, lt, cam, yS) {
   Z.haze(ctx, { y: yS + 40, h: 420, col: '#D9A183', a: 0.24, t: lt, x0: -20, x1: 1100 });
@@ -402,12 +419,16 @@ const MF = { // [tür, p, ekranX, ekranY, ölçek, tohum, ...]
     ['fl', 560, 1985, 2.5, 19, 58, 'w'], ['leafy', 690, 1990, 1.9, 20, 0.5, 150], ['tuft', 800, 1985, 2.8, 21], ['leafy', 1052, 1850, 2.2, 22, -0.1, 270], ['leafy', 960, 1960, 2.1, 23, -0.5, 190], ['fl', 930, 1930, 3.1, 24, 78, 'w'], ['tuft', 1030, 1970, 3.0, 25], ['fl', 780, 1990, 1.9, 26, 60, 'p'],
   ],
 };
-function meadowFront(ctx, t, lt, fc, cam, yS, R, cm) {
+function meadowFront(ctx, t, lt, fc, cam, yS, R, cm, base, ridge) {
   const reg = new C.Path2D(), N = 96;
   if (!R.full) { for (let i = 0; i <= N; i++) { const a = i / N * TAU, k = regR(R, a), x = R.x + Math.cos(a) * R.rx * k, y = R.y + Math.sin(a) * R.ry * k; if (i) reg.lineTo(x, y); else reg.moveTo(x, y); } reg.closePath(); }
   ctx.save(); if (!R.full) ctx.clip(reg);
   const sink = ss3((t - 42.52) / 0.5);   // delik kadrajdan çıkınca sırt, tepeciğin aynı tondaki yüzünün altına iner (dikişsiz)
-  frontFace(ctx, t, lt, fc, x => FCR(x) - 7 + 130 * sink + 40 * sink * Math.sin(x * 0.004), GREEN, '#1F4C3C', '#1E4B39', ss3((t - 42.0) / 0.6));
+  const rimK = 1 - ss3((t - 42.16) / 0.2);   // sırtta taze çimin ışıklı kenarı: delikteki zeminle ön yüzü ayırır; iki uçta sıfıra incelir
+  if (rimK > 0) {
+    ctx.fillStyle = '#A5D682'; ctx.beginPath(); ctx.moveTo(-10, H); for (let sx = -10; sx <= W + 10; sx += 6) ctx.lineTo(sx, ridge(sx) - 7 * fc.z - 5.5 * rimK * C.clamp((R.rx * 1.2 - Math.abs(sx - R.x)) / 160)); ctx.lineTo(W + 10, H); ctx.closePath(); ctx.fill();
+  }
+  frontFace(ctx, t, lt, fc, x => base(x) - 7 + 130 * sink + 40 * sink * Math.sin(x * 0.004), GREEN, '#1F4C3C', '#1E4B39', ss3((t - 42.0) / 0.6));
   Z.haze(ctx, { y: yS + 60, h: 420, col: '#7FC27A', a: 0.16, t: lt, x0: -20, x1: 1100 });
   Z.near(ctx, cam, 1.3, 1400, yS, q => humpV(ctx, q, { prof: H1, peak: 1400, light: L, lit: '#7CC667', lit2: '#58A652', shade: '#4C9A52', shade2: '#3A8248', rs: 230, gh: 560,
     ripples: { d0: 26, d1: 620, rows: 11, flat: 0.5, flatY: 1560, t: lt, speed: -5, col: '#4B9748', a: 0.5, colLit: '#A9E08A', aLit: 0.5, thick: 5, amp: 7, len: 330, seed: 9, persp: 1.35 }, rim: { col: '#CDEFA4', w: 6, ph: 1.2 } }));
@@ -417,15 +438,31 @@ function meadowFront(ctx, t, lt, fc, cam, yS, R, cm) {
   Z.near(ctx, cam, 1.7, 1400, yS, q => humpV(ctx, q, { prof: H2b, peak: 3060, light: L, lit: '#66B45B', lit2: '#4C9A4B', shade: '#3C8B4C', shade2: '#2B7040', rs: 240, gh: 560,
     shRipples: { d0: 34, d1: 560, rows: 9, flat: 0.35, flatY: 1760, t: lt, speed: -5, col: '#28693C', a: 0.5, thick: 5, amp: 7, len: 340, seed: 23, persp: 1.3 }, rim: { col: '#B4E08E', w: 7, ph: 0.4 } }));
   ctx.restore();
-  if (!R.full) { // çayırın ilerleyen kenarı: ışık alan taze çim şeridi (sıvı gibi değil, çimen gibi okunsun)
-    ctx.save(); ctx.clip(reg); ctx.lineJoin = 'round'; const arc = new C.Path2D(); let on2 = false;
-    for (let i = 0; i <= N; i++) { const a = i / N * TAU; if (Math.sin(a) < -0.02) { on2 = false; continue; } const k = regR(R, a), x = R.x + Math.cos(a) * R.rx * k, y = R.y + Math.sin(a) * R.ry * k; if (on2) arc.lineTo(x, y); else { arc.moveTo(x, y); on2 = true; } }
-    const kw = C.clamp(R.rx / 420, 0.35, 1); ctx.strokeStyle = '#2F6845'; ctx.lineWidth = 58 * kw; ctx.stroke(arc); ctx.strokeStyle = '#3B7B4D'; ctx.lineWidth = 26 * kw; ctx.stroke(arc); ctx.restore();
+  if (!R.full) { // çayırın ilerleyen kenarı: ışık alan taze çim şeridi; sırta yaklaştıkça sıfıra incelir (küt uç yok)
+    const kw = C.clamp(R.rx / 420, 0.35, 1), pts = [];
+    for (let i = 0; i <= N; i++) { const a = i / N * Math.PI, k = regR(R, a), x = R.x + Math.cos(a) * R.rx * k, y = R.y + Math.sin(a) * R.ry * k, dep = y - ridge(x); if (dep > -4) pts.push([x, y, ss3(dep / (150 * kw + 30))]); }
+    ctx.save(); ctx.clip(reg);
+    for (const [col, w] of [['#2F6845', 30], ['#3B7B4D', 14]]) {
+      ctx.fillStyle = col; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y + 1) : ctx.moveTo(x, y + 1)));
+      for (let i = pts.length - 1; i >= 0; i--) { const [x, y, q] = pts[i], dx = R.x - x, dy = R.y - y, l = Math.hypot(dx, dy) || 1; ctx.lineTo(x + dx / l * w * kw * q, y + dy / l * w * kw * q); }
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+  // sırttaki çim tutamları: iğnenin iki kolunun dibini sarar (kol çimin içinden çıkar), aralarda seyrek; delik kadrajdan çıkınca çekilir
+  const tk = 1 - ss3((t - 42.22) / 0.2);
+  if (tk > 0.02) {
+    const X = sx => fc.x + (sx - 540) / fc.z, ew = cm.z * NEEDLE.eyeW / 2, hw = cm.z * NEEDLE.w * 0.55;
+    for (let i = Math.floor(X(-60) / 30); i <= X(W + 60) / 30; i++) {
+      const wx = i * 30 + 16 * C.hash(i * 1.9), sx = 540 + (wx - fc.x) * fc.z, d = Math.abs(sx - cm.E[0]), arm = d > ew - 26 && d < hw + 30; if (!arm && C.hash(i * 3.3 + 1) > 0.4) continue;
+      const g = C.clamp((R.rx * 1.12 - d) / 80) * tk; if (g < 0.15) continue;
+      Z.tuft(ctx, { x: sx, y: ridge(sx) + 5, s: (arm ? 0.8 + 0.55 * C.hash(i * 7.7) : 0.6 + 0.3 * C.hash(i * 7.7)) * g, t: lt + i * 0.37, light: L, seed: (i & 63) + 90, n: 8, h: 58, spread: 46, col: '#256A41', colLit: C.hash(i * 5.1) > 0.5 ? '#7CC667' : '#5BAA58', sway: 1.4, shadow: false });
+    }
   }
   if (!R.full) for (let i = 0; i < 60; i++) { // yayılan çayırın kenarında uç veren otlar
     const a = (i + 0.5 * C.hash(i)) / 60 * TAU, k = regR(R, a), x = R.x + Math.cos(a) * R.rx * k, y = R.y + Math.sin(a) * R.ry * k;
-    if (Math.sin(a) < 0.3 || x < -40 || x > W + 40 || y > H + 60 || y < 985) continue;
-    const s = C.lerp(0.62, 1.7, C.clamp((y - 980) / 900)) * C.clamp(R.rx / 160, 0.3, 1); Z.tuft(ctx, { x, y: y + 6, s, t: lt + i, light: L, seed: i + 40, n: 6, h: 56, spread: 48, col: '#2F7446', colLit: y > 1330 ? '#7CC667' : '#468A52', shadow: false });
+    if (Math.sin(a) < 0.12 || x < -40 || x > W + 40 || y > H + 60 || y < ridge(x) + 14) continue;
+    const s = C.lerp(0.5, 1.7, C.clamp((y - 960) / 900)) * C.clamp(R.rx / 160, 0.3, 1); Z.tuft(ctx, { x, y: y + 6, s, t: lt + i, light: L, seed: i + 40, n: 6, h: 56, spread: 48, col: '#2F7446', colLit: y > 1330 ? '#7CC667' : '#468A52', shadow: false });
   }
   plants(ctx, t, lt, cam, 1.7, 1400, yS, MF.mid, R);
   plants(ctx, t, lt, cam, 2.1, 1920, 1920, MF.near, R);
@@ -447,7 +484,20 @@ function plants(ctx, t, lt, cam, p, yRef, yScr, list, R) {
 }
 
 // ================= dış dünyanın çizimi =================
-const needleDraw = (ctx, t, lt, cm) => G.needle(ctx, Object.assign({}, NEEDLE, { L, inner: () => { if (!cm.E) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); meadowWorld(ctx, t, lt, meadowCam(t, cm)); ctx.restore(); } }));
+// iğnenin dibindeki temas gölgesi: sırtın hemen üstünde, sırt eğrisini izleyen düz koyu bant (deliğin içine taşmaz)
+function needleFoot(ctx, t, cm) {
+  if (!cm.E || t < 39.8) return; const fc = frontCam(t), base = FCRP(t, cm, fc), hw = cm.z * NEEDLE.w * 0.55, h = C.clamp(hw * 0.42, 9, 54), x0 = Math.max(-10, cm.E[0] - hw * 1.3), x1 = Math.min(W + 10, cm.E[0] + hw * 1.3), g = ss3((t - 41.68) / 0.3);
+  if (cm.z * (NEEDLE.bot - NEEDLE.eyeY) < 200) return;
+  const p = G.needlePath(NEEDLE); G.stadium(NEEDLE.x, NEEDLE.eyeY, NEEDLE.eyeW, NEEDLE.eyeH, p);
+  ctx.save(); ctx.clip(p, 'evenodd'); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  { const k = 0.62, a = 0.42;
+    ctx.fillStyle = C.rgba(C.mix('#33272F', '#173A2E', g), a); ctx.beginPath(); ctx.moveTo(x0, H);
+    for (let sx = x0; sx <= x1 + 6; sx += 6) ctx.lineTo(sx, fc.ya + (base(fc.x + (sx - 540) / fc.z) - 980) * fc.z - h * k * (1 + 0.28 * Math.sin((sx - cm.E[0]) / (hw + 40) * 2.2 + 2.4))); ctx.lineTo(x1 + 6, H); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+const needleDraw = (ctx, t, lt, cm) => { needleBody(ctx, t, lt, cm); needleFoot(ctx, t, cm); };
+const needleBody = (ctx, t, lt, cm) => G.needle(ctx, Object.assign({}, NEEDLE, { L, inner: () => { if (!cm.E) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); meadowWorld(ctx, t, lt, meadowCam(t, cm)); ctx.restore(); } }));
 function drawOuter(ctx, t, lt, cm) {
   const cam = cm.cam;
   const det = C.clamp((cm.phase === 0 ? 1 : 1 - (Math.log(S0) - cm.lnz) / (Math.log(S0) * 0.25)));
@@ -489,10 +539,7 @@ function drawOuter(ctx, t, lt, cm) {
     Z.slopeRipples(ctx, Object.assign({}, rl, { x1: SHX + 120, prof: shoulder, d0: 50, d1: 620, rows: 8, flat: 0.45, flatY: 420, speed: -5, col: '#8E6872', a: 0.3, thick: 3.6, amp: 5, len: 340, seed: 4, persp: 1.2 }));
     ctx.restore();
     K.sandVeil(ctx, { prof: x => shoulderLit(x) + 26, x0: 640, x1: 1560, t: lt, k: 0.9, wind: -1, n: 16, h: 64, col: '#F7E6D6', a: 0.42, speed: 230, seed: 21, thK: 1.5, lenK: 1.5 });
-    for (const [cx, k] of [[980, 0.55], [1200, 0.7], [SHX - 10, 0.8]]) for (let j = 0; j < 3; j++) {
-      const ph = ((lt * (0.4 + 0.1 * j) + C.hash(cx + j)) % 1), a = 0.4 * k * Math.sin(Math.PI * ph), len = 90 * (0.4 + ph), y0 = shoulderLit(cx) + j * 1.5;
-      ctx.fillStyle = C.rgba('#F6E2D0', a); ctx.beginPath(); ctx.moveTo(cx, y0); ctx.quadraticCurveTo(cx - len * 0.5, y0 - 6 - j * 2, cx - len, y0 - 2 + j * 3); ctx.quadraticCurveTo(cx - len * 0.5, y0 + 1, cx, y0 + 2); ctx.closePath(); ctx.fill();
-    }
+    for (const [cx, k] of [[980, 0.55], [1200, 0.7], [SHX - 10, 0.8]]) crestWisps(ctx, shoulderLit, cx, k, lt, '#F6E2D0', cx);
   });
   // ---- odak düzlemi (p=1): sırt üst yüzü → iğne → fincan gövdesi → sırt ön yüzü (MANA BANDI) → ağız içi (iç çöl) → dudak ----
   cam.layer(ctx, 1.0, () => {

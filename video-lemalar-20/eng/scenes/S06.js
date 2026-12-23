@@ -138,7 +138,7 @@ function draw(ctx, t, lt) {
       const ga = ctx.createLinearGradient(xf - 520, 0, xf + 40, 0); ga.addColorStop(0, 'rgba(82,74,84,0)'); ga.addColorStop(1, 'rgba(82,74,84,0.42)');
       const yy = cam.toScreen(0, PRE - 6, 0.62)[1]; ctx.fillStyle = ga; ctx.fillRect(Math.max(0, xf - 520), yy, 1200, 400);
     }
-    G.haboob(ctx, { xf, base: by + 26, H: 800, t: lt, tail: [720, 1480] });
+    G.haboob(ctx, { xf, base: by + 26, H: 800, t: lt });
     // cephenin önünde, yerde koşan kum
     K.sandVeil(ctx, { y: by - 40, x0: xf - 520, x1: xf + 160, t: lt, k: 1, wind: -1, n: 30, h: 120, col: '#DDD3C9', a: 0.8, speed: 760, seed: 21, lenK: 1.7, thK: 2.2 });
   }
@@ -155,9 +155,11 @@ function draw(ctx, t, lt) {
     K.fog(ctx, { y: 610, h: 130, col: '#B8ADAA', a: 0.7 * hang, t: lt, speed: 36, dir: -1, n: 8, seed: 77, wa: 0.95, len: 560, x0: -1200, x1: 2200, base: false });
   });
   // ---- yuvarlanan sis kütlesi (29.4): sağdan yuvarlanarak gelir, yolcuyu sarar, sola akıp dağılır ----
-  const fk = C.ss(C.prog(t, EV.fog, 0.12)) * (1 - C.ss(C.prog(t, 30.35, 0.75)));
+  const fk = C.ss(C.prog(t, EV.fog, 0.3)) * (1 - C.ss(C.prog(t, 30.35, 0.75)));              // önündeki ince tülün yoğunluğu
   const ff = C.lerp(1130, -260, 1 - Math.pow(1 - C.prog(t, EV.fog, 1.5), 1.45)) - 240 * C.prog(t, 30.5, 1.0);
-  if (fk > 0.002) G.haboob(ctx, { xf: ff, base: cam.toScreen(0, 1016, 0.9)[1] + 30, H: 300, t: lt * 0.8, k: 0.82 * fk, scale: 0.46, rows: FOG_ROWS, hazeCol: '#C3CAD3', hazeA: 0.55, ground: '#CBD1D8', fadeBase: 130, tail: [620, 1500] });
+  // opak, alçak bir sis yığını: saydamlaşarak değil, çökerek ve sola akarak biter
+  const sink = 1 - C.easeIn(C.prog(t, 30.2, 1.0));
+  if (t >= EV.fog && sink > 0.01) G.haboob(ctx, { xf: ff, base: cam.toScreen(0, 1016, 0.9)[1] + 30, H: 290 * sink, t: lt * 0.8, scale: 0.46, sx: 1.5, tailK: 1.7, rows: FOG_ROWS, hazeCol: '#C9D0D8', hazeA: 0.5, ground: '#CBD1D8', fadeBase: 70 });
   // ---- ODAK: sırt + yolcu ----
   cam.layer(ctx, 1.0, () => {
     const x0 = -500, x1 = 1600;

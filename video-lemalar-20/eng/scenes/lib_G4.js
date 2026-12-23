@@ -99,6 +99,8 @@ function tulipCols(o) {
   const wl = clamp(o.wilt || 0), fd = clamp((o.fade || 0) + wl * 0.55);
   const H = o.haze;
   const c = (a, b, k) => hz(mix(a, b, k), H);
+  // kurumuş çiçek paleti (opak, zeminden belirgin ayrı üç ton): o.dry = { col, lit, sh, stem, leaf, leafLit, leafSh }
+  if (o.dry) { const d = o.dry, h = q => hz(q, H); return { col: h(d.col), colLit: h(d.lit), colSh: h(d.sh), inner: h(mix(d.col, d.sh, 0.35)), innerSh: h(d.sh), gold: h('#B98B4E'), goldSh: h('#8C6638'), anther: h('#4A2A30'), stem: h(d.stem), stemLit: h(d.leafLit), leaf: h(d.leaf), leafLit: h(d.leafLit), leafSh: h(d.leafSh) }; }
   return {
     col: c(TUL.col, TUL.dull, fd), colLit: c(TUL.colLit, mix(TUL.dull, '#C99A88', 0.4), fd), colSh: c(TUL.colSh, TUL.dullSh, fd),
     inner: c(TUL.inner, TUL.dull, fd), innerSh: c(TUL.innerSh, TUL.dullSh, fd), gold: c(TUL.gold, '#A88A5A', fd), goldSh: c(TUL.goldSh, '#86704A', fd), anther: c(TUL.anther, '#4A3634', fd * 0.5),
@@ -173,8 +175,10 @@ function tulip(ctx, o) {
   const s = o.s || 1, L = o.light || 1, H = o.h || 80;
   const cols = tulipCols(o);
   ctx.save(); ctx.translate(o.x, o.y); ctx.scale(s, s);
+  if (o.sand) { ctx.fillStyle = rgba('#4A2A30', 0.3); ctx.beginPath(); ctx.ellipse(-L * 7, 1.2, 30, 4.2, 0, 0, TAU); ctx.fill(); }   // temas gölgesi
   if (o.leaves !== false) tulipLeaves(ctx, o, L, cols);
   const r = tulipStemHead(ctx, o, L, cols, H);
+  if (o.sand) { ctx.fillStyle = o.sand; ctx.beginPath(); ctx.moveTo(-21, 4.6); ctx.bezierCurveTo(-13, 3.6, -10, -3.4, -2, -3.8); ctx.bezierCurveTo(6, -4.2, 10, 2.6, 22, 4.6); ctx.quadraticCurveTo(0, 7, -21, 4.6); ctx.closePath(); ctx.fill(); }   // dibe yığılmış kum
   ctx.restore();
   if (o.out) { o.out.hx = o.x + r.hx * s; o.out.hy = o.y + r.hy * s; o.out.ang = r.ang; o.out.s = s; }
   return r;
@@ -351,35 +355,58 @@ function displace(srcCtx, dstCtx, box, fn) {
 
 // ---------- YOL KALINTILARI (S13): kırık testi, soğumuş ocak, terk edilmiş çadır ----------
 // Hepsi taban (x,y) üstünde, s ölçek, light ±1, haze:[renk,k]. Düz iki ton; kontur yok.
-// kırık testi: yan yatmış pişmiş toprak testi, ağız kenarı kırık, yanında 3 kırık parça
+// kırık testi: yere devrilmiş, yarı gömülü pişmiş toprak testi. Dik çerçevede çizilir (yuvarlak karın, omuz, dar boyun, ağız halkası, iki
+// ucu bağlı kulp), sonra yatırılır; karnında temiz kenarlı bir kırık, önünde o kırıktan kopmuş üç parça. o.sand: dibine yığılan kumun rengi
 function brokenJug(ctx, o) {
-  const s = o.s || 1, L = (o.light || 1) * (o.flip || 1), H = o.haze;
-  const col = hz(o.col || '#C27A4E', H), lit = hz(o.colLit || '#E09A66', H), sh = hz(o.colSh || '#8A4E34', H), dk = hz(o.dark || '#3E2620', H);
-  ctx.save(); ctx.translate(o.x, o.y); ctx.scale(s * (o.flip || 1), s);
-  // gölge
-  ctx.fillStyle = rgba(hz('#5A3426', H), 0.35); ctx.beginPath(); ctx.ellipse(2, 0, 40, 4.5, 0, 0, TAU); ctx.fill();
-  ctx.save(); ctx.translate(0, -16); ctx.rotate(-0.12);
-  // gövde (yan yatmış): sağa doğru boyun; boyun ucu kırık
-  const body = new Path2D();
-  body.moveTo(-30, 0); body.bezierCurveTo(-31, -20, -8, -22, 8, -14); body.lineTo(20, -9); body.lineTo(24, -12); body.lineTo(27, -6); body.lineTo(31, -8); body.lineTo(30, 2);
-  body.lineTo(26, 4); body.lineTo(29, 9); body.lineTo(21, 9); body.lineTo(8, 14); body.bezierCurveTo(-8, 22, -31, 20, -30, 0); body.closePath();
-  ctx.fillStyle = col; ctx.fill(body);
-  ctx.save(); ctx.clip(body);
-  ctx.fillStyle = sh; ctx.beginPath(); ctx.moveTo(-40, 4); ctx.bezierCurveTo(-20, 10, 10, 8, 40, 3); ctx.lineTo(40, 30); ctx.lineTo(-40, 30); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = lit; ctx.beginPath(); ctx.moveTo(-26, -10); ctx.bezierCurveTo(-18, -18, 2, -18, 12, -11); ctx.lineTo(12, -8); ctx.bezierCurveTo(0, -13, -16, -13, -26, -6); ctx.closePath(); ctx.fill();
-  // boyun içi (kırık ağızdan görünen karanlık)
-  ctx.fillStyle = dk; ctx.beginPath(); ctx.moveTo(24, -7); ctx.lineTo(27.5, -4); ctx.lineTo(29, 1); ctx.lineTo(26, 3); ctx.quadraticCurveTo(22, -1, 24, -7); ctx.closePath(); ctx.fill();
-  // çatlak
-  ctx.strokeStyle = rgba(dk, 0.7); ctx.lineWidth = 1.3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-6, -18); ctx.lineTo(-2, -9); ctx.lineTo(-7, -3); ctx.lineTo(-3, 5); ctx.stroke();
-  ctx.restore();
-  // kulp (kırık uçlu)
-  ctx.strokeStyle = sh; ctx.lineWidth = 3.6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(4, -15); ctx.quadraticCurveTo(10, -28, 18, -20); ctx.stroke();
-  ctx.restore();
-  // kırık parçalar
-  for (const [px, py, r, a] of [[40, -2, 7, 0.4], [52, -1.5, 5, -0.6], [-42, -1.5, 5.5, 1.1]]) {
-    ctx.save(); ctx.translate(px, py); ctx.rotate(a);
-    ctx.fillStyle = sh; ctx.beginPath(); ctx.moveTo(-r, 1.5); ctx.lineTo(-r * 0.4, -r * 0.55); ctx.lineTo(r * 0.7, -r * 0.4); ctx.lineTo(r, 1.5); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = L > 0 ? lit : col; ctx.beginPath(); ctx.moveTo(-r * 0.4, -r * 0.55); ctx.lineTo(r * 0.7, -r * 0.4); ctx.lineTo(r * 0.2, -r * 0.05); ctx.closePath(); ctx.fill();
+  const s = o.s || 1, fl = o.flip || 1, L = (o.light || 1) * fl, H = o.haze;
+  const col = hz(o.col || '#CB7F50', H), lit = hz(o.colLit || '#E9A671', H), sh = hz(o.colSh || '#8F4F37', H), dk = hz(o.dark || '#3E2424', H), deep = hz('#6E3A2C', H);
+  const TH = 1.1, CX = -7, CY = -18;     // yatış açısı (sağa), karnın yerdeki merkezi
+  ctx.save(); ctx.translate(o.x, o.y); ctx.scale(s * fl, s);
+  ctx.fillStyle = rgba(hz('#4E2A2C', H), 0.34); ctx.beginPath(); ctx.ellipse(CX + 4 - L * 7, 1.5, 38, 4.6, 0, 0, TAU); ctx.fill();
+  const frame = fn => { ctx.save(); ctx.translate(CX, CY); ctx.rotate(TH); ctx.translate(0, 22); fn(); ctx.restore(); };   // testinin dik çerçevesi: dip (0,0), ağız (0,-62)
+  const world = fn => { ctx.save(); ctx.translate(0, -22); ctx.rotate(-TH); fn(); ctx.restore(); };                        // karın merkezinde, yere göre dik eksenler (ışık için)
+  frame(() => {
+    // kulp: boyundan çıkar, omza iner; iki ucu gövdenin içine girer
+    const hp = () => { ctx.beginPath(); ctx.moveTo(-4, -55.5); ctx.bezierCurveTo(-22, -60, -27, -44, -13, -35); };
+    ctx.lineCap = 'butt'; ctx.lineJoin = 'round'; ctx.strokeStyle = sh; ctx.lineWidth = 5.6; hp(); ctx.stroke();
+    ctx.save(); ctx.translate(-0.9, -0.5); ctx.strokeStyle = col; ctx.lineWidth = 3.2; hp(); ctx.stroke(); ctx.restore();
+    // gövde
+    const b = new Path2D(); b.moveTo(-9, 0); b.bezierCurveTo(-27, -5, -28, -37, -7.6, -44.5); b.quadraticCurveTo(-5.8, -47, -5.8, -51); b.quadraticCurveTo(-5.8, -56, -8.6, -59.5); b.lineTo(8.6, -59.5); b.quadraticCurveTo(5.8, -56, 5.8, -51); b.quadraticCurveTo(5.8, -47, 7.6, -44.5);
+    b.bezierCurveTo(28, -37, 27, -5, 9, 0); b.quadraticCurveTo(0, 2.6, -9, 0); b.closePath();
+    ctx.fillStyle = sh; ctx.fill(b);
+    ctx.save(); ctx.clip(b);
+    world(() => {
+      ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(L * 5, -8, 23.5, 20.5, L * 0.25, 0, TAU); ctx.fill();
+      ctx.fillStyle = lit; ctx.beginPath(); ctx.ellipse(L * 7.5, -14, 13.5, 7.5, L * 0.42, 0, TAU); ctx.fill();
+    });
+    ctx.fillStyle = sh; ctx.beginPath(); ctx.rect(-12, -64, 26, 18.4); ctx.fill();                                             // boyun: alt yarı gölge
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-12, -64); ctx.lineTo(1.6, -64); ctx.quadraticCurveTo(0.4, -52, 3.6, -43); ctx.lineTo(-12, -43); ctx.closePath(); ctx.fill();
+    // omuzda iki çizgi bezeme (karnı saran)
+    ctx.strokeStyle = rgba(deep, 0.75); ctx.lineWidth = 1.3;
+    for (const [y, w] of [[-38.5, 17], [-35, 20.5]]) { ctx.beginPath(); ctx.moveTo(-w, y); ctx.quadraticCurveTo(0, y + 6.5, w, y); ctx.stroke(); }
+    // karındaki kırık: temiz kenarlı delik; kalınlığı (ışık alan kesit) ve içinin karanlığı
+    const hole = [[-3, -27], [5, -29.5], [12.5, -24], [11, -16.5], [15, -11], [6.5, -6.5], [0.5, -10.5], [-5.5, -12], [-1.5, -19]];
+    const poly = (q, dx, dy) => { ctx.beginPath(); q.forEach(([x, y], i) => (i ? ctx.lineTo(x + dx, y + dy) : ctx.moveTo(x + dx, y + dy))); ctx.closePath(); };
+    poly(hole, 0, 0); ctx.fillStyle = lit; ctx.fill(); ctx.save(); poly(hole, 0, 0); ctx.clip(); poly(hole, -1.9, -0.6); ctx.fillStyle = dk; ctx.fill(); ctx.restore();
+    ctx.strokeStyle = deep; ctx.lineWidth = 1.1; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-3, -27); ctx.lineTo(-7, -30); ctx.lineTo(-7.6, -34); ctx.stroke();
+    ctx.restore();
+    // ağız halkası: kalın dudak + elips ağız içi
+    ctx.fillStyle = sh; ctx.beginPath(); ctx.ellipse(0, -59.6, 11, 5, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(-0.5, -61, 10.9, 4.9, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = lit; ctx.beginPath(); ctx.ellipse(-0.5, -61, 10.9, 4.9, 0, Math.PI * 0.62, Math.PI * 1.45); ctx.ellipse(-0.4, -61, 7.9, 3.2, 0, Math.PI * 1.45, Math.PI * 0.62, true); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = dk; ctx.beginPath(); ctx.ellipse(-0.3, -61, 7.9, 3.2, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = deep; ctx.beginPath(); ctx.ellipse(-0.3, -61, 7.9, 3.2, 0, -0.5, 1.3); ctx.quadraticCurveTo(2.5, -60.4, 6.6, -62.6); ctx.closePath(); ctx.fill();
+  });
+  // dibine yığılmış kum: gövde yere oturur (yumuşak, alçak tümsek)
+  const sd = o.sand ? hz(o.sand, H) : null;
+  if (sd) {
+    ctx.fillStyle = sd; ctx.beginPath(); ctx.moveTo(-42, 5.5); ctx.bezierCurveTo(-34, 4.5, -31, -3.5, -22, -4.2); ctx.bezierCurveTo(-13, -4.8, -8, 0.6, 2, 0.8); ctx.bezierCurveTo(14, 1, 20, 4.6, 34, 5.5); ctx.quadraticCurveTo(-4, 9, -42, 5.5); ctx.closePath(); ctx.fill();
+  }
+  // kopmuş parçalar: kavisli, iki tonlu; her biri kendi gölgesinde
+  for (const [px, py, r, a] of [[19, 6, 6.2, 0.12], [32, 3, 4.4, -0.35], [7, 9, 3.6, 0.3]]) {
+    ctx.save(); ctx.translate(px, py); ctx.fillStyle = rgba(hz('#4E2A2C', H), 0.32); ctx.beginPath(); ctx.ellipse(-L * 1.5, 1.4, r * 1.15, 1.5, 0, 0, TAU); ctx.fill(); ctx.rotate(a);
+    ctx.fillStyle = sh; ctx.beginPath(); ctx.moveTo(-r, 1.2); ctx.lineTo(-r * 0.72, -r * 0.42); ctx.quadraticCurveTo(0, -r * 0.95, r * 0.8, -r * 0.35); ctx.lineTo(r, 1.2); ctx.quadraticCurveTo(0, -r * 0.1, -r, 1.2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = lit; ctx.beginPath(); ctx.moveTo(-r * 0.72, -r * 0.42); ctx.quadraticCurveTo(0, -r * 0.95, r * 0.8, -r * 0.35); ctx.quadraticCurveTo(0, -r * 0.5, -r * 0.72, -r * 0.42); ctx.closePath(); ctx.fill();
     ctx.restore();
   }
   ctx.restore();

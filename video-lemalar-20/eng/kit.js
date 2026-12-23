@@ -145,7 +145,12 @@ function dunes(ctx, o) {
   const side = -L;
   for (const [i, d] of items.entries()) {
     const own = new Path2D(); const ex = d.w * 3.2;
-    own.moveTo(d.x - ex, base + 20); for (let x = d.x - ex; x <= d.x + ex; x += step) own.lineTo(x, base - bump(d, x)); own.lineTo(d.x + ex, base + 20); own.lineTo(d.x + ex, bottom); own.lineTo(d.x - ex, bottom); own.closePath();
+    // etek: yamaç en dik yerinden sonra düzleşip yatay bir taban çizgisine dönüşmez, aynı eğimle öndeki katmanın altına iner.
+    // (Yoksa komşu kumulun ışıklı yüzü bu yatay çizgide kesilir ve havada kalmış, sivri köşeli bir yama gibi okunur.)
+    { const wing = sg => { const P = []; let y = base - d.h, m = 0, on = false;
+        for (let q = step; q <= ex; q += step) { const yb = base - bump(d, d.x + sg * q), k = yb - y; if (!on && k < m) on = true; if (!on) { m = k; y = yb; } else y += m; P.push([d.x + sg * q, Math.min(y, bottom)]); }
+        return P; };
+      const A = wing(-1), B = wing(1); own.moveTo(d.x, base - d.h); for (const [x, y] of B) own.lineTo(x, y); own.lineTo(d.x + ex, bottom); own.lineTo(d.x - ex, bottom); for (let j = A.length - 1; j >= 0; j--) own.lineTo(A[j][0], A[j][1]); own.closePath(); }
     // dalgacıklar (ışıklı yüzde, kontur boyunca; yavaş kayar)
     const R = o.ripples;
     if (R && R.n) {
@@ -167,10 +172,13 @@ function dunes(ctx, o) {
     // gölge yüzü: tepe noktasından tabana inen sırt çizgisinin gölge tarafı
     // sırt çizgisi tepeden ışık tarafına doğru kavis çizerek iner → gölge yüzü aşağı doğru genişleyen hilal
     const top = base - d.h, rs = d.rs == null ? 0.38 : d.rs;
-    ctx.save(); ctx.clip(own); ctx.fillStyle = shade; ctx.beginPath();
+    ctx.save(); ctx.clip(own);
+    // gölge yüzü etekte ışıklı kumun tonuna açılır (pus): iki yamacın kesiştiği vadi ucu sivri bir köşe olarak kalmaz
+    { const sg = ctx.createLinearGradient(0, base - d.h * 0.42, 0, base + d.h * 0.14 + 12); for (let q = 0; q <= 6; q++) sg.addColorStop(q / 6, mix(shade, lit, 0.94 * ss(q / 6))); ctx.fillStyle = sg; } ctx.beginPath();
     ctx.moveTo(d.x + side * 2, top - 2);
     ctx.bezierCurveTo(d.x - side * d.w * 0.03, top + d.h * 0.32, d.x - side * d.w * rs * 0.45, base - d.h * 0.3, d.x - side * d.w * rs, base + 30);
-    ctx.lineTo(d.x - side * d.w * rs, bottom); ctx.lineTo(d.x + side * d.w * 6, bottom); ctx.lineTo(d.x + side * d.w * 6, top - 400); ctx.lineTo(d.x, top - 400); ctx.closePath(); ctx.fill();
+    ctx.lineTo(d.x - side * d.w * rs * 2.4, base + 30 + (d.h * 0.3 + 30) * 2.55);   // sınır, son eğimiyle öndeki katmanın altına kadar iner
+    ctx.lineTo(d.x - side * d.w * rs * 2.4, bottom); ctx.lineTo(d.x + side * d.w * 6, bottom); ctx.lineTo(d.x + side * d.w * 6, top - 400); ctx.lineTo(d.x, top - 400); ctx.closePath(); ctx.fill();
     ctx.restore();
     // tepeden savrulan kum (sırt tülü): tepe noktasından rüzgâr yönünde açılarak uzayan, solarak kaybolan katmanlı tüller
     const cr = o.crest;
@@ -208,19 +216,16 @@ function fog(ctx, o) {
   const n = o.n == null ? 7 : o.n, span = x1 - x0, r = rnd((o.seed || 1) * 7919 + 13);
   const sp = (o.speed == null ? 10 : o.speed) * (o.dir || 1);
   for (let i = 0; i < n; i++) {
+    // sürüklenen pus öbeği: her yönde yumuşak sönen yassı elips (düz yatay çizgi gibi okunan ince şerit çizilmez)
     const len = (o.len || 520) * (0.6 + r() * 0.9), th = h * (0.09 + r() * 0.14), yy = y + h * (0.05 + r() * 0.6);
-    const v = sp * (0.6 + r() * 0.8), al = a * (o.wa == null ? 0.55 : o.wa) * (0.45 + r() * 0.55);
-    const xs = x0 + mod(r() * span + v * t, span);
-    const g = ctx.createLinearGradient(0, yy, 0, yy + th);
-    g.addColorStop(0, rgba(col, 0)); g.addColorStop(0.5, rgba(col, al)); g.addColorStop(0.72, rgba(col, al * 0.8)); g.addColorStop(1, rgba(col, 0));
-    ctx.fillStyle = g;
+    const v = sp * (0.6 + r() * 0.8), al = a * (o.wa == null ? 0.55 : o.wa) * (0.45 + r() * 0.55) * 0.62;
+    const xs = x0 + mod(r() * span + v * t, span), rx = len * 0.62, ry = th * 1.9 + h * 0.08;
     for (const xx of [xs, xs - span]) {
       if (xx > x1 || xx + len < x0) continue;
-      ctx.beginPath(); ctx.moveTo(xx, yy + th);
-      ctx.bezierCurveTo(xx - th * 1.2, yy + th, xx + len * 0.06, yy + th * 0.15, xx + len * 0.32, yy + th * 0.1);
-      ctx.bezierCurveTo(xx + len * 0.55, yy + th * 0.05, xx + len * 0.75, yy + th * 0.4, xx + len * 0.9, yy + th * 0.45);
-      ctx.bezierCurveTo(xx + len + th * 1.2, yy + th * 0.55, xx + len + th * 0.6, yy + th, xx + len, yy + th);
-      ctx.closePath(); ctx.fill();
+      ctx.save(); ctx.translate(xx + len * 0.5, yy + th * 0.5); ctx.scale(rx, ry);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, rgba(col, al)); g.addColorStop(0.3, rgba(col, al * 0.84)); g.addColorStop(0.6, rgba(col, al * 0.4)); g.addColorStop(0.82, rgba(col, al * 0.11)); g.addColorStop(1, rgba(col, 0));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 1, 0, TAU); ctx.fill(); ctx.restore();
     }
   }
 }

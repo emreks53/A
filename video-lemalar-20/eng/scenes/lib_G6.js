@@ -41,6 +41,18 @@ function leafShape(ctx, x, y, len, w, ang, colA, colB) {
   ctx.fillStyle = colB; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(c2[0], c2[1], b[0], b[1]); ctx.closePath(); ctx.fill();
 }
 
+// Kök dibi: yamaç eğimine yatan temas gölgesi (ışığın ters yanına) ve gövdenin önüne birikmiş iki tonlu kum tümseği.
+// Sıra: rootShadow → bitki → rootMound. o: {x,y,w (tümsek yarı genişliği),h,slope (dy/dx),light,col (gölge),lit,sh}
+function rootShadow(ctx, o) {
+  const L = o.light || 1, w = o.w, n = o.len || w * 2.6; ctx.save(); ctx.translate(o.x, o.y); ctx.transform(1, o.slope || 0, 0, 1, 0, 0); ctx.fillStyle = o.col; ctx.beginPath();
+  ctx.moveTo(L * w * 0.5, 0); ctx.quadraticCurveTo(-L * n * 0.3, -w * 0.16, -L * n, w * 0.05); ctx.quadraticCurveTo(-L * n * 0.4, w * 0.3, L * w * 0.5, w * 0.12); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function rootMound(ctx, o) {
+  const L = o.light || 1, w = o.w, h = o.h, p = new Path2D(); ctx.save(); ctx.translate(o.x, o.y); ctx.transform(1, o.slope || 0, 0, 1, 0, 0);
+  p.moveTo(-w, h * 0.34); p.bezierCurveTo(-w * 0.62, h * 0.1, -w * 0.4, -h * 0.86, -w * 0.02, -h * 0.9); p.bezierCurveTo(w * 0.36, -h * 0.84, w * 0.6, h * 0.08, w, h * 0.34); p.bezierCurveTo(w * 0.5, h * 0.62, -w * 0.5, h * 0.62, -w, h * 0.34); p.closePath();
+  ctx.fillStyle = o.lit; ctx.fill(p); ctx.save(); ctx.clip(p); ctx.fillStyle = o.sh; ctx.beginPath(); ctx.moveTo(-L * w * 0.02, -h * 2); ctx.lineTo(-L * w * 0.02, -h * 0.9); ctx.bezierCurveTo(-L * w * 0.02, -h * 0.4, -L * w * 0.32, -h * 0.2, -L * w * 0.42, h); ctx.lineTo(-L * w * 2, h); ctx.lineTo(-L * w * 2, -h * 2); ctx.closePath(); ctx.fill(); ctx.restore(); ctx.restore();
+}
+
 // =====================================================================================================
 // MEYVELİ AĞAÇ
 // o: {x, y (taban), s, t, light(±1), grow (0 fidan → 1 boylu ağaç; taç öbekleri kademeli açılır), fruits:[k1,k2,k3] (0..1),
@@ -58,6 +70,7 @@ const LOBES = [
   [-0.8, -0.02, 0.36, 2], [0.82, 0.0, 0.35, 2], [-0.02, -0.16, 0.48, 1],
   [-0.46, 0.18, 0.4, 3], [0.48, 0.2, 0.38, 3], [0.02, 0.29, 0.31, 4],
 ];
+const OPEN = [3.8, 2.8, 3.2, 1.6, 2.0, 2.4, 0.4, 0.8, 0];   // büyürken açılış sırası (LOBES ile aynı dizin): öndekiler üç dal ucunda ilk açılır, arkadakiler onların ardından yükselir
 // meyve yerleri (taç merkezine göre, R biriminde) ve adım grubu
 const FRUITS = [
   [-0.62, 0.1, 0], [0.18, 0.12, 0], [0.66, 0.34, 0], [-0.18, -0.5, 0],
@@ -69,19 +82,19 @@ function fruitTree(ctx, o) {
   const P = Object.assign({}, TREE_PAL, o.pal || {});
   const c = k => hz(P[k], h);
   const g = clamp(o.grow == null ? 1 : o.grow);
-  const gT = ss(clamp(g / 0.62));                       // gövde boylanması
+  const gT = lod ? ss(clamp(g / 0.62)) : lerp(g, ss(g), 0.6);                       // gövde boylanması
   const r = rnd(seed * 7717 + 3);
   const jit = () => (r() - 0.5);
   // ölçüler
   const H = lerp(78, 300, gT);                          // taç merkezi yüksekliği ~
-  const fork = lerp(52, 152, gT);                       // çatal yüksekliği
+  const fork = 52 * Math.pow(152 / 52, gT);                       // çatal yüksekliği
   const R = 142 * (o.wide || 1);
   const wv = wob(t, 3.7, seed * 1.7) * sw;              // gövde salınımı
-  const cx = wv * 2.2 * gT, cy = -lerp(76, 262, gT);
+  const cx = wv * 2.2 * gT, cy = -76 * Math.pow(262 / 76, gT);
   const out = { perch: null, top: null, R: R * s, crown: null };
   ctx.save(); ctx.translate(o.x, o.y); ctx.scale(s, s);
   // ---------- gövde + ana dallar (her parça ayrı doldurulur: sarım yönü delik açmasın) ----------
-  const trunkW0 = lerp(2.6, 15.5, gT), trunkW1 = lerp(1.8, 9.2, gT);
+  const trunkW0 = 2.6 * Math.pow(15.5 / 2.6, gT), trunkW1 = 1.8 * Math.pow(9.2 / 1.8, gT);
   const parts = [];                                     // [path, x0,y0,x1,y1]
   const seg = (x0, y0, x1, y1, w0, w1, bend) => { const p = new Path2D(); taper(p, x0, y0, x1, y1, w0, w1, bend); parts.push([p, x0, y0, x1, y1]); };
   const fx = cx * 0.35 + (lod ? 0 : 2 * Math.sin(seed)), fy = -fork;
@@ -91,7 +104,7 @@ function fruitTree(ctx, o) {
     parts.push([p, 0, 2, fx * 0.2, -24 * gT]);
   }
   seg(0, 2, fx, fy + 10, trunkW0, trunkW1, 3 * Math.sin(seed * 2.3));
-  const limbK = clamp((g - 0.12) / 0.5);
+  const limbK = g >= 1 ? 1 : C.ss((g - 0.02) / 0.84);
   const limbEnds = [];
   if (limbK > 0) {
     // ana dallar gövdenin içinden (çatalın altından) başlar: çatal keskin bir "V" olur, yuvarlak uç görünmez
@@ -129,7 +142,7 @@ function fruitTree(ctx, o) {
     }
   }
   // ---------- fidan yaprakları (küçükken) ----------
-  const sap = 1 - clamp((g - 0.2) / 0.2);
+  const sap = 1 - ss((g - 0.22) / 0.3);
   if (sap > 0.001) {
     const stemTop = [fx, fy];
     const pairs = [[0.55, 0.95, 15], [0.78, 0.75, 13], [1.0, 0.35, 11]];
@@ -149,12 +162,15 @@ function fruitTree(ctx, o) {
   const ox = wob(t, 3.3, seed + 1) * 3.2 * sw + wv * 2.5, oy = wob(t, 2.8, seed + 4) * 1.4 * sw;
   const cyG = lerp(fy - 8, cy, limbK);                  // büyürken taç, uzayan dal uçlarıyla birlikte yükselir (havada kopuk öbek olmaz)
   const lobes = LOBES.map(([lx, ly, lr, ord], i) => {
-    const k0 = 0.13 + ord * 0.085, k = clamp((g - k0) / 0.32);
-    const e = k <= 0 ? 0 : C.easeBack(k);
+    // öbekler sırayla açılır (önce üç dal ucundaki ön öbekler → yanlar → tepe); her biri kendi dal ucunda yaprak tutamı olarak başlar, büyürken yerine açılır
+    const k0 = (lod ? 0.13 : 0.1) + (lod ? ord * 0.085 : OPEN[i] * 0.1), k = clamp((g - k0) / (lod ? 0.32 : 0.46));
+    const e = k <= 0 ? 0 : lod ? C.easeBack(k) : ss(k) * (1 + 0.1 * Math.sin(Math.PI * clamp((k - 0.45) / 0.55)));
     const jx = lod ? 0 : jit() * 0.08, jy = lod ? 0 : jit() * 0.06, jr = lod ? 1 : 1 + jit() * 0.1;
     const lw = wob(t, 2.9 + i * 0.23, seed * 3 + i) * sw;
     const sp = lerp(0.4, 1, ss(clamp((g - 0.2) / 0.6)));   // taç açılırken öbekler merkezden dışa yayılır (dallara bağlı kalır)
-    return { x: cx + ox * (0.6 + 0.1 * i % 3) + (lx + jx) * R * sp + lw * 1.6, y: cyG + oy + (ly + jy) * R * 0.86 * sp * lerp(0.35, 1, limbK) + lw * 0.8, r: lr * R * jr * e * lerp(0.75, 1, sp), k, i, ord };
+    let X = cx + ox * (0.6 + 0.1 * i % 3) + (lx + jx) * R * sp + lw * 1.6, Y = cyG + oy + (ly + jy) * R * 0.86 * sp * lerp(0.35, 1, limbK) + lw * 0.8;
+    if (!lod && k < 1) { const tip = limbEnds[lx < -0.3 ? 0 : lx > 0.3 ? 2 : 1] || [0, 0, fx, fy - 6], q = ss(k * 1.25); X = lerp(tip[2], X, q); Y = lerp(tip[3], Y, q); }
+    return { x: X, y: Y, r: lr * R * jr * e * lerp(0.75, 1, sp), k, i, ord };
   });
   out.crown = [o.x + cx * s, o.y + cy * s];
   const vis = lobes.filter(l => l.r > 0.5);
@@ -163,6 +179,9 @@ function fruitTree(ctx, o) {
     const backP = new Path2D();
     for (const l of vis) { backP.moveTo(l.x - L * l.r * 0.06 + l.r * 1.08, l.y + l.r * 0.12); backP.ellipse(l.x - L * l.r * 0.06, l.y + l.r * 0.12, l.r * 1.08, l.r * 1.0, 0, 0, TAU); }
     ctx.fillStyle = c('back'); ctx.fill(backP);
+    // açılmakta olan öbeğin çevresinde ışınsal yapraklar (tomurcuk tutamı): öbek dolgunlaştıkça içinde kalır
+    if (!lod && g < 1) for (const l of vis) { if (l.k >= 1) continue; const q = ss(l.k / 0.22) * (1 - ss((l.k - 0.5) / 0.5)), ln = lerp(17, 25, l.k) * q; if (ln < 1.5) continue;
+      for (let j = 0; j < 9; j++) { const a = -Math.PI / 2 + (j / 9) * TAU + 0.35 * (hash(l.i * 3.1 + j) - 0.5) + l.i, lit = Math.cos(a) * L > -0.15 && Math.sin(a) < 0.35; leafShape(ctx, l.x + Math.cos(a) * l.r * 0.72, l.y + Math.sin(a) * l.r * 0.66, ln * (0.85 + 0.3 * hash(j + l.i * 2.7)), 6.2 * q, a, lit ? c('leafLit') : c('leaf'), lit ? c('leaf') : c('back')); } }
     // öbekler: arka→ön; her biri iki ton (ışığa bakan üst yarı açık, keskin ayrım)
     const order = vis.slice().sort((a, b) => a.ord - b.ord || a.i - b.i);
     for (const l of order) {
@@ -182,8 +201,8 @@ function fruitTree(ctx, o) {
     if (!lod) {
       const rr = rnd(seed * 311 + 9);
       for (const l of order) {
-        if (l.k < 0.6) continue;
-        const nL = 3;
+        if (l.k < 0.6) { continue; }
+        const nL = 3, kE = ss((l.k - 0.6) / 0.4);
         for (let j = 0; j < nL; j++) {
           const a = -Math.PI / 2 + (rr() - 0.5) * 2.6 + (l.x - cx) / R * 0.6;
           const px = l.x + Math.cos(a) * l.r * 0.98, py = l.y + Math.sin(a) * l.r * 0.9;
@@ -191,7 +210,7 @@ function fruitTree(ctx, o) {
           if (skip || order.some(m => m !== l && Math.hypot((px - m.x) / (m.r * 1.06), (py - m.y) / (m.r * 0.96)) < 0.97)) continue;
           const la = a + (rr() - 0.5) * 0.7 + wob(t, 2.2 + j * 0.4, l.i * 5 + j) * 0.18 * sw;
           const lit = Math.cos(a) * L > -0.1 && Math.sin(a) < 0.3;
-          leafShape(ctx, px - Math.cos(la) * 4, py - Math.sin(la) * 4, 17 * Math.min(1, l.k), 5.4, la, lit ? c('leafLit') : c('leaf'), lit ? c('leaf') : c('back'));
+          leafShape(ctx, px - Math.cos(la) * 4, py - Math.sin(la) * 4, 17 * kE, 5.4 * Math.sqrt(kE), la, lit ? c('leafLit') : c('leaf'), lit ? c('leaf') : c('back'));
         }
       }
     }
@@ -296,7 +315,7 @@ function dryBush(ctx, o) {
     const droop = shrink * 10 * Math.abs(Math.sin(b.a));
     const ex = Math.sin(a) * len, ey = -Math.cos(a) * len + droop;
     const bx0 = Math.sin(a) * 2.5, bend = b.bend * lerp(1, 1.5, shrink);   // dallar tek noktadan değil, dar bir kök tacından çıkar
-    const p = new Path2D(); taper(p, bx0, 1, ex, ey, b.w, 0.7, bend); parts.push([p, bx0, 1, ex, ey]);
+    const p = new Path2D(); taper(p, bx0, 1, ex, ey, b.w * 0.66, 0.7, bend); parts.push([p, bx0, 1, ex, ey]);
     addLeaves(bx0, 1, ex, ey, bend, 0.45, 4, 3, 1);
     for (const f of b.forks) {
       const [sx, sy] = qpt(bx0, 1, ex, ey, bend, f.v);
@@ -449,8 +468,8 @@ function camel(ctx, o) {
 // =====================================================================================================
 function perchBranch(ctx, o) {
   const s = o.s || 1, t = o.t || 0, L = o.light || 1, h = o.haze, g = clamp(o.grow == null ? 1 : o.grow), sd = o.side || 1, sw = o.sway == null ? 1 : o.sway;
-  const k = ss((g - 0.55) / 0.45); if (k <= 0.01) return null;
-  const c = q => hz(TREE_PAL[q], h), R = 142, cx = wob(t, 3.7, (o.seed || 1) * 1.7) * sw * 2.2 + wob(t, 3.3, (o.seed || 1) + 1) * 2, cy = -262, dy = wob(t, 3.1, 2) * 1.6 * sw + (o.dip || 0);
+  const k = ss((g - 0.74) / 0.26), gT = lerp(g, ss(g), 0.6); if (k <= 0.01) return null;
+  const c = q => hz(TREE_PAL[q], h), R = 142, cx = wob(t, 3.7, (o.seed || 1) * 1.7) * sw * 2.2 + wob(t, 3.3, (o.seed || 1) + 1) * 2, cy = -76 * Math.pow(262 / 76, gT), dy = wob(t, 3.1, 2) * 1.6 * sw + (o.dip || 0);
   const B = [[62, 0.30], [136, 0.66], [186, 0.40], [240, 0.20]].map(([x, y], i) => [cx + sd * x * lerp(0.55, 1, k), cy + y * R + dy * i / 3]);
   const at = (Q, u) => { const v = 1 - u, f = j => v * v * v * Q[0][j] + 3 * v * v * u * Q[1][j] + 3 * v * u * u * Q[2][j] + u * u * u * Q[3][j], e = j => 3 * v * v * (Q[1][j] - Q[0][j]) + 6 * v * u * (Q[2][j] - Q[1][j]) + 3 * u * u * (Q[3][j] - Q[2][j]); return [f(0), f(1), Math.atan2(e(1), e(0))]; };
   const bough = (Q, w0, w1) => {
@@ -466,10 +485,10 @@ function perchBranch(ctx, o) {
   for (const [u, sg, l] of [[0.55, 1, 19], [0.8, -1, 18], [1, 1, 20]]) { const p = at(S, u); leaf(p[0], p[1], sd * (Math.PI * 0.62) + sg * 0.62, l, u * 10 + 3); }
   if (o.fruit > 0) { const p = at(S, 0.8), e = C.easeBack(clamp(o.fruit)), r = 8 * e, fx = p[0] - sd * 6, fy = p[1] + 14; ctx.strokeStyle = c('stem'); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(fx, fy - r); ctx.stroke(); ctx.fillStyle = c('fruitSh'); ctx.beginPath(); ctx.arc(fx, fy, r, 0, TAU); ctx.fill(); ctx.save(); ctx.clip(); ctx.fillStyle = c('fruit'); ctx.beginPath(); ctx.arc(fx + L * r * 0.34, fy - r * 0.36, r, 0, TAU); ctx.fill(); ctx.fillStyle = c('fruitLit'); ctx.beginPath(); ctx.arc(fx + L * r * 0.55, fy - r * 0.55, r * 0.5, 0, TAU); ctx.fill(); ctx.restore(); }
   bough(B, 5.2, 1.3);
-  // yapraklar dal boyunca karşılıklı (kuşların durduğu aralık üstte boş)
-  for (const [i, [u, sg, l]] of [[0.44, -1, 25], [0.5, 1, 24], [0.6, 1, 22], [0.8, 1, 23], [0.9, -1, 25], [0.93, 1, 22], [1, 0, 27]].entries()) { const p = at(B, u), dir = p[2] + Math.PI / 2; leaf(p[0], p[1], dir + sg * sd * 0.85, l, i); }
+  // yapraklar dal boyunca karşılıklı (kuşların durduğu iki yer üstte boş)
+  for (const [i, [u, sg, l]] of [[0.4, -1, 22], [0.5, 1, 24], [0.6, 1, 22], [0.8, 1, 23], [0.94, -1, 23], [0.93, 1, 22], [1, 0, 27]].entries()) { const p = at(B, u), dir = p[2] + Math.PI / 2; leaf(p[0], p[1], dir + sg * sd * 0.85, l, i); }
   ctx.restore();
-  const P1 = at(B, 0.62), P2 = at(B, 0.76), W = p => [o.x + p[0] * s, o.y + (p[1] - 2.6) * s];
+  const P1 = at(B, 0.55), P2 = at(B, 0.8), W = p => [o.x + p[0] * s, o.y + (p[1] - 2.6) * s];
   return { perch: W(P2), perch2: W(P1) };
 }
 
@@ -540,21 +559,20 @@ function songbird(ctx, o) {
   const col = hz(o.col || '#5E4E4A', h), lit = hz(o.colLit || '#8A7468', h), dk = hz(o.colDk || '#45383A', h), breast = hz(o.breast || '#C9925E', h);
   ctx.save(); ctx.translate(o.x, o.y); ctx.scale(s * d, s);
   ctx.rotate(lerp(-0.12, 0.04, k) + (o.tilt || 0));
-  if (k > 0.6) { ctx.strokeStyle = dk; ctx.lineWidth = 1.2; ctx.globalAlpha = clamp((k - 0.6) / 0.3); ctx.beginPath(); ctx.moveTo(-1, -5); ctx.lineTo(-2, 0); ctx.moveTo(2, -5); ctx.lineTo(1.5, 0); ctx.stroke(); ctx.globalAlpha = 1; }
+  if (k > 0.6) { ctx.strokeStyle = dk; ctx.lineWidth = 1.2; const q = clamp((k - 0.6) / 0.3); ctx.beginPath(); ctx.moveTo(-1, -5); ctx.lineTo(-1 - q, -5 + 5 * q); ctx.moveTo(2, -5); ctx.lineTo(2 - 0.5 * q, -5 + 5 * q); ctx.stroke(); }
   ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-7, -8); ctx.lineTo(-17, lerp(-10, -5, k)); ctx.lineTo(-16, lerp(-6, -2, k)); ctx.lineTo(-6, -5); ctx.closePath(); ctx.fill();
   ctx.beginPath(); ctx.ellipse(0, -8.5, 8.6, 5.4, -0.12, 0, TAU); ctx.fill();
   ctx.fillStyle = breast; ctx.beginPath(); ctx.ellipse(3, -6.4, 5.6, 3.2, -0.1, 0, Math.PI); ctx.fill();
   ctx.fillStyle = col; ctx.beginPath(); ctx.arc(7.6, -13, 4.1, 0, TAU); ctx.fill();
   ctx.fillStyle = '#C9A24A'; ctx.beginPath(); ctx.moveTo(11.2, -14); ctx.lineTo(15, -12.6); ctx.lineTo(11.2, -11.8); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#1E1A22'; ctx.beginPath(); ctx.arc(9, -13.8, 0.85, 0, TAU); ctx.fill();
-  const f = Math.sin(t * TAU * (o.flap || 7));
-  const up = lerp(f, 0, k);
-  if (k < 0.98) {
-    ctx.save(); ctx.globalAlpha = 1 - k * 0.7; ctx.fillStyle = lit;
-    ctx.beginPath(); ctx.moveTo(-3, -10); ctx.quadraticCurveTo(-1, -10 - 13 * up, 5 - 6 * Math.abs(up), -12 - 15 * up); ctx.quadraticCurveTo(4, -10 - 5 * up, 3, -9); ctx.closePath(); ctx.fill();
-    ctx.restore();
+  // kanat: uçuşta her evrede açık (yukarı/aşağı çırpar, geçişte geriye uzanır); konunca küçülerek gövdeye katlanır (saydamlaşma yok)
+  const f = Math.sin(t * TAU * (o.flap || 7)), w = 1 - ss(k);
+  if (w > 0.04) {
+    const tx = -3 - 11 * (1 - Math.abs(f)) - 3 * Math.abs(f), ty = -11 - 17 * f; ctx.save(); ctx.translate(0, -10); ctx.scale(w, w); ctx.translate(0, 10);
+    ctx.fillStyle = lit; ctx.beginPath(); ctx.moveTo(5, -10.5); ctx.quadraticCurveTo(4 + 2 * Math.abs(f), -10.5 - 11 * f - 3.5 * (1 - Math.abs(f)), tx, ty); ctx.quadraticCurveTo(-5, -9 - 5 * f + 1.5 * (1 - Math.abs(f)), -4, -8.6); ctx.closePath(); ctx.fill(); ctx.restore();
   }
-  ctx.globalAlpha = k; ctx.fillStyle = dk; ctx.beginPath(); ctx.ellipse(-1.5, -9.4, 6.8, 3.3, -0.08, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+  if (k > 0.3) { const q = ss((k - 0.3) / 0.7); ctx.fillStyle = dk; ctx.beginPath(); ctx.ellipse(lerp(2, -1.5, q), -9.4, 6.8 * q, 3.3 * q, -0.08, 0, TAU); ctx.fill(); }
   ctx.restore();
 }
 
@@ -599,4 +617,55 @@ function walkDist(t, t0, ramp, v) {
   return v * (ramp / 2) + v * (u - ramp);
 }
 
-module.exports = { C, K, F, hz, ss, taper, litHalf, leafShape, fruitTree, treeShadow, TREE_PAL, dryBush, flyingLeaves, camel, perchBranch, deadBranch, meadow, bloom, Z, songbird, sprout, sproutPuff, walkDist };
+// =====================================================================================================
+// ARKADAN GÖRÜNEN YÜRÜYEN YOLCU (yüzü yok): figure.js'teki yolcuyla aynı kıyafet (F.PAL) ve oran (boy 192, omuz −144, kalça −92).
+// o: {x,y (ayak),s,light,walk (faz, radyan: F.walkPhase),pouch,haze:[renk,k],pal}
+// =====================================================================================================
+function backWalker(ctx, o) {
+  const s = o.s || 1, L = o.light || 1, w = o.walk || 0, h = o.haze, P = Object.assign({}, F.PAL, o.pal || {}), c = k => hz(P[k], h), S = Math.sin(w), bob = -1.4 * Math.abs(Math.cos(w)), sx = 1.3 * S;
+  ctx.save(); ctx.translate(o.x, o.y); ctx.scale(s, s);
+  // ayaklar: geride kalan ayağın topuğu kalkar (tabanı görünür), öndeki derinde (biraz yukarıda) basar
+  const foot = (x, k) => { const lift = Math.max(0, k), y = -3.4 * Math.max(0, -k) - 7.5 * lift, hh = 9.5 + 4.5 * lift; ctx.fillStyle = c('innerSh'); ctx.fillRect(x - 4.2, y - hh - 9, 8.4, 11);
+    ctx.fillStyle = c('shoe'); ctx.beginPath(); ctx.moveTo(x - 5.6, y - hh + 1.5); ctx.quadraticCurveTo(x, y - hh - 2.6, x + 5.6, y - hh + 1.5); ctx.bezierCurveTo(x + 7.6, y - 4, x + 7.2, y + 0.8, x + 4, y + 0.8); ctx.lineTo(x - 4, y + 0.8); ctx.bezierCurveTo(x - 7.2, y + 0.8, x - 7.6, y - 4, x - 5.6, y - hh + 1.5); ctx.closePath(); ctx.fill();
+    if (lift > 0.25) { ctx.fillStyle = hz(mix(P.shoe, '#A5805F', 0.35), h); ctx.beginPath(); ctx.ellipse(x, y - hh * 0.42, 3.9, 3.9 * lift, 0, 0, TAU); ctx.fill(); } };
+  if (S > 0) { foot(10, -S); foot(-10, S); } else { foot(-10, S); foot(10, -S); }
+  ctx.translate(sx, bob);
+  const cut = (path, fn) => { ctx.save(); ctx.clip(path); fn(); ctx.restore(); };
+  // etek: kalçadan aşağı açılır; adımla sağa sola savrulur
+  const sw = 3.2 * S, sk = new Path2D(); sk.moveTo(-21, -96); sk.bezierCurveTo(-23.5, -66, -28 + sw * 0.6, -38, -29.5 + sw, -13); sk.quadraticCurveTo(-29 + sw, -10, -25 + sw, -9.6); sk.quadraticCurveTo(sw * 0.6, -6.6 - 1.6 * S, 25 + sw, -9.6); sk.quadraticCurveTo(29.5 + sw, -10, 29.5 + sw, -13); sk.bezierCurveTo(28 + sw * 0.6, -38, 23.5, -66, 21, -96); sk.closePath();
+  ctx.fillStyle = c('robe'); ctx.fill(sk);
+  cut(sk, () => {
+    ctx.fillStyle = c('robeLit'); ctx.beginPath(); ctx.moveTo(L * 40, -100); ctx.lineTo(L * 3, -100); ctx.bezierCurveTo(L * 2, -70, L * 9 + sw * 0.5, -48, L * 6 + sw * 1.4, 0); ctx.lineTo(L * 44, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = c('robeDk');   // iki dikey kıvrım: savrulan yana doğru açılır
+    for (const [x0, x1, wd] of [[-L * 9, -L * 13, 3.6], [L * 12, L * 16, 2.4]]) { ctx.globalAlpha = x0 * L > 0 ? 0.42 : 1; ctx.beginPath(); ctx.moveTo(x0, -84); ctx.quadraticCurveTo(lerp(x0, x1, 0.5) + sw * 0.3, -48, x1 - wd + sw * 1.3, -6); ctx.lineTo(x1 + wd + sw * 1.3, -6); ctx.quadraticCurveTo(lerp(x0, x1, 0.6) + 1.5 + sw * 0.3, -48, x0, -84); ctx.closePath(); ctx.fill(); } ctx.globalAlpha = 1;
+  });
+  // gövde (sırt)
+  const bd = new Path2D(); bd.moveTo(-7, -153); bd.bezierCurveTo(-17, -151.5, -23.5, -147, -24, -137); bd.bezierCurveTo(-23, -122, -21, -108, -21.5, -94); bd.lineTo(21.5, -94); bd.bezierCurveTo(21, -108, 23, -122, 24, -137); bd.bezierCurveTo(23.5, -147, 17, -151.5, 7, -153); bd.closePath();
+  // boyun + sırt
+  ctx.fillStyle = c('skinSh'); ctx.fillRect(-6.4, -163, 12.8, 13);
+  ctx.fillStyle = c('robe'); ctx.fill(bd); cut(bd, () => { ctx.fillStyle = c('robeLit'); ctx.beginPath(); ctx.moveTo(L * 40, -160); ctx.lineTo(L * 0.5, -160); ctx.bezierCurveTo(L * 5, -140, -L * 3, -120, L * 3, -92); ctx.lineTo(L * 40, -92); ctx.closePath(); ctx.fill(); });
+  ctx.fillStyle = c('inner'); ctx.beginPath(); ctx.moveTo(-7.6, -153.6); ctx.quadraticCurveTo(0, -149.4, 7.6, -153.6); ctx.lineTo(7, -151); ctx.quadraticCurveTo(0, -146.8, -7, -151); ctx.closePath(); ctx.fill();   // yaka
+  // kuşak + kese
+  ctx.fillStyle = c('sash'); ctx.beginPath(); ctx.moveTo(-22, -98.5); ctx.quadraticCurveTo(0, -95.5, 22, -98.5); ctx.lineTo(22, -88.5); ctx.quadraticCurveTo(0, -85.5, -22, -88.5); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = c('sashSh'); ctx.beginPath(); ctx.moveTo(-L * 6, -96.8); ctx.lineTo(-L * 22, -98.5); ctx.lineTo(-L * 22, -88.5); ctx.lineTo(-L * 4, -86.7); ctx.closePath(); ctx.fill();
+  if (o.pouch) { ctx.save(); ctx.translate(15 + sw * 0.3, -87); ctx.rotate(-0.05 * S); ctx.fillStyle = c('pouch'); ctx.beginPath(); ctx.moveTo(-5.5, -2); ctx.quadraticCurveTo(-8.5, 11, 0, 14.5); ctx.quadraticCurveTo(8.5, 11, 5.5, -2); ctx.closePath(); ctx.fill(); ctx.fillStyle = c('pouchSh'); ctx.beginPath(); ctx.moveTo(-L * 5.5, -2); ctx.quadraticCurveTo(-L * 8.5, 11, 0, 14.5); ctx.quadraticCurveTo(-L * 3, 7, -L * 1, -2); ctx.closePath(); ctx.fill(); ctx.restore(); }
+  // kollar: iki yanda; öne giden kol dirsekten bükülüp kısalır, geride kalan el görünür
+  for (const sd of [-1, 1]) {
+    const k = sd * S, ex = sd * (27.5 + 1.5 * k), ey = -114 + 1.5 * Math.max(0, -k), wx = sd * (25.5 - 4.5 * Math.max(0, -k) + 1.5 * Math.max(0, k)), wy = -82 - 11 * Math.max(0, -k) - 1.5 * Math.max(0, k), lit = sd * L > 0;
+    ctx.fillStyle = lit ? c('skin') : c('skinSh'); ctx.beginPath(); ctx.ellipse(wx, wy + 5.5, 3.9, 5.4, 0, 0, TAU); ctx.fill();
+    const a = new Path2D(); a.moveTo(sd * 15, -150); a.bezierCurveTo(sd * 23, -149, sd * 27, -143, sd * 28, -134); a.quadraticCurveTo(ex + sd * 4.6, ey - 6, ex + sd * 4.2, ey + 4); a.lineTo(wx + sd * 6.8, wy + 1.5); a.quadraticCurveTo(wx, wy + 4, wx - sd * 6.4, wy + 1); a.lineTo(ex - sd * 8.6, ey + 2); a.quadraticCurveTo(sd * 17.5, -128, sd * 15, -150); a.closePath();
+    ctx.fillStyle = c(lit ? 'robeLit' : 'robe'); ctx.fill(a);
+    cut(a, () => { ctx.fillStyle = lit ? c('robe') : c('robeDk'); ctx.beginPath(); if (lit) { ctx.moveTo(sd * 14, -146); ctx.quadraticCurveTo(sd * 20, -128, ex - sd * 4.6, ey + 2); ctx.lineTo(wx - sd * 3.4, wy + 6); ctx.lineTo(sd * 8, wy + 6); ctx.lineTo(sd * 8, -146); } else { ctx.moveTo(sd * 13, -146); ctx.quadraticCurveTo(sd * 18.6, -128, ex - sd * 6.6, ey + 2); ctx.lineTo(wx - sd * 4.6, wy + 6); ctx.lineTo(sd * 8, wy + 6); ctx.lineTo(sd * 8, -146); } ctx.closePath(); ctx.fill();
+      ctx.fillStyle = c(lit ? 'inner' : 'innerSh'); ctx.beginPath(); ctx.moveTo(wx - 9, wy - 0.8); ctx.quadraticCurveTo(wx, wy + 1.8, wx + 9, wy - 0.8); ctx.lineTo(wx + 9, wy + 7); ctx.lineTo(wx - 9, wy + 7); ctx.closePath(); ctx.fill(); });
+  }
+  // baş (arkadan): ense, iki kulak, sakalın yanlardan taşan ucu yok; sarığın arkası çapraz sargılı
+  ctx.fillStyle = c('skinSh'); for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 12, -167, 2.4, 3.7, sd * 0.12, 0, TAU); ctx.fill(); }
+  const hd = new Path2D(); hd.moveTo(-11.6, -172); hd.bezierCurveTo(-12, -161, -8.6, -155.5, 0, -155); hd.bezierCurveTo(8.6, -155.5, 12, -161, 11.6, -172); hd.closePath(); ctx.fillStyle = c('skinSh'); ctx.fill(hd); cut(hd, () => { ctx.fillStyle = c('skin'); ctx.beginPath(); ctx.moveTo(L * 20, -176); ctx.lineTo(-L * 1, -176); ctx.quadraticCurveTo(L * 3.5, -164, L * 1, -150); ctx.lineTo(L * 20, -150); ctx.closePath(); ctx.fill(); });
+  const tb = new Path2D(); tb.moveTo(-14.6, -169.5); tb.bezierCurveTo(-19, -181, -13, -192.6, 0, -192.8); tb.bezierCurveTo(13, -192.6, 19, -181, 14.6, -169.5); tb.bezierCurveTo(9, -163.6, -9, -163.6, -14.6, -169.5); tb.closePath();
+  ctx.fillStyle = c('turban'); ctx.fill(tb);
+  cut(tb, () => { ctx.fillStyle = c('turbanSh'); ctx.beginPath(); ctx.moveTo(-L * 24, -196); ctx.lineTo(-L * 5, -196); ctx.quadraticCurveTo(-L * 10, -180, -L * 4, -160); ctx.lineTo(-L * 24, -160); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = c('turbanSh'); ctx.lineWidth = 1.5; for (const [y0, y1] of [[-172, -181], [-178.5, -187.5]]) { ctx.beginPath(); ctx.moveTo(-17, y0); ctx.quadraticCurveTo(0, y0 - 1.5, 17, y1); ctx.stroke(); }
+    ctx.strokeStyle = hz(mix(P.turbanSh, '#8E7F68', 0.3), h); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-17, -182); ctx.quadraticCurveTo(-2, -178, 15.5, -167.5); ctx.stroke(); });
+  ctx.restore();
+}
+module.exports = { backWalker, rootShadow, rootMound, C, K, F, hz, ss, taper, litHalf, leafShape, fruitTree, treeShadow, TREE_PAL, dryBush, flyingLeaves, camel, perchBranch, deadBranch, meadow, bloom, Z, songbird, sprout, sproutPuff, walkDist };

@@ -1,6 +1,7 @@
 // S16 (108.25–113.40) "Çünkü Bâki'ye müteveccih olan şey, bekanın cilvesine mazhar olur."
 // Geniş final: S15'te serpilen yol, ufka dek uzanan meyveli ağaçlarla (S14'teki AYNI tür) dolu yeşil bir hat olmuş;
-// hattın sağında akan ince bir dere ağaçları yansıtır; yolcu (PAL) küçük, derenin dış kıyısındaki patikada ufka doğru yürüyor
+// hattın sağında dar bir sulama arkı (açık mavi su, ~%30 kırık yansıma); onun sağında, kumun içinde S15'te ekilen YOL: iki kenarı filizli,
+// üstünde ayak izleri. Yolcu (PAL) küçük, ARKADAN görünür (G.backWalker), bu yolda ufka doğru yürüyor
 // (ağaç sırasının önünde kalır: yakın taçlar başını örtmez).
 // Bakış: yol kameranın baktığı yöne paralel, kameranın solunda → yeşil hat sol alttan sağ ortadaki ufuk noktasına (x≈760) uzanır.
 // Ufuk nötr: güneş kadraj dışında (sol üst, ışık soldan); ufuk noktasında parıltı/hale yok (edep: 108.41–110.0 Bâki'ye).
@@ -31,12 +32,14 @@ const rz = Z => Z - ZC;
 const PX = (w, Z) => VPX + 480 * (w - CW) / rz(Z);
 const PY = Z => HY + FK / rz(Z);
 const camZC = lt => 0.16 - 0.05 * lt, camCW = lt => CAMW + 0.012 * lt;
-const W = { verge0: -0.52, rowL: -0.31, road0: -0.1, road1: 0.1, rowR: 0.31, path: 1.0, str0: 0.44, str1: 0.84, verge1: 1.2 };
+const W = { verge0: -0.52, rowL: -0.31, road0: -0.1, road1: 0.1, rowR: 0.31, path: 1.0, str0: 0.5, str1: 0.76, verge1: 0.875 };   // dere dar bir sulama arkı; patika (S15'te ekilen yol) onun sağında, kumun içinde
 // kıyılar cetvelle çizilmiş gibi durmasın: dere, patika ve çimen kenarı derinlik boyunca hafifçe kıvrılır (Z'ye bağlı yanal sapma)
-const mStr = Z => 0.045 * Math.sin(Z * 1.75 + 0.5) + 0.018 * Math.sin(Z * 4.3 + 1);
-const wStr0 = Z => W.str0 + mStr(Z) + 0.012 * Math.sin(Z * 7.1), wStr1 = Z => W.str1 + mStr(Z) + 0.02 * Math.sin(Z * 5.3 + 2);
-const wPath = Z => W.path + mStr(Z) * 0.9 + 0.012 * Math.sin(Z * 3.1);
-const wV1 = Z => W.verge1 + mStr(Z) + 0.05 * Math.sin(Z * 2.9 + 1.2) + 0.03 * Math.sin(Z * 7.7), wV0 = Z => W.verge0 + 0.04 * Math.sin(Z * 2.3) + 0.025 * Math.sin(Z * 6.1 + 2);
+// sapma genliği uzaklıkla söner (uzakta sıkışıp testere dişine dönmesin)
+const far = Z => Math.exp(-Math.pow(Math.max(0, Z - 0.8) / 3.4, 1.4));
+const mStr = Z => (0.045 * Math.sin(Z * 1.75 + 0.5) + 0.014 * Math.sin(Z * 3.6 + 1)) * far(Z);
+const wStr0 = Z => W.str0 + mStr(Z) + 0.01 * Math.sin(Z * 5.1) * far(Z), wStr1 = Z => W.str1 + mStr(Z) + 0.014 * Math.sin(Z * 4.3 + 2) * far(Z);
+const wPath = Z => W.path + (mStr(Z) * 0.9 + 0.012 * Math.sin(Z * 3.1)) * far(Z);
+const wV1 = Z => W.verge1 + mStr(Z) + (0.022 * Math.sin(Z * 2.9 + 1.2) + 0.014 * Math.sin(Z * 6.1)) * far(Z), wV0 = Z => W.verge0 + (0.04 * Math.sin(Z * 2.3) + 0.02 * Math.sin(Z * 5.1 + 2)) * far(Z);
 const add = (f, d) => Z => f(Z) + d;
 const TREE_H = 0.92;                                   // ağaç boyu (dünya birimi; yolcu 0.3)
 const ZSTEP = 0.36;
@@ -55,12 +58,22 @@ const BANK = [];
 for (let i = 0; i < 50; i++) {
   const r1 = C.hash(i * 4.1 + 2), r2 = C.hash(i * 2.7 + 9), r3 = C.hash(i * 8.3 + 5), Z = 0.95 + Math.pow(i / 50, 1.35) * 6.2;
   const side = i % 3;                                  // 0: iç kıyı, 1: dış kıyı, 2: çimenin dış kenarı
-  BANK.push({ Z, w: Z => (side === 0 ? wStr0(Z) - 0.05 : side === 1 ? wStr1(Z) + 0.045 + 0.02 * r2 : wV1(Z) - 0.06 + 0.05 * r2), kind: side === 2 ? (r3 < 0.6 ? 'fl' : 'tuft') : (r3 < 0.24 ? 'reed' : r3 < 0.6 ? 'fl' : 'tuft'), k: 0.8 + 0.4 * r1, seed: i + 3 });
+  // yolcunun arkasına (ekranda başının ardına) denk gelen derinliklerde patika yanında çiçek yok, yalnız alçak ot
+  const clear = side !== 0 && Z > 1.55 && Z < 5.2;
+  BANK.push({ Z, w: Z => (side === 0 ? wStr0(Z) - 0.05 : side === 1 ? wStr1(Z) + 0.035 + 0.015 * r2 : wV1(Z) - 0.03 + 0.02 * r2), kind: clear ? 'tuft' : side === 2 ? (r3 < 0.6 ? 'fl' : 'tuft') : (r3 < 0.24 ? 'reed' : r3 < 0.6 ? 'fl' : 'tuft'), k: (0.8 + 0.4 * r1) * (clear ? 0.62 : 1), seed: i + 3 });
 }
 function drawBank(ctx, q, lt) {
-  const r = rz(q.Z), x = PX(q.w(q.Z), q.Z), y = PY(q.Z), s = q.k * 1.35 / r, h = [HZ, hazeZ(q.Z)]; if (x < -60 || x > 1140) return;
+  const r = rz(q.Z), x = PX(q.w(q.Z), q.Z), y = PY(q.Z), s = q.k * 1.35 / r * C.ss((7 - r) / 1.1), h = [HZ, hazeZ(q.Z)]; if (x < -60 || x > 1140) return;
+  if (q.kind === 'sp') { G.sprout(ctx, { x, y, s: s * 1.15, k: 1, t: lt + q.seed, light: L, seed: q.seed, tall: 1 + 0.5 * C.hash(q.seed), haze: h, soil: '#C08E62' }); return; }
   if (q.k * 1.35 / (q.Z - 0.16) < 0.6 && q.kind !== 'tuft') { // uzaktakiler (sahne boyunca sabit seçim): yalnız renk lekesi ve sap
-    for (let j = 0; j < 3; j++) { const xx = x + (j - 1) * 13 * s, yy = y - (24 + 9 * (j % 2)) * s; ctx.fillStyle = C.mix('#3F8F4E', HZ, h[1]); ctx.fillRect(xx - 0.8 * s, yy, 1.8 * s, y - yy); ctx.fillStyle = C.mix(j % 2 ? '#F6BECB' : '#FFFFFF', HZ, h[1]); ctx.beginPath(); ctx.arc(xx, yy, 7.5 * s, 0, 6.283); ctx.fill(); }
+    for (let j = 0; j < 3; j++) {   // küçük ama yapraklı biçim: beş taç yaprağı + göbek, sapın dibinde iki yaprak
+      const xx = x + (j - 1) * 13 * s, yy = y - (24 + 9 * (j % 2)) * s, R = 8.2 * s, pk = j % 2, a0 = q.seed + j * 1.3;
+      ctx.fillStyle = C.mix('#3F8F4E', HZ, h[1]); ctx.fillRect(xx - 0.8 * s, yy, 1.8 * s, y - yy);
+      ctx.beginPath(); for (const g of [-1, 1]) ctx.ellipse(xx + g * 4.4 * s, y - 7 * s, 5 * s, 2 * s, -g * 0.6, 0, 6.283); ctx.fill();
+      const petals = (dx, dy, k) => { ctx.beginPath(); for (let m = 0; m < 5; m++) { const a = a0 + m * 1.2566, px = xx + dx + Math.cos(a) * R * 0.56, py = yy + dy + Math.sin(a) * R * 0.5; ctx.moveTo(px + R * 0.42 * k, py); ctx.ellipse(px, py, R * 0.42 * k, R * 0.38 * k, 0, 0, 6.283); } ctx.fill(); };
+      ctx.fillStyle = C.mix(pk ? '#EE9DB2' : '#DCCFDC', HZ, h[1]); petals(R * 0.1, R * 0.12, 1.05); ctx.fillStyle = C.mix(pk ? '#F9C6D2' : '#FFFFFF', HZ, h[1]); petals(0, 0, 1);
+      ctx.fillStyle = C.mix('#F0A63C', HZ, h[1]); ctx.beginPath(); ctx.arc(xx, yy, R * 0.26, 0, 6.283); ctx.fill();
+    }
     return;
   }
   if (q.kind === 'reed') Z.reeds(ctx, { x, y, s: s * 0.8, n: 7, h: 78, t: lt + q.seed, light: L, seed: q.seed, haze: h, col: '#3F7F4A', colLit: '#8FC476' });
@@ -68,15 +81,17 @@ function drawBank(ctx, q, lt) {
   else for (let j = 0; j < 3; j++) { const dx = (j - 1) * 15 * s, pk = (q.seed + j) % 3 === 0; Z.flower(ctx, { x: x + dx, y: y + (j % 2) * 3 * s, s: s * 0.62, stem: 34 + 12 * (j % 2), r: 15, t: lt + j, light: L, seed: q.seed + j, haze: h, pet: pk ? '#F9C6D2' : '#FFFFFF', petSh: pk ? '#EE9DB2' : '#EADDE6', sway: 1.5 }); }
 }
 // çölden çayıra geçiş: hattın sağında kuma yayılan ot ve çiçek öbekleri (yeşerme dışa doğru sürer), dışa ve uzağa seyrelir
-for (let i = 0; i < 26; i++) { const r1 = C.hash(i * 3.3 + 1), r2 = C.hash(i * 6.1 + 4), Z = 1.0 + 5.4 * Math.pow((i + r2) / 26, 1.5), dw = 0.06 + 0.85 * Math.pow(r1, 1.8); BANK.push({ Z, w: Z => wV1(Z) + dw, kind: r2 < 0.3 ? 'fl' : 'tuft', k: (1.15 - 0.5 * r1) * (0.8 + 0.4 * r2), seed: i + 90 }); }
+for (let i = 0; i < 26; i++) { const r1 = C.hash(i * 3.3 + 1), r2 = C.hash(i * 6.1 + 4), Z = 1.0 + 5.4 * Math.pow((i + r2) / 26, 1.5), dw = 0.06 + 0.85 * Math.pow(r1, 1.8); BANK.push({ Z, w: Z => wPath(Z) + 0.17 + dw, kind: r2 < 0.45 ? 'sp' : 'tuft', k: (1.15 - 0.5 * r1) * (0.8 + 0.4 * r2), seed: i + 90 }); }
+// S15'te ekilen filizler: patikanın iki kenarında sıra sıra (aynı G.sprout) → burası o yolculuğun yolu, dünya toprağı
+for (let i = 0; i < 34; i++) { const r1 = C.hash(i * 5.3 + 2), r2 = C.hash(i * 2.9 + 7), Z = 0.95 * Math.pow(1.06, i), sd = i % 2 ? 1 : -1; if (sd < 0 && Z < 1.1) continue; BANK.push({ Z, w: Z => wPath(Z) + sd * (0.1 + 0.05 * r2), kind: 'sp', k: 1.0 + 0.35 * r1, seed: i + 200 }); }
 // savrulan yaprakların kaynağı:
 const LEAF_SRC = TREES.filter(q => (q.row === 1 && (Math.abs(q.Z - 1.2) < 0.01 || Math.abs(q.Z - 1.56) < 0.01)) || (q.row === 0 && (Math.abs(q.Z - 1.38) < 0.01 || Math.abs(q.Z - 1.74) < 0.01)));
 // ovadaki kum tepeleri (hattın iki yanında, derinliğe göre boyut)
 const PLAIN_DUNES = [[-2.4, 2.0, 0.3, 1.4], [-1.9, 4.0, 0.34, 1.5], [-3.4, 6.5, 0.42, 1.6], [-1.6, 9.5, 0.3, 1.3], [1.75, 1.5, 0.2, 0.8], [2.3, 2.3, 0.3, 1.0], [2.0, 4.4, 0.34, 1.2], [3.4, 6.6, 0.46, 1.5], [2.1, 10.5, 0.36, 1.4], [-5.5, 13, 0.5, 1.8], [5.0, 12, 0.5, 1.8], [1.8, 16, 0.3, 1.3], [4.2, 3.4, 0.5, 1.4]];
 
 // ---- yolcu ----
-const MAN_Z = t => 1.75 + 0.2 * (t - T0);
-const MAN_H = 0.3;
+const MAN_V = 0.17, MAN_Z = t => 1.72 + MAN_V * (t - T0);
+const MAN_H = 0.325;
 
 // ---- yakın sırt (bant) ve ön zemin ----
 // n1: gölgedeki çayır yüzü (dereye doğru iner, sağda yükselen kavis) · M1: sağa yükselen ışıklı çayır · M2: sol alt köşeden inen gölgeli yamaç
@@ -142,29 +157,29 @@ function drawTree(ctx, tr, t, extra = {}) {
 }
 
 // Derenin yansıması ayrı tuvalde: gök + ağaçların taban çizgisine göre dikey aynası; sonra yatay dilimler halinde dalgayla kaydırılır.
+// Dere önce SU olarak okunur: açık mavi zemin baskın; ağaç taçları tek düz tonda (iç biçim ve meyve yok), ~%30, yatay kırık bantlar halinde.
 const RX0 = 190, RY0 = 546, RW = 640, RH = 510; let _ra = null, _rb = null;
-function reflection(t, lt) {
+function reflection(ctx, t, lt) {
   if (!_ra) { _ra = C.createCanvas(RW, RH); _rb = C.createCanvas(RW, RH); }
   const a = _ra.getContext('2d'), b = _rb.getContext('2d');
-  const g = a.createLinearGradient(0, 0, 0, RH); g.addColorStop(0, '#EFE3CF'); g.addColorStop(0.16, '#DCEAEE'); g.addColorStop(0.5, '#B4DBF0'); g.addColorStop(1, '#8CC4EA');
-  a.globalAlpha = 1; a.fillStyle = g; a.fillRect(0, 0, RW, RH);
-  a.save(); a.translate(-RX0, -RY0);
+  const g = ctx.createLinearGradient(0, RY0, 0, RY0 + RH); g.addColorStop(0, '#E6EDEB'); g.addColorStop(0.12, '#C6E2EE'); g.addColorStop(0.45, '#9DD0EC'); g.addColorStop(1, '#78B9E2');
+  ctx.fillStyle = g; ctx.fillRect(RX0, RY0, RW, RH);
+  a.clearRect(0, 0, RW, RH); a.save(); a.translate(-RX0, -RY0); a.fillStyle = '#2F8068';
   for (const tr of REFL) {
-    if (rz(tr.Z) > 9 || rz(tr.Z) < 0.72) continue; const y = PY(tr.Z);
-    a.save(); a.translate(0, 2 * y); a.scale(1, -1); drawTree(a, tr, t, { sway: 0.4 }); a.restore();
+    if (rz(tr.Z) > 9 || rz(tr.Z) < 0.72) continue; const x = PX(tr.w, tr.Z), y = PY(tr.Z), hp = FK * TREE_H * tr.hk / rz(tr.Z);
+    a.fillRect(x - hp * 0.022, y - 2, hp * 0.044, hp * 0.42); a.beginPath(); for (const [dx, dy, rr] of [[-0.06, 0.6, 0.25], [-0.2, 0.54, 0.18], [0.1, 0.52, 0.17], [-0.02, 0.76, 0.15]]) { a.moveTo(x + (dx + rr) * hp, y + dy * hp); a.ellipse(x + dx * hp, y + dy * hp, rr * hp, rr * hp * 0.9, 0, 0, 6.283); } a.fill();
   }
   a.restore();
-  // su tonu: yansıma aslından biraz koyu ve serin
-  a.fillStyle = C.rgba('#8CC6E4', 0.27); a.fillRect(0, 0, RW, RH);
-  // dalga: her satır, derinliğe göre büyüyen genlikle yatayda kayar (piksel satırı kopyası: hızlı)
+  // yatay kırılma: satırlar derinliğe göre kayar, akışla birlikte ilerleyen bantlarda yansıma bütünüyle kesilir (açık su çizgileri)
   const id = a.getImageData(0, 0, RW, RH), src = new Uint32Array(id.data.buffer, id.data.byteOffset, RW * RH), od = b.createImageData(RW, RH), dst = new Uint32Array(od.data.buffer, od.data.byteOffset, RW * RH);
   for (let y = 0; y < RH; y++) {
-    const v = y / RH, q = Math.max(6, y + RY0 - HY) / FK * 9;     // q ~ 1/derinlik: dalga aralığı yakında geniş, uzakta sık
-    const dx = Math.round((1 + 9 * v) * (0.6 * Math.sin(20 / (q + 0.6) - lt * 3.1 + y * 0.12) + 0.4 * Math.sin(y * 0.27 * (1.3 - v) - lt * 4.3)));
+    const v = y / RH, d = Math.max(5, y + RY0 - HY), p = 15 * Math.log(d);          // p: derinlikte eşit aralıklı dalga fazı
+    if (Math.sin(p * 2.1 - lt * 1.7) + 0.7 * Math.sin(p * 3.7 + 1.3 - lt * 2.6) > 0.28) continue;
+    const dx = Math.round((2 + 26 * v) * (0.6 * Math.sin(p * 2.9 - lt * 2.4) + 0.4 * Math.sin(p * 5.3 - lt * 3.3)));
     const r = y * RW; if (dx >= 0) dst.set(src.subarray(r, r + RW - dx), r + dx); else dst.set(src.subarray(r - dx, r + RW), r);
   }
   b.putImageData(od, 0, 0);
-  return _rb;
+  ctx.save(); ctx.globalAlpha = 0.32; ctx.drawImage(_rb, RX0, RY0); ctx.restore();
 }
 const REFL = TREES.filter(q => q.row === 1).sort((a, b) => b.Z - a.Z);
 
@@ -210,14 +225,18 @@ function draw(ctx, t, lt) {
       ctx.fillStyle = gs; ctx.beginPath(); ctx.moveTo(x, y - hp); for (let xx = x; xx <= x + wp * 1.3; xx += 4) ctx.lineTo(xx, prof(xx)); ctx.lineTo(x + wp * 0.34, y); ctx.bezierCurveTo(x + wp * 0.3, y - hp * 0.25, x + wp * 0.1, y - hp * 0.55, x, y - hp); ctx.closePath(); ctx.fill();
     }
     // yeşil hat (çimen): kenarları kıvrımlı ve keskin; uzakta pusa karışır
-    const verge = strip(wV0, wV1, 0.9, 400, 110);
+    const verge = strip(wV0, wV1, 0.9, 400, 170);
     const gv = ctx.createLinearGradient(0, HY, 0, 1080); gv.addColorStop(0, '#C7D3AE'); gv.addColorStop(0.12, '#97C48A'); gv.addColorStop(0.4, '#6CB36A'); gv.addColorStop(1, '#4E9E5B');
     ctx.fillStyle = gv; ctx.fill(verge);
-    ctx.fillStyle = C.rgba('#A6D886', 0.75); ctx.fill(strip(add(wV1, -0.05), wV1, 0.9, 400, 110));   // ışık alan dış kenar
+    ctx.fillStyle = C.rgba('#A6D886', 0.75); ctx.fill(strip(add(wV1, -0.028), wV1, 0.9, 400, 170));   // ışık alan dış kenar
     ctx.fillStyle = C.rgba('#9BD07E', 0.8); ctx.fill(strip(wV0, add(wV0, 0.05), 0.9, 400, 90));
     // kıyı patikası (yolcunun yürüdüğü ince iz)
-    ctx.fillStyle = C.rgba('#D8BC86', 0.95); ctx.fill(strip(add(wPath, -0.045), add(wPath, 0.045), 0.9, 400, 90));
-    ctx.fillStyle = C.rgba('#B48F5C', 0.5); ctx.fill(strip(add(wPath, -0.045), add(wPath, -0.028), 0.9, 400, 90));
+    // S15'teki yol: sıkışmış açık toprak, sol kenarında ince gölge, sağ kenarında kum dudağı; üstünde yolcunun ayak izleri
+    { const pg = (c0, c1, c2) => { const q = ctx.createLinearGradient(0, HY, 0, 1080); q.addColorStop(0, c0); q.addColorStop(0.3, c1); q.addColorStop(1, c2); return q; };
+      ctx.fillStyle = pg('#F0DEC4', '#E0B988', '#D39C68'); ctx.fill(strip(add(wPath, -0.096), add(wPath, 0.09), 0.9, 400, 140));
+      ctx.fillStyle = pg('#F5E8D2', '#F2D9B2', '#EFCB98'); ctx.fill(strip(add(wPath, -0.08), add(wPath, 0.078), 0.9, 400, 140));
+      const mz0 = MAN_Z(t); for (let i = 0; i < 60; i++) { const z = 1.72 + MAN_V * 6 - i * 0.076; if (z > mz0 - 0.03 || rz(z) < 0.9) continue; const q = 1 / rz(z), fx = PX(wPath(z) + (i % 2 ? 0.019 : -0.019), z), fy = PY(z);
+        ctx.fillStyle = C.mix('#C08E60', HZ, hazeZ(z)); ctx.beginPath(); ctx.ellipse(fx, fy, 7.2 * q, 3.9 * q, 0, 0, 6.283); ctx.fill(); } }
     // yol (serpilen yol): toprak; uzakta puslu
     const road = strip(W.road0, W.road1, 0.9, 400, 40);
     const gr = ctx.createLinearGradient(0, HY, 0, 1080); gr.addColorStop(0, '#EEDCC2'); gr.addColorStop(0.3, '#E4C49A'); gr.addColorStop(1, '#DCAE7E');
@@ -230,17 +249,17 @@ function draw(ctx, t, lt) {
       ctx.fillStyle = C.rgba(C.mix('#3E7F4A', HZ, hazeZ(tr.Z)), 0.45); ctx.beginPath(); ctx.ellipse(x + sc * 0.12, y + sc * 0.004, sc * 0.2, sc * 0.022, 0, 0, 6.283); ctx.fill();
     }
     // DERE: göğü ve ağaçları gerçekten yansıtır
-    const st = strip(wStr0, wStr1, 0.9, 400, 110);
-    ctx.fillStyle = '#3F8A52'; ctx.fill(strip(add(wStr0, -0.045), add(wStr1, 0.02), 0.9, 400, 110));   // iç kıyı: gölgeli çimen
-    ctx.fillStyle = '#C9B27E'; ctx.fill(strip(add(wStr1, -0.01), add(wStr1, 0.028), 0.9, 400, 110));     // dış kıyı: ince ıslak kum dudağı
+    const st = strip(wStr0, wStr1, 0.9, 400, 170);
+    ctx.fillStyle = '#3F8A52'; ctx.fill(strip(add(wStr0, -0.045), add(wStr1, 0.02), 0.9, 400, 170));   // iç kıyı: gölgeli çimen
+    ctx.fillStyle = '#C9B27E'; ctx.fill(strip(add(wStr1, -0.01), add(wStr1, 0.028), 0.9, 400, 170));     // dış kıyı: ince ıslak kum dudağı
     ctx.save(); ctx.clip(st);
-    ctx.drawImage(reflection(t, lt), RX0, RY0);
+    reflection(ctx, t, lt);
     // kıyının suya düşen koyu yansıması (ince)
-    ctx.fillStyle = C.rgba('#2C6B55', 0.5); ctx.fill(strip(add(wStr0, -0.01), add(wStr0, 0.03), 0.9, 400, 110));
+    ctx.fillStyle = C.rgba('#3B7F86', 0.5); ctx.fill(strip(add(wStr0, -0.01), add(wStr0, 0.022), 0.9, 400, 170));
     // akan ışıltı: akış yönünde (uzaktan yakına) kayan, uçları incelen yatay çizgiler
     for (let i = 0; i < 54; i++) {
       const r1 = C.hash(i * 2.3 + 1), r2 = C.hash(i * 5.7 + 3), ph = ((r1 + lt * 0.13) % 1), r = 14 / (1 + ph * 14.5), z = ZC + r;
-      const w = C.lerp(wStr0(z) + 0.03, wStr1(z) - 0.02, r2), x = PX(w, z), y = PY(z), len = (22 + 30 * r1) / r + 2, a = 0.85 * Math.sin(Math.PI * Math.min(1, ph * 1.1)) * (0.55 + 0.45 * Math.sin(lt * 2.1 + i * 1.7));
+      const w = C.lerp(wStr0(z) + 0.03, wStr1(z) - 0.02, r2), x = PX(w, z), y = PY(z), len = (22 + 30 * r1) / r + 2, a = 0.7 * Math.sin(Math.PI * Math.min(1, ph * 1.1)) * (0.55 + 0.45 * Math.sin(lt * 2.1 + i * 1.7));
       if (a < 0.04) continue;
       Z.taper(ctx, x - len, len * 2, () => y, Math.max(0.6, 2.7 / r), 1, C.rgba('#FFFEF8', a), 8);
     }
@@ -264,8 +283,9 @@ function draw(ctx, t, lt) {
       if (it.man) {
         const x = PX(wPath(mz), mz), y = PY(mz), s = FK * MAN_H / rz(mz) / 192;
         // kısa gölge
-        ctx.fillStyle = C.rgba('#B98458', 0.35); ctx.beginPath(); ctx.ellipse(x + 10 * s / 0.4, y + 1, 26 * s / 0.4, 3.4 * s / 0.4, 0, 0, 6.283); ctx.fill();
-        F.standing(ctx, { x, y, s, dir: 1, light: L, walk: (t - T0) * Math.PI * 2 * 0.95, pouch: true, haze: [HZ, hazeZ(mz) + 0.05] });
+        ctx.fillStyle = C.mix('#C08E60', HZ, hazeZ(mz)); ctx.beginPath(); ctx.moveTo(x - 24 * s, y + 1); ctx.quadraticCurveTo(x + 10 * s, y - 9 * s, x + 96 * s, y - 7 * s); ctx.quadraticCurveTo(x + 40 * s, y + 7 * s, x - 24 * s, y + 1); ctx.closePath(); ctx.fill();
+        // arkadan görünür: derinliğe, yolun gittiği yöne yürür
+        G.backWalker(ctx, { x, y, s, light: L, walk: F.walkPhase(MAN_V * (t - T0) / MAN_H * 192, 1), pouch: true, haze: [HZ, hazeZ(mz) + 0.03] });
       } else if (it.bank) drawBank(ctx, it.bank, lt); else drawTree(ctx, it.tr, t);
     }
     // savrulan birkaç yaprak (yakın ağaçlardan, sağa doğru süzülür; bandın üstünde kalır)

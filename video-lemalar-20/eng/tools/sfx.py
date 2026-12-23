@@ -137,6 +137,10 @@ def main():
         i = seen.get((e['sid'], e['k']), 0); seen[(e['sid'], e['k'])] = i + 1
         o = OVR.get((e['sid'], e['k'], i))
         if o: e['sfx'], e['kw'] = o[0], o[1]
+    # kamera yolculuklarının sesi hareketin gerçek süresi kadar sürer (tepe noktası hızın tepe anına denk gelir)
+    WD = {3.6: 2.0, 15.1: 1.2, 22.5: 2.5, 38.1: 1.3, 39.25: 2.9, 71.6: 2.9, 82.0: 2.3, 87.35: 1.7, 89.75: 1.4, 97.05: 2.2}
+    for e in ev:
+        if e.get('sfx') == 'whoosh' and round(e['t'], 2) in WD: e['dur'] = WD[round(e['t'], 2)]
     ev += [{'t': t, 'sfx': k, 'kw': kw, 'sid': '-', 'k': 'bed'} for t, k, kw in BEDS]
     voice, vsr = sf.read(sys.argv[2])
     out = np.zeros((int(END * SR), 2))

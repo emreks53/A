@@ -127,7 +127,7 @@ function draw(ctx, t, lt) {
     for (const [S, sd] of [[PAST, 3], [FUT, 7]]) {
       if (seen(S.tent[0], 260)) G.ruinedTent(ctx, { x: S.tent[0], y: R(S.tent[0]) + 4, s: S.tent[1], t: lt + sd * 0.4, light: L, seed: sd, flip: S.tent[2] });
       if (seen(S.hearth[0], 100)) G.coldHearth(ctx, { x: S.hearth[0], y: R(S.hearth[0]) + 14, s: S.hearth[1], light: L });
-      if (seen(S.jug[0], 100)) G.brokenJug(ctx, { x: S.jug[0], y: R(S.jug[0]) + 18, s: S.jug[1], light: L, flip: S.jug[2] });
+      if (seen(S.jug[0], 100)) G.brokenJug(ctx, { x: S.jug[0], y: R(S.jug[0]) + 18, s: S.jug[1], light: L, flip: S.jug[2], sand: '#E6BD92' });
     }
     // solmuş laleler (yol kenarında; S08 lalesinin aynısı, solmuş ve soluk)
     for (const [x, s, sd, w] of PAST.tulips.concat(FUT.tulips))
@@ -148,16 +148,23 @@ function draw(ctx, t, lt) {
   });
   // ---- ön yamaçlar: geçmişten inen gölgeli yamaç (sol) ile geleceğe yükselen ışıklı yamaç (sağ) ----
   const flow = MP * (lt - 3.3), yS = 1404, gC = { col: '#7E7040', colLit: '#D3B870' };
-  const wT = (x, y, s, sd, tone, w = 0.95) => G.tulip(ctx, { x, y, s, t: lt + sd * 0.2, open: 1, wilt: w, lost: sd % 3, fade: 0.26, haze: tone, light: L, seed: sd, bendDir: sd % 2 ? 1 : -1, sway: 1.7 });
-  // kalıntının dibine yığılmış kum: nesne yamacın üstünde yüzmez, yarı gömülüdür
-  const drift = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x - w, y + h); ctx.bezierCurveTo(x - w * 0.5, y + h * 0.5, x - w * 0.3, y - h * 0.7, x - w * 0.05, y - h * 0.5); ctx.bezierCurveTo(x + w * 0.3, y - h * 0.2, x + w * 0.5, y + h * 0.7, x + w, y + h); ctx.closePath(); ctx.fill(); };
+  // solmuş laleler tümüyle OPAK: solma saydamlıkla değil kurumuş renklerle; koyu yamaçta açık, açık yamaçta koyu ton seçilir. sand: dipteki kum
+  const DRY_A = { col: '#C9807A', lit: '#E6B09B', sh: '#7A3C48', stem: '#7F7440', leaf: '#97894C', leafLit: '#C6B872', leafSh: '#6C6236' };
+  const DRY_B = { col: '#A04C58', lit: '#C3786F', sh: '#643042', stem: '#6F6A3C', leaf: '#7E7A44', leafLit: '#A9A25E', leafSh: '#5A5630' };
+  const wT = (x, y, s, sd, dry, sand, w = 0.95) => G.tulip(ctx, { x, y, s, t: lt + sd * 0.2, open: 1, wilt: w, lost: sd % 3, dry, sand, light: L, seed: sd, bendDir: sd % 2 ? 1 : -1, sway: 1.7 });
+  // sırtlardan geçmişe doğru savrulan ince kum (alçak; yazı kutusunun altında). Bitki ve kalıntıların ARDINDAN geçer: içlerinden çizgi geçmesin
+  const veil = (H, a, b, sd) => {
+    K.sandVeil(ctx, { prof: x => H(x) + 8, x0: a, x1: b, t: lt + 1, k: 0.85, wind: -1, n: 18, h: 40, col: '#FFE2BC', a: 0.5, speed: 250, seed: sd, thK: 1.6, lenK: 1.2 });
+    K.sandVeil(ctx, { prof: x => H(x) + 110, x0: a, x1: b, t: lt, k: 0.8, wind: -1, n: 18, h: 80, col: '#FFF0DC', a: 0.42, speed: 300, seed: sd + 2, thK: 1.6, lenK: 1.6 });
+  };
   G.near(ctx, cam, 1.35, yS, flow, q => {
     G.hump(ctx, q, { prof: HA, peak: -420, light: L, lit: '#E2A077', lit2: '#C98260', shade: '#B0705A', shade2: '#8E5548', rs: 160, gh: 520, t: lt,
       shRipples: { d0: 30, d1: 560, rows: 11, flat: 0.45, flatY: 1600, speed: -9, col: '#8A5044', a: 0.45, colLit: '#D89A78', aLit: 0.3, thick: 6, amp: 7, len: 370, seed: 9, persp: 1.35 },
       rim: { col: '#FFD9AE', w: 6, ph: 1.2 } });
-    const a1 = ['#A5674F'];
-    for (const [x, d, s, sd] of [[-300, 70, 2.0, 21], [-160, 84, 1.7, 23], [52, 34, 1.7, 25], [388, 60, 1.5, 28], [120, 250, 1.8, 31]]) if (q.on(x)) wT(x, HA(x) + d, s, sd, ['#F0BE94', 0.3]);
-    if (q.on(-20)) { G.brokenJug(ctx, { x: -34, y: HA(-34) + 142, s: 2.3, light: L, flip: 1 }); drift(-60, HA(-34) + 146, 78, 15, ...a1); }
+    veil(HA, -560, 520, 31);
+    const a1 = '#A8674F';
+    for (const [x, d, s, sd] of [[-300, 70, 2.0, 21], [-160, 84, 1.7, 23], [52, 34, 1.7, 25], [388, 60, 1.5, 28], [120, 250, 1.8, 31]]) if (q.on(x)) wT(x, HA(x) + d, s, sd, DRY_A, a1);
+    if (q.on(-20)) G.brokenJug(ctx, { x: -34, y: HA(-34) + 142, s: 2.3, light: L, flip: 1, sand: a1 });
     if (q.on(270)) G.coldHearth(ctx, { x: 268, y: HA(268) + 158, s: 1.9, light: L });
     for (const [x, d, s, sd] of [[-190, 20, 1.3, 41], [110, 24, 1.15, 43], [286, 22, 1.2, 45], [430, 40, 1.1, 47], [170, 260, 1.4, 49]]) if (q.on(x)) Z.tuft(ctx, Object.assign({ x, y: HA(x) + d, s, t: lt + sd * 0.2, light: L, seed: sd, n: 10, h: 58, sway: 1.7 }, gC));
     // gelecek yamacı: ışığa bakar
@@ -165,16 +172,12 @@ function draw(ctx, t, lt) {
       ripples: { d0: 26, d1: 640, rows: 13, flat: 0.5, flatY: 1640, speed: -10, col: '#B46F4C', a: 0.5, colLit: '#FFDDB2', aLit: 0.5, thick: 6, amp: 7, len: 360, seed: 19, persp: 1.35 },
       inside: c => G.fold(c, '#C5805C', 0.4, [1040, 1260], [[1000, 1380, 850, 1430, 820, 1550], [790, 1680, 640, 1750, 590, 2000]], 1),
       rim: { col: '#FFE6C2', w: 6, ph: 0.3 } });
-    const b1 = ['#DA9870'];
-    for (const [x, d, s, sd] of [[716, 44, 1.55, 35], [890, 130, 1.8, 37], [1096, 36, 1.8, 38], [1330, 60, 2.0, 40]]) if (q.on(x)) wT(x, HB(x) + d, s, sd, ['#7A3E30', 0.22]);
-    if (q.on(1010)) { G.brokenJug(ctx, { x: 1236, y: HB(1236) + 170, s: 2.3, light: L, flip: -1 }); drift(1262, HB(1236) + 174, 80, 15, ...b1); }
+    veil(HB, 700, 1640, 37);
+    const b1 = '#DC9A70';
+    for (const [x, d, s, sd] of [[716, 44, 1.55, 35], [890, 130, 1.8, 37], [1096, 36, 1.8, 38], [1330, 60, 2.0, 40]]) if (q.on(x)) wT(x, HB(x) + d, s, sd, DRY_B, b1);
+    if (q.on(1010)) G.brokenJug(ctx, { x: 1236, y: HB(1236) + 170, s: 2.3, light: L, flip: -1, sand: b1 });
     if (q.on(800)) G.coldHearth(ctx, { x: 1010, y: HB(1010) + 168, s: 2.0, light: L });
     for (const [x, d, s, sd] of [[570, 26, 1.1, 51], [700, 26, 1.25, 53], [850, 24, 1.15, 55], [980, 24, 1.3, 57], [1110, 26, 1.2, 59], [1270, 28, 1.4, 61], [780, 200, 1.4, 63]]) if (q.on(x)) Z.tuft(ctx, Object.assign({ x, y: HB(x) + d, s, t: lt + sd * 0.2, light: L, seed: sd, n: 10, h: 58, sway: 1.7 }, gC));
-    // sırtlardan geçmişe doğru savrulan ince kum (alçak; yazı kutusunun altında)
-    for (const [H, a, b, sd] of [[HA, -560, 520, 31], [HB, 700, 1640, 37]]) {
-      K.sandVeil(ctx, { prof: x => H(x) + 8, x0: a, x1: b, t: lt + 1, k: 0.85, wind: -1, n: 18, h: 40, col: '#FFE2BC', a: 0.5, speed: 250, seed: sd, thK: 1.6, lenK: 1.2 });
-      K.sandVeil(ctx, { prof: x => H(x) + 110, x0: a, x1: b, t: lt, k: 0.8, wind: -1, n: 18, h: 80, col: '#FFF0DC', a: 0.42, speed: 300, seed: sd + 2, thK: 1.6, lenK: 1.6 });
-    }
     K.grains(ctx, { prof: x => Math.min(HA(x), HB(x)) + 44, x0: -500, x1: 1600, t: lt, n: 90, wind: -1, speed: 130, col: '#FBE0BC', a: 0.55, hop: 8, size: 1.2, seed: 3 });
   });
   // ---- en yakın alçak tepe: iri kalıntılar ----
@@ -182,9 +185,9 @@ function draw(ctx, t, lt) {
     G.hump(ctx, q, { prof: HC, peak: -2000, light: 1, lit: '#9A5C49', lit2: '#74443F', gh: 420, t: lt,
       ripples: { d0: 36, d1: 420, rows: 7, flat: 0.45, flatY: 1680, speed: -8, col: '#6E3F39', a: 0.45, thick: 7, amp: 9, len: 420, seed: 29, persp: 1.3 },
       rim: { col: '#FFCF9C', w: 7, ph: 0.9 } });
-    const c1 = ['#92564A'];
-    for (const [x, d, s, sd] of [[-190, 60, 2.7, 63], [196, 40, 2.2, 65], [700, 34, 2.2, 67], [1010, 50, 2.5, 70], [1390, 60, 2.7, 71]]) if (q.on(x, 260)) wT(x, HC(x) + d, s, sd, ['#F0BE94', 0.26]);
-    if (q.on(20, 260)) { G.brokenJug(ctx, { x: 24, y: HC(24) + 110, s: 3.2, light: L, flip: -1 }); drift(60, HC(24) + 116, 110, 20, ...c1); }
+    const c1 = '#90544A';
+    for (const [x, d, s, sd] of [[-190, 60, 2.7, 63], [196, 40, 2.2, 65], [700, 34, 2.2, 67], [1010, 50, 2.5, 70], [1390, 60, 2.7, 71]]) if (q.on(x, 260)) wT(x, HC(x) + d, s, sd, DRY_A, c1);
+    if (q.on(20, 260)) G.brokenJug(ctx, { x: 24, y: HC(24) + 110, s: 3.2, light: L, flip: -1, sand: c1 });
     if (q.on(1200, 260)) G.coldHearth(ctx, { x: 1206, y: HC(1206) + 120, s: 2.9, light: L });
     for (const [x, d, s, sd] of [[-240, 30, 1.7, 73], [-90, 26, 1.5, 75], [290, 30, 1.6, 77], [420, 30, 1.5, 79], [620, 26, 1.6, 81], [780, 28, 1.7, 83], [960, 26, 1.6, 85], [1260, 26, 1.8, 87]]) if (q.on(x)) Z.tuft(ctx, { x, y: HC(x) + d, s, t: lt + sd * 0.17, light: L, seed: sd, n: 11, h: 62, sway: 1.8, col: '#6A5A33', colLit: '#C9A45C' });
   });

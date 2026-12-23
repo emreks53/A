@@ -220,7 +220,7 @@ function drawMana(ctx, text, alpha) {
 }
 function manaAlpha(m, t) {
   if (t < m.a || t > m.z) return 0;
-  if (t < m.full) return ss((t - m.a) / (m.full - m.a));
+  if (t < m.full) return 1 - Math.pow(1 - clamp((t - m.a) / (m.full - m.a)), 2.3);   // başta hızlı: kelimenin ilk sesinde (girişte) ~%75 görünür, okunur
   if (t <= m.b) return 1;
   return 1 - ss((t - m.b) / (m.z - m.b));
 }

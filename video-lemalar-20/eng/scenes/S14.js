@@ -2,7 +2,7 @@
 // meyvedar yapmak ister misiniz?"
 // Berrak sabah. Ön-solda çıplak kumda kısa, kuru bir çalı; arkadaki sırtta bir kervan (deve + yolcular = insanlar).
 // Sağda bir pınarın yanında fidan. Işık soldan (sabah güneşi sol üstte), rüzgâr soldan sağa.
-// Olaylar: 91.00 kesme · 93.30 kervan sırtı aşar: üç yolcu 0,4 sn arayla sırtın ardından yükselir (tek olay) (none)
+// Olaylar: 91.00 kesme · 93.30 kervan sırtı aşar: üç yolcu 0,4 sn arayla tepe omzunun ardından yürüyerek çıkar (tek olay) (none)
 //          · 95.70 çalı kurur, büzülür, kuru yaprakları rüzgârla sağa savrulur (95.7–96.8) (wind)
 //          · 97.05 kamera yolculuğu SAĞA + geri çekilme (97.05–99.3), pınarın yanındaki fidana (whoosh)
 //          · 99.40 fidan boylu bir ağaca dönüşür, taç açılır, yere gölge düşer (99.4–100.3) (grow)
@@ -57,8 +57,14 @@ const SC = 0.46, SCM = 0.52;                          // yolcu ve deve ölçeği
 const PAL_B = Object.assign({}, F.PAL, { robe: '#77684C', robeLit: '#988865', robeDk: '#574B36', sash: '#C9A25E', sashSh: '#A27F45' });
 const PAL_C = Object.assign({}, F.PAL, { robe: '#4E6470', robeLit: '#6C8794', robeDk: '#394A54', sash: '#D6C49C', sashSh: '#B19E76' });
 const PAL_D = Object.assign({}, F.PAL, { robe: '#8A5844', robeLit: '#AA7559', robeDk: '#653F30', sash: '#DCC9A0', sashSh: '#B7A27A' });
-const RISE = 0.8, RISE_H = 94;
-const RISERS = [{ xc: 446, ta: T.rise, pal: PAL_B, ph: 0.3 }, { xc: 392, ta: T.rise + 0.4, pal: PAL_C, ph: 1.9 }, { xc: 340, ta: T.rise + 0.8, pal: PAL_D, ph: 3.1 }];
+// Sırtın solunda gerçek bir tepe omzu (KN): yol omzun ARDINDAN dolanıp sırta çıkar. Yolcular 93.3'ten itibaren 0,4 sn arayla omzun inen
+// eğimi boyunca yürüyerek belirir (önce baş, ~1,8 sn'de ayak); hiç dikey hareketleri yoktur. Kervanın devesi de aynı yerden çıkmıştır.
+const KN = { x: 184, h: 97, wl: 330, wr: 178 };
+const knoll = x => { const u = (x - KN.x) / (x < KN.x ? KN.wl : KN.wr); return Math.abs(u) >= 1 ? 0 : KN.h * Math.pow(Math.cos(u * Math.PI / 2), 2); };
+const ridgeC = x => crestC(x) - knoll(x);                // görünen sırt çizgisi
+const WALK0 = 222;                                       // başın omzun üstünden ilk göründüğü x
+const WALKERS = [{ ta: T.rise, v: 76, v1: 46, pal: PAL_B, ph: 0.3, s: 1 }, { ta: T.rise + 0.4, v: 67, v1: 41, pal: PAL_C, ph: 1.9, s: 0.97 }, { ta: T.rise + 0.8, v: 59, v1: 36, pal: PAL_D, ph: 3.1, s: 1.02 }];
+const walkD = (R, u) => u < 1.6 ? R.v * u : R.v * 1.6 + R.v1 * (u - 1.6) + (R.v - R.v1) * 0.5 * (1 - Math.exp(-(u - 1.6) * 2));   // sırta çıkınca adım yavaşlar, aralar açılır
 const VC = 64;                                        // deve biraz hızlı: ağaç büyüdüğünde gövdenin sağında, açıkta kalır
 const camelX = t => 440 + VC * (t - T0);
 const leadX = t => camelX(t) + 116;
@@ -108,37 +114,46 @@ function draw(ctx, t, lt) {
     const hzK = [HZ, 0.2];
     K.dunes(ctx, Object.assign({ lit: '#ECCBA4', shade: '#D8AC8E', light: L, bottom: 1400, x0: -1600, x1: 2800, t: lt, crest: { a: 0.35, len: 90, col: '#FBEEDC', n: 4, th: 2.4, rate: 0.45 }, wind: 1 }, SH));
     K.fog(ctx, { y: 760, h: 90, col: HZ, a: 0.5, t: lt, speed: 9, dir: 1, n: 5, seed: 17, base: false });
-    // sırtın ardından yükselen yolcular (sırt gövdesinden ÖNCE çizilir; alt yarıları sırtla örtülür)
-    const front = [];
-    for (const R of RISERS) {
-      const u = (t - R.ta) / RISE; if (u <= 0) continue;
-      const x = R.xc + V * (t - R.ta - RISE);
-      const dist = V * (t - R.ta) + 40;
-      const o = { x, y: crestC(x) + RISE_H * (1 - C.easeOut(Math.min(1, u))), s: SC, dir: 1, light: L, pal: R.pal, walk: F.walkPhase(dist, SC) + R.ph, staff: true, haze: hzK };
-      if (u < 1) F.standing(ctx, o); else front.push(o);
+    // deve + önde yularını tutan yolcu + arkadan gelen üç yolcu: omzun hizasındayken sırt gövdesinden ÖNCE çizilir (omuz örter), çıkınca üstte
+    const caravan = () => {
+      const cx = camelX(t), lx = leadX(t);
+      const lo = { x: lx, y: crestC(lx), s: SC, dir: 1, light: L, pal: F.PAL2, walk: F.walkPhase(VC * (t - T0) + 30, SC), haze: hzK, handF: 'fist', out: {} };
+      const cm = G.camel(ctx, { x: cx, y: crestC(cx), s: SCM, dir: 1, light: L, dist: VC * (t - T0), haze: [HZ, 0.1], t: lt });
+      F.standing(ctx, lo);
+      // yular ipi (eldem başa, hafif sarkık)
+      const hb = [lo.out.handF.x, lo.out.handF.y], ha = cm.halter;
+      ctx.strokeStyle = C.rgba('#5A4232', 0.85); ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(ha[0], ha[1]); ctx.quadraticCurveTo((ha[0] + hb[0]) / 2, Math.max(ha[1], hb[1]) + 7, hb[0], hb[1]); ctx.stroke();
+    };
+    const front = [], camelBehind = camelX(t) < 440 + 66;
+    if (camelBehind) caravan();
+    for (const R of WALKERS) {
+      const u = t - R.ta + 0.12; if (u <= 0) continue;
+      const d = walkD(R, u), x = WALK0 + d, sc = SC * R.s;
+      const o = { x, y: crestC(x), s: sc, dir: 1, light: L, pal: R.pal, walk: F.walkPhase(d, sc) + R.ph, staff: true, haze: hzK };
+      if (x < KN.x + KN.wr + 34) F.standing(ctx, o); else front.push(o);
     }
     // sırt gövdesi: tepe çizgisinin altında hafif gölgeli dik yamaç, aşağıda ışıklı yüz; dibi pusa açılır
     const x0 = -1400, x1 = 2800, bot = 1500;
-    const sil = new C.Path2D(); sil.moveTo(x0, bot); for (let x = x0; x <= x1; x += 6) sil.lineTo(x, crestC(x)); sil.lineTo(x1, bot); sil.closePath();
+    const sil = new C.Path2D(); sil.moveTo(x0, bot); for (let x = x0; x <= x1; x += 6) sil.lineTo(x, ridgeC(x)); sil.lineTo(x1, bot); sil.closePath();
     const g = ctx.createLinearGradient(0, 790, 0, 975); g.addColorStop(0, '#E2A678'); g.addColorStop(0.7, '#E9BC92'); g.addColorStop(1, '#F0D0AC');
     ctx.fillStyle = g; ctx.fill(sil);
     ctx.save(); ctx.clip(sil);
+    // omuz: ışık soldan → sol yanı aydınlık, sağ yanı (yolcuların önünden indiği yüz) keskin kıvrımla gölgede
+    if (cam.x < 1000) {
+      const kx = KN.x, ky = ridgeC(kx), gl = ctx.createLinearGradient(0, ky, 0, ky + 170); gl.addColorStop(0, '#F0C699'); gl.addColorStop(1, 'rgba(233,185,142,0)');
+      ctx.fillStyle = gl; ctx.fillRect(x0, ky - 4, kx + 330 - x0, 176);
+      ctx.fillStyle = '#CB8E69'; ctx.beginPath(); ctx.moveTo(kx, ky - 6); for (let x = kx; x <= kx + KN.wr + 120; x += 6) ctx.lineTo(x, ridgeC(x) - 3);
+      const ex = kx + KN.wr + 120, ey = crestC(ex); ctx.lineTo(ex, ey + 8); ctx.bezierCurveTo(kx + 190, ey + 24, kx + 120, ey + 30, kx + 74, ey + 48); ctx.bezierCurveTo(kx + 60, ey + 8, kx + 40, ey - 34, kx + 20, ey - 56); ctx.bezierCurveTo(kx + 6, ey - 72, kx + 2, ky + 14, kx, ky - 6); ctx.closePath(); ctx.fill();
+    }
     // tepe çizgisinin hemen altında ince, keskin bir gölge şeridi (dik yamaç)
     ctx.fillStyle = '#CF916B'; ctx.beginPath();
-    for (let x = x0; x <= x1; x += 8) ctx.lineTo(x, crestC(x) - 1);
-    for (let x = x1; x >= x0; x -= 8) ctx.lineTo(x, crestC(x) + 9 + 5 * Math.sin(x * 0.006 + 1.3) + 4 * Math.sin(x * 0.017));
+    const xk = KN.x + KN.wr;   // omzun sağından başlar, incelerek
+    for (let x = xk; x <= x1; x += 8) ctx.lineTo(x, crestC(x) - 1);
+    for (let x = x1; x >= xk; x -= 8) ctx.lineTo(x, crestC(x) + 9 + 5 * Math.sin(x * 0.006 + 1.3) + 4 * Math.sin(x * 0.017));
     ctx.closePath(); ctx.fill();
     K.rippleField(ctx, { x0: -800, x1: 2400, y0: 828, y1: 944, rows: 5, t: lt, speed: 5, col: '#C98B63', a: 0.35, thick: 2, amp: 3, len: 240, seed: 4, persp: 1.2 });
     ctx.restore();
-    // deve + önde yularını tutan yolcu
-    const cx = camelX(t), lx = leadX(t);
-    const ly = crestC(lx), cy = crestC(cx);
-    const lo = { x: lx, y: ly, s: SC, dir: 1, light: L, pal: F.PAL2, walk: F.walkPhase(VC * (t - T0) + 30, SC), haze: hzK, handF: 'fist', out: {} };
-    const cm = G.camel(ctx, { x: cx, y: cy, s: SCM, dir: 1, light: L, dist: VC * (t - T0), haze: [HZ, 0.1], t: lt });
-    F.standing(ctx, lo);
-    // yular ipi (eldem başa, hafif sarkık)
-    const hb = [lo.out.handF.x, lo.out.handF.y], ha = cm.halter;
-    ctx.strokeStyle = C.rgba('#5A4232', 0.85); ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(ha[0], ha[1]); ctx.quadraticCurveTo((ha[0] + hb[0]) / 2, Math.max(ha[1], hb[1]) + 7, hb[0], hb[1]); ctx.stroke();
+    if (!camelBehind) caravan();
     for (const o of front) F.standing(ctx, o);
     K.fog(ctx, { y: 918, h: 90, col: HZ, a: 0.62, t: lt, speed: 11, dir: 1, n: 8, seed: 14, wa: 0.6 });
   });
@@ -162,8 +177,9 @@ function draw(ctx, t, lt) {
     // --- yeşeren tepe ---
     if (vx1 > 400) {
       const x0 = Math.max(400, vx0);
-      Z.face(ctx, { prof: oasE, x0, x1: vx1, bottom: 2400, yTop: 1030, yMid: 1180, yBot: 1600, c0: '#8A616A', c1: '#805A64', c2: '#A87866', t: lt, rim: { col: '#D9A47E', w: 5, f: x => C.clamp((830 - x) / 200) }, inside: c => {
-        // tepenin sol yanı hâlâ kurak; pınarın suladığı yan, kıvrılan keskin bir sınırla yeşermiş
+      Z.face(ctx, { prof: oasE, x0, x1: vx1, bottom: 2400, yTop: 1030, yMid: 1180, yBot: 1600, c0: '#8A616A', c1: '#805A64', c2: '#A87866', t: lt, rim: { col: '#C9D98C', w: 5, f: x => C.clamp((830 - x) / 200) }, inside: c => {
+        // tepenin sol yanı ışıkta (açık yeşil, sırt çizgisine kadar dolu), sağ yanı keskin bir kıvrımla gölgede: tek, bütün bir tepe
+        const gf = c.createLinearGradient(0, 1030, 0, 1650); gf.addColorStop(0, '#93A565'); gf.addColorStop(0.45, '#7C955B'); gf.addColorStop(1, '#6A8F58'); c.fillStyle = gf; c.fillRect(300, 980, 900, 900);
         const tongue = d => { c.beginPath(); c.moveTo(930 + d, 980); c.bezierCurveTo(1010 + d, 1110, 960 + d, 1190, 900 + d, 1290); c.bezierCurveTo(850 + d, 1380, 890 + d, 1470, 830 + d, 1700); c.lineTo(3000, 1700); c.lineTo(3000, 980); c.closePath(); c.fill(); };
         const gg = c.createLinearGradient(0, 1030, 0, 1600); gg.addColorStop(0, '#376450'); gg.addColorStop(0.27, '#33604D'); gg.addColorStop(1, '#4C8A5C');
         c.fillStyle = '#5B8560'; tongue(-142); c.fillStyle = gg; tongue(-135);   // sınır "kalıcı" yazısı belirmeden (98.07) kutunun soluna geçer
@@ -177,8 +193,8 @@ function draw(ctx, t, lt) {
       ctx.fillStyle = '#A8D682'; ctx.beginPath(); for (let x = Math.max(760, x0); x <= vx1; x += 6) ctx.lineTo(x, oasE(x) - 0.5); for (let x = vx1; x >= Math.max(760, x0); x -= 6) ctx.lineTo(x, oasE(x) + (4 + 2.5 * Math.sin(x * 0.012)) * C.clamp((x - 760) / 120)); ctx.closePath(); ctx.fill();
     }
     // ---- ağacın gölgesi + ağaç (fidan → boylu ağaç → meyve) ----
-    const gw = C.prog(t, T.grow, 0.9);
-    const grow = gw <= 0 ? 0 : 1 - Math.pow(1 - gw, 1.8);
+    const gw = C.prog(t, T.grow, 0.97);
+    const grow = gw <= 0 ? 0 : C.lerp(gw, C.ss(gw), 0.35);   // düzgün hızlanıp yavaşlar: her öbeğin açılışı görülür
     G.treeShadow(ctx, { x: TREE.x, y: TREE.y + 3, s: TREE.s, light: L, k: C.ss(C.prog(t, T.grow + 0.5, 0.45)), col: '#3F7D4C', a: 0.5, w: 0.86, h: 1.0 });
     K.pool(ctx, { x: POOL.x, y: POOL.y, w: POOL.w, h: POOL.h, t: lt, light: L, water: '#9ACBE6', waterDeep: '#6FA6CF', rim: '#C9B084', rimSh: '#5F8F55', rimW: 6, shimmer: 7, rings: ringList(lt) });
     K.rock(ctx, { x: POOL.x + 84, y: POOL.y - 6, w: 44, h: 25, light: L, col: '#CDAA8D', colSh: '#8E6E5A', seed: 2 }); K.rock(ctx, { x: POOL.x + 112, y: POOL.y + 2, w: 24, h: 13, light: L, col: '#CDAA8D', colSh: '#8E6E5A', seed: 4 });
@@ -192,13 +208,13 @@ function draw(ctx, t, lt) {
     G.fruitTree(ctx, Object.assign({ fruits: fr, perch: false }, tb));
     // kuşlar (101.8): sağdan süzülüp dala konar
     if (tr.perch && t > T.birds - 0.05) {
-      const tg = [tr.perch, tr.perch2];
+      const tg = [tr.perch2, tr.perch];   // ilk kuş içeri, ikincisi uca: yolları kesişmez
       for (let i = 0; i < 2; i++) {
         const t0 = T.birds + i * 0.12, u = C.clamp((t - t0) / 0.55); if (t < t0) continue;
         const e = C.easeOut(u);
-        const sx = tg[i][0] + 520 - i * 40, sy = tg[i][1] - 170 + i * 30;
+        const sx = tg[i][0] + 470 + i * 60, sy = tg[i][1] - 120 - i * 130;   // iki kuş ayrı yükseklikten gelir, dalda ayrı yere konar
         const x = C.lerp(sx, tg[i][0], e), y = C.lerp(sy, tg[i][1], e) - Math.sin(Math.PI * e) * 30;
-        const k = C.ss((u - 0.6) / 0.4);
+        const k = C.ss((u - 0.8) / 0.2);        // kanat uçuş boyunca açık, ancak konarken kapanır
         G.songbird(ctx, { x, y, s: 1.75, dir: -1, k, t: t + i * 0.13, flap: 7, tilt: (1 - k) * 0.15 });
       }
     }
@@ -206,7 +222,9 @@ function draw(ctx, t, lt) {
     const dry = 0.5 + 0.5 * C.ss(C.prog(t, T.dry, 0.55));
     const shrink = C.easeInOut(C.prog(t, T.dry + 0.1, 0.7));
     const loss = C.clamp((t - (T.dry + 0.3)) / 0.75);
+    G.rootShadow(ctx, { x: BUSH.x, y: BUSH.y + 6, w: 52, len: 128, light: L, slope: 0.01, col: '#D9AC7F' });
     const leaves = G.dryBush(ctx, { x: BUSH.x, y: BUSH.y, s: BUSH.s, t: lt, light: L, seed: BUSH.seed, dry, shrink, loss, gust: gk, wind: 1 });
+    G.rootMound(ctx, { x: BUSH.x + 4, y: BUSH.y + 3, w: 48, h: 17, light: L, slope: 0.01, lit: '#F3D4AC', sh: '#DDAF83' });   // kök kumun içinde
     // çalının dibinde birkaç çakıl
     K.rock(ctx, { x: BUSH.x + 58, y: BUSH.y + 4, w: 16, h: 8, light: L, col: '#CFA582', colSh: '#9A7257', seed: 6 });
     K.rock(ctx, { x: BUSH.x - 64, y: BUSH.y + 6, w: 11, h: 6, light: L, col: '#CFA582', colSh: '#9A7257', seed: 8 });
@@ -230,8 +248,9 @@ function draw(ctx, t, lt) {
         shRipples: { d0: 34, d1: 560, rows: 9, flat: 0.4, flatY: 1640, speed: 8, col: '#8A4D3B', a: 0.45, thick: 6, amp: 7, len: 380, seed: 23, persp: 1.3, x0: xa - 200, x1: xb + 200 },
         rim: { col: '#FFE9CB', w: 6, ph: 1.2, x0: xa - 20, x1: 640 } });
       K.sandVeil(ctx, { prof: x => D1(x) + 4, x0: xa, x1: Math.min(xb + 100, 1300), t: lt + 1, k: 0.85 + 0.15 * gk, wind: 1, n: 30, h: 76, col: '#FFE6C4', a: 0.62, speed: 260, seed: 31, thK: 1.7, lenK: 1.3 });
-      if (vis(q, -30)) G.deadBranch(ctx, { x: -30, y: D1(-30) + 40, s: 1.9, h: 58, w: 5.5, ang: 0.3, seed: 5, t: lt, light: L, col: '#6B4A3A', colLit: '#B08563' });
-      if (vis(q, 770)) G.deadBranch(ctx, { x: 770, y: D1(770) + 34, s: 1.2, h: 50, w: 5, ang: 0.3, seed: 2, t: lt, light: L, col: '#583A30', colLit: '#A0755A' });
+      const rooted = (x, d, w, h, lit, sh, shd, fn) => { const y = D1(x) + d, sl = (D1(x + 30) - D1(x - 30)) / 60, o = { x, y: y + 3, w, h, slope: sl * 0.8, light: L, lit, sh, col: shd }; G.rootShadow(ctx, Object.assign({}, o, { y: y + 5 })); fn(y); G.rootMound(ctx, o); };
+      if (vis(q, -30)) rooted(-30, 40, 46, 17, '#F3C795', '#D3966A', '#CF9468', y => G.deadBranch(ctx, { x: -30, y, s: 1.9, h: 58, w: 5.5, ang: 0.3, seed: 5, t: lt, light: L, col: '#6B4A3A', colLit: '#B08563' }));
+      if (vis(q, 770)) rooted(770, 34, 32, 12, '#CB8D68', '#A2664C', '#99604A', y => G.deadBranch(ctx, { x: 770, y, s: 1.2, h: 50, w: 5, ang: 0.3, seed: 2, t: lt, light: L, col: '#583A30', colLit: '#A0755A' }));
       Z.pebbles(ctx, { x: 150, y: D1(150) + 96, s: 1.25, light: L, seed: 4 }); Z.pebbles(ctx, { x: 560, y: D1(560) + 210, s: 1.1, light: L, seed: 8, n: 3, col: '#C08D6C', colSh: '#7A4A3A' });
       for (const [x, d, s, sd] of [[-250, 40, 1.1, 3], [300, 130, 1.15, 6], [-90, 230, 1.3, 13], [880, 60, 1.0, 9], [430, 330, 1.35, 16]]) if (vis(q, x)) Z.tuft(ctx, { x, y: D1(x) + d, s, t: lt + sd * 0.4, light: L, seed: sd, n: 7, h: 52, dry: 0.75, col: '#8E8446', colLit: '#D1BE74', sway: 1.5 + gk });
       K.sandVeil(ctx, { prof: x => D1(x) + 120, x0: xa, x1: Math.min(xb + 100, 1200), t: lt, k: 0.8, wind: 1, n: 26, h: 100, col: '#FFF2E0', a: 0.5, speed: 300, seed: 7, thK: 1.5, lenK: 1.6 });

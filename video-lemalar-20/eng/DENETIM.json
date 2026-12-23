@@ -1,0 +1,472 @@
+[
+ {
+  "no": 1,
+  "sahip": "A2",
+  "t": 11.05,
+  "scene": "S02, S03, S04 (kum saatinin göründüğü bütün kareler)",
+  "where": "Kum saatinin iki yan direği. 11.05'te üst uçlar x~150 ve x~543, y~320–339; alt uçlar y~886–906",
+  "what": "Direkler tablalara değmiyor. Tablalar kademeli: cama bitişik en iç kademe dar kalıyor, direk onun dışında bitiyor. Direk başlığı ile üstündeki geniş kademe arasında yaklaşık 20 px gök/kum görünüyor, altta da aynı boşluk var. Çerçeve hiçbir yerden bağlı değil, direkler havada duruyor. Dönüşte (15.2–15.8) dört uç da açıkta kaldığı için saat dağılmış parçalar gibi okunuyor. Üç sahnenin ana nesnesi bu.",
+  "severity": "hata",
+  "fix": "scenes/lib_G1.js satır 268–269: postPath(sx, G.gBot+0.5, G.gTop-0.5) uçlarını orta/dış kademenin iç yüzüne kadar uzat (iki uçta da kademe kalınlığı kadar) ya da iç kademeyi postX + başlık yarıçapını kapsayacak kadar genişlet."
+ },
+ {
+  "no": 2,
+  "sahip": "A1",
+  "t": 20.13,
+  "scene": "S05",
+  "where": "Mavi yolcunun ön kolu, x~390–460, y~735–775",
+  "what": "Tokalaşırken ön kolun ışığı tek karede ters dönüyor: üst yarı açık/alt yarı koyu iken bir sonraki karede üst koyu/alt açık. Ardışık karelerle doğrulanan sıçramalar: 20.10→20.13, 21.83→21.87, 23.73→23.77, 24.83→24.87 sn. Aradaki aralıklarda ışık alttan geliyor görünüyor. Sahnenin odağında, kol neredeyse dururken göze çarpan bir yanıp sönme.",
+  "severity": "hata",
+  "fix": "figure.js litSegment: 'nx*Lx - ny*0.35 < 0' işaret testi kol yaklaşık 19° açıdayken eşikte kalıyor ve sallanma eşiği tekrar tekrar geçiyor. Ön kolda yataya yakın açılarda normali hep yukarı bakan yana sabitle ya da histerezis/yumuşak geçiş kullan."
+ },
+ {
+  "no": 3,
+  "sahip": "A1",
+  "t": 18.3,
+  "scene": "S05",
+  "where": "İki yolcunun uzak eli: mavi x~390, y~840; kahverengi x~585, y~840 (18.0–18.4 arası)",
+  "what": "Uzak kolda el, yenin ucundan kopuk: yen sivri bir üçgen olarak bitiyor, el onun birkaç px altında ayrı bir parça gibi havada duruyor ve arada zemin rengi görünüyor. Kol ağzı şeridi ve bilek de yok. İki figürde birden, açık zemin üstünde net seçiliyor.",
+  "severity": "hata",
+  "fix": "figure.js arm(): eli yenin içine 4–6 birim sok (HO'yu küçült) ya da el ile yen arasına ten rengi bilek çiz; front=false kola da kol ağzı şeridi ekle."
+ },
+ {
+  "no": 4,
+  "sahip": "A1",
+  "t": 19.5,
+  "scene": "S05",
+  "where": "Musafaha eden eller, x~455–500, y~765",
+  "what": "Eller kol ağızlarına bağlanmıyor: 19.5'te iki yanda da yen ile el arasında koyu kapı zemini görünüyor. Kavuşma tamamlandıktan sonra da (20.2–22.4) kahverengi yolcunun yeni ile el arasında boşluk kalıyor. Ayrıca 19.5'te iki ayrı yumru yan yana değiyor (yumruk tokuşturma), sonra tek biçimsiz ten lekesine dönüşüyor. Sahnenin asıl olayı olan el sıkışma, tokalaşma olarak okunmuyor.",
+  "severity": "hata",
+  "fix": "figure.js + S05 applyShake: bilek parçası ekle. Kavuşmada özel bir kavrayış biçimi çiz: öndeki elin kavradığı, başparmağı üstte, arkadaki elin alttan göründüğü iki tonlu tek biçim. İki yen de bu biçime değsin."
+ },
+ {
+  "no": 5,
+  "sahip": "A2",
+  "t": 21,
+  "scene": "S05",
+  "where": "Avlu döşemesi, tam genişlikte y~1546 (derz kesiği x~665, y~1535–1546)",
+  "what": "İki döşeme katmanı tam yatay bir çizgide dikişli birleşiyor. Üstteki taş sırası yalnız ince bir dilim olarak görünüp düz kesiliyor, dikey derzi yarıda küt bitiyor (x~665'te küçük koyu çentik), altındaki sıra başka hizada başlıyor. Kesik 17.5–23 sn boyunca kamerayla birlikte görünüyor.",
+  "severity": "hata",
+  "fix": "scenes/S05.js ön zemin katmanı (p=1.5, clip rect y=1150) altındaki p=1.15 döşemeyi düz kesiyor. Tek G.pavers ızgarası kullan ya da kesmeyi bir yatay derz çizgisine oturt; 1150–1230 örtü degradesini taş sırasının başına hizala."
+ },
+ {
+  "no": 6,
+  "sahip": "A2",
+  "t": 23.7,
+  "scene": "S05",
+  "where": "Sağ hurmanın gövde dibi x~760, y~787; uzak soluk hurma x~1065, y~727",
+  "what": "Mescidin yanındaki hurmanın gövdesi düz kesilmiş bir uçla, mescit tabanından yaklaşık 13 px yukarıda ve kumun başladığı çizgiye varmadan bitiyor: ağaç zemine oturmuyor. Sağ kenardaki uzak hurmanın gövdesi de kumulun gölge yüzünün ortasında küt kesiliyor.",
+  "severity": "hata",
+  "fix": "scenes/S05.js satır 133–134: hurmaların y değerini mescit taban çizgisine/altına indir (gövde dibini zemin katmanı ya da küçük bir kum tümseği örtsün). Satır 127–128'deki flat hurmaları D2 profil yüksekliğine oturt."
+ },
+ {
+  "no": 7,
+  "sahip": "A2",
+  "t": 18.3,
+  "scene": "S05",
+  "where": "Mescit giriş cephesinin dibi, x~420–585, y~801–812",
+  "what": "Basamak/gölge şeridi yarı saydam: kapının koyu iç boşluğu, kapı pervazı ve cephe kademesi şeridin içinden görünüyor, renk parça parça değişiyor. Tam iki yolcunun arasında, üst üste binmiş saydam dikdörtgen olarak okunuyor.",
+  "severity": "hata",
+  "fix": "lib_G2.js mescit çizimi: taban şeridini opak tek renk bir basamak yap (ışıklı üst yüz + gölgeli ön yüz) ve kapı boşluğunu basamağın üstünde bitir."
+ },
+ {
+  "no": 8,
+  "sahip": "A2",
+  "t": 14.4,
+  "scene": "S04 (aynı çizim S05 arka planında da var)",
+  "where": "Arka plan kumullarının ışıklı yüzleri: x~1037, y~959; x~12, y~960; x~407, y~805. S05'te 23.7'de x~897, y~713",
+  "what": "Kumulun ışıklı yüzü aşağı inerken sivri bir köşeyle birden bitiyor ve altı düz/az eğimli bir çizgiyle kesiliyor. Işık yaması kum yüzeyi değil, havada kalmış kesik bir poligon gibi duruyor. Dönüş sırasında (15.3–15.5) kum saatinin arkasında açıkça seçiliyor.",
+  "severity": "pürüz",
+  "fix": "kit.js K.dunes: ışık/gölge sınırını (rs eğrisi) taban çizgisinin altına kadar uzat ya da komşu kumulun sırtıyla teğet birleştir; base değerini öndeki katmanın örttüğü yere indir."
+ },
+ {
+  "no": 9,
+  "sahip": "A2",
+  "t": 21,
+  "scene": "S05",
+  "where": "Saksı ve bitki x~130, y~1653 ile x~190, y~1748; güvercin sırtı x~826, y~1703",
+  "what": "Uçuşan kum taneleri 12–30 px'lik yarı saydam yassı elipsler olarak çiziliyor ve saksının, yaprakların, güvercinin üstüne leke gibi biniyor. Kum tülü şeritleri de güvercinin gövdesinden geçiyor ve üçü aynı x'te (~428) hizalı başlıyor. Savrulan kum değil, saydam lekeler olarak okunuyor.",
+  "severity": "pürüz",
+  "fix": "scenes/S05.js satır 183–184: K.grains ve K.sandVeil'i saksı ile güvercinlerden önce çiz; tane boyunu bu ölçekte 3–5 px'e indir; tül ipliklerinin başlangıç x'ini iplik başına dağıt."
+ },
+ {
+  "no": 10,
+  "sahip": "A2",
+  "t": 21,
+  "scene": "S05",
+  "where": "Ön plandaki iki güvercin, x~745, y~1740 ve x~860, y~1710",
+  "what": "Güvercinlerin yerde temas gölgesi yok, bacakları ayaksız iki küt çubuk olarak bitiyor. Yanlarındaki saksı, ot ve yaprakların hepsinin gölgesi varken kuşlar döşemenin üstüne yapıştırılmış gibi duruyor. Baş tam daire, gövde tek damla: karenin öbür öğelerine göre taslak düzeyinde.",
+  "severity": "pürüz",
+  "fix": "lib_G2.js pigeon(): s>1 iken ayak ve sola uzanan temas gölgesi ekle; boyun geçişi ve kuyruk/kanat ucu ayrıntısı ver."
+ },
+ {
+  "no": 11,
+  "sahip": "A2",
+  "t": 26.97,
+  "scene": "S05",
+  "where": "Sedirdeki minderler, x~0–885, y~1480–1573",
+  "what": "Minderler yastık gibi okunmuyor: üst kenarı çökük, yanları fıçı gibi şişkin, altı daralan dört eş biçim yan yana duruyor ve çanak/kazan sırasına benziyor. Dikiş, kıvrım ya da birbirine yaslanma yok. Kapanış karesinin alt yarısındaki en büyük öğe bu.",
+  "severity": "pürüz",
+  "fix": "lib_G2.js satır 161 sonrası: üst kenarı dışbükey yap, köşeleri yuvarlat ve hafif sivrilt, kenar biyesi/orta kıvrım ekle, minderleri birbirine değdir ve altlarını sedir düzlemine düz oturt."
+ },
+ {
+  "no": 12,
+  "sahip": "A2",
+  "t": 26.97,
+  "scene": "S05",
+  "where": "Pencere kemerinin kilit taşı, x~430–530, y~224",
+  "what": "Kilit taşının açık tonu tepeye ulaşmadan düz yatay bir çizgide kesiliyor; üstünde daha koyu bir üçgen kalıyor. Taş ortadan bölünmüş, dolgu eksik kalmış gibi duruyor (3 kat büyütmede net).",
+  "severity": "pürüz",
+  "fix": "lib_G2.js interiorWall: kilit taşı dolgusunu kemerin dış tepe noktasını da kapsayacak biçimde genişlet, dış kemer yoluna clip'le."
+ },
+ {
+  "no": 13,
+  "sahip": "A1",
+  "t": 66.03,
+  "scene": "S10",
+  "where": "x~330–400, y~775–850, yolcunun ön kolu (yen)",
+  "what": "Kol avuç açmak için kalkarken ön kolun ışık/gölge yarıları tek karede yer değiştiriyor. 66.00'da üst yarı koyu, alt yarı açık; bir sonraki karede (66.033) üst yarı açık, alt yarı koyu ve dirsekte yeni bir açık kama beliriyor. Kol konumu neredeyse aynı olduğu için göze atlama/kırpışma olarak çarpar.",
+  "severity": "hata",
+  "fix": "Ön kolun aydınlık tarafı açı eşiğine göre ani seçiliyor görünüyor. Bu hareket boyunca tarafı sabitle ya da ayrım çizgisini açıyla sürekli kaydır (figure.js ön kol çizimi; S10'da kol pozu)."
+ },
+ {
+  "no": 14,
+  "sahip": "A3",
+  "t": 38.6,
+  "scene": "S07",
+  "where": "x~50–810, y~810–960, küçülen çöl diski (fincan çıkmadan önce)",
+  "what": "38.45–38.65 arasında çöl, kumulların önünde yatan kenarsız yarım bir mercek gibi duruyor. Fincan ağzı/çeperi henüz görünmüyor. Bordo kum yanlarda yuvarlak kesilmiş, ön sırtla aynı renkte olduğundan ona yapışıyor, içinden ince şeffaf bir sırt çizgisi geçiyor. Bu birkaç karede ne olduğu anlaşılmıyor; çöl fincana giriyor değil, bir leke kopuyor gibi.",
+  "severity": "hata",
+  "fix": "S07.js cupState/drawOuter: porselen dudağı ve altın halkayı disk daha geniş ve kadrajı keserken (yaklaşık 38.35) göster. Ön sırtı da disk ondan ayrılana kadar farklı tonda tut."
+ },
+ {
+  "no": 15,
+  "sahip": "A3",
+  "t": 38.6,
+  "scene": "S07",
+  "where": "38.6'da x~635, y~905; fincan içinde 39.1'de x~514, y~428 (en yakın kumul dizisinin sağ ucu)",
+  "what": "Çöl içindeki son kumulun gölge yüzü sağda cetvelle kesilmiş gibi dikey bitiyor; doğal eğriyle kapanmıyor. Üstündeki dizinin sağ ucunda da aynı kısa dikey kesik var. Çöl küçülünce açığa çıkıyor ve fincanın içinde de seçiliyor.",
+  "severity": "hata",
+  "fix": "S07.js drawInner: kumul dizilerini (IR* items) sağa doğru, disk kenarının dışına taşacak kadar uzat ya da son kumulun gölge yüzünü tabana inen eğriyle kapat. cull aralığının son öğeyi kesip kesmediğine de bak."
+ },
+ {
+  "no": 16,
+  "sahip": "A3",
+  "t": 42.1,
+  "scene": "S07",
+  "where": "x~0–1000, y~860–1000, iğnenin iki yanı ile çayırın birleştiği yer",
+  "what": "41.75–42.25 arasında delikten görünen çayır ile öne yayılan çim lekesi aynı düz koyu yeşil olduğundan tek yassı lekeye dönüşüyor. İğnenin iki kolu bu lekenin üstünde farklı yüksekliklerde bıçakla kesilmiş gibi bitiyor (sol x~260 y~890, sağ x~715 y~950). Deliğin alt yayı hiç görünmediği için iğne iki gri direğe benziyor. Lekenin sağ üst ucu sivri köşeli; açık yeşil çim bordürü de orada küt, kare bir uçla başlıyor (x~985, y~960). 41.7'de çim önce iğneden kopuk küçük bir elips olarak çıkıyor (x~425, y~948).",
+  "severity": "hata",
+  "fix": "S07.js meadowFront/regionOf/regionK: çim yayılımını deliğin alt kenarından bağlantılı başlat. İğnenin dibine temas gölgesi/çim tutamı koy, delik içi zeminle ön yüzün tonunu ayır, bordürü sırt çizgisine incelterek bitir."
+ },
+ {
+  "no": 17,
+  "sahip": "A3",
+  "t": 59,
+  "scene": "S09",
+  "where": "x~763, y~1213, havuzun alt kıyısındaki büyük taşın hemen üstü",
+  "what": "Gündüz yansımasının içinde, taşın arkasından tek başına parlak yeşil bir çubuk çıkıyor. 58.0 ve 58.6'da yok; 59.0 ve 59.3'te var, boyu da değişiyor. Lalenin yansımasıyla ilgisiz, kopuk bir artık gibi duruyor.",
+  "severity": "hata",
+  "fix": "S09.js hayal (gündüz yansıması) katmanı: kadraja giren bu yeşil yaprağın/sapın kaynağını bul ve kaldır. Dalga çarpıtmasının örnek dışından piksel taşıyıp taşımadığını da kontrol et."
+ },
+ {
+  "no": 18,
+  "sahip": "A3",
+  "t": 46,
+  "scene": "S08",
+  "where": "x~605 ve x~700, y~1510, sağ yamaçtaki iki taş",
+  "what": "Taşların ışıklı yarısı kumla neredeyse aynı renkte olduğu için yarı saydam görünüyor. Soldaki taşta iki taş aynı yere binmiş: arkadakinin konturu öndekinin içinden okunuyor ve iki ayrı gölge elipsi var. Yakından üst üste binme izi gibi. Aynı tohumla S10'da da (66.6, x~745, y~1510) soldaki taş çift konturlu.",
+  "severity": "hata",
+  "fix": "zemin.js pebbles: taşlar arasında en az mesafe uygula. S08 çağrısında col değerini kumdan belirgin ayrıştır (satır 181); seed 4 yerine çakışmayan bir tohum kullan."
+ },
+ {
+  "no": 19,
+  "sahip": "A2",
+  "t": 32,
+  "scene": "S06",
+  "where": "kum bulutunun gövdesi, örn. x~400–800, y~400–750 (30.0'daki sis kütlesinde de)",
+  "what": "Kabarcık daireleri üst üste binerken aralarda onlarca küçük, sivri üçgen/diş biçimli artık kalıyor; bazıları açık, bazıları koyu. Bulut yumuşak lobların yerine pul pul, dikenli görünüyor. Stilin temiz katman dilini bozan, algoritma çıktısı gibi duran bir doku. Dalga 31.5–33.0 arasında ekranın büyük kısmını kapladığı için sahnenin en görünür kusuru.",
+  "severity": "hata",
+  "fix": "S06.js dalga ve sis kabarcıkları: her kabarcığın ışık/gölgesini ayrı ayrı kırpmak yerine lob grubunun birleşik siluetini çiz, üstüne 2–3 büyük temiz ışık lobu koy. Ya da kabarcık sayısını azaltıp küçük kesişim artıklarını ele."
+ },
+ {
+  "no": 20,
+  "sahip": "A2",
+  "t": 30,
+  "scene": "S06",
+  "where": "x~370–1080, y~660–960, yuvarlanan sis kütlesi",
+  "what": "Sis yarı saydam olduğu için sütunlar ve kemer bulutun içinden dikey şeritler halinde okunuyor. Keskin kenarlı kabarcıkların içinden geçen bu şeritler derinlik yerine saydam katman bindirme izi veriyor. Kütle 29.4'te gelip 31.0'a kadar tamamen yok oluyor; hemen ardından kum dalgası geldiğinden ne olduğu belirsiz kalıyor.",
+  "severity": "pürüz",
+  "fix": "S06.js satır ~157 sis kütlesi: gövdeyi opak yap, yalnız tepeyi/kenarı incelt. Ya da kabarcık yerine S-135'teki gibi yatay düz pus katmanları kullan."
+ },
+ {
+  "no": 21,
+  "sahip": "A2",
+  "t": 33,
+  "scene": "S06",
+  "where": "x~350–600, y~150–650, kum dalgasının arka (sağ) kenarı",
+  "what": "Dalganın önü keskin kenarlı loblarla gelirken arkası düz dikey bir şeffaflık geçişiyle siliniyor. Loblar yarıda hayalete dönüyor, gömülü sütun başlıkları (x~310–370, y~640) bulutun içinden hayalet gibi görünüyor. 32.45–33.4 arasında geçiş dikey bir silme efekti gibi okunuyor.",
+  "severity": "pürüz",
+  "fix": "S06.js: arka kenarı da küçülen/ayrışan opak loblarla bitir. Dikey alfa geçişini kaldır ya da lob sınırına uydur."
+ },
+ {
+  "no": 22,
+  "sahip": "A1",
+  "t": 63.3,
+  "scene": "S10",
+  "where": "x~205–270, y~880–915, yolcunun kuşağının altı ile kucağı arası",
+  "what": "Kuşağın altındaki gölge yüzün rengi (43,53,92) arkadaki tepelerle (38,48,84 – 53,62,99) hemen hemen aynı. Üstten açık mavi, soldan açık şerit ve kucakla çevrili olduğu için gövdede dikdörtgen bir delik varmış da arkası görünüyormuş gibi okunuyor. Kol kalkınca (66.6, 67.5) daha da belirgin; sahne boyunca sürüyor.",
+  "severity": "hata",
+  "fix": "S10 figür paletinde kaftanın gölge tonunu arka plandan ayır (biraz daha açık/morumsu). Ya da kuşak altındaki gölge yüzü daralt."
+ },
+ {
+  "no": 23,
+  "sahip": "A3",
+  "t": 59,
+  "scene": "S09",
+  "where": "x~395–590, y~1190–1220 ve x~735–860, y~1160–1175, havuzdaki bulut yansımaları",
+  "what": "Yansıyan bulutlar yarı saydam kapsüllerden kurulu ve kesiştikleri yerlerde daha beyaz mercek biçimli ek yerleri oluşuyor. Gökteki bulutlar tek parça ve temiz olduğu için yansımadakiler bitmemiş duruyor.",
+  "severity": "pürüz",
+  "fix": "S09.js hayal katmanı bulutları: kapsülleri tek Path2D'de birleştirip bir kez doldur ya da opak çizip gruba alfa uygula."
+ },
+ {
+  "no": 24,
+  "sahip": "A4",
+  "t": 79.5,
+  "scene": "S12",
+  "where": "x~270–1080, y~280–520, ufuktaki toz bulutu (79.2–80.1); 79.9'da ayrıca x~50–155 ve x~830–985, y~480–550 uzak ağaç taçları",
+  "what": "Bulut sönerken kabarcıkları tek tek saydamlaşıyor: üst üste binen tam daireler ve kesişim mercekleri açıkça görünüyor (Venn şeması gibi). Uzak yeşil ağaçların taçları da aynı şekilde saydam daire yığınına dönüyor. Yarı saydam bindirme izi.",
+  "severity": "kural-ihlali",
+  "fix": "scenes/S12.js toz cephesi (~satır 420, globalAlpha = fade) ve plain() (globalAlpha = vis): grubu önce opak olarak ayrı tuvale çiz, sonra tek alfa ile bas; ya da alfa yerine rengi hz'ye karıştır."
+ },
+ {
+  "no": 25,
+  "sahip": "A4",
+  "t": 97.2,
+  "scene": "S14",
+  "where": "x~615–840, y~1140–1340; çöl ile yeşil tepe arasındaki mor yamaç (91.0'dan ~102'ye kadar görünür)",
+  "what": "Yeşil tepenin kenar ışığı dolgudan taşıyor: mor yamacın üstünde boşta giden ince sarı-yeşil bir tel var. Yeşil dolgu telden ~100 px sağda, içeri kıvrılan ayrı bir kenarla bitiyor. Tepe kopuk, çizgi havada kalmış duruyor.",
+  "severity": "hata",
+  "fix": "scenes/S14.js ~satır 165, oasE yüzü (Z.face rim): kenar ışığını yalnız yeşil dolgunun olduğu aralıkta çiz ya da yeşil dolguyu sırt çizgisine kadar uzat."
+ },
+ {
+  "no": 26,
+  "sahip": "A4",
+  "t": 99.5,
+  "scene": "S14",
+  "where": "x~520–655, y~750–1000; fidandan büyüyen ağaç",
+  "what": "Büyüme inandırıcı değil. 99.47'de fidanın tepesinde kopuk küçük bir yeşil top beliriyor, 99.5'te kusursuz tek daireli bir 'lolipop' oluyor, 99.7'de koca ağaç hazır. Yaklaşık 0,25 sn'de atlıyor; ara kareler programcı çizimi gibi.",
+  "severity": "hata",
+  "fix": "S14 ağaç büyümesi: taç öbeklerini tek merkezden aynı anda ölçeklemek yerine dal uçlarından sırayla açtır; en az 3 öbek baştan görünsün, süreyi ~0,8–1,0 sn'ye yay."
+ },
+ {
+  "no": 27,
+  "sahip": "A3",
+  "t": 88.6,
+  "scene": "S13",
+  "where": "x~0–180, y~1165–1310 ve x~120–385, y~1550–1750; devrik testiler (88–90.3)",
+  "what": "Testi bir bakışta testi olarak okunmuyor. Yan yatmış gövde, sivri iki çıkıntı ve göz/ağız gibi duran siyah delikle balık ya da hayvan başını andırıyor. Kulp tek ucundan tutunan bir solucan gibi havada bitiyor; gövdenin altı kum tümseğiyle garip kesilmiş.",
+  "severity": "hata",
+  "fix": "S13 testi çizimi: belirgin boyun, yuvarlak ağız halkası ve elips ağız içi ekle; kulpun iki ucunu boyun ve omza bağla ya da kırık ucu düz kır; dudak kırığını sivri kulak biçiminden çıkar."
+ },
+ {
+  "no": 28,
+  "sahip": "A3",
+  "t": 86.7,
+  "scene": "S13",
+  "where": "x~65–145, y~1360–1490 ve x~955–1080, y~1450–1680; ön plandaki solmuş laleler (84.4–91)",
+  "what": "Taç yapraklar yarı saydam. Arkadaki tepe kenar çizgisi ve kum izleri yaprağın içinden görünüyor, yapraklar birbirine bindiği yerde koyulaşıyor. Yaprak öbeklerinin dibi de düz kesik ve gölgesiz (x~205, y~1562), kuma oturmuyor.",
+  "severity": "kural-ihlali",
+  "fix": "S13/lib_G4 lale: solma alfa ile değil opak renk karışımıyla yapılsın. Yaprak tabanına küçük kum tümseği ve temas gölgesi ekle."
+ },
+ {
+  "no": 29,
+  "sahip": "A4",
+  "t": 91.3,
+  "scene": "S14",
+  "where": "x~240–260, y~1520–1530 çıplak ağaç; x~755, y~1415–1450 ikinci ağaç (97.2); x~540–560, y~1028 çalı",
+  "what": "Ön plandaki kuru ağaçların gövdesi kumun üstünde eğik, düz bir testere kesiğiyle bitiyor; temas gölgesi yok, saplanmamış, konmuş gibi duruyor. Aynı karede taş ve otların gölgesi var. Orta çalının kökü de altı oyuk iki sivri uçla havada bitiyor.",
+  "severity": "hata",
+  "fix": "S14 kuru ağaç ve çalı: gövde dibini genişlet, önüne kum tümseği (zemin renginde örtü) ve sağa düşen temas gölgesi ekle; çalı dallarının birleştiği kökü zemin çizgisinde kapat."
+ },
+ {
+  "no": 30,
+  "sahip": "A1",
+  "t": 107.7,
+  "scene": "S15",
+  "where": "x~515–530, y~735–812; tohum serpen yolcunun sırtı (103.8, 105.0, 107.7'de aynı)",
+  "what": "Uzak kol geriye salınınca sırtın arkasından lacivert dar bir tahta gibi çıkıyor ve altı düz kesik bitiyor: ne manşet ne el görünüyor. Vücuda bağlı olmayan fazla bir parça gibi okunuyor.",
+  "severity": "hata",
+  "fix": "S15 yolcu / figure.js uzak kol: geri salınımda manşet ve eli çiz ya da salınım açısını sınırla ki kol gövdenin arkasında kalsın."
+ },
+ {
+  "no": 31,
+  "sahip": "A4",
+  "t": 93.6,
+  "scene": "S14",
+  "where": "x~480–515, y~690–770; devenin arkasındaki yolcular (93.3–94.6)",
+  "what": "Üç yolcu, devenin az önce boydan boya yürüdüğü kesintisiz sırt çizgisinin ortasından bel hizasında belirip yükseliyor. Orada arkasından çıkacakları bir tepe ya da çukur olmadığından yerden bitiyor gibi görünüyorlar.",
+  "severity": "hata",
+  "fix": "S14 kervan girişi: yolcuları kadraj dışından (soldan) yürüterek getir ya da sırtta o noktaya gerçek bir çukur/omuz koy; 0,4 sn'lik dikey yükselmeyi kaldır."
+ },
+ {
+  "no": 32,
+  "sahip": "A4",
+  "t": 72.9,
+  "scene": "S11",
+  "where": "kadrajın tamamı, y~620–860 arası büyük mor ve turuncu kumullar",
+  "what": "Geri çekilmede yakın kumullar uzaklaşıp küçülmüyor, hâlâ kadraj genişliğindeyken saydamlaşıp ~0,2 sn'de yok oluyor (72.8 dolu, 72.9 hayalet, 73.0 yok). 73.0'da yerlerinde yolcunun altında boydan boya boş, bulanık bir bant kalıyor.",
+  "severity": "hata",
+  "fix": "S11 çekilme katmanları: alfa ile söndürme yerine kumulları ölçekle küçültüp pus rengine karıştır, öndeki sırtların arkasında kaybolsunlar; bandı ara kumullarla doldur."
+ },
+ {
+  "no": 33,
+  "sahip": "A4",
+  "t": 82,
+  "scene": "S12",
+  "where": "x~0–105, y~840–960 ve x~290–330, y~645–665; komşu yıkık bahçelerin gölgeleri (81.2–82.4)",
+  "what": "Bahçeler puslu ve soluk belirirken gölgeleri çok daha koyu çıkıyor. Duvar zor seçilirken yanında keskin mor paralelkenarlar duruyor; gölge, sahibinden kopuk yüzen parça gibi görünüyor. Leke, 82.6'da uzak bahçelerin yanında da seçiliyor.",
+  "severity": "pürüz",
+  "fix": "S12 yıkık bahçe çizimi: gölge rengine de duvarla aynı pus katsayısını uygula (bahçe ve gölge tek grupta karışsın)."
+ },
+ {
+  "no": 34,
+  "sahip": "A4",
+  "t": 111,
+  "scene": "S16",
+  "where": "x~670–695, y~690–710 yolcunun başı; x~700–760, y~560–760 kanal kıyıları ve çiçekler",
+  "what": "Yolcunun sarığının hemen arkasına üçlü çiçek öbeği denk geliyor, başında ponponlu şapka varmış gibi duruyor. Uzak çiçekler yapraksız düz beyaz/pembe toplara dönüşüyor, yakındaki yapraklı çiçekle yan yana sırıtıyor. Kanal ve çimen kenarı uzakta testere dişi gibi kırık.",
+  "severity": "pürüz",
+  "fix": "scenes/S16.js: yolcunun yoluna denk gelen çiçek öbeğini kaldır; uzak çiçek için küçük ama yapraklı biçim kullan; kıyı dalgasının genliğini uzaklıkla küçült ve örneklemeyi sıklaştır."
+ },
+ {
+  "no": 35,
+  "sahip": "A4",
+  "t": 102.2,
+  "scene": "S14",
+  "where": "x~775–835, y~520–570; dala konan iki kuş (101.8–102.3)",
+  "what": "İki kuş aynı noktada tam üst üste biniyor, çift gagalı tek bir kuş gibi görünüyor. Dala doğru gelirken 101.93'te kanadı kapalı, gövdesi havada kayıyor.",
+  "severity": "pürüz",
+  "fix": "S14 kuş yolları: iki kuşa ayrı konma noktası ve en az bir kuş boyu aralık ver; uçuş boyunca kanat açık evrede kalsın, kapanma yalnız konunca olsun."
+ },
+ {
+  "no": 36,
+  "sahip": "A1",
+  "t": 20.13,
+  "scene": "S05",
+  "where": "x~390–460, y~720–770, mavi cübbeli yolcunun musafaha eden ön kolu",
+  "what": "Kolun ışıklı yarısı ile gölgeli yarısı tek karede yer değiştiriyor. 20.10'da üst yarı açık, 20.13'te alt yarı açık. 21.83'te geri dönüyor, 23.77'de yine ters, 24.87'de yine geri dönüyor. 20.13–21.83 ve 23.77–24.87 arasında ışık kola alttan geliyor, yanındaki kahverengi kolda ise üstten. Sahnenin tam odağında dört kez ışık zıplaması var; ilki 'Allah' lafzı ekrandayken oluyor (20.09'da başlayan çekilme sırasında).",
+  "severity": "hata",
+  "fix": "figure.js litSegment(): `nx*Lx - ny*0.35 < 0` testi, ön kol açısı nefesle eşiğin iki yanına kayınca taraf değiştiriyor. Yatık ön kolda tarafı hep yukarı bakan normale bağla ya da seçilen tarafı poz başına sabitle (histerezis). Aynı eşik S15'te 103.87, 105.10, 106.37, 107.60'ta ve S14'te 94.53, 94.90'da da aşılıyor."
+ },
+ {
+  "no": 37,
+  "sahip": "A4",
+  "t": 93.5,
+  "scene": "S14",
+  "where": "x~340–520, y~680–780, sırttaki üç yaya yolcu",
+  "what": "Üç yolcu yürüyerek gelmiyor, yerden asansör gibi dimdik yükseliyor. 93.5'te haki cübbeli beline kadar kuma gömülü, 93.9'da mavi, 94.3'te kiremit cübbeli aynı halde. Her biri yaklaşık 0,4–0,5 sn içinde topraktan çıkıp yürümeye başlıyor. Bir bakışta topraktan biten adamlar okunuyor; pasajın bu yerinde istenmeyen bir diriliş çağrışımı da var.",
+  "severity": "hata",
+  "fix": "S14.js RISERS / T.rise: düşey yükselmeyi kaldır. Yolcular sol kadraj kenarından yürüyerek girsin ya da baştan kervanın ardında olsun. Sırt arkasından geleceklerse 1,5–2 sn'de, sırt eğimi boyunca ilerleyerek belirsinler."
+ },
+ {
+  "no": 38,
+  "sahip": "A1",
+  "t": 105.8,
+  "scene": "S15 (aynısı S05, S14)",
+  "where": "S15 x~500, y~840 arka el; S05 19.5'te x~480, y~755 iki el",
+  "what": "Eller yenden kopuk. 105.8 ve 107.0'da arka el, koyu kol üçgeninin altında arada zemin görünerek havada duruyor. 19.5'te musafahaya uzanan iki elle yenleri arasında da kapının kahverengisi görünen boşluk var; iki yumruk kolsuz duruyor. 16.4–16.5'te ve 91.0'daki deveci figüründe de aynı kopukluk görülüyor. Bilek çizilmemiş.",
+  "severity": "hata",
+  "fix": "figure.js arm(): el, bileğin HO kadar ötesine yensiz çizilip kalıyor. Yenin içinden ele uzanan ten renkli kısa bir bilek kapsülü çiz (ön ve arka kolda) ya da `rest`/`fist` ellerinde HO'yu, el yen ağzının 2–3 px içinde kalacak kadar küçült."
+ },
+ {
+  "no": 39,
+  "sahip": "A4",
+  "t": 111,
+  "scene": "S16",
+  "where": "x~640–660, y~690–800, patikadaki yolcu",
+  "what": "Yolcu tam yandan, sağa doğru adım atıyor; patika ise derinliğe gidiyor. Bu yüzden yürümüyor, yan durup yokuş yukarı kayarak küçülüyor. Yürüyüş yönü 'yönelmiş' manasıyla çelişiyor. 110.7–111.4 arasında arkadaki beyaz-pembe çiçek öbeği de sarığın tam arkasına denk geliyor ve kafasından çiçek çıkıyormuş gibi görünüyor.",
+  "severity": "hata",
+  "fix": "lib_G6'daki F.standing çağrısı (dir:1): arkadan ya da 3/4 arkadan yürüyen sade bir siluet çiz. Olmuyorsa figürü durdur ya da kaldır. Yolcunun izlediği hat üzerindeki çiçek öbeğini kaydır."
+ },
+ {
+  "no": 40,
+  "sahip": "A4",
+  "t": 111.5,
+  "scene": "S16",
+  "where": "x~380–640, y~640–1020, ağaç sırası ile patika arasındaki dere",
+  "what": "Dere su olarak okunmuyor. Ağaçların yansıması tam boy ve çok doygun olduğundan kanal, üst üste yığılmış yeşil çalılar, kıvrık kökler ve turuncu balıklarla dolu görünüyor. Gökyüzü mavisi yalnız uzaktaki kısa bir parçada ve küçük üçgenlerde kalmış; orada da yansımanın kenarı keskin kesiliyor.",
+  "severity": "hata",
+  "fix": "S16/lib_G6 yansıması: yansıma opaklığını yaklaşık %25–35'e indir, yatayda kır, meyve yansımalarını kaldır. Suyun açık mavi zemin tonu baskın kalsın."
+ },
+ {
+  "no": 41,
+  "sahip": "A4",
+  "t": 80.2,
+  "scene": "S12 (aynısı S06)",
+  "where": "S12 x~560–720, y~490–620 ağaç tacı, x~380–560, y~420–560 toz bulutu; S06 30.0–30.8'de x~0–700, y~680–950 sis",
+  "what": "Öğeler solarken içlerindeki daireler üst üste binmiş saydam diskler halinde ortaya çıkıyor. 80.0'da toz bulutu iç içe hayalet çemberler, 80.2–80.3'te taç, kenarı tırtıklı yarı saydam yeşil diskler oluyor. 79.8'de uzaktaki ağacın topakları da birbirinin içinden görünüyor. S06'da 30.0–30.8 arasında sisin içinden sütunların dikey kenarları ve daire yayları görünüyor.",
+  "severity": "hata",
+  "fix": "S12 taç ve toz ile lib_G2 sis: daireleri tek tek alpha ile çizme. Grubu bir ara tuvale opak çiz, sonra tek globalAlpha ile bas. Taç için saydamlaşma yerine öbekleri küçülterek ya da yaprak yaprak dökerek yok et."
+ },
+ {
+  "no": 42,
+  "sahip": "A1",
+  "t": 3.7,
+  "scene": "S01 (aynısı S07)",
+  "where": "x~260–370, y~800–815, yolcunun ayak ucundaki sırt çizgisi; S07 37.0'da x~520, y~937",
+  "what": "Sırtta savrulan ince kum olması gereken yarı saydam açık şerit, sağ ucunda dikey ve küt kesiliyor (yaklaşık 6 px yükseklik). 1.8, 3.3, 3.7 ve 4.5'te görünüyor, arada sönüyor. Koyu yüzün üstünde yapıştırılmış bant gibi duruyor, yolcu da tam üstüne basıyor.",
+  "severity": "hata",
+  "fix": "S01.js satır 119–126: çokgen cx'te `y0`dan `y0+3`e dik kapanıyor ve üç katman üst üste biniyor. Şeklin iki ucunu da sıfır kalınlığa incelt (K.sandVeil ile çiz) ve üst kenarını crest(x) eğrisine oturt. S07'deki eşini de düzelt."
+ },
+ {
+  "no": 43,
+  "sahip": "A2",
+  "t": 17.8,
+  "scene": "S05",
+  "where": "x~795, y~770–797 sağ hurmanın gövdesi; x~380–580, y~815–825 yapının giriş dibi",
+  "what": "İki bitmemiş kenar var. (1) Sağ hurmanın gövdesi zemine inmeden, ufuk çizgisinin yaklaşık 9 px üstünde düz kesiliyor; ağaç duvarın yanında havada asılı. (2) Kapı kütlesinin dibindeki gölge, yarı saydam düz bir dikdörtgen olarak kapı boşluğunun ve pencere sövelerinin üstünden geçiyor; musafaha eden ellerin hemen altında bant gibi duruyor.",
+  "severity": "hata",
+  "fix": "S05.js satır 134: palmiyenin y'sini zemin çizgisine (en az 812) indir ya da duvarın arkasında tamamen gizle. lib_G2.js mescid(): dip gölgesini yalnız duvar yüzeyine kırp, kapı boşluğunu dışarıda bırak."
+ },
+ {
+  "no": 44,
+  "sahip": "A3",
+  "t": 35.5,
+  "scene": "S07",
+  "where": "x~130–150, y~640–720 sol atlı; sağdaki ve ortadaki atlı da aynı",
+  "what": "Atlılar yaklaşık 0,2 sn'de yerden fırlıyor: 35.4'te yok, 35.5'te kafa ve mızrak ucu, 35.6'da neredeyse tam boy. Büyütünce binici eksik: tek kolu geriye sarkıyor, mızrağı tutan el ya da kol yok (mızrak göğsün önünden çıkıyor), atın yanında bacak yok. Atın dört bacağı düz kazık, oyuncak at gibi duruyor.",
+  "severity": "pürüz",
+  "fix": "lib_G3.js rider(): mızrağa uzanan ön kol, at gövdesi önünden inen bacak ve üzengi, eklemli at bacakları ekle. S07.js'te çıkışı 0,8–1 sn'ye yay ve atlıyı sırtın ardından ilerleterek getir."
+ },
+ {
+  "no": 45,
+  "sahip": "A1",
+  "t": 85.8,
+  "scene": "S13 (aynısı S10, S15)",
+  "where": "x~575–590, y~795–835, çiçek tutan kolun yen ağzı",
+  "what": "Kolun kendi gölgesi gövdeden taşıyor. Yenin sağında, arkasında yalnız uzak kumullar varken gri-mor saydam bir kopya havada duruyor ve elin yarısını karartıyor; 84.6–89.8 boyunca görünür. S15'te uzanmış kolda (104.0, 105.2, 107.8) da yen ağzının dışında aynı çift kenar var.",
+  "severity": "pürüz",
+  "fix": "figure.js arm(): `ctx.translate(-L*2.2,1.6)` ile çizilen kol gölgesini gövde/etek yoluna kırp (clip) ve elin çiziminden önce bas."
+ },
+ {
+  "no": 46,
+  "sahip": "A1",
+  "t": 62.5,
+  "scene": "S10 (aynısı S12 75–82)",
+  "where": "x~240, y~815, göğüsteki sıcaklık",
+  "what": "Işığın parlak merkezi göğse değil, yandan görünen gövdenin önündeki üst kolun yenine basılmış. Kol öndeyken ışık onun üstünde kalıyor ve hale gövde dışına, gece göğüne taşıyor. 'Kalpteki sıcaklık' yerine kola yapışık parlayan bir küre okunuyor. 'Kalıcılığı' ve 'insan kalbi' manaları tam bu sırada ekranda; sihirli ışık küresi izlenimi de edep bakımından gereksiz bir belirsizlik.",
+  "severity": "pürüz",
+  "fix": "figure.js heartGlow: ön koldan önce, gövde yoluna kırpılmış olarak çiz ve merkezi yakaya doğru kaydır. Keskin çekirdek yerine göğüs kumaşının iki tonlu, düz kenarlı ısınması yeterli. Gövde dışındaki haleyi kaldır."
+ },
+ {
+  "no": 47,
+  "sahip": "A4",
+  "t": 108.87,
+  "scene": "S16",
+  "where": "x~270–810, y~1210 mana yazısı; arkada x~0–900, y~540–1040 meyveli hat",
+  "what": "Edep için kararsız kaldığım iki nokta. (1) 'sonsuz olan Allah'a' manası yalnız yaklaşık 0,27 sn yarı opaklığın üstünde kalıyor (8 kare, tam opak 0,16 sn). İçinde Allah lafzı geçen üç kelimelik satır okunamadan sönüyor. (2) 'Bâki'ye müteveccih… bekanın cilvesi' okunurken sıra sıra meyveli ağaçlar, altından akan su ve çiçekler var; bu, cennet tasviri olarak okunabilir. plan.md 'dünya manzarasıdır' diyor ama ekranda bunu belli eden bir işaret yok ve âhiret tasviri için dayanak da yazılmamış.",
+  "severity": "pürüz",
+  "fix": "(1) Zamanı ses belirliyor; sonraki 'yönelmiş' manası bol süre aldığı için onun girişini kelimeden 0,1 sn önce başlatmayıp bu satırın çekilmesini geciktirmek birkaç kare kazandırır. Her durumda teslim notunda söyle (sonlu, ayrılık, ayrılıkları, kalıcılığın, yansımasına da yarım saniyenin altında). (2) Dereyi kaldır ya da dar bir sulama arkına indir; S15'teki yol, ayak izi ve kum kenarını belirgin tut."
+ }
+]

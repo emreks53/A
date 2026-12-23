@@ -277,8 +277,15 @@ function leafy(ctx, o) {
 function pebbles(ctx, o) {
   const s = o.s || 1, L = o.light || 1, r = rnd((o.seed || 1) * 77 + 5), col = hz(o.col || '#C99470', o), sh = hz(o.colSh || '#93603F', o);
   ctx.save(); ctx.translate(o.x, o.y); ctx.scale(s, s);
+  // taşlar birbirine binmez: her yeni taş, yerleşmişlerden (iki yarı en + pay) kadar uzağa dışa doğru itilir; arkadaki önce çizilir
+  const list = []; let net = 0;   // net: iki yana dengeli dağılım (tek yöne dizi olmaz)
   for (let i = 0; i < (o.n || 4); i++) {
-    const w = i === 0 ? 34 : 9 + r() * 15, h = w * (0.48 + r() * 0.16), x = i === 0 ? 0 : (r() < 0.5 ? -1 : 1) * (18 + r() * 26), y = i === 0 ? 0 : 2 + r() * 6;
+    const w = i === 0 ? 34 : 9 + r() * 15, h = w * (0.48 + r() * 0.16), q0 = r() < 0.5 ? -1 : 1, sg = Math.abs(net + q0) > 1 ? -q0 : q0; if (i) net += sg; let x = i === 0 ? 0 : sg * (18 + r() * 26); const y = i === 0 ? 0 : -2 + r() * 11;
+    for (let g = 0; g < 8; g++) { const hit = list.find(q => Math.abs(q.x - x) < (q.w + w) / 2 + 4); if (!hit) break; x = hit.x + sg * ((hit.w + w) / 2 + 4.5); }
+    list.push({ w, h, x, y });
+  }
+  list.sort((a, b) => a.y - b.y);
+  for (const { w, h, x, y } of list) {
     const p = new Path2D(); p.moveTo(x - w / 2, y); p.bezierCurveTo(x - w * 0.52, y - h * 0.62, x - w * 0.28, y - h, x + w * 0.02, y - h); p.bezierCurveTo(x + w * 0.34, y - h * 0.98, x + w * 0.52, y - h * 0.5, x + w / 2, y); p.quadraticCurveTo(x, y + h * 0.16, x - w / 2, y); p.closePath();
     ctx.fillStyle = rgba(sh, 0.35); ctx.beginPath(); ctx.ellipse(x - L * w * 0.18, y + 1.5, w * 0.62, h * 0.18, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = sh; ctx.fill(p); ctx.save(); ctx.clip(p); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x - L * w * 0.06, y - h * 1.2); ctx.quadraticCurveTo(x - L * w * 0.02, y - h * 0.5, x + L * w * 0.16, y + h * 0.3); ctx.lineTo(x + L * w, y + h * 0.3); ctx.lineTo(x + L * w, y - h * 1.2); ctx.closePath(); ctx.fill(); ctx.restore();
