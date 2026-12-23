@@ -132,7 +132,7 @@ T_IMAN = 67.85                  # dönüş 67.9'da oturur: ışık yanarken kame
 
 EVENTS = [
     (59.9, 'cut', 'yumuşak şafak, alçak geniş açı: büyük ağaç, altında ayakta adam (sağa bakar), dallarda az meyve'),
-    (60.6, 'group', 'dallarda meyveler belirir: nar 60.6, kayısı 60.95, incir ve üzüm 61.3, hurma 61.65 (soldan sağa dalga)'),
+    (60.6, 'group', 'dallarda meyveler belirir: nar 60.6, kayısı 60.95, incir ve üzüm 61.3, kayısı ve incirin ikinci dalgası 61.65 (soldan sağa)'),
     (62.6, 'camera', 'kamera yüklü dallar boyunca YATAY kayar ve hafifçe yaklaşır (62.6-65.2); göğe dönmez, adam solda kalır'),
     (63.74, 'group', 'iki kuş kadraj dışından (sağ) süzülüp meyve yüklü sarkık dala konar (63.74, 63.82) ve meyveyi gagalar'),
     (65.2, 'camera', 'kamera adama döner ve yaklaşır (65.2-67.9), sonra yalnız yavaş itme'),
@@ -415,17 +415,33 @@ def _dtree(seed, w=70, h=96):
             sh=mix('petrol', 'lav', 0.25), hi=mix('mustard', 'peach', 0.4), seed=seed, tk=dict(r=12), hi_amt=0.3)
     return s.img()
 
-def _hedge(w=2600, h=90, seed=1670, k=LK):
-    s = Sheet(int(w * k), int(h * k))
-    rng = np.random.default_rng(seed)
+HEDGE_B = 90                    # çalı tabanının tuvaldeki nominal y'si (altında gölge ve erime payı)
+def _hedge(w=2600, h=112, seed=1670, k=LK):
+    """uzak çalı sırası: her çalının tabanı farklı yükseklikte, alt kenar taneyle çayıra erir; dipte dar, taneli temas gölgesi"""
+    W_, H_ = int(w * k), int(h * k)
+    s = Sheet(W_, H_)
+    rng = np.random.default_rng(seed); rb = np.random.default_rng(seed + 5)
+    sh = np.zeros((H_, W_), np.float32)
+    yy = np.arange(H_, dtype=np.float32)[:, None] / k; xx = np.arange(W_, dtype=np.float32)[None, :] / k
+    xs, bs = [], []
     x = -20
     while x < w:
         r = 16 + rng.random() * 18
-        s.shape(poly(scallop(x * k, (h - r * 0.7) * k, r * 1.3 * k, r * k, bumps=7, depth=0.06, seed=seed + int(x))), mix('leaf2', 'lav', 0.15),
+        yb = HEDGE_B + (rb.random() * 2 - 1) * 5.5
+        xs.append(x); bs.append(yb)
+        s.shape(poly(scallop(x * k, (yb - r * 0.66) * k, r * 1.3 * k, r * k, bumps=7, depth=0.06, seed=seed + int(x))), mix('leaf2', 'lav', 0.15),
                 sh=mix('petrol', 'lav', 0.1), hi=mix('mustard', 'peach', 0.4), seed=seed + int(x) % 97, tk=dict(r=r * 0.5 * k), hi_amt=0.25,
                 bbox=((x - r * 1.5) * k, 0, (x + r * 1.5) * k, h * k))
+        d = ((xx - (x - 5)) / (r * 1.42)) ** 2 + ((yy - (yb + 0.5)) / 8.5) ** 2          # ışık sağdan: gölge hafifçe sola yatık
+        sh = np.maximum(sh, np.exp(-d * 1.25) * (d < 3.2))
         x += r * 1.6 + rng.random() * 40 + (160 if rng.random() < 0.25 else 0)
-    return s.img()
+    base = np.interp(xx[0], xs, bs)[None, :] + 1.6 * np.sin(xx / 5.3) + 1.2 * np.sin(xx / 2.1 + 1.0)
+    s.a[..., 3] *= noise_raw(H_, W_, 2, seed) < smooth(base + 4.0, base - 9.0, yy)
+    out = np.zeros((H_, W_, 4), np.float32)
+    out[..., :3] = mix('petrol', 'leaf2', 0.35)
+    out[..., 3] = cv2.GaussianBlur((noise_raw(H_, W_, 1, seed + 3) < sh * 0.8).astype(np.float32), (0, 0), 0.5) * 0.9
+    over(out, s.a)
+    return rgba_img(out)
 
 def _streak(i, k=LK):
     """rüzgâr izi: çayırda yatay, uçları incelen açık tane şeridi (ışık alan ot uçları)"""
@@ -782,50 +798,18 @@ def fruit_grapes(seed=0, stem=18):
     a = rim_light(s.a, 'cream', width=1.2 * k, dens=0.35, seed=seed + 3)
     return rgba_img(a)
 
-def fruit_dates(seed=0, stem=14):
-    """hurma salkımı: kalın, kavisli ana sap; ondan dışa açılıp ağırlıkla aşağı sarkan kısa, kalın teller; teller boyunca sık dizilmiş
-    iri (8.5 px), amber ile kahverengi hurmalar. Siluet: üstü kubbe, altı dağınık, ağır sarkan demet (koni değil)"""
-    k = FK
-    rng = np.random.default_rng(seed)
-    w = int(86 * k); h = int((100 + stem) * k)
-    s = Sheet(w, h)
-    hub = (47.0, stem + 15.0)
-    s.shape(K(poly(limb((38, 0), (50, stem * 0.55), (55, stem + 6), hub, 6.4, 4.6, 18)), k), mix('bread', 'mustard', 0.35),
-            sh='wood', hi=mix('cream', 'bread', 0.5), seed=seed + 40, tk=dict(r=3 * k), sh_rng=(0.25, 1.0), hi_amt=0.4)
-    strands, dates = [], []
-    n = 10
-    for i in range(n):
-        a = -1.0 + 2.0 * (i / (n - 1)) + (rng.random() - 0.5) * 0.14
-        L = (46 + 10 * math.cos(a)) * (0.9 + 0.2 * rng.random())
-        sa = math.sin(a)
-        end = (hub[0] + sa * L * 0.52, hub[1] + L * (0.72 + 0.28 * math.cos(a)))
-        seg = (hub, (hub[0] + sa * L * 0.36, hub[1] + L * 0.06), (end[0] - sa * L * 0.04, end[1] - L * 0.38), end)
-        strands.append((seg, abs(a)))
-        for j, u in enumerate((0.3, 0.47, 0.64, 0.81, 0.97)):
-            if u < 0.4 and abs(a) < 0.3: continue
-            u = u + (rng.random() - 0.5) * 0.05
-            P = bez_pt(seg, u); Pn = bez_pt(seg, min(1.0, u + 0.04))
-            ang = math.atan2(Pn[1] - P[1], Pn[0] - P[0]) - math.pi / 2
-            dates.append((P[0] + (rng.random() - 0.5) * 2.5, P[1] + 4, ang + (rng.random() - 0.5) * 0.35, abs(a)))
-    for i, (seg, aa) in enumerate(sorted(strands, key=lambda q: -q[1])):
-        s.shape(K(poly(limb(*seg, 3.0, 2.0, 16)), k), mix('mustard', 'bread', 0.45), tone=None, sh='wood', sh_rng=(0.3, 1), seed=seed + 50 + i)
-    cols = [mix('mustard', 'wood', 0.38), mix('coral', 'wood', 0.55), mix('wood', 'wood2', 0.25), mix('mustard', 'coral', 0.55), mix('coral', 'wood2', 0.5)]
-    for i, (x, y, a, aa) in enumerate(sorted(dates, key=lambda p: (-p[3], p[1]))):
-        e = [(x + 5.3 * math.cos(th) * math.cos(a) - 8.5 * math.sin(th) * math.sin(a), y + 5.3 * math.cos(th) * math.sin(a) + 8.5 * math.sin(th) * math.cos(a))
-             for th in np.linspace(0, 2 * np.pi, 32, endpoint=False)]
-        s.shape(K(poly(e), k), cols[(i * 3 + int(aa * 7)) % 5], sh='wood2', sh2='deep', hi=mix('peach', 'cream', 0.35), seed=seed + i, tk=dict(r=3.6 * k),
-                sh_rng=(0.32, 0.92), sh2_rng=(0.88, 1.0), hi_amt=0.55, bbox=((x - 11) * k, (y - 11) * k, (x + 11) * k, (y + 11) * k))
-    a = rim_light(s.a, mix('mustard', 'peach', 0.5), width=1.3 * k, dens=0.4, seed=seed + 3)
-    return rgba_img(a)
-
-FRUIT_KINDS = ['pom', 'apricot', 'fig', 'grapes', 'dates']
-STEMS = dict(pom=(5, 9, 14), apricot=(4, 7, 11), fig=(3, 6, 9), grapes=(4, 8, 12), dates=(6, 10, 14))
+FRUIT_KINDS = ['pom', 'apricot', 'fig', 'grapes']
+STEMS = dict(pom=(5, 9, 14), apricot=(4, 7, 11), fig=(3, 6, 9), grapes=(4, 8, 12))
+STEMS_B = dict(pom=(17, 22), apricot=(15, 20), fig=(13, 18), grapes=(14, 19))         # ana daldan sarkanlar: sapı görünür, uzun
 def fruit_assets():
-    fns = dict(pom=fruit_pom, apricot=fruit_apricot, fig=fruit_fig, grapes=fruit_grapes, dates=fruit_dates)
+    fns = dict(pom=fruit_pom, apricot=fruit_apricot, fig=fruit_fig, grapes=fruit_grapes)
     out = {}
     for kind in FRUIT_KINDS:
+        sd = 2000 + FRUIT_KINDS.index(kind) * 40
         for v in range(3):
-            out[(kind, v)] = cached(f'f1_fr_{kind}{v}', lambda kind=kind, v=v: fns[kind](seed=2000 + FRUIT_KINDS.index(kind) * 40 + v * 7, stem=STEMS[kind][v]))
+            out[(kind, v)] = cached(f'f1_fr_{kind}{v}', lambda kind=kind, v=v: fns[kind](seed=sd + v * 7, stem=STEMS[kind][v]))
+        for v in range(2):
+            out[(kind, 'b%d' % v)] = cached(f'f1_frb_{kind}{v}', lambda kind=kind, v=v: fns[kind](seed=sd + 21 + v * 7, stem=STEMS_B[kind][v]))
     return out
 
 def _in_mass(x, y, i, r=1.0):
@@ -833,6 +817,26 @@ def _in_mass(x, y, i, r=1.0):
     return ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < r * r
 
 HEAD_ZONE = (520, 800, 480)    # adamın başının üstü (x0, x1, y>): meyve yok
+
+def _limb_visible():
+    """yaprağın önünde görünen dalların merkez noktaları: [(x, y, yarı kalınlık)]"""
+    out = []
+    for sg in LIMBS[1:3] + R1_DRAW + LIMBS[6:8]:
+        for u in np.linspace(0, 1, 40):
+            x, y = bez_pt(sg[:4], u); r = (sg[4] + (sg[5] - sg[4]) * u ** 0.85) / 2
+            if not any(_in_mass(x, y, i, 0.88) for i in range(len(MASSES))): out.append((float(x), float(y), float(r)))
+    return out
+
+LIMB_X1 = 900.0                 # ana dal buradan sonra taçın içinde kaybolur
+# görünen dalların ALT kenarından sarkan meyveler: (dal, x, tür, varyant, açılış dalgası|None, ölçek). Dalın arkasında çizilir:
+# sap dalın altından çıkar. Adamın başının üstü (HEAD_ZONE) boş.
+LIMB_FRUITS = [('r1', 352, 'fig', 0, 2, 1.0), ('r1', 372, 'fig', 1, 2, 0.95), ('r1', 416, 'grapes', 1, 2, 0.98), ('r1', 462, 'apricot', 0, 3, 1.0), ('r1', 482, 'apricot', 1, 3, 1.05),
+               ('r1', 510, 'pom', 0, None, 1.0), ('r1', 806, 'pom', 1, 0, 0.95), ('bough', 836, 'apricot', 0, 1, 1.0), ('bough', 874, 'grapes', 0, 2, 0.95),
+               ('r2', 402, 'apricot', 0, 1, 0.9), ('r2', 470, 'fig', 0, 3, 0.9)]
+def limb_fruit_at(limb_, x):
+    """dalın alt kenarındaki sap başlangıcı (2 px dalın arkasında)"""
+    y, wd = _curve_at({'r1': R1, 'r2': LIMBS[6:8], 'bough': BOUGH}[limb_], x)
+    return y + wd * 0.46 - 2.0
 
 def fruit_spots():
     """meyve öbekleri: [(x, y, tür, varyant, açılış anı|None, faz, kütle, yaprak açıları)] — y: sap ucu.
@@ -847,7 +851,7 @@ def fruit_spots():
     x = 430
     while x < 2040:
         y, wd = r1_at(x)
-        if ok(x, y): clusters.append((x, y + wd * 0.32, 'bough'))
+        if ok(x, y) and x > LIMB_X1: clusters.append((x, y + wd * 0.32, 'bough'))          # görünen dalın altı: LIMB_FRUITS
         x += 62 + rng.random() * 40
     # kütlelerin alt kenarı ve yüzü
     for i, (cx, cy, rx, ry, b, _) in enumerate(MASSES):
@@ -864,22 +868,59 @@ def fruit_spots():
                 if ((x - cx + 8) / (rx + 22)) ** 2 + ((y - cy - 12) / (ry + 30)) ** 2 < 1.0]
         if cand: return max(cand)
         return min(range(len(MASSES)), key=lambda i: ((x - MASSES[i][0]) / MASSES[i][2]) ** 2 + ((y - MASSES[i][1]) / MASSES[i][3]) ** 2)
+    limb_pts = _limb_visible()
+    FH = dict(pom=(62, 19), apricot=(46, 14), fig=(52, 14), grapes=(98, 29))          # tür: (sapla boy, yarı en)
+    def on_limb(x, y, kind, n):
+        """meyve öbeği (saplar ve yapraklar dahil) görünen bir dalın önüne düşüyor mu"""
+        fh, hw = FH[kind]; hw += (n - 1) * 9.5 + 6
+        for (lx, ly, r) in limb_pts:
+            if abs(lx - x) < hw + r * 0.6 and y - 24 - r < ly < y + fh + 12 + r: return True
+        return False
+    def covered(x, y, kind, mi):
+        """gövdesinin öndeki kütlelerce örtülen payı"""
+        fh, hw = FH[kind]
+        pts = [(x + a * hw * 0.8, y + b * fh) for a in (-1, 0, 1) for b in (0.35, 0.55, 0.75, 0.95)]
+        return sum(any(_in_mass(px, py, i, 1.02) for i in range(mi + 1, len(MASSES))) for px, py in pts) / len(pts)
+    rm = np.random.default_rng(2177); done = []
+    pos_now = [(c[0], c[1]) for c in clusters]
+    def settle(ci, x, y, kind, n, mi):
+        """dala yapışan ya da öndeki kütlenin kestiği öbek yaprak kütlesinin yüzünde en yakın boş yere taşınır"""
+        lim = 0.0 if kind == 'grapes' else 0.4
+        def under(x, y):
+            """üzüm salkımının altına başka öbek girmesin (yalnız yerleşmiş olanlara bakılır)"""
+            return any(abs(x - a) < 46 and ((kind == 'grapes' and 0 < b - y < 112) or (kd == 'grapes' and 0 < y - b < 112)) for a, b, kd in done)
+        def bad(x, y, mi): return on_limb(x, y, kind, n) or covered(x, y, kind, mi) > lim or under(x, y)
+        if not bad(x, y, mi): return x, y, mi
+        for q in range(400):
+            R_ = 30 + 0.55 * q
+            nx, ny = x + (rm.random() * 2 - 1) * R_ * 1.3, y - rm.random() * R_ + 12
+            if HEAD_ZONE[0] < nx < HEAD_ZONE[1] and ny > HEAD_ZONE[2] or 880 < nx < 1340 and ny > 500: continue
+            if any((nx - a) ** 2 + (ny - b) ** 2 < 74 ** 2 for j, (a, b) in enumerate(pos_now) if j != ci): continue
+            m2 = mass_of(nx, ny)
+            if not _in_mass(nx, ny, m2, 0.9) or bad(nx, ny, m2): continue
+            pos_now[ci] = (nx, ny)
+            return nx, ny, m2
+        return None
     out = []
-    for (cx_, cy_, where) in clusters:
+    for ci, (cx_, cy_, where) in enumerate(clusters):
         r_ = rng.random()
-        kind = 'pom' if r_ < 0.25 else 'apricot' if r_ < 0.5 else 'fig' if r_ < 0.72 else 'grapes' if r_ < 0.89 else 'dates'
-        if where == 'face' and kind in ('grapes', 'dates') and rng.random() < 0.6: kind = ('fig', 'apricot', 'pom')[int(rng.random() * 3)]
-        n = 1 if kind in ('grapes', 'dates') else (1 + int(rng.random() * 2.2))
+        kind = 'pom' if r_ < 0.25 else 'apricot' if r_ < 0.5 else 'fig' if r_ < 0.72 else 'grapes' if r_ < 0.89 else 'late'
+        if where == 'face' and kind in ('grapes', 'late') and rng.random() < 0.6: kind = ('fig', 'apricot', 'pom')[int(rng.random() * 3)]
+        n = 1 if kind == 'grapes' else 2 if kind == 'late' else (1 + int(rng.random() * 2.2))
         present = rng.random() < 0.3
-        step = {'pom': 0, 'apricot': 1, 'fig': 2, 'grapes': 2, 'dates': 3}[kind]
+        step = {'pom': 0, 'apricot': 1, 'fig': 2, 'grapes': 2, 'late': 3}[kind]
+        if kind == 'late': kind = 'apricot' if ci % 2 else 'fig'            # dördüncü dalga (61.65): kayısı ve incirin ikinci dalgası
         mi = mass_of(cx_, cy_)
+        st = settle(ci, cx_, cy_, kind, n, mi)
         leaves = [(-50 + rng.random() * 30) * (1 if rng.random() < 0.5 else -1) + (180 if rng.random() < 0.5 else 0) for _ in range(1 + int(rng.random() * 2))]
+        if st is not None: cx_, cy_, mi = st; done.append((cx_, cy_, kind))
         for j in range(n):
             fx = cx_ + (j - (n - 1) / 2) * 19 + (rng.random() - 0.5) * 8
             fy = cy_ + (rng.random() - 0.5) * 6 + (9 if j % 2 else 0)
             v = int(rng.random() * 3)
             sc = 0.86 + 0.26 * rng.random()
             t0 = None if present else T_FRUIT[step] + 0.13 * clamp((fx - 140) / 1080) + 0.025 * j
+            if st is None: continue                     # sığmadı (rastgele dizi bozulmasın diye çekiliş yine yapılır)
             out.append((float(fx), float(fy), kind, v, t0, rng.random() * 6.28, mi, leaves if j == 0 else [], sc))
     return out
 
@@ -1178,7 +1219,7 @@ def build():
     mist = cached('f1_mist', _mist)
     L.append(Node(mist, pos=(lambda t: (-900 + 7.0 * (t - T0), 770)), scale=1.0 / LK, alpha=(lambda t: 0.85 + 0.15 * math.sin(2 * math.pi * t / 6.1)), depth=0.66))
     L.append(Node(cached('f1_meadow', _meadow), pos=(-700, 870), scale=1.0 / LK, depth=0.8))
-    L.append(Node(cached('f1_hedge', _hedge), anchor=(0, 90 * LK), pos=(-640, 948), scale=1.0 / LK, depth=0.78))
+    L.append(Node(cached('f1_hedge2', _hedge), anchor=(0, HEDGE_B * LK), pos=(-640, 948), scale=1.0 / LK, depth=0.78))
     streaks = [cached(f'f1_streak{i}', lambda i=i: _streak(i)) for i in range(3)]
     for j in range(7):
         per = 4.2 + 0.5 * (j % 3); off = j * 1.37
@@ -1213,10 +1254,18 @@ def build():
     PIV = (300.0, 900.0)
     tree = Node(None, anchor=PIV, pos=PIV, rot=sway(0.1, 5.3, 0.4), depth=1.0)
     tree.children.append(put('f1_canback'))
-    tree.children.append(put('f1_trunk'))
     fa = fruit_assets()
     spots = fruit_spots()
     leafs = [cached(f'f1_fleaf{j}', lambda j=j: _leaf(34, 14, 2300 + j, ('emerald', 'leaf2', SUNLEAF)[j % 3], 'petrol', k=TK)) for j in range(3)]
+    for j, (lb, fx, kind, v, step, sc) in enumerate(LIMB_FRUITS):            # görünen dalın altından sarkanlar: dalın ARKASINDA
+        fy = limb_fruit_at(lb, fx); img = fa[(kind, 'b%d' % v)]
+        t0 = None if step is None else T_FRUIT[step] + 0.13 * clamp((fx - 140) / 1080) + 0.02 * (j % 2)
+        lf = leafs[j % 3]; la = (28, 148, 40, 160)[j % 4]
+        tree.children.append(Node(lf, anchor=(4 * TK, lf.height / 2), pos=(fx, fy + 1), rot=wind(5.0, 2.3 + (j % 3) * 0.3, j * 1.9, fx, base=la, g=1.0),
+                                  scale=(lambda t, t0=t0: (1.0 if t0 is None else pop(t, t0 - 0.04, 0.17)) * 0.85 / TK)))
+        tree.children.append(Node(img, anchor=(img.width / 2, 2), pos=(fx, fy), rot=wind(2.6, 2.1 + (j * 0.37) % 1.0, j * 1.3, fx, g=1.1),
+                                  scale=(lambda t, t0=t0, sc=sc: sc / FK * (1.0 if t0 is None else pop(t, t0, 0.15)))))
+    tree.children.append(put('f1_trunk'))
     mass_nodes = []
     for i in range(len(MASSES)):
         img, m = TA[f'f1_mass{i}']
@@ -1232,7 +1281,7 @@ def build():
     # sarkan yaprak demetleri (kütle kenarları)
     for j, (mi, sx_, sy_, a_) in enumerate([(8, -350, 480, 70), (9, 0, 500, 50), (16, 1960, 600, -20), (17, 2090, 630, -40),
                                            (15, 1800, 560, 10), (14, 1610, 540, 20), (13, 1420, 515, 30), (12, 1180, 500, 25),
-                                           (8, 916, 508, 48), (8, 958, 516, 30), (8, 1010, 520, 62), (7, 846, 500, 72), (9, 1096, 520, 50)]):
+                                           (8, 916, 508, 48), (8, 958, 516, 30), (8, 1010, 520, 62), (7, 846, 500, 72), (12, 1080, 508, 62), (13, 1112, 506, 30), (14, 1303, 519, 40)]):
         img, m = TA[f'f1_mass{mi}']
         mn = mass_nodes[mi]; ox_, oy_ = m['o']
         mn.children.append(Node(sprig_imgs[j % 4], anchor=(6 * 1.3, 8 * 1.3), pos=((sx_ - ox_) * TK, (sy_ - oy_) * TK), scale=TK / 1.3,
@@ -1301,7 +1350,7 @@ def build():
         perch = perch_of(px)
         cx_, cy_, z_ = cam(t_in)
         sy_p = 960 + (perch[1] - cy_) * z_                              # konma noktasının o anki ekran y'si
-        start = (cx_ + (1165.0 - 540.0) / z_, cy_ + (sy_p - 55.0 - 960.0) / z_)   # kadraj dışı (ekran x 1165), biraz yukarıda
+        start = (cx_ + (BIRD_ARC[bi][2] - 540.0) / z_, cy_ + (sy_p - BIRD_ARC[bi][0] - 960.0) / z_)   # kadraj dışı (sağ), yukarıda
         bough.children.append(_bird_node(birdimgs, bi, perch, t_in, t_land, start, t_peck))
     tree.children.append(bough)
     L.append(tree)
@@ -1387,8 +1436,23 @@ def build():
         Node(bbody, anchor=(bbody.size[0] / 2, bbody.size[1] / 2), pos=(0, 0), scale=1 / BFK)]))
     return F1Shot(T0, T1, Camera(cam, ref=REF), L, bg=(40, 60, 70))
 
-# ---- kuşlar: (konma x'i, kalkış, konma, ilk gagalama) — ikisi de 63.70'ten sonra kadraj dışından girer, 64.3'ten önce konar
-BIRDS = [(1084.0, 63.72, 64.26, 64.78), (1212.0, 63.80, 64.22, 64.55)]
+# ---- kuşlar: (konma x'i, giriş, konma, ilk gagalama) — ikisi de 63.70'ten sonra sağdan girer, süzülüp yavaşlayarak konar
+BIRDS = [(1084.0, 63.72, 64.62, 65.05), (1212.0, 63.80, 64.56, 64.88)]
+BIRD_ARC = [(130.0, 18.0, 1150.0), (66.0, 2.0, 1185.0)]    # (girişte konma noktasından yükseklik, yayın karnı, giriş x'i): ekran px / dünya px / ekran px
+FLY_B, FLY_VE = 0.42, 0.16                  # yolun ilk %42'si eşit hız, sonra yavaşlama; konma anındaki hız payı
+def fly_e(u):
+    """uçuş yolu payı: eşit hız, ardından doğrusal yavaşlama (konarken hız ~%16)"""
+    f = lambda u: u if u <= FLY_B else u - (1 - FLY_VE) * (u - FLY_B) ** 2 / (2 * (1 - FLY_B))
+    return f(clamp(u)) / f(1.0)
+FOLD = 0.14
+def flap(t, t_in, t_land):
+    """kanat açıklığı (+1 yukarı, −1 aşağı): kanat çırpışı, süzülüş, konarken yukarı açılıp fren"""
+    u = (t - t_in) / (t_land - t_in)
+    beat = math.cos(2 * math.pi * (t - t_in) / 0.27)
+    glide = 0.62 + 0.10 * math.sin(2 * math.pi * (t - t_in) / 0.5)
+    a = beat * (1 - float(smooth(0.42, 0.56, u))) + glide * float(smooth(0.42, 0.56, u))
+    a = lerp(a, 1.0, float(smooth(0.74, 0.88, u)))
+    return lerp(a, 0.1, float(smooth(t_land, t_land + FOLD, t)))          # konunca kanat iner ve katlanır
 BS = 1.25                                   # kuş boyu (dünya birimi / sprite K birimi)
 PECK_PER, PECK_W, PECK_A = 1.05, 0.36, 30.0
 PECK_PK = PECK_PER * PECK_W / 2             # vuruşun tepesine kadar geçen süre
@@ -1470,18 +1534,20 @@ def _bird_node(im, bi, perch, t_in, t_land, start, t_peck):
         if t >= t_land:
             hop = 5 * math.sin(math.pi * clamp((t - t_land) / 0.18)) * (t < t_land + 0.18)
             return (perch[0], perch[1] - hop)
-        s_ = clamp((t - t_in) / (t_land - t_in)); e = 1 - (1 - s_) ** 1.6
-        return (lerp(start[0], perch[0], e), lerp(start[1], perch[1], e) + 16 * math.sin(math.pi * e))
-    def flying(t): return t_in <= t < t_land + 0.08
-    def perched(t): return t >= t_land + 0.08
+        e = fly_e((t - t_in) / (t_land - t_in))
+        return (lerp(start[0], perch[0], e), lerp(start[1], perch[1], e) + BIRD_ARC[bi][1] * math.sin(math.pi * e ** 1.3))
+    def flying(t): return t_in <= t < t_land + FOLD
+    def perched(t): return t >= t_land + FOLD
     def wing_vis(ph):
         def v(t):
             if not flying(t): return False
-            if t > t_land - 0.12: return ph == 0            # konarken kanatlar açık (fren)
-            return int((t - t_in) / 0.05) % 3 == ph
+            a = flap(t, t_in, t_land)
+            return ph == (0 if a > 0.3 else 2 if a < -0.3 else 1)
         return v
+    def wing_sy(ph):
+        return (lambda t: 1.0) if ph == 1 else (lambda t: 0.35 + 0.65 * abs(flap(t, t_in, t_land)))
     def body_rot(t):
-        tilt = -6.0 + 14.0 * float(smooth(t_land - 0.16, t_land, t)) - 8.0 * float(smooth(t_land, t_land + 0.28, t))
+        tilt = -15.0 + 31.0 * float(smooth(t_land - 0.34, t_land - 0.04, t)) - 16.0 * float(smooth(t_land - 0.02, t_land + 0.3, t))
         return tilt - PECK_BODY * peck_amt(t, t_peck)
     def head_rot(t):
         return -PECK_HEAD * peck_amt(t, t_peck) - 7 * math.sin(2 * math.pi * (t + bi * 0.9) / 2.3) * idle_w(t, t_peck)
@@ -1491,6 +1557,7 @@ def _bird_node(im, bi, perch, t_in, t_land, start, t_peck):
             Node(im['wing_fold'], anchor=(0, 0), pos=(0, 0), visible=perched),
             Node(im['head'], anchor=(20 * k, 24 * k), pos=(16 * k, 14 * k), rot=head_rot)]
     for ph, nm in enumerate(('up', 'mid', 'dn')):
-        kids.append(Node(im['wing_' + nm], anchor=(40 * k, 36 * k), pos=(34 * k, 18 * k), visible=wing_vis(ph)))
+        kids.append(Node(im['wing_' + nm], anchor=(40 * k, 36 * k), pos=(34 * k, 18 * k), visible=wing_vis(ph), sy=wing_sy(ph)))
+        kids.insert(ph, Node(im['wing_' + nm], anchor=(40 * k, 36 * k), pos=(27 * k, 16 * k), scale=0.88, rot=-9, visible=wing_vis(ph), sy=wing_sy(ph)))      # uzak kanat (gövdenin arkasında)
     return Node(None, anchor=(28 * k, 43 * k), pos=pos, rot=body_rot, scale=BS / k,
                 visible=lambda t: t >= t_in, children=kids, name=f'bird{bi}')

@@ -1068,30 +1068,45 @@ def _far_hills():
     return rgba_img(lay)
 
 def _cloud(w, h, seed):
-    """akşam bulutu: ince, uzun; gövde lavanta-çivit, alt kenarı gül ışıklı (ışık sağdan, ufuktan)"""
+    """akşam bulutu: üst üste binen 3–4 yassı, yatık tül; boyları ve tepeleri düzensiz, iki ucu incelerek sivrilir.
+    Üstü çivit-lavanta (gece), altı ufuktan gelen gül/şeftali ışıkta; tabanı ve uçları taneyle göğe erir (düz kesik yok)"""
     rng = np.random.default_rng(seed)
-    s = Sheet(w, h)
-    fs = []
-    base_y = h * 0.72
-    xs = np.linspace(w * 0.1, w * 0.9, 7)
-    for i, x in enumerate(xs):
-        rr = h * (0.22 + 0.2 * math.sin(math.pi * (i + 0.5) / 7)) * (0.8 + 0.4 * rng.random())
-        fs.append(ellipse(x, base_y - rr * 0.45, rr * 1.9, rr))
-    fs.append(poly([(w * 0.04, base_y), (w * 0.96, base_y), (w * 0.9, base_y - h * 0.1), (w * 0.1, base_y - h * 0.1)]))
-    A = mask_from(many(*fs), h, w)
-    A[int(base_y) + 1:] = 0
-    yy = np.arange(h, dtype=np.float32)[:, None] * np.ones((1, w))
-    xx = np.arange(w, dtype=np.float32)[None, :] * np.ones((h, 1))
-    t = np.clip((yy - h * 0.3) / (base_y - h * 0.3), 0, 1) * (0.55 + 0.45 * xx / w)
-    lay = grain_paint(A, mix('indigo', 'lav', 0.5), t=1 - t, sh=None, hi=None, seed=seed)
-    m = (noise_raw(h, w, 1, seed) < smooth(0.45, 1.0, t)) & (A > 0.4)
-    lay[m, :3] = col('g_rim')
-    m2 = (noise_raw(h, w, 2, seed) < smooth(0.8, 1.0, t) * 0.3) & (A > 0.4)
-    lay[m2, :3] = col('peach')
-    return rgba_img(lay)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    A = np.zeros((h, w), np.float32); T = np.zeros((h, w), np.float32)
+    n = 4 if w > 420 else 3
+    for j in range(n):
+        if j == 0: x0, x1 = 0.02 * w, w * (0.80 + 0.12 * rng.random())            # ana gövde
+        else:
+            L_ = w * (0.34 + 0.30 * rng.random()); x0 = (w - L_) * min(1.0, (j - 0.7 + 0.5 * rng.random()) / (n - 1)); x1 = min(w * 0.985, x0 + L_)
+        cy = h * (0.60 + (0.0 if j == 0 else (-0.17, 0.15, -0.05)[(j - 1) % 3] + 0.05 * (rng.random() - 0.5)))
+        th = h * (0.30 if j == 0 else 0.17 + 0.07 * rng.random())
+        u = np.clip((xx - x0) / (x1 - x0), 0, 1)
+        pk = 0.36 + 0.3 * rng.random()                                         # tepe merkezden kaçık
+        p, q = 1.5 * pk / 0.5, 1.5 * (1 - pk) / 0.5
+        env = (np.maximum(u, 1e-6) / pk) ** p * (np.maximum(1 - u, 1e-6) / (1 - pk)) ** q
+        hump = np.zeros_like(u)                                                # yumuşak, birbirine binen kabarmalar
+        for _ in range(6):
+            c_, s_ = rng.random(), 0.05 + 0.10 * rng.random()
+            hump = np.maximum(hump, (0.55 + 0.45 * rng.random()) * np.exp(-((u - c_) / s_) ** 2))
+        ph = rng.random(2) * 6.28
+        top = cy - th * env * (0.62 + 0.52 * hump + 0.05 * np.sin(xx / 13.0 + ph[0]))
+        bot = cy + th * 0.42 * env * (1 + 0.25 * np.sin(xx / (w * 0.07) + ph[1])) + 0.8 * env
+        thick = np.maximum(bot - top, 1e-3)
+        v = np.clip((yy - top) / thick, 0, 1)
+        a = np.clip(np.minimum(yy - top, bot - yy) + 0.5, 0, 1) * smooth(0.8, 3.2, thick)
+        dis = smooth(0.60, 1.0, v) * 0.85 + smooth(9.0, 2.0, thick) * 0.55      # taban ve uçlar taneyle erir
+        a = a * (noise_raw(h, w, (seed + j) % 4, seed * 3 + j) >= dis)
+        T = np.where(a > 0.5, v, T); A = np.maximum(A, a)
+    warm = 0.45 + 0.55 * xx / w
+    out = np.empty((h, w, 3), np.float32); out[:] = mix('indigo', 'lav', 0.36)
+    out[noise_raw(h, w, 0, seed + 11) < smooth(0.50, 0.0, T) * 0.75] = mix('night', 'indigo', 0.75)
+    out[noise_raw(h, w, 1, seed + 12) < smooth(0.34, 0.80, T) * 0.85 * warm] = mix('plum', 'rose', 0.55)
+    out[noise_raw(h, w, 2, seed + 13) < smooth(0.62, 1.0, T) * 0.55 * warm] = mix('rose', 'peach', 0.45)
+    out = cv2.GaussianBlur(out, (0, 0), 0.45)
+    return rgba_img(np.dstack([out, cv2.GaussianBlur(A, (0, 0), 0.5)]))
 
-CLOUDS = [(60, 150, 480, 42, 11, 14.0), (700, 205, 400, 34, 12, 18.0), (-120, 238, 330, 26, 13, 16.0), (-520, 200, 360, 30, 14, 15.0),
-          (900, 120, 420, 38, 15, 12.0)]           # kaçış noktasının hemen üstünde bulut yok (göz ufka çekilmesin)
+CLOUDS = [(40, 142, 560, 78, 11, 14.0), (690, 200, 430, 60, 12, 18.0), (-110, 236, 360, 46, 13, 16.0), (-520, 200, 380, 54, 14, 15.0),
+          (715, 104, 460, 66, 15, 12.0)]           # kaçış noktasının hemen üstünde bulut yok (göz ufka çekilmesin)
 
 # ------------------------------------------------------------------ meyve ağacı (taç kümeleri, gövde), fener ışığı katmanı, meyveler
 TREE_RES = 220.0                       # px / metre
@@ -1626,7 +1641,7 @@ class GShot(Shot):
         super().__init__(T0, T1, Camera(cam_report, ref=(0.0, 960.0)), [])
         self.sky = np.asarray(cached('g_sky', _sky).convert('RGB'), np.float32)
         self.hills = Spr(cached('g_hills', _far_hills), anchor=(0, 0))
-        self.clouds = [(Spr(cached(f'g_cloud{i}', lambda w=w, h=h, i=i: _cloud(w, h, 60 + i))), x, y, sp)
+        self.clouds = [(Spr(cached(f'g_cloudv2_{i}', lambda w=w, h=h, i=i: _cloud(w, h, 60 + i))), x, y, sp)
                        for i, (x, y, w, h, sd, sp) in enumerate(CLOUDS)]
         self.trees = [tree_assets(i) for i in range(3)]
         self.tspr = []

@@ -1600,7 +1600,7 @@ MTREES = [  # çayırdaki ağaçlar (dünya tabanı), yarıçap, tohum, tür
     (-60.0, 190.0, 70.0, 1, 'round'), (40.0, 40.0, 40.0, 2, 'bloom'), (1010.0, 120.0, 64.0, 3, 'round'), (1110.0, 330.0, 58.0, 4, 'dark'),
     (930.0, -40.0, 48.0, 5, 'olive'), (-120.0, 520.0, 58.0, 6, 'dark'), (1150.0, 760.0, 62.0, 7, 'round'), (-150.0, 1000.0, 66.0, 8, 'olive'),
     (150.0, 230.0, 30.0, 9, 'olive'), (60.0, 400.0, 22.0, 10, 'bloom'), (-10.0, 700.0, 44.0, 11, 'round'), (1092.0, 556.0, 46.0, 12, 'bloom'),
-    (1030.0, 930.0, 50.0, 13, 'dark'), (860.0, 170.0, 40.0, 14, 'olive'), (250.0, 70.0, 52.0, 15, 'dark'),
+    (1030.0, 930.0, 50.0, 13, 'moss'), (860.0, 170.0, 40.0, 14, 'olive'), (250.0, 70.0, 52.0, 15, 'dark'),
     # açılış karesinin sağ üst çeyreği: küçük bir koru (iki ağaç ve çiçekli bir çalı)
     (520.0, 120.0, 60.0, 16, 'round'), (602.0, 40.0, 42.0, 17, 'bloom'), (455.0, 10.0, 34.0, 18, 'olive'),
 ]
@@ -1645,6 +1645,7 @@ def mtree_img(r, sd, kind):
 def _mtree_raw(r, sd, kind):
     if kind == 'bloom': return _bloom_crown(r, sd)
     if kind == 'olive': return _big_crown(r, sd, base='leaf2', lit=cn('olive'), sh='petrol', sh2='petrol', hi='gold')
+    if kind == 'moss': return _big_crown(r, sd, base=mix('leaf2', 'emerald', 0.5), lit=mix('emerald', 'mustard', 0.34), sh='petrol', sh2='petrol', hi='mustard')
     if kind == 'dark': return _big_crown(r, sd, base='petrol', lit='leaf2', sh='petrol', sh2=cn('shade'), hi='emerald')
     return _big_crown(r, sd)
 # ------------------------------------------------------------------ döngüler: dünya-sabit taneli kaplamalar (her karede yeniden rastgele DEĞİL)
@@ -1792,17 +1793,20 @@ def pw2s(wx, wy, t):
     return w2s(1.0, wx, MAN[1] + (wy - MAN[1]) * gplane(t), t)
 
 # ------------------------------------------------------------------ ön plan (alt bölüm; mana bandının DIŞINDA)
-def _butterfly(open_):
-    s = Sheet(70, 56); cx, cy = 35, 28
-    if open_:
-        s.shape(ellipse(cx - 14, cy - 6, 14, 12), 'mustard', sh='coral', hi='cream', seed=90, tk=dict(r=5), hi_amt=0.5)
-        s.shape(ellipse(cx + 14, cy - 6, 14, 12), 'mustard', sh='coral', hi='cream', seed=91, tk=dict(r=5), hi_amt=0.5)
-        s.shape(ellipse(cx - 10, cy + 8, 9, 8), 'coral', tone=None, sh=cn('madder'), seed=92)
-        s.shape(ellipse(cx + 10, cy + 8, 9, 8), 'coral', tone=None, sh=cn('madder'), seed=93)
-    else:
-        s.shape(poly([(cx, cy), (cx - 6, cy - 20), (cx + 2, cy - 22), (cx + 4, cy)]), 'mustard', tone=None, sh='coral', seed=94)
-        s.shape(poly([(cx, cy + 2), (cx - 4, cy + 12), (cx + 3, cy + 12)]), 'coral', tone=None)
-    s.shape(ellipse(cx, cy, 2.6, 10), 'deep', tone=None)
+def _bfly_wing():
+    """tek (sol) kanat, kökü sağ kenarda; A'daki kelebeğin aynısı"""
+    w, h = 36, 42
+    s = Sheet(w, h)
+    up = path([((w - 1, 19), (w - 11, 5), (9, 0), (4, 9)), ((4, 9), (1, 17), (15, 21), (w - 1, 21))])
+    lo = path([((w - 1, 22), (23, 23), (9, 31), (13, 38)), ((13, 38), (19, 41), (29, 33), (w - 1, 25))])
+    s.shape(poly(up), 'mustard', sh='coral', hi='cream', seed=880, tk=dict(r=6), hi_amt=0.4)
+    s.shape(poly(lo), 'coral', sh=cn('madder'), seed=881, tk=dict(r=5))
+    s.shape(ellipse(10, 10, 3.2, 3.2), 'cream', tone=None)
+    return s.img()
+
+def _bfly_body():
+    s = Sheet(10, 28)
+    s.shape(ellipse(5, 14, 2.6, 10), 'deep', tone=None)
     return s.img()
 
 def _meta_cached(name, fn):
@@ -1919,14 +1923,15 @@ def build():
             return 0.0 if a0 == 0 else a0 * math.sin(2 * math.pi * t / (2.3 + (i % 5) * 0.3) + i * 1.7) - a1 * gust(x, y, t) - 1.0
         L.append(Node(im, anchor=(im.width / 2, im.height - (6 if nm[0] == 'r' else 2)), pos=ppos((x, y)), rot=wv, scale=sc_ / CK))
     L.append(PNode(None, hook=GrassWind().hook, name='grass_wind'))
-    bf = [cached('f2_bfly_o', lambda: _butterfly(True)), cached('f2_bfly_c', lambda: _butterfly(False))]
+    wing = cached('f2_bwing', _bfly_wing); bbody = cached('f2_bbody', _bfly_body); bw, bh = wing.size
     for k_, (x0, y0, per) in enumerate([(300.0, 1690.0, 7.4), (800.0, 1740.0, 8.6)]):
         def bpos(t, x0=x0, y0=y0, per=per, k_=k_):
             a_ = 2 * math.pi * (t - T0) / per + k_ * 2.0
             wx, wy = ppos((x0, y0))(t)
             return (wx + 100 * math.sin(a_) + 20 * math.sin(3.1 * a_), wy - 40 - 26 * math.sin(2 * a_ + 0.5) - 9 * math.sin(5.3 * a_))
-        for m_, img in enumerate(bf):
-            L.append(Node(img, anchor=(img.width / 2, img.height / 2), pos=bpos, scale=0.55,
-                          rot=lambda t, per=per, k_=k_: 14 * math.cos(2 * math.pi * (t - T0) / per + k_ * 2.0),
-                          visible=lambda t, m_=m_, k_=k_: int((t - T0) * 9 + k_ * 0.5) % 2 == m_))
+        # kanat eni sürekli değişir, hiç %28'in altına inmez (yanıp sönme yok)
+        flap = lambda t, k_=k_: 0.28 + 0.72 * abs(math.cos(math.pi * (t - T0) / 0.36 + k_))
+        L.append(Node(None, pos=bpos, rot=lambda t, per=per, k_=k_: 14 * math.cos(2 * math.pi * (t - T0) / per + k_ * 2.0), scale=0.55, children=[
+            Node(wing, anchor=(bw, bh / 2), sx=flap), Node(wing, anchor=(bw, bh / 2), sx=(lambda t, f=flap: -f(t))),
+            Node(bbody, anchor=(bbody.width / 2, bbody.height / 2))]))
     return F2Shot(T0, T1, Camera(cam, ref=REF), L, bg=(24, 70, 60))

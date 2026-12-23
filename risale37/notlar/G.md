@@ -7,3 +7,4 @@
   - Kamera: itme %0.6 -> %3, çekiliş tepesi %24/sn, 87.5'te %7, son saniyede %1.5.
   - DURUM: BİTTİ. Son ölçüm: hareketli %87, yakınlaşma 2.21, yerel %5.32, durgun %0; previews/g_prev.mp4 (sonrasında yalnız kuş çıkışı ve çalı dibi otu ince ayarı).
   - Araçlar: scratchpad g_bitir/ (chk.py: delik/bant/göğüs-ufuk ölçümü; q4.py: hızlı 4 fps dinamiklik; r.sh: montaj).
+- 23 Ara, son denetim: gök bulutları yeniden (`_cloud`, g_cloudv2_*): 3–4 örtüşen yassı tül, sivri uç, taneyle eriyen taban, altı gül/şeftali; sonuncusu sola alındı (son karede uç gibi kalmasın).

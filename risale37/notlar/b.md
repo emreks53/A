@@ -5,3 +5,4 @@
 - Ölçüm (previews/b_prev.mp4): kamera %100 | yakınlaşma 5.93 | kayma 4.64 | yerel %5.40 | durgun %0. check_events temiz, delik 0, bant ort 72 / std 1–2.
 - Tek ağaç yenilendi: LT_* (sağ yarı kalktı, sağa uzun dal), tree_build'de gövde+dal tek biçim. AYNISI shots/shot_a.py'de; iki dosyadaki LT_* birebir aynı tutulmalı (değişince a2_lt_* ve b2_lt_* silinir).
 - A yeni ağaçla yeniden ölçüldü: yerel %6.15, kapı ve check_events temiz. segs/t_A.mp4 bu değişiklikten ÖNCEki A'dır; yeniden üretilmeli.
+- SON DENETİM (23 Aralık): BAS (252,1044), sepet ve iki elma figürden sonra çizilir (A ile aynı). Yeni bulut (b2_cloudb*) ve gelincik (b2_fflb*).
