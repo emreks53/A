@@ -149,9 +149,10 @@
   color: var(--kalem-3);
   opacity: 1;
 }
+/* (Safari'nin kendi silme simgesi appearance: none ile kalkmaz, bizimkinin yanında ikinci bir simge kalırdı) */
 .kenz__ara-kutu::-webkit-search-cancel-button,
 .kenz__ara-kutu::-webkit-search-decoration {
-  -webkit-appearance: none;
+  display: none;
 }
 .kenz__ara-kutu:focus-visible,
 .kenz__ara-kutu:focus {

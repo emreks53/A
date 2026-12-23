@@ -71,7 +71,7 @@ describe('ara', () => {
     expect(n.kesit!.map((p) => p.metin).join('')).not.toMatch(/[؀-ۿ]/);
   });
 
-  it('kesit en alakalı yerdendir; devamı varsa "…" ile biter, vurgular sorgu kelimeleridir', () => {
+  it('kesit en alakalı yerdendir; devamı varsa "…" ile biter, vurgular (noktalamasız) sorgu kelimeleridir', () => {
     const uzun: Metinler = {
       namaz: [
         { t: 0, metin: Array.from({ length: 40 }, (_, i) => `kelime${i}`).join(' ') + '.' },
@@ -93,10 +93,10 @@ describe('ara', () => {
     };
     const v = [VIDEOLAR[0]];
     const vurgu = (q: string) => ara(q, v, m)[0]?.kesit?.filter((p) => p.vurgu).map((p) => p.metin) ?? [];
-    expect(vurgu('hikmet')).toEqual(['dârü’l-hikmettir.']);
-    expect(vurgu('hikmeti')).toEqual(['dârü’l-hikmettir.']);
+    expect(vurgu('hikmet')).toEqual(['dârü’l-hikmettir']);
+    expect(vurgu('hikmeti')).toEqual(['dârü’l-hikmettir']);
     expect(vurgu('dünyada')).toEqual(['dünya']);
-    expect(vurgu('tanımak')).toEqual(['tanıttırıyorlar.']);
+    expect(vurgu('tanımak')).toEqual(['tanıttırıyorlar']);
     // "re" ek değil: "pencere" "pençe"yi bulmaz
     expect(ara('pencere', v, m)).toEqual([]);
   });
@@ -113,17 +113,17 @@ describe('ara', () => {
     };
     const v = [VIDEOLAR[0]];
     const vurgu = (q: string) => ara(q, v, m)[0]?.kesit?.filter((p) => p.vurgu).map((p) => p.metin) ?? [];
-    expect(vurgu('bilmek')).toEqual(['Bilir,', 'biliyor,', 'bilgisi']);
-    expect(vurgu('sevmek')).toEqual(['sevgi', 'sevdi.']);
-    expect(vurgu('gitmek')).toEqual(['Gidiyor,', 'gitti.']);
-    expect(vurgu('okumak')).toEqual(['Okur,', 'okuyor.']);
+    expect(vurgu('bilmek')).toEqual(['Bilir', 'biliyor', 'bilgisi']);
+    expect(vurgu('sevmek')).toEqual(['sevgi', 'sevdi']);
+    expect(vurgu('gitmek')).toEqual(['Gidiyor', 'gitti']);
+    expect(vurgu('okumak')).toEqual(['Okur', 'okuyor']);
     expect(ara('aramak', v, m)).toEqual([]);
     expect(ara('parmak', v, { namaz: [{ t: 0, metin: 'Parlak para.' }] })).toEqual([]);
     // olumsuz, yeterlik, istek biçimleri de
     const b: Metinler = { namaz: [{ t: 0, metin: 'Bilmiyor, bilebilir, bilemez, bilemiyor, bilelim, bilsinler. Okumuyor, okusun; arasını.' }] };
     const vb = (q: string) => ara(q, v, b)[0]?.kesit?.filter((p) => p.vurgu).map((p) => p.metin) ?? [];
-    expect(vb('bilmek')).toEqual(['Bilmiyor,', 'bilebilir,', 'bilemez,', 'bilemiyor,', 'bilelim,', 'bilsinler.']);
-    expect(vb('okumak')).toEqual(['Okumuyor,', 'okusun;']);
+    expect(vb('bilmek')).toEqual(['Bilmiyor', 'bilebilir', 'bilemez', 'bilemiyor', 'bilelim', 'bilsinler']);
+    expect(vb('okumak')).toEqual(['Okumuyor', 'okusun']);
     expect(ara('aramak', v, b)).toEqual([]);
     expect(ara('kalmak', v, { namaz: [{ t: 0, metin: 'Kaleme aldı.' }] })).toEqual([]);
     // yalnız yumuşayan fiiller yumuşar (git → gidiyor; sap → "sabır", kat → "kadar" değil)

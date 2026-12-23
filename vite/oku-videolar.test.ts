@@ -278,7 +278,7 @@ describe('Kenz araması (gerçek videolar ve metinler)', () => {
     expect(vurgular('bilmek').some((w) => /^billah/i.test(w))).toBe(false);
     expect(vurgular('sevmek').some((w) => /^sevap/i.test(w))).toBe(false);
     expect(ilk('girmek')).toEqual(['enbiya-ve-evliyaya-muhabbet']);
-    expect(vurgular('vermek')).toContain('vermiyor,');
+    expect(vurgular('vermek')).toContain('vermiyor');
     expect(vurgular('katmak').some((w) => /^kad/i.test(w))).toBe(false);
     expect(vurgular('sapmak').some((w) => /^sab/i.test(w))).toBe(false);
     expect(vurgular('gayret')).toEqual(['gayret']);

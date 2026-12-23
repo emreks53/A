@@ -83,7 +83,8 @@ export function kart(v: Video, s: KartSecenek = {}): HTMLAnchorElement {
   else img.dataset.src = gorsel;
   img.alt = '';
   img.loading = 'lazy';
-  img.decoding = 'async';
+  // Arama sonuçları her harfte yeniden kurulur: kapakları yazıyla aynı karede çizilsin, göz kırpmasın
+  img.decoding = s.hemen ? 'sync' : 'async';
   img.width = 396;
   img.height = 704;
   const sure = el('span', 'kart__sure');

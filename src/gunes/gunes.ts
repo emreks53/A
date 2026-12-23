@@ -147,7 +147,8 @@ export function kuranKur(): HTMLElement {
   mushaf.alt = '';
   mushaf.width = 415;
   mushaf.height = 559;
-  mushaf.decoding = 'async';
+  // Rafla aynı karede çizilsin (async'te Safari önce rafı gösterir, Kur'an bir an sonra belirirdi)
+  mushaf.decoding = 'sync';
   mushaf.draggable = false;
   kuran.append(el('span', 'gunes__nur'), mushaf);
   return kuran;

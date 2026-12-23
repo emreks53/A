@@ -234,6 +234,7 @@ function kesitKur(kelimeler: Kelime[], eslesmeler: Int8Array, bolutler: Bolut[])
   const son = Math.min(kelimeler.length, bas + PENCERE);
   const kesit: KesitParcasi[] = [];
   const ekle = (metin: string, vurgu: boolean) => {
+    if (!metin) return;
     const onceki = kesit[kesit.length - 1];
     if (onceki && onceki.vurgu === vurgu) onceki.metin += metin;
     else kesit.push({ metin, vurgu });
@@ -242,7 +243,16 @@ function kesitKur(kelimeler: Kelime[], eslesmeler: Int8Array, bolutler: Bolut[])
   if (!cumleBasi(bas)) ekle('… ', false);
   for (let i = bas; i < son; i++) {
     if (i > bas) ekle(' ', false);
-    ekle(kelimeler[i].yazi, eslesmeler[i] >= 0);
+    const { yazi } = kelimeler[i];
+    if (eslesmeler[i] < 0) {
+      ekle(yazi, false);
+      continue;
+    }
+    // vurgu kelimenin kendisidir; başındaki ve sonundaki noktalama ("hasta,") dışarıda kalır
+    const [, on, kelime, art] = /^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/su.exec(yazi)!;
+    ekle(on, false);
+    ekle(kelime, true);
+    ekle(art, false);
   }
   // devamı varsa (cümle bitmiyorsa) sonda "…"
   if (son < kelimeler.length && !CUMLE_SONU.test(kelimeler[son - 1].yazi)) ekle(' …', false);
