@@ -41,6 +41,11 @@ def sp_gul_bas(s, seed, res=2.5):
     return onbellek(f'gulbas_{s}_{seed}', lambda: parca(lambda k: gul(k, 0, 0, s, sapli=False, seed=seed),
                                                         -0.85 * s, -1.25 * s, 0.85 * s, 0.4 * s, res, (0, -0.45 * s), seed))
 
+def sp_gul_kisa(s, seed, res=3.0):
+    """uzak sıralardaki gül: kısa saplı, iki yapraklı; pivot sap dibi (baş 1.5 s yukarıda)"""
+    return onbellek(f'gulkisa_{s}_{seed}', lambda: parca(lambda k: gul(k, 0, 0, s, seed=seed, sap=1.05),
+                                                         -1.2 * s, -2.4 * s, 1.2 * s, 2, res, (0, 0), seed))
+
 def sp_cit(L, h, seed, res=1.5):
     return onbellek(f'cit4_{L}_{h}_{seed}', lambda: parca(lambda k: cit(k, 0, L, 0, h, seed=seed), -14, -h * 1.12 - 6, L + 14, 2, res, (0, 0), seed))
 
@@ -127,9 +132,9 @@ def guvercin_suru(kat, t0, t1, yol_fn, n=3, sc=1.0, seed=0, flip=False, ara=0.18
         d.ekle(Dugum(k2, x=-2, y=-4, rot=kan2), Dugum(g), Dugum(k1, x=-2, y=-4, rot=kan))
         kat.ekle(d)
 
-def gul_acilisi(kat, t0, x, y, s=14, seed=0, kok=False, sapli=False, dur=0.15):
+def gul_acilisi(kat, t0, x, y, s=14, seed=0, kok=False, sapli=False, dur=0.15, kisa=False):
     """gül belirişi: küçük öğe, 0.15 sn'de ölçeklenip hafifçe taşar ve oturur; sonra hafif salınır"""
-    sp = sp_cicek('gul', s, seed % 3 + 30) if sapli else sp_gul_bas(s, seed % 4)
+    sp = sp_gul_kisa(s, seed % 4) if kisa else sp_cicek('gul', s, seed % 3 + 30) if sapli else sp_gul_bas(s, seed % 4)
     r = np.random.default_rng(seed)
     faz = r.random()
     kat.ekle(Dugum(sp, x=x, y=y, t0=t0, sc=lambda t: pop(t, t0, dur, 0.13),

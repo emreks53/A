@@ -53,6 +53,8 @@ def tac_kapi(k, cx, G, seed=0):
     x0, x1, y0 = cx - PW / 2, cx + PW / 2, G - PH
     govde = yol([(x0, y0), (x1, y0), (x1, G), (x0, G)])
     k.beyaz_boya(govde, 'dikey', vurus_w=5, golge=(x0, x1))
+    for xx in (x0, x1):                              # beyaz gövde gökten, duvardan ve ardındaki beyaz kaideden ince altınla ayrılır
+        k.altin(yol([(xx, y0), (xx, G)], False), w=1.4)
     # taç
     mazgal_dizisi(k, x0 + 6, x1 - 6, y0, 44, n=9)
     kirmizi_bant(k, x0 - 6, x1 + 6, y0, 16)
@@ -348,7 +350,7 @@ def ev(k, x, by, w, h, cati='#B5553C', r=None):
         wx = x + (i + 0.5) * w / max(1, int(w / 22))
         kemer_pencere(k, wx, by - h * 0.3, max(3, w * 0.1), h * 0.32, cerceve=None)
 
-def kucuk_cami(k, cx, by, s, seed=0):
+def kucuk_cami(k, cx, by, s, seed=0, kursun=('kursun', 'kursun_koyu')):
     w = 70 * s; h = 50 * s
     p = yol([(cx - w / 2, by), (cx + w / 2, by), (cx + w / 2, by - h), (cx - w / 2, by - h)])
     k.beyaz_boya(p, 'dikey', vurus_w=max(1.2, w * 0.06), golge=(cx - w / 2, cx + w / 2))
@@ -358,8 +360,8 @@ def kucuk_cami(k, cx, by, s, seed=0):
     d = skia.Path(); d.moveTo(cx - r, by - h - 5 * s)
     d.cubicTo(cx - r * 1.02, by - h - 5 * s - r * 0.8, cx - r * 0.5, by - h - 5 * s - r * 1.1, cx, by - h - 5 * s - r * 1.12)
     d.cubicTo(cx + r * 0.5, by - h - 5 * s - r * 1.1, cx + r * 1.02, by - h - 5 * s - r * 0.8, cx + r, by - h - 5 * s); d.close()
-    k.boya(d, 'kursun', mod='meridyen', vurus_w=max(1.2, r * 0.1), sapma=0.08, yogunluk=2.2, uzunluk=(2, 5),
-           isik=(cx - r, cx + r), koyu='kursun_koyu')
+    k.boya(d, kursun[0], mod='meridyen', vurus_w=max(1.2, r * 0.1), sapma=0.08, yogunluk=2.2, uzunluk=(2, 5),
+           isik=(cx - r, cx + r), koyu=kursun[1])
     k.altin(d, w=max(0.5, s * 0.9))
     alem(k, cx, by - h - 5 * s - r * 1.1, r * 0.55)
     kemer_pencere(k, cx, by - h * 0.15, w * 0.18, h * 0.55, cerceve='kirmizi')
@@ -370,7 +372,7 @@ def kucuk_cami(k, cx, by, s, seed=0):
     k.altin(g, w=0.6)                                # gövdenin altını önce: şerefenin içinden geçmez
     k.doldur(yol([(mx - mw * 0.8, by - mh * 0.62), (mx + mw * 0.8, by - mh * 0.62), (mx + mw * 0.7, by - mh * 0.58), (mx - mw * 0.7, by - mh * 0.58)]), 'kirmizi')
     kl = yol([(mx - mw * 0.6, by - mh * 0.85), (mx + mw * 0.6, by - mh * 0.85), (mx, by - mh)])
-    k.boya(kl, 'kursun', mod='dikey', vurus_w=1, sapma=0.05, yogunluk=1.2, uzunluk=(2, 3))
+    k.boya(kl, kursun[0], mod='dikey', vurus_w=1, sapma=0.05, yogunluk=1.2, uzunluk=(2, 3))
     k.altin(kl, w=0.6)
 
 def tepe(k, x0, x1, by, h, renk='cimen', seed=0):
@@ -383,7 +385,7 @@ def tepe(k, x0, x1, by, h, renk='cimen', seed=0):
     p = yumusak_yol(pts, True, 0.4)
     k.boya(p, renk, mod='yatay', vurus_w=8, sapma=0.07, yogunluk=2.0, uzunluk=(4, 9), koyu='cimen_koyu', seyrek=0.05)
 
-def kasaba(k, x0, x1, by, s=1.0, seed=0, cami=True, cami_x=0.5, tepe_h=40):
+def kasaba(k, x0, x1, by, s=1.0, seed=0, cami=True, cami_x=0.5, tepe_h=40, kursun=('kursun', 'kursun_koyu')):
     r = np.random.default_rng(seed)
     tepe(k, x0 - 30 * s, x1 + 30 * s, by + tepe_h * 0.6, tepe_h * s, seed=seed)
     # arkada selviler
@@ -404,7 +406,7 @@ def kasaba(k, x0, x1, by, s=1.0, seed=0, cami=True, cami_x=0.5, tepe_h=40):
         w = r.uniform(34, 56) * s; h = r.uniform(26, 46) * s
         ev(k, x, by - abs(r.uniform(-4, 4)) * s, w, h, cati=['#B5553C', '#A94B35', '#C06A45'][int(r.integers(3))], r=r)
     if cami:
-        kucuk_cami(k, x0 + (x1 - x0) * cami_x, by, s, seed=seed)
+        kucuk_cami(k, x0 + (x1 - x0) * cami_x, by, s, seed=seed, kursun=kursun)
 
 # ---------------------------------------------------------------- hurma, çit, gül çalısı, göl
 def hurma(k, x, by, h, seed=0):

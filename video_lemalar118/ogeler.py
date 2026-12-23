@@ -194,13 +194,14 @@ def beyaz_gul(k, x, y, s, egim=0.0, seed=0, sapli=True, renk='beyaz'):
         else: sp.lineTo(px, py)
     k.cizgi(sp, 'kirmizi', w=max(0.5, s * 0.035))
 
-def gul(k, x, y, s, egim=0.0, seed=0, sapli=True, acilma=1.0):
-    """salavat gülü: pembe taçlı, koyu gül kırmızısı sarmallı (beyaz gülün kardeşi)"""
+def gul(k, x, y, s, egim=0.0, seed=0, sapli=True, acilma=1.0, sap=2.0):
+    """salavat gülü: pembe taçlı, koyu gül kırmızısı sarmallı (beyaz gülün kardeşi). sap: sap boyu (s katı)"""
     r = np.random.default_rng(seed)
     if sapli:
-        tx, ty = _sap(k, x, y, s * 2.0, egim, w=s * 0.1)
-        _yaprak(k, x, y - s * 0.35, s * 0.95, -math.pi / 2 - 0.85, s * 0.27, 'yaprak')
-        _yaprak(k, x, y - s * 0.6, s * 0.85, -math.pi / 2 + 0.8, s * 0.25, 'yaprak')
+        o = sap / 2.0; yb = 0.45 + 0.55 * o          # kısa sapta yapraklar da kısalır ve dibe iner
+        tx, ty = _sap(k, x, y, s * sap, egim, w=s * (0.1 if sap >= 2 else 0.13))
+        _yaprak(k, x, y - s * 0.35 * o, s * 0.95 * yb, -math.pi / 2 - 0.85, s * 0.27 * yb, 'yaprak')
+        _yaprak(k, x, y - s * 0.6 * o, s * 0.85 * yb, -math.pi / 2 + 0.8, s * 0.25 * yb, 'yaprak')
     else:
         tx, ty = x, y
     cx, cy = tx, ty - s * 0.45
@@ -246,8 +247,17 @@ def cimen_sprite(s, seed=0, res=2.0):
     return k.bitir(), (s * 0.7, s * 1.15)
 
 # ---------------------------------------------------------------- alem (hilal)
-def alem(k, x, y, s):
-    """(x,y) dip; s yükseklik"""
+def alem(k, x, y, s, hilal=1.0):
+    """(x,y) dip; s yükseklik. hilal > 1: çok küçük çizimlerde kısa saplı, iri hilal (uçları kaybolup çubuk gibi okunmasın)"""
+    if hilal > 1.0:
+        R = s * 0.17 * hilal; cy = y - s * 0.36 - R
+        k.altin(yol([(x - s * 0.04, y), (x + s * 0.04, y), (x + s * 0.035, y - s * 0.42), (x - s * 0.035, y - s * 0.42)]), dolgu=True)
+        k.altin(yumusak_yol([(x + math.cos(a) * s * 0.09, y - s * 0.17 + math.sin(a) * s * 0.10) for a in np.linspace(0, 6.28, 10, endpoint=False)]), dolgu=True)
+        o = skia.Path(); o.addCircle(x, cy, R)
+        i_ = skia.Path(); i_.addCircle(x, cy - R * 0.40, R * 0.80)
+        k.altin(skia.Op(o, i_, skia.PathOp.kDifference_PathOp), dolgu=True)
+        k.altin(yol([(x - s * 0.09, y + s * 0.02), (x + s * 0.09, y + s * 0.02), (x + s * 0.06, y - s * 0.05), (x - s * 0.06, y - s * 0.05)]), dolgu=True)
+        return
     k.altin(yol([(x - s * 0.03, y), (x + s * 0.03, y), (x + s * 0.025, y - s * 0.62), (x - s * 0.025, y - s * 0.62)]), dolgu=True)
     for yy, rr in [(y - s * 0.2, 0.085), (y - s * 0.4, 0.07)]:
         k.altin(yumusak_yol([(x + math.cos(a) * s * rr, yy + math.sin(a) * s * rr * 1.1) for a in np.linspace(0, 6.28, 10, endpoint=False)]), dolgu=True)
@@ -344,7 +354,7 @@ def kaide(k, x0, x1, by, h, pencere=3, seed=0):
         x = x0 + (i + 0.5) * (x1 - x0) / pencere
         kemer_pencere(k, x, by - h * 0.17, (x1 - x0) * 0.07, h * 0.52, cerceve='kirmizi')
 
-def minare(k, x, by, h, w, seed=0):
+def minare(k, x, by, h, w, seed=0, hilal=1.0):
     """örnek görseldeki gibi üç kademeli minare: gövde her şerefede biraz daralır; şerefe gövdenin önündedir (gövdenin altın çizgisi
     şerefenin içinden geçmez), altındaki altın konturlu konsol gövdeye doğru daralarak iner. by: taban; h, w: boy ve alt gövde eni"""
     y1, y2, ky = by - h * 0.46, by - h * 0.70, by - h * 0.835        # iki şerefenin tabanı (konsolun üstü) ve külahın tabanı
@@ -390,14 +400,14 @@ def minare(k, x, by, h, w, seed=0):
     k.altin(kp, w=ince * 1.1)
     bz = yol([(x - cw * 0.52, ky), (x + cw * 0.52, ky), (x + cw * 0.52, ky - bl), (x - cw * 0.52, ky - bl)])
     k.beyaz_boya(bz, 'yatay', vurus_w=max(1.2, w * 0.05)); k.altin(bz, w=ince)
-    alem(k, x, ky - bl - cw * 0.99, w * 1.36)
+    alem(k, x, ky - bl - cw * 0.99, w * 1.36, hilal)
 
-def ravza(k, cx, by, olcek=1.0, minare_sol=True, seed=0):
+def ravza(k, cx, by, olcek=1.0, minare_sol=True, seed=0, hilal=1.0):
     """Ravza-i Mutahhara: kaide + iki kat kasnak + Yeşil Kubbe (+ minare). by: kaide alt kenarı; olcek=1 → kaide genişliği 520"""
     s = olcek
     W = 520 * s
     if minare_sol:
-        minare(k, cx - W * 0.5 - 4 * s, by, 640 * s, 46 * s, seed=seed + 7)
+        minare(k, cx - W * 0.5 - 4 * s, by, 640 * s, 46 * s, seed=seed + 7, hilal=hilal)
     kaide(k, cx - W / 2, cx + W / 2, by, 105 * s, pencere=3, seed=seed)
     kasnak(k, cx, by - 105 * s - 9 * s, W * 0.86, 84 * s, pencere_n=13, seed=seed + 1)
     kasnak(k, cx, by - 105 * s - 9 * s - 84 * s, W * 0.76, 56 * s, pencere_n=13, seed=seed + 2)

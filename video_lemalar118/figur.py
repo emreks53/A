@@ -6,6 +6,7 @@ from motor import Sprite, parca, Dugum, klamp, smooth, lerp
 
 RES = 3.0
 CIZ = 1.3   # kontur kalınlığı
+KREM = '#DECFAF'   # iç entari (ön şerit)
 
 def _kontur(k, p, renk, w=CIZ, a=255):
     c = C(renk) if isinstance(renk, str) else renk
@@ -67,6 +68,11 @@ CUBBE = [(-8, -334), (-22, -330), (-32, -318), (-37, -296), (-37, -268), (-34, -
          (-52, -80), (-58, -30), (-60, -14), (-30, -10), (10, -10), (40, -11), (54, -14), (50, -50), (44, -120),
          (38, -190), (33, -236), (35, -262), (38, -288), (32, -314), (20, -328), (10, -334)]
 
+def _entari(k, p, vurus_w):
+    """iç entari: duvarın, sarığın beyazından ayrılan sıcak krem; koyuca kontur (beyaz duvarın önünde de cübbenin parçası olarak okunur)"""
+    k.boya(p, KREM, mod='dikey', vurus_w=vurus_w, sapma=0.035, yogunluk=1.6, uzunluk=(3, 7))
+    k.cizgi(p, ton(C(KREM), -0.45)[:3] + (225,), w=1.15)
+
 def govde(k, renk='civit', kusak='kusak', basrenk=None):
     p = yumusak_yol(CUBBE, True, 0.45)
     koyu = ton(C(renk), -0.28)
@@ -74,8 +80,7 @@ def govde(k, renk='civit', kusak='kusak', basrenk=None):
     en = yumusak_yol([(29, -234), (37, -234), (52, -16), (41, -12), (31, -120)], True, 0.3)
     k.boya(p, renk, mod='dikey', vurus_w=3.2, sapma=0.06, yogunluk=2.0, uzunluk=(4, 10), isik=(-50, 50))
     k.c.save(); k.c.clipPath(p, skia.ClipOp.kIntersect, True)      # şerit etek çizgisinde biter, altından diş gibi sarkmaz
-    k.beyaz_boya(en, yon='dikey', vurus_w=2.2)
-    k.cizgi(en, ton(C('entari'), -0.25)[:3] + (180,), w=0.9)
+    _entari(k, en, 2.2)
     k.c.restore()
     # dökümlü kıvrımlar
     for a, b, c_ in [((-22, -226), (-27, -120), (-34, -18)), ((-2, -226), (-3, -120), (-6, -14)), ((16, -226), (20, -120), (26, -14))]:
@@ -154,8 +159,7 @@ def govde_diz(k, renk='civit', kusak='kusak', basrenk=None):
     en = yumusak_yol([(29, -110), (40, -110), (46, -86), (62, -76), (86, -62), (107, -50), (118, -30), (114, -8), (106, 4),
                       (91, 3), (98.5, -14), (100, -28), (94, -37.5), (78, -48.5), (51, -62), (34.5, -79), (30, -96)], True, 0.35)
     k.c.save(); k.c.clipPath(p, skia.ClipOp.kIntersect, True)
-    k.beyaz_boya(en, yon='dikey', vurus_w=2.0)
-    k.cizgi(en, ton(C('entari'), -0.25)[:3] + (180,), w=0.9)
+    _entari(k, en, 2.0)
     k.c.restore()
     for a, b, c_ in [((-24, -106), (-30, -60), (-40, -6)), ((20, -84), (56, -40), (92, -8)), ((0, -100), (30, -40), (52, -4))]:
         q = skia.Path(); q.moveTo(*a); q.quadTo(*b, *c_)
@@ -271,7 +275,8 @@ class Figur:
         def govde_y(t):
             return -2.4 * oran(t) * (0.5 + 0.5 * math.cos(4 * math.pi * faz(t)))
         def kol_rot(t, isaret):
-            return isaret * 13 * oran(t) * math.sin(2 * math.pi * faz(t))
+            # kol, karşı bacakla birlikte uca varır: öndeki ayak en ileride iken (faz 0) öndeki kol en geride
+            return -isaret * 13 * oran(t) * math.cos(2 * math.pi * faz(t))
         g = Dugum(x=xfn, y=y, sc=sc, flip=flip, t0=t0, t1=t1, ad='figur')
         def bacak(kayma, renk):
             def f(cv, t, a):
