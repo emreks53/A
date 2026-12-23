@@ -101,6 +101,14 @@ def build():
         except Exception as e:
             print('SFX okunamadı', code, e)
     events += [(CLOSE_T0 + 0.05, 'whoosh_soft', 0.35, 'kapanış'), (CLOSE_T0 + 1.0, 'paper', 0.4, 'kapanış')]
+    # skill: efekt sayısı olay sayısını geçmez. Kademeli grupların ara adımları sessiz kalır (aynı tür 0,55 sn'den yakınsa),
+    # aynı ana binen iki efektten kısığı ve çok kısık olanlar atılır.
+    kept = []
+    for e in sorted(events, key=lambda e: (e[0], -e[2])):
+        if e[2] < 0.17: continue
+        if any(k[1] == e[1] and e[0] - k[0] < 0.55 for k in kept) or any(abs(e[0] - k[0]) < 0.12 for k in kept): continue
+        kept.append(e)
+    print('efekt', len(events), '->', len(kept)); events = kept
     for t, k, g, code in events:
         f = KIND.get(k)
         if f is None: print('bilinmeyen efekt', k); continue
@@ -162,6 +170,9 @@ if __name__ == '__main__':
     duck = 10 ** (-4.5 * act / 20)
     n = min(len(L), len(duck))
     L[:n] *= duck[:n]; R[:n] *= duck[:n]
+    write_wav(os.path.join(A, 'sfx.wav'), L * 0.5 * g, R * 0.5 * g)
+    Is2, _ = lufs(os.path.join(A, 'sfx.wav'))
+    g *= 10 ** ((-16 - 19.0 - Is2) / 20)          # bastırma sonrası yatak: sesten 19 LU kısık (kural: en az 18)
     write_wav(os.path.join(A, 'sfx.wav'), L * 0.5 * g, R * 0.5 * g)
     Is2, _ = lufs(os.path.join(A, 'sfx.wav'))
     print('efekt yatağı', round(Is2, 1), 'LUFS')
