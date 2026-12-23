@@ -5,7 +5,7 @@ from motor import W, H, smooth, smoother, klamp
 FPS = 30
 # sahne sınırları (sahneler.py ile aynı; işçide doğrulanır)
 SINIRLAR = [(0.0, 8.2), (8.2, 14.85), (14.85, 18.6), (18.6, 22.9), (22.9, 39.6), (39.6, 45.2),
-            (45.2, 54.1), (54.1, 65.9), (65.9, 74.4), (74.4, 78.9), (78.9, 83.7)]
+            (45.2, 54.27), (54.27, 65.9), (65.9, 74.4), (74.4, 78.9), (78.9, 83.7)]
 ANLATIM_SON = 81.59                  # okuyuşun bittiği an
 FOTO_YOL = os.environ.get('KAPANIS_FOTO', 'kapanis_foto.png')   # kırpılmış, renk denetimi yapılmış 9:16 fotoğraf (≥1215×2160)
 GECIS_BAS, GECIS_SURE = 82.90, 0.70  # sahne 11'den fotoğrafa çapraz geçiş (zaman atlaması)

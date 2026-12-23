@@ -291,6 +291,41 @@ def yol_ortasi(P, w0, w1, us=1.3):
     q = np.array([(a, b) for a, b, *_ in ornekle(yumusak_yol(P, False, 0.9), 90)]); w = w0 + (w1 - w0) * np.linspace(0, 1, len(q)) ** us
     return lambda y: (float(np.interp(y, q[:, 1], q[:, 0])), float(np.interp(y, q[:, 1], w)))
 
+def yol_makasi(sh, D, orta, y0, ax, y_on, ox=0.0, oy=0.0):
+    """Uzaktaki kapıdan (D düzlemi) ana düzlemdeki açıklığa (ax, y_on) inen yolun bükmesi (Orgu): üst ucu kapının, alt ucu açıklığın
+    derinliğindedir; kamera kayınca aradaki her nokta kendi derinliğince kayar, yol iki ucundan da kopmaz. orta(y): yolun D düzlemindeki orta çizgisi;
+    ox, oy: sprite'ın çizim koordinatından yazar koordinatına kayma"""
+    def bk(X, Y, t):
+        hx, hy = authored_(sh, D, *sh.ekran(1000, ax, y_on, t), t)
+        return X + (hx - orta(hy)) * np.clip((Y + oy - y0) / (hy - y0), 0, 1.4), Y
+    return bk
+
+def agiz_olcegi(sh, D, gen, ax, y_on, ust, cok=1e9):
+    """yol ağzının yatay ölçeği: üst kenarı, uzaktaki yolun o andaki genişliğiyle (en çok `cok`) birebir eşleşir; ek yerinde basamak kalmaz"""
+    return lambda t: min(cok, gen(authored_(sh, D, *sh.ekran(1000, ax, y_on, t), t)[1]) * sh.matris(D, t)[0] / sh.matris(1000, t)[0]) / ust
+
+def sp_yol_agzi(ad, ust, alt, boy, yuvarlak=False, seed=5, res=2.4):
+    """yolun ana düzlemdeki ucu; pivot üst kenarın ortası. Üstte genişliği `ust`, aşağı doğru açılarak `alt` olur.
+    yuvarlak: çimene uzanan, kenarı hafif düzensiz yuvarlak son (altın çizgili). Değilse alt kenarı yumuşakça erir: yatay yola karışır"""
+    def f(k):
+        r = np.random.default_rng(seed); u = np.linspace(0, 1, 9)
+        if yuvarlak:
+            a = np.linspace(0, math.pi, 13); yan = [(ust / 2 + (alt - ust) / 2 * v ** 1.15, 0.60 * boy * v) for v in u[:-1]]
+            uc = [(alt / 2 * math.cos(q) * (1 + 0.012 * math.sin(5 * q + 1)), 0.60 * boy + 0.40 * boy * math.sin(q) ** 0.62 + r.normal(0, 0.4)) for q in a]
+            L = [(-x, y) for x, y in yan[::-1]]; p = yumusak_yol(yan + uc + L, False, 0.6); kenar = skia.Path(p); p.close()
+            k.boya(p, 'toprak', mod='yatay', vurus_w=5, sapma=0.05, yogunluk=2.0, uzunluk=(3, 7), acik='#D8CBA4', koyu='#B9A87C', seyrek=0.08); k.altin(kenar, w=1.0)
+        else:
+            yan = [(ust / 2 + (alt - ust) / 2 * v ** 2.2, 0.5 * boy * v) for v in u]
+            sag = yan + [(alt / 2, boy)]; k.boya(yol(sag + [(-x, y) for x, y in sag[::-1]]), 'toprak', mod='yatay', vurus_w=5, sapma=0.05, yogunluk=2.0, uzunluk=(3, 7), acik='#D8CBA4', koyu='#B9A87C', seyrek=0.08)
+            for sg in (1, -1): k.altin(yol([(sg * x, y) for x, y in yan], False), w=1.0)
+    def uret():
+        sp = parca(f, -alt / 2 - 4, -1, alt / 2 + 4, boy + 4, res, (0, 0), seed)
+        if not yuvarlak:
+            y = np.arange(sp.arr.shape[0]) / res - 1; x = np.arange(sp.arr.shape[1]) / res - alt / 2 - 4
+            m = 1 - rampa(0.55 * boy, boy, y)[:, None] * np.ones(len(x)); sp.arr[..., 3] = (sp.arr[..., 3] * m + 0.5).astype(np.uint8)
+        return sp
+    return onbellek('yolagzi2_' + ad, uret)
+
 # ---------------------------------------------------------------- arazi: kavisli tepeler, köyler ve gül tarlaları
 def egri(P, n=900):
     """[(x, y)…] → tepenin üst kenarı y(x)"""
@@ -317,8 +352,9 @@ def koy(k, fn, x0, x1, s, seed, cami=True, selviler=True):
         ev(k, x, f(x + w / 2) + 3 * s, w, r.uniform(26, 44) * s, cati=['#B5553C', '#A94B35', '#C06A45'][int(r.integers(3))], r=r); x += w * r.uniform(1.04, 1.5)
     if cami: kucuk_cami(k, cx, f(cx) + 3 * s, s, seed=seed)
 
-def _gul_atlasi(renk_kat, oran):
-    """küçük salavat gülleri: 6 çeşit, kısa saplı ve yapraklı (96 px göz, ayak y=92, baş çapı 56); uzak tepelerde havanın rengine karışır"""
+def _gul_atlasi(renk_kat, oran, goz=96):
+    """küçük salavat gülleri: 6 çeşit, kısa saplı ve yapraklı (96 px göz, ayak y=92, baş çapı 56); uzak tepelerde havanın rengine karışır.
+    goz: atlas ekrandaki boyuna yakın bir göze alan ortalamasıyla küçültülür (drawAtlas mipmap kullanmaz; küçültülmeden çizilen güller kareden kareye kaynar)"""
     G = 96; k = Katman(G * 6, G, res=1.0, seed=9)
     for i in range(6):
         for c in (k.c, k.g): c.save(); c.translate(G * i, 0)
@@ -328,21 +364,25 @@ def _gul_atlasi(renk_kat, oran):
     gulde = (R > G_ + 18)[..., None] * 0.30                       # küçülünce koyu çizgiler taca karışıp kızartır: taç açık pembeye çekilir
     a[..., :3] = a[..., :3] * (1 - gulde) + np.array((250, 196, 206), np.float32) * gulde
     a[..., :3] = a[..., :3] * (1 - oran) + np.array(C(renk_kat)[:3], np.float32) * oran
-    return a.astype(np.uint8)
+    if goz != G:
+        n = G // goz; assert n * goz == G, goz
+        al = a[..., 3:4] / 255.0; on = np.concatenate([a[..., :3] * al, a[..., 3:4]], 2)                   # ön çarpımlı alan ortalaması: kenarda renk sızmaz
+        on = on.reshape(goz, n, goz * 6, n, 4).mean((1, 3)); a = np.concatenate([on[..., :3] / np.maximum(on[..., 3:4] / 255.0, 1e-4), on[..., 3:4]], 2)
+    return np.clip(a + 0.5, 0, 255).astype(np.uint8)
 
 class GulTarlasi(Dugum):
     """binlerce küçük gül tek çağrıda (drawAtlas): her biri kendi anında dibinden büyüyerek açılır, sonra tarlanın üstünden geçen rüzgârla eğilir.
-    noktalar: [(x, y, s, açılış anı)] — y gülün dibi, s baş çapı"""
-    def __init__(self, noktalar, kat_renk='#6FAA7C', oran=0.0, seed=3, **kw):
-        super().__init__(None, **kw); P = np.array(sorted(noktalar, key=lambda q: q[1]), float); self.P = P; r = np.random.default_rng(seed)
-        self.img = resim(_gul_atlasi(kat_renk, oran)); self.v = r.integers(0, 6, len(P)); self.f = r.uniform(-0.05, 0.05, len(P)); self.b = r.uniform(0.9, 1.1, len(P))
-        self.tex = [skia.Rect.MakeXYWH(96 * float(i), 0, 96, 96) for i in self.v]; self.ciz_fn = self._ciz
+    noktalar: [(x, y, s, açılış anı)] — y gülün dibi, s baş çapı; goz: atlas gözü (px), ekrandaki en büyük gülün gözüne yakın"""
+    def __init__(self, noktalar, kat_renk='#6FAA7C', oran=0.0, seed=3, goz=96, **kw):
+        super().__init__(None, **kw); P = np.array(sorted(noktalar, key=lambda q: q[1]), float); self.P = P; r = np.random.default_rng(seed); self.goz = goz
+        self.img = resim(_gul_atlasi(kat_renk, oran, goz)); self.v = r.integers(0, 6, len(P)); self.f = r.uniform(-0.05, 0.05, len(P)); self.b = r.uniform(0.9, 1.1, len(P))
+        self.tex = [skia.Rect.MakeXYWH(goz * float(i), 0, goz, goz) for i in self.v]; self.ciz_fn = self._ciz
     def _ciz(self, cv, t, a):
-        P = self.P; g = np.nonzero(P[:, 3] < t)[0]
+        P = self.P; g = np.nonzero(P[:, 3] < t)[0]; o = self.goz / 96.0
         if not len(g): return
-        q = t - P[g, 3]; u = np.clip(q / 0.30, 0, 1); sc = P[g, 2] / 56.0 * self.b[g] * (1 + 2.6 * (u - 1) ** 3 + 1.6 * (u - 1) ** 2)      # hafif taşıp oturur
+        q = t - P[g, 3]; u = np.clip(q / 0.30, 0, 1); sc = P[g, 2] / (56.0 * o) * self.b[g] * (1 + 2.6 * (u - 1) ** 3 + 1.6 * (u - 1) ** 2)      # hafif taşıp oturur
         th = np.radians(3.0) * np.sin(2 * np.pi * (t / 2.3 - P[g, 0] / 420 + self.f[g])); cs, sn = np.cos(th) * sc, np.sin(th) * sc
-        tx = P[g, 0] - (cs * 48 - sn * 92); ty = P[g, 1] - (sn * 48 + cs * 92)
+        tx = P[g, 0] - (cs * 48 - sn * 92) * o; ty = P[g, 1] - (sn * 48 + cs * 92) * o
         xf = [skia.RSXform(float(c_), float(s_), float(x_), float(y_)) for c_, s_, x_, y_ in zip(cs, sn, tx, ty)]
         cv.drawAtlas(self.img, xf, [self.tex[i] for i in g], [], skia.BlendMode.kDst, SAMP)
 

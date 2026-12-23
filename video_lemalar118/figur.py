@@ -194,7 +194,12 @@ def govde_diz(k, renk='civit', kusak='kusak', basrenk=None):
     _kontur(k, t, ton(C('ayakkabi'), -0.35), w=1.0, a=220)
     p = yumusak_yol(DIZ_CUBBE, True, 0.42)
     koyu = ton(C(renk), -0.28)
-    k.guas(p, renk, 'dikey', w=5.5, isik=(-56, 104), sapma=0.035, boy=(5, 13), kars=0.28, alfa=(0.35, 0.7))
+    k.guas(p, renk, 'dikey', w=5.5, sapma=0.035, boy=(5, 13), alfa=(0.35, 0.7))
+    # ışık sağ üstten: sırt gölgede; aydınlık, uyluğun üst kenarından aşağıya doğru kumaşta yumuşakça erir (dik kenarlı leke olmaz)
+    kg = ton(C(renk), -0.42)[:3]; ka = tuple(min(255, int(v * 1.34 + 12)) for v in C(renk)[:3])      # açık ton: aynı renk, daha aydınlık (kireçlenmez)
+    k.golgele(p, (-56, 0), (34, 0), [kg + (96,), kg + (46,), kg + (0,)], [0, 0.45, 1])
+    kes = lambda ya, yb: skia.Op(p, yol([(-80, ya), (130, ya), (130, yb), (-80, yb)]), skia.PathOp.kIntersect_PathOp); kucak, gogus = kes(-110, 10), kes(-220, -130)      # kuşağın altı ve üstü
+    k.golgele(kucak, (74, -66), (34, 4), [ka + (128,), ka + (84,), ka + (28,), ka + (0,)], [0, 0.34, 0.72, 1]); k.golgele(gogus, (38, 0), (2, 0), [ka + (110,), ka + (0,)])
     _kivrim(k, p, renk, [((-24, -106), (-30, -60), (-42, 0)), ((-2, -104), (12, -46), (22, 0)), ((18, -92), (46, -48), (72, 0))])
     # beyaz entari: kuşağın altından, cübbenin ön kenarı boyunca dize ve eteğe dek iner (ayakta pozdaki şeridin eşi; kucakta küt kesilmez).
     # dış kenarı cübbenin kenarından taşar, kırpma onu tam kenara oturtur.

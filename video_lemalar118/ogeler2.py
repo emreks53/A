@@ -30,8 +30,8 @@ def rozet(k, cx, cy, r, n=8):
     k.altin(yumusak_yol(pts, True, 0.3), w=max(0.6, r * 0.08))
     c = skia.Path(); c.addCircle(cx, cy, r * 0.28); k.altin(c, dolgu=True)
 
-def mazgal_dizisi(k, x0, x1, y, h, n=None):
-    """üstte sivri yapraklı taç dizisi (beyaz, altın kontur); y taban"""
+def mazgal_dizisi(k, x0, x1, y, h, n=None, tas=None):
+    """üstte sivri yapraklı taç dizisi (altın konturlu); y taban. tas=None: beyaz mermer (taç kapı); yoksa (orta, koyu, açık) taş tonları"""
     if n is None: n = max(3, int((x1 - x0) / (h * 0.9)))
     w = (x1 - x0) / n
     for i in range(n):
@@ -40,7 +40,8 @@ def mazgal_dizisi(k, x0, x1, y, h, n=None):
         p.cubicTo(cx - w * 0.42, y - h * 0.8, cx - w * 0.05, y - h * 0.85, cx, y - h)
         p.cubicTo(cx + w * 0.05, y - h * 0.85, cx + w * 0.42, y - h * 0.8, cx + w * 0.42, y - h * 0.45)
         p.lineTo(cx + w * 0.42, y); p.close()
-        k.beyaz_boya(p, 'dikey', vurus_w=max(1.2, w * 0.12))
+        if tas is None: k.beyaz_boya(p, 'dikey', vurus_w=max(1.2, w * 0.12))
+        else: k.boya(p, tas[0], mod='dikey', vurus_w=max(1.2, w * 0.12), sapma=0.025, yogunluk=1.8, uzunluk=(3, 8), koyu=tas[1], acik=tas[2], seyrek=0.05)
         k.altin(p, w=max(0.6, h * 0.04))
 
 # ---------------------------------------------------------------- tezhip: altın kıvrık dal, küçük yaprak, penç
@@ -114,16 +115,16 @@ def tac_kapi(k, cx, G, seed=0):
     k.doldur(yol([(cx - 170, G - 10), (cx + 170, G - 10), (cx + 176, G), (cx - 176, G)]), 'tas')
     k.altin(yol([(cx - 170, G - 10), (cx + 170, G - 10)], False), w=1.0)
 
+DUVAR_TAS = ('#E7DAC0', '#D8C8A8', '#F3EBD9')      # krem taş: beyaz kapı, kule ve önünden geçen beyaz sarık ondan ayrılır
+MAZGAL_TAS = ('#EBE0C6', '#DBCDAC', '#F6EFDD')
 def duvar(k, x0, x1, G, h=330, seed=0, nisler=()):
-    """beyaz bahçe duvarı; nisler: sığ sivri nişlerin merkez x'leri (içlerinde soluk tonlarla vazoda çiçek; uzaktan sakin bir dizi)"""
+    """krem taştan bahçe duvarı; nisler: sığ sivri nişlerin merkez x'leri (içlerinde soluk tonlarla vazoda çiçek; uzaktan sakin bir dizi)"""
     p = yol([(x0, G - h), (x1, G - h), (x1, G), (x0, G)])
-    k.beyaz_boya(p, 'yatay', vurus_w=6.6)
+    k.boya(p, DUVAR_TAS[0], mod='yatay', vurus_w=6.6, sapma=0.03, yogunluk=2.2, uzunluk=(5, 12), koyu=DUVAR_TAS[1], acik=DUVAR_TAS[2], seyrek=0.05)
     for cx in nisler: cicekli_nis(k, cx, G)
-    alt_golge(k, x0, x1, G - h + 15, 24, (112, 112, 128, 104))
-    dalga_ = [(x, G - h + 32 + 2.6 * math.sin(2 * math.pi * x / 46)) for x in np.arange(x0, x1 + 1, 5.75)]      # bandın altında ince dalgalı kırmızı çizgi
-    k.cizgi(yumusak_yol(dalga_, False, 0.5), C('kirmizi')[:3] + (205,), w=1.5)
+    alt_golge(k, x0, x1, G - h + 15, 24, (104, 88, 72, 112))
     kirmizi_bant(k, x0, x1, G - h, 16)
-    mazgal_dizisi(k, x0, x1, G - h, 30)
+    mazgal_dizisi(k, x0, x1, G - h, 36, tas=MAZGAL_TAS)                      # kuledekilerle aynı ende: kamera kayarken seçilir, titreşmez; duvarın taşından: ardındaki beyaz Ravza'dan ayrılır
     kirmizi_bant(k, x0, x1, G - 14, 10, baklava=False)
 
 def cicekli_nis(k, cx, G):

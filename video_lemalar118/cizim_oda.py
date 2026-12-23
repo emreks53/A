@@ -97,13 +97,13 @@ def pencere_kasasi(k):
     k.altin(dn, w=1.1); k.altin(yol([(x0, PB), (x1, PB)], False), w=1.7)
 
 def pencere_ici(k):
-    """duvarın kalınlığı: açıklığın iç yüzü. Solu ve üstü gölgede, sağı ışıkta; ayrı derinlikte durduğu için kamera yaklaşınca biraz daha görünür"""
+    """duvarın kalınlığı: açıklığın iç yüzü. Işık sağ üstten: ona bakan sol yanak aydınlık, sağ yanak ve üst gölgede; ayrı derinlikte durduğu için kamera yaklaşınca biraz daha görünür"""
     ic = kemer(EKS, PB - 8, PW - 20, PH - 21); dis = dikd(EKS - PW / 2 - 16, PB - PH - 20, EKS + PW / 2 + 16, PB + 20)
     hal = skia.Op(dis, ic, skia.PathOp.kDifference_PathOp)
     kemer_firca(k, hal, EKS, PB, PW - 20, PH - 21, -1, 16, '#F1EEE6', vur=4.5, sapma=0.014, alfa=(0.3, 0.6))
-    x0, x1 = EKS - PW / 2, EKS + PW / 2; k.golgele(hal, (x0, 0), (x1, 0), [(92, 98, 122, 128), (92, 98, 122, 84), (92, 98, 122, 22), (255, 252, 244, 60)], [0, 0.18, 0.70, 1]); k.golgele(hal, (0, PB - PH), (0, PB - PH + 150), [(92, 98, 122, 54), (92, 98, 122, 0)])
+    x0, x1 = EKS - PW / 2, EKS + PW / 2; k.golgele(hal, (x1, 0), (x0, 0), [(92, 98, 122, 128), (92, 98, 122, 84), (92, 98, 122, 22), (255, 252, 244, 60)], [0, 0.18, 0.70, 1]); k.golgele(hal, (0, PB - PH), (0, PB - PH + 150), [(92, 98, 122, 54), (92, 98, 122, 0)])
     dz = dikd(x0 - 16, PB - 8, x1 + 16, PB + 20); k.beyaz_boya(dz, 'yatay', vurus_w=2.0)
-    k.golgele(dz, (x0, 0), (x1, 0), [(96, 84, 74, 110), (96, 84, 74, 16), (96, 84, 74, 0)], [0, 0.22, 1])
+    k.golgele(dz, (x1, 0), (x0, 0), [(96, 84, 74, 110), (96, 84, 74, 16), (96, 84, 74, 0)], [0, 0.22, 1])
     k.altin(ic, w=1.1)
 
 # ---------------------------------------------------------------- duvar: sıva, kalem işi panolar, İznik çinisi
