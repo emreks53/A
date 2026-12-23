@@ -52,5 +52,5 @@ Palet genişletmesi (manadan): gül pembeleri ve koyu gül kırmızısı (salava
 
 Döngüler (her sahnede, farklı fazda 1,5–4 sn): çiçek salınımı (2,4–3°, 1,5–2,1 sn), hurma/selvi salınımı (1,5–2,2°, 3,3–3,9 sn), bulut kurdelelerinin kayması (29–50 px/sn; yerleri bulut_yerlestir.py ile hiçbir öğeye değmeyecek, alem ve ağaç tepelerinin ~90 px, taç kapının ~65–80 px uzağında kalacak ve üst üste asılı durmayacak biçimde seçilir), gök dokusunun rüzgârla yavaş kayması (38 px/sn, bulut kurdeleleriyle aynı hızda), havuz ve gölde dalga çizgileri, nefes, salavat sahnelerinde sürekli tesbih çekişi (~1 sn'de bir tane).
 Kamera: her planda sürekli itiş/çekiş (%1,5–4/sn) ve yavaş yanal süzülme (paralaks); yolculuklar ~1,2 sn hızlanma + ~1,5–3,6 sn yavaşlama; uzun çekilişler kesmeye dek sürer.
-Ölçüm (tam çözünürlük, dinamiklik_olc.py, anlatım 0–82,7 sn): kamera hareketli %93, yerel alan medyanı %4,37, durgun %0; 38 olay (32 ana), dakikada 27,9; mana pencerelerinde olay yok.
+Ölçüm (tam çözünürlük, dinamiklik_olc.py, anlatım 0–82,7 sn): kamera hareketli %94, yerel alan medyanı %4,45, durgun %0; 38 olay (32 ana), dakikada 27,9; mana pencerelerinde olay yok.
 Mana bandı (y≈1075–1345): her kompozisyonda orta-koyu çimen ya da havuz; çiçek sıraları bandın altında.
