@@ -51,10 +51,6 @@ def sp_ot(s, seed, res=2.0, renkler=None):
     return onbellek(f'ot_{s}_{seed}' + ('_' + renkler[0].strip('#') if renkler else ''),
                     lambda: parca(lambda k: cimen_obegi(k, 0, 0, s, seed=seed, **(dict(renkler=renkler) if renkler else {})), -1.1 * s, -1.2 * s, 1.1 * s, 2, res, (0, 0), seed, perdah=0.0))
 
-def sp_gul_bas(s, seed, res=2.5):
-    return onbellek(f'gulbas_{s}_{seed}', lambda: parca(lambda k: gul(k, 0, 0, s, sapli=False, seed=seed),
-                                                        -0.75 * s, -1.2 * s, 0.75 * s, 0.3 * s, res, (0, -0.45 * s), seed, perdah=0.012))
-
 def sp_gul_kisa(s, seed, res=3.0):
     """uzak sıralardaki gül: kısa saplı, iki yapraklı; pivot sap dibi (baş 1.5 s yukarıda)"""
     return onbellek(f'gulkisa_{s}_{seed}', lambda: parca(lambda k: gul(k, 0, 0, s, seed=seed, sap=1.05),
@@ -81,38 +77,9 @@ def sp_guvercin():
     k2 = onbellek('guv_kanat_koyu', lambda: parca(lambda k: guvercin_kanat(k, True), -40, -56, 14, 2, 2.0, (-2, -4), 5))
     return g, k1, k2
 
-def sp_anahtar():
-    return onbellek('anahtar', lambda: parca(anahtar, -18, -18, 66, 16, 3.0, (0, 0), 9))
-
 # ---------------------------------------------------------------- canlandırma yardımcıları
 def salin(amp, per, faz=0.0, merkez=0.0):
     return lambda t: merkez + amp * math.sin(2 * math.pi * (t / per + faz))
-
-def cicek_tarlasi(sahne, satirlar, x0, x1, seed=0, turler=('lale', 'karanfil', 'beyaz_gul'), gul_orani=0.0, ot=True):
-    """satirlar: [(y, D, s, aralik)] — her satır kendi derinliğinde, yarım adım kaydırmalı; çiçeklerin arasında alçak ot kümeleri"""
-    r = np.random.default_rng(seed)
-    havuz = {}
-    for j, (y, D, s, ara) in enumerate(satirlar):
-        kat = sahne.katman(D)
-        n = int((x1 - x0) / ara) + 2
-        for i in range(n):
-            x = x0 + i * ara + (j % 2) * ara / 2 + r.normal(0, ara * 0.05)
-            if gul_orani > 0 and r.random() < gul_orani:
-                tur = 'gul'
-            else:
-                tur = turler[(i + j) % len(turler)]
-            sd = int(r.integers(0, 3))
-            key = (tur, s, sd)
-            if key not in havuz:
-                havuz[key] = sp_cicek(tur, s, sd + j * 10)
-            if ot:                          # ot kümesi iki çiçeğin arasında, biraz önde ya da arkada
-                os_ = int(round(s * 0.42)); od = int(r.integers(0, 4))
-                if ('ot', os_, od) not in havuz: havuz[('ot', os_, od)] = sp_ot(os_, od)
-                kat.ekle(Dugum(havuz[('ot', os_, od)], x=x + ara * (0.5 + r.uniform(-0.07, 0.07)), y=y + r.uniform(-0.25, 0.2) * s, sc=r.uniform(0.85, 1.1),
-                               rot=salin(r.uniform(2.4, 3.0), r.uniform(1.5, 2.1), r.random())))
-            kat.ekle(Dugum(havuz[key], x=x, y=y + r.normal(0, 0.09 * s), sc=r.uniform(0.92, 1.08),
-                           rot=salin(r.uniform(2.4, 3.0), r.uniform(1.5, 2.1), r.random())))
-    return havuz
 
 OT_SOLUK = ('#427F4D', '#4B8A56', '#67A46D')       # çayırın renginden yalnız biraz koyu ve açık: mana bandında yazıyla yarışmaz
 def ot_serpme(sahne, D, x0, x1, y0, y1, s=17, adim=(104, 56), seed=0, bos=None):
@@ -242,15 +209,3 @@ def gul_acilisi(kat, t0, x, y, s=14, seed=0, kisa=False, hiz=None, sap=None):
     kat.ekle(kok.ekle(bas) or kok)
 
 # ---------------------------------------------------------------- kapı kanadı
-def kanat_aci(t, t0, gec=0.0):
-    """derece: önce mandal payı (6°, 0,12 sn), sonra ağır savrulma (80°, ~1 sn), sonunda 1,6° taşıp oturur; gec: kanadın öbürüne göre gecikmesi"""
-    q = t - gec - t0
-    a = 6.0 * smooth(q / 0.12) + 74.0 * yolculuk_u(q, 0.08, 1.04, 0.32, 0.50)
-    return a + (0.0 if q < 0.98 else 1.6 * math.exp(-(q - 0.98) / 0.16) * math.sin(2 * math.pi * (q - 0.98) / 0.55))
-def kanat_dugumu(sp, x, y, aci):
-    """menteşesinden içeri dönen kanat: genişliği cos(açı) ile daralır, döndükçe gölgeye girer"""
-    def f(cv, t, a):
-        th = math.radians(aci(t)); k = 1 - 0.34 * math.sin(th) ** 1.2
-        p = skia.Paint(AntiAlias=True, ColorFilter=skia.ColorFilters.Blend(skia.Color4f(k, k * 0.985, k * 0.96, 1).toColor(), skia.BlendMode.kModulate))
-        cv.save(); cv.scale(math.cos(th) / sp.res, 1 / sp.res); cv.drawImage(sp.img, (sp.ox - sp.pivot[0]) * sp.res, (sp.oy - sp.pivot[1]) * sp.res, SAMP, p); cv.restore()
-    return Dugum(x=x, y=y, ciz=f)

@@ -21,15 +21,6 @@ def sivri_kemer(cx, by, ww, hh, omuz=0.62):
     p.cubicTo(cx + ww * 0.08, by - hh * 0.95, cx + ww / 2, by - hh * 0.9, cx + ww / 2, by - hh * omuz)
     p.lineTo(cx + ww / 2, by); p.close(); return p
 
-def rozet(k, cx, cy, r, n=8):
-    pts = []
-    for i in range(n * 2):
-        a = i / (n * 2) * 2 * math.pi
-        rr = r if i % 2 == 0 else r * 0.62
-        pts.append((cx + math.cos(a) * rr, cy + math.sin(a) * rr))
-    k.altin(yumusak_yol(pts, True, 0.3), w=max(0.6, r * 0.08))
-    c = skia.Path(); c.addCircle(cx, cy, r * 0.28); k.altin(c, dolgu=True)
-
 def mazgal_dizisi(k, x0, x1, y, h, n=None, tas=None):
     """üstte sivri yapraklı taç dizisi (altın konturlu); y taban. tas=None: beyaz mermer (taç kapı); yoksa (orta, koyu, açık) taş tonları"""
     if n is None: n = max(3, int((x1 - x0) / (h * 0.9)))
@@ -243,202 +234,8 @@ def guvercin_kanat(k, koyu=False):
         k.cizgi(q, (200, 190, 170, 140), w=0.9)
 
 # ---------------------------------------------------------------- kürsü ve Mushaf (kapalı)
-def kursu_mushaf(k, cx, by):
-    """alçak ceviz kürsü: iki kemerli panoda oyma kafes, kemerlerin çevresinde sedef kakma, altta kavisli ayak kesimi; üstünde kapalı Mushaf"""
-    W_, H_ = 300, 190
-    x0, x1, y0 = cx - W_ / 2, cx + W_ / 2, by - H_
-    # gövde: alt kenarı ayaklar arasında hafif kavisle oyulur
-    gv = skia.Path(); gv.moveTo(x0 + 10, y0 + 14); gv.lineTo(x1 - 10, y0 + 14); gv.lineTo(x1 - 4, by); gv.lineTo(x1 - 30, by)
-    gv.cubicTo(x1 - 36, by - 9, x1 - 48, by - 11, x1 - 64, by - 11); gv.lineTo(x0 + 64, by - 11); gv.cubicTo(x0 + 48, by - 11, x0 + 36, by - 9, x0 + 30, by); gv.lineTo(x0 + 4, by); gv.close()
-    k.guas(gv, 'ahsap', 'dikey', w=5, sapma=0.04, isik=(x0, x1), koyu='ahsap_koyu', acik='#A9764B', boy=(8, 20), kars=0.26)
-    r = k.rng
-    for _ in range(26):                                      # ince damarlar
-        xx = r.uniform(x0 + 12, x1 - 12); ya = r.uniform(y0 + 14, by - 60); Lh = r.uniform(30, 90)
-        k.cizgi(yol([(xx, ya), (xx + r.normal(0, 1.2), ya + Lh / 2), (xx + r.normal(0, 1.2), min(ya + Lh, by - 14))], False), C('ahsap_koyu')[:3] + (70,), w=0.9)
-    k.altin(gv, w=1.4)
-    for i, ox in enumerate((-70, 70)):
-        c0 = cx + ox; ak = sivri_kemer(c0, by - 24, 88, 116, 0.6)
-        k.doldur(ak, (58, 34, 19, 255))
-        k.c.save(); k.c.clipPath(ak, skia.ClipOp.kIntersect, True)
-        ad = 22.0
-        for d_, c_, w_ in ((1.0, (34, 18, 9, 220), 3.0), (-0.3, (164, 113, 70, 255), 2.4), (-1.0, (206, 158, 110, 140), 0.8)):      # kafes çıtası: gölge, gövde, ışık
-            for j in range(-8, 14):
-                for sg in (-1, 1):
-                    k.cizgi(yol([(c0 - 44 + j * ad - d_, by - 24 + d_), (c0 - 44 + j * ad + sg * 132 - d_, by - 156 + d_)], False), c_, w=w_)
-        k.c.restore()
-        for jy in range(0, 12):                              # kesişmelerde küçük altın kabara
-            for jx in range(-3, 4):
-                px, py = c0 + (jx + 0.5 * (jy % 2)) * ad, by - 24 - jy * ad / 2
-                if ak.contains(px - 5, py + 5) and ak.contains(px + 5, py + 5) and ak.contains(px, py - 7):
-                    c = skia.Path(); c.addCircle(px, py, 1.9); k.altin(c, dolgu=True)
-        k.golgele(ak, (c0 + 44, 0), (c0 - 44, 0), [(20, 10, 4, 120), (20, 10, 4, 0)], [0, 0.35])      # sağ iç kenarda oyuk gölgesi: ışık sağ üstten
-        k.altin(ak, w=1.5)
-        dis = sivri_kemer(c0, by - 24, 108, 134, 0.6); k.altin(dis, w=0.9)
-        m = skia.PathMeasure(sivri_kemer(c0, by - 24, 98, 125, 0.6), False, 1); L = m.getLength() - 98
-        for j in range(25):                                  # iki altın çizgi arasında sedef baklavalar; tek sayı: biri tam tepede
-            pos, tan = m.getPosTan(L * (j + 0.5) / 25); a = math.atan2(tan.fY, tan.fX); ca, sa = math.cos(a), math.sin(a)
-            q = yol([(pos.fX + u * ca - v * sa, pos.fY + u * sa + v * ca) for u, v in ((-4.3, 0), (0, -2.7), (4.3, 0), (0, 2.7))])
-            k.doldur(q, '#F4F0E4'); k.cizgi(q, (120, 92, 60, 110), w=0.5)
-    penc(k, cx, by - 122, 8.5, renk='#F4F0E4', orta='#2F6B45', n=6)              # iki kemerin arasında sedef penç ve iki ince yaprak
-    for sg in (-1, 1): altin_yaprak(k, cx, by - 122 + sg * 11, sg * math.pi / 2, 15, 5.0)
-    ust = yol([(x0, y0), (x1, y0), (x1, y0 + 16), (x0, y0 + 16)])
-    k.guas(ust, 'ahsap_koyu', 'yatay', w=4, sapma=0.05, acik='#8F613C', boy=(8, 20))
-    k.cizgi(yol([(x0 + 2, y0 + 17.4), (x1 - 2, y0 + 17.4)], False), (40, 22, 12, 110), w=2.4)
-    k.altin(ust, w=1.2)
-    for xx in np.arange(x0 + 12, x1 - 5, 12):                # tablanın alnında sedef dizi
-        q = yol([(xx - 3.6, y0 + 8), (xx, y0 + 4.6), (xx + 3.6, y0 + 8), (xx, y0 + 11.4)]); k.doldur(q, '#F1ECDF')
-    # ---- Mushaf: yeşil deri cilt, yaldızlı sayfa bloğu, sırtı sağda; kapakta çift cetvel, köşebentler, dilimli şemse ve salbekler
-    bw, d, th = 226, 62, 27
-    fx0, fx1, fy = cx - bw / 2, cx + bw / 2, y0
-    k.doldur(yol([(fx0 - 3, fy), (fx1 + 3, fy), (fx1 + 3, fy - 5), (fx0 - 3, fy - 5)]), '#17442D')
-    sayfa = yol([(fx0 + 3, fy - 5), (fx1 - 1, fy - 5), (fx1 - 1, fy - th + 5), (fx0 + 3, fy - th + 5)])
-    k.doldur(sayfa, '#F6EFDC')
-    for yy in np.linspace(fy - th + 6.5, fy - 6.5, 8): k.cizgi(yol([(fx0 + 4, yy), (fx1 - 6, yy)], False), (196, 172, 118, 150), w=0.6)
-    sirt = yumusak_yol([(fx1 - 7, fy - 2), (fx1 - 8, fy - th + 4), (fx1 + 1, fy - th + 3), (fx1 + 4.5, fy - th / 2), (fx1 + 1, fy - 2)], True, 0.35)
-    k.doldur(sirt, '#1B4F33'); k.altin(sirt, w=0.8)
-    for yy in (0.32, 0.68): k.altin(yol([(fx1 - 7, fy - th * yy), (fx1 + 3.6, fy - th * yy)], False), w=0.9)
-    ic_k = 15                                                # arka kenar her yandan bu kadar içeride (hafif yukarıdan bakış)
-    kapak_a = yol([(fx0 - 3, fy - th + 5), (fx1 + 3, fy - th + 5), (fx1 + 3, fy - th), (fx0 - 3, fy - th)]); k.doldur(kapak_a, '#17442D')
-    def pk(u, v):                                            # kapak yüzeyinde (u: 0..1 en, v: 0..1 derinlik) → nokta
-        sol = fx0 - 3 + v * ic_k; sag = fx1 + 3 - v * ic_k; vv = v * (1.12 - 0.12 * v)
-        return (sol + u * (sag - sol), fy - th - vv * d)
-    P = lambda *q: [pk(u, v) for u, v in q]
-    top = yol(P((0, 0), (1, 0), (1, 1), (0, 1)))
-    k.guas(top, '#1F6040', 'yatay', w=5, sapma=0.045, isik=(fx0, fx1), boy=(6, 16), kars=0.24)
-    k.altin(top, w=1.3)
-    for m0, m1, w_ in ((0.028, 0.085, 1.2), (0.045, 0.135, 0.7)):
-        k.altin(yol(P((m0, m1), (1 - m0, m1), (1 - m0, 1 - m1), (m0, 1 - m1))), w=w_)
-    for su, sv in ((1, 1), (-1, 1), (-1, -1), (1, -1)):      # köşebentler: içe kavisli, uçları yapraklı
-        U = lambda a: 0.060 + a if su > 0 else 0.940 - a
-        V = lambda b: 0.170 + b if sv > 0 else 0.830 - b
-        kb = yumusak_yol(P((U(0), V(0)), (U(0.06), V(0)), (U(0.125), V(0)), (U(0.105), V(0.10)), (U(0.075), V(0.12)), (U(0.062), V(0.21)), (U(0.030), V(0.24)), (U(0.018), V(0.36)), (U(0), V(0.40)), (U(0), V(0.20))), True, 0.42)
-        k.altin(kb, dolgu=True); k.cizgi(kb, (112, 82, 28, 150), w=0.6)
-        yp = yumusak_yol(P((U(0.012), V(0.05)), (U(0.040), V(0.045)), (U(0.052), V(0.09)), (U(0.030), V(0.15)), (U(0.012), V(0.14))), True, 0.5); k.doldur(yp, (31, 96, 64, 190))
-    sem = []
-    for i in range(96):                                      # dilimli kenarlı, iki ucu sivri şemse
-        a = i / 96 * 2 * math.pi; dl = 1 + 0.055 * abs(math.cos(6 * a)) ** 0.6; uc = 1 + 0.24 * abs(math.cos(a)) ** 14
-        sem.append(pk(0.5 + math.cos(a) * 0.150 * dl * uc, 0.5 + math.sin(a) * 0.270 * dl))
-    sp = yumusak_yol(sem, True, 0.4); k.altin(sp, dolgu=True); k.cizgi(sp, (112, 82, 28, 170), w=0.8)
-    ics = yumusak_yol([pk(0.5 + math.cos(a) * 0.128, 0.5 + math.sin(a) * 0.215) for a in np.linspace(0, 2 * math.pi, 40, endpoint=False)], True, 0.5); k.cizgi(ics, (112, 82, 28, 150), w=0.7)
-    for i in range(8):                                       # şemsenin içinde yeşil zeminli yaprak çevrimi (dolu; göz gibi okunmaz)
-        a = 2 * math.pi * (i + 0.5) / 8; b = 0.34
-        yp = yumusak_yol([pk(0.5 + math.cos(a) * 0.034, 0.5 + math.sin(a) * 0.058), pk(0.5 + math.cos(a - b) * 0.078, 0.5 + math.sin(a - b) * 0.132),
-                          pk(0.5 + math.cos(a) * 0.112, 0.5 + math.sin(a) * 0.188), pk(0.5 + math.cos(a + b) * 0.078, 0.5 + math.sin(a + b) * 0.132)], True, 0.5)
-        k.doldur(yp, (31, 96, 64, 215))
-    for sg in (-1, 1):                                       # salbekler
-        dp = yumusak_yol(P((0.5 + sg * 0.196, 0.5), (0.5 + sg * 0.222, 0.41), (0.5 + sg * 0.262, 0.5), (0.5 + sg * 0.222, 0.59)), True, 0.4); k.altin(dp, dolgu=True); k.cizgi(dp, (112, 82, 28, 150), w=0.6)
 
 # ---------------------------------------------------------------- iç mekân: duvar, çini, pencere, halı
-def ic_duvar(k, x0, x1, y0, y1, cini_y):
-    p = yol([(x0, y0), (x1, y0), (x1, cini_y), (x0, cini_y)])
-    k.beyaz_boya(p, 'yatay', vurus_w=12, guc=0.62)
-    k.golgele(p, (0, cini_y), (0, cini_y - 220), [(150, 132, 104, 38), (150, 132, 104, 0)])
-    # çini kuşağı (sakin, düşük karşıtlık)
-    c = yol([(x0, cini_y), (x1, y1), (x1, y1), (x0, y1)])
-    cc = yol([(x0, cini_y), (x1, cini_y), (x1, y1), (x0, y1)])
-    k.boya(cc, '#E9EEF0', mod='yatay', vurus_w=5, sapma=0.03, yogunluk=1.6, uzunluk=(3, 6))
-    # elle boyanmış İznik çinileri: sekiz dilimli lapis penç (fırça dokulu, altın konturlu), turkuaz göbek, dilim aralarında mercan
-    # tomurcuk; çini köşelerinde küçük turkuaz rozet. Her çini hafifçe farklı döner ve büyür (damga gibi okunmasın).
-    s_ = 60
-    r = k.rng
-    def dilimli(cx, cy, R, n, faz, derin=0.30, us=0.6):
-        pts = []
-        for i in range(n * 8):
-            a = i / (n * 8) * 2 * math.pi
-            pts.append((cx + math.cos(a + faz) * R * (1 - derin + derin * abs(math.cos(a * n / 2)) ** us),
-                        cy + math.sin(a + faz) * R * (1 - derin + derin * abs(math.cos(a * n / 2)) ** us)))
-        return yumusak_yol(pts, True, 0.45)
-    xs = np.arange(x0 + s_ / 2, x1, s_); ys = np.arange(cini_y + 36, y1 - 10, s_)
-    for yy in ys[:-1] + s_ / 2:                       # derzler: çok hafif
-        k.cizgi(yol([(x0, yy), (x1, yy)], False), (176, 190, 200, 80), w=1.0)
-    for xx in xs[:-1] + s_ / 2:
-        k.cizgi(yol([(xx, cini_y), (xx, y1)], False), (176, 190, 200, 70), w=1.0)
-    for yy in ys:
-        for xx in xs:
-            cx_, cy_ = xx + r.normal(0, 0.6), yy + r.normal(0, 0.6)
-            R = 18.5 * r.uniform(0.95, 1.05); faz = math.pi / 8 + r.normal(0, 0.05)
-            for a in range(8):                        # dilim aralarında mercan tomurcuk
-                ang = faz + (a + 0.5) * math.pi / 4 + r.normal(0, 0.03); d = R + 3.6
-                t_ = yumusak_yol([(-2.6, 0), (0, -2.1 * r.uniform(0.85, 1.15)), (3.8, 0), (0, 2.1 * r.uniform(0.85, 1.15))], True, 0.5)
-                m = skia.Matrix(); m.setRotate(math.degrees(ang)); m.postTranslate(cx_ + math.cos(ang) * d, cy_ + math.sin(ang) * d); t_.transform(m)
-                k.doldur(t_, ton((205, 104, 92, 225), r.normal(0, 0.05)))
-            pn = dilimli(cx_, cy_, R, 8, faz)
-            k.boya(pn, ton((122, 158, 208, 255), r.normal(0, 0.03)), mod='yatay', aci=r.uniform(-0.5, 0.5), vurus_w=2.6, sapma=0.10, yogunluk=2.4,
-                   uzunluk=(2, 5), koyu='#4E7CC0', acik='#A9C6EA', seyrek=0.16)
-            for a in range(8):                        # taç yapraklarının ortasında ince koyu çizgi
-                ang = faz + a * math.pi / 4
-                k.cizgi(yol([(cx_ + math.cos(ang) * 8.5, cy_ + math.sin(ang) * 8.5), (cx_ + math.cos(ang) * 14.5, cy_ + math.sin(ang) * 14.5)], False), (58, 98, 170, 150), w=1.1)
-            k.altin(pn, w=0.95)
-            gb = dilimli(cx_, cy_, 6.4, 6, faz, 0.18, 0.8)
-            k.boya(gb, '#5BA9AE', mod='yatay', vurus_w=1.6, sapma=0.08, yogunluk=1.8, uzunluk=(2, 4))
-            k.altin(gb, w=0.75)
-            o_ = skia.Path(); o_.addCircle(cx_, cy_, 1.9); k.doldur(o_, (200, 82, 70, 235))
-    for yy in ys[:-1] + s_ / 2:                       # köşe rozetleri
-        for xx in xs[:-1] + s_ / 2:
-            kr = dilimli(xx + r.normal(0, 0.5), yy + r.normal(0, 0.5), 6.6 * r.uniform(0.92, 1.08), 8, r.uniform(0, 0.4), 0.26, 0.7)
-            k.boya(kr, ton((106, 176, 180, 255), r.normal(0, 0.04)), mod='yatay', vurus_w=1.6, sapma=0.09, yogunluk=1.8, uzunluk=(2, 4))
-            k.altin(kr, w=0.7)
-            o_ = skia.Path(); o_.addCircle(xx, yy, 1.5); k.altin(o_, dolgu=True)
-    kirmizi_bant(k, x0, x1, cini_y - 8, 14)
-    kirmizi_bant(k, x0, x1, y1 - 12, 12, baklava=False)
-
-def pencere_cerceve(k, cx, by, w, h):
-    dis = sivri_kemer(cx, by, w + 60, h + 46, 0.66)
-    ic = sivri_kemer(cx, by, w, h, 0.66)
-    hal = skia.Op(dis, ic, skia.PathOp.kDifference_PathOp)
-    k.beyaz_boya(hal, 'dikey', vurus_w=4, golge=(cx - w, cx + w))
-    kus = sivri_kemer(cx, by, w + 124, h + 92, 0.66); k.altin(kus, w=1.0)                    # tezhip kuşağının dış çizgisi
-    bor = sivri_kemer(cx, by, w + 92, h + 69, 0.66); m = skia.PathMeasure(bor, False, 1); L = m.getLength() - (w + 92)
-    yari = [m.getPosTan(L / 2 * u)[0] for u in np.linspace(0.02, 0.972, 26)]                 # sol dipten tepeye
-    for ayna in (1, -1):
-        pts = []
-        for i, q in enumerate(yari):
-            q0, q1 = yari[max(0, i - 1)], yari[min(len(yari) - 1, i + 1)]; tx, ty = q1.fX - q0.fX, q1.fY - q0.fY; b_ = math.hypot(tx, ty) + 1e-9
-            o_ = 4.6 * (1 if i % 2 else -1); pts.append((q.fX - ty / b_ * o_, q.fY + tx / b_ * o_))
-        pts = [(cx + ayna * (x - cx), y) for x, y in pts]
-        altin_dal(k, pts, w=1.2, adim=12.5, yl=8, yw=3.2, ters=ayna)
-        for i in (3, 9, 15, 21): penc(k, *pts[i], 6.0, renk='#8FB2DE' if (i // 6) % 2 == 0 else '#E3857C', orta='#F7F1E8', n=5)
-    tp_ = m.getPosTan(L / 2)[0]; penc(k, tp_.fX, tp_.fY + 1, 8.5, renk='#8FB2DE', orta='#F7F1E8', n=6)
-    orta = sivri_kemer(cx, by, w + 26, h + 20, 0.66)
-    orta_h = skia.Op(orta, ic, skia.PathOp.kDifference_PathOp)
-    k.guas(orta_h, 'kirmizi', 'dikey', w=5, sapma=0.05, boy=(5, 12))
-    k.altin(orta, w=1.4); k.altin(ic, w=2.0); k.altin(dis, w=1.2)
-    # parmaklık (ince altın şebeke)
-    k.c.save(); k.g.save(); k.c.clipPath(ic, skia.ClipOp.kIntersect, True); k.g.clipPath(ic, skia.ClipOp.kIntersect, True)
-    for xx in np.linspace(cx - w / 2, cx + w / 2, 4)[1:-1]:
-        k.altin(yol([(xx, by - h), (xx, by)], False), w=2.0)
-    for yy in np.linspace(by - h * 0.62, by, 4)[1:-1]:
-        k.altin(yol([(cx - w / 2, yy), (cx + w / 2, yy)], False), w=2.0)
-    k.c.restore(); k.g.restore()
-    # pervaz
-    k.beyaz_boya(yol([(cx - w / 2 - 40, by), (cx + w / 2 + 40, by), (cx + w / 2 + 34, by + 14), (cx - w / 2 - 34, by + 14)]), 'yatay', vurus_w=2)
-    k.altin(yol([(cx - w / 2 - 40, by), (cx + w / 2 + 40, by)], False), w=1.2)
-
-def hali(k, x0, x1, y0, y1, kenar_y):
-    """kök boyalı kırmızı halı: uzun, yakın tonlu dokuma vuruşları, ton üstüne ton seyrek penç; altta lacivert bordürde dalgalı altın dal"""
-    p = yol([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
-    k.boya(p, '#8A2E2A', mod='yatay', vurus_w=12, sapma=0.040, yogunluk=2.4, uzunluk=(10, 24), koyu='#7A2824', acik='#983A34', seyrek=0.08, alfa=(0.35, 0.75))
-    for j, yy in enumerate(np.arange(y0 + 66, kenar_y - 40, 62)):           # zemindeki pençler: zeminden yalnız biraz açık
-        for i, xx in enumerate(np.arange(x0 + 40 + (j % 2) * 62, x1, 124)):
-            q = yumusak_yol(_tac(xx, yy, 13, 6, 0.0, basik=0.82, girinti=0.62), True, 0.9); k.doldur(q, (186, 84, 72, 44))
-            c = skia.Path(); c.addCircle(xx, yy, 3.4); k.doldur(c, (110, 34, 30, 90))
-            for sg in (-1, 1):
-                k.doldur(serit([(xx + sg * (16 + 13 * t), yy + 3 - 5 * math.sin(math.pi * t)) for t in np.linspace(0, 1, 7)], 5.0, w_fn=lambda t: np.sin(np.pi * np.clip(t, 0, 1)) + 0.03), (186, 84, 72, 40))
-    def serit_(ya, yb, renk): 
-        q = yol([(x0, ya), (x1, ya), (x1, yb), (x0, yb)]); k.boya(q, renk, mod='yatay', vurus_w=5, sapma=0.04, yogunluk=2.0, uzunluk=(8, 18), alfa=(0.4, 0.75)); return q
-    K0, K1 = kenar_y, kenar_y + 84
-    serit_(K0 - 16, K0, '#E9DFC8'); serit_(K0, K1, '#22396A'); serit_(K1, K1 + 16, '#E9DFC8')
-    for yy in (K0 - 8, K1 + 8):                                              # krem şeritte küçük kırmızı ve lacivert baklavalar
-        for i, xx in enumerate(np.arange(x0 + 8, x1, 17)):
-            k.doldur(yol([(xx - 5, yy), (xx, yy - 4.4), (xx + 5, yy), (xx, yy + 4.4)]), '#B5413A' if i % 2 else '#2E4C86')
-    orta, T_ = (K0 + K1) / 2, 118.0
-    xs = np.arange(x0 - 20, x1 + 20, 7.0); k.altin(yumusak_yol([(x, orta + 15 * math.sin(2 * math.pi * x / T_)) for x in xs], False, 0.5), w=2.2)
-    for i, xx in enumerate(np.arange(math.floor(x0 / (T_ / 2)) * (T_ / 2) + T_ / 4, x1 + 30, T_ / 2)):       # her kıvrımın içinde bir penç, iki yanında yaprak
-        sg = 1 if math.sin(2 * math.pi * xx / T_) > 0 else -1; fy_ = orta - sg * 13
-        k.altin(yumusak_yol([(xx - 20, orta + 15 * math.sin(2 * math.pi * (xx - 20) / T_)), (xx - 10, fy_ + sg * 9), (xx, fy_)], False, 0.5), w=1.5)
-        penc(k, xx, fy_, 12.5, renk='#F3E3D2' if i % 2 else '#D9685C', orta='#C8463B' if i % 2 else '#F3E3D2', n=6)
-        for dx, a in ((-31, -sg * 0.9), (31, math.pi + sg * 0.9)): altin_yaprak(k, xx + dx, orta + 15 * math.sin(2 * math.pi * (xx + dx) / T_), a, 17, 6.4)
-    for yy in (K0 - 16, K0, K1, K1 + 16): k.altin(yol([(x0, yy), (x1, yy)], False), w=1.6)
 
 # ---------------------------------------------------------------- kasabalar
 def ev(k, x, by, w, h, cati='#B5553C', r=None):
@@ -453,7 +250,7 @@ def ev(k, x, by, w, h, cati='#B5553C', r=None):
     for i in range(n):
         wx = x + (i + 0.5) * w / n
         if i == kap and w * k.res > 26:
-            kp = kemer_yolu(wx - pw * 0.72, by, pw * 1.44, h * 0.56) if 'kemer_yolu' in globals() else yol([(wx - pw * 0.72, by), (wx + pw * 0.72, by), (wx + pw * 0.72, by - h * 0.48), (wx, by - h * 0.60), (wx - pw * 0.72, by - h * 0.48)])
+            kp = yol([(wx - pw * 0.72, by), (wx + pw * 0.72, by), (wx + pw * 0.72, by - h * 0.48), (wx, by - h * 0.60), (wx - pw * 0.72, by - h * 0.48)])
             k.doldur(kp, '#7A4C2B'); k.cizgi(kp, (74, 44, 24, 230), w=max(0.5, w * 0.018)); k.cizgi(yol([(wx, by), (wx, by - h * 0.54)], False), (74, 44, 24, 200), w=max(0.4, w * 0.012))
         else: kemer_pencere(k, wx, by - h * 0.30, pw, h * 0.32, cerceve=None)
     tx, ty = x + w / 2, by - h - w * 0.38; sl, sg = x - w * 0.09, x + w * 1.09
@@ -499,29 +296,6 @@ def tepe(k, x0, x1, by, h, renk='cimen', seed=0):
     pts.append((x1, by))
     p = yumusak_yol(pts, True, 0.4)
     k.boya(p, renk, mod='yatay', vurus_w=8, sapma=0.07, yogunluk=2.0, uzunluk=(4, 9), koyu='cimen_koyu', seyrek=0.05)
-
-def kasaba(k, x0, x1, by, s=1.0, seed=0, cami=True, cami_x=0.5, tepe_h=40, kursun=('kursun', 'kursun_koyu')):
-    r = np.random.default_rng(seed)
-    tepe(k, x0 - 30 * s, x1 + 30 * s, by + tepe_h * 0.6, tepe_h * s, seed=seed)
-    # arkada selviler
-    yer = []
-    for i in range(int((x1 - x0) / (90 * s))):
-        x = x0 + r.uniform(0, x1 - x0)
-        cx = x0 + (x1 - x0) * cami_x
-        if cami and -48 * s < x - cx < 60 * s: x = cx - 54 * s      # caminin kubbesinden ya da minaresinden çıkıyormuş gibi durmasın
-        for _ in range(8):                                          # iki selvi iç içe geçip tek, çift konturlu ağaç gibi okunmasın
-            yk = [q for q in yer if abs(q - x) < 23 * s]
-            if not yk: break
-            x = yk[0] - 25 * s if (cami and x < cx) or x > x1 - 30 * s else yk[0] + 25 * s
-        yer.append(x)
-        selvi(k, x, by - 2, r.uniform(90, 130) * s, r.uniform(16, 20) * s, seed=int(r.integers(1e6)))
-    xs = np.sort(r.uniform(x0, x1 - 60 * s, int((x1 - x0) / (48 * s))))
-    for x in xs:
-        if cami and abs((x - x0) / (x1 - x0) - cami_x) < 0.12: continue
-        w = r.uniform(34, 56) * s; h = r.uniform(26, 46) * s
-        ev(k, x, by - abs(r.uniform(-4, 4)) * s, w, h, cati=['#B5553C', '#A94B35', '#C06A45'][int(r.integers(3))], r=r)
-    if cami:
-        kucuk_cami(k, x0 + (x1 - x0) * cami_x, by, s, seed=seed, kursun=kursun)
 
 # ---------------------------------------------------------------- hurma, çit, gül çalısı, göl
 def hurma(k, x, by, h, seed=0):

@@ -25,9 +25,6 @@ def diger(i):
         _FIG[key] = Figur(renk=renkler[i % DIGER_N], kusak=kus[(i * 3 + i // 5) % 5], sakal=sak[(i * 2 + i // 5) % 5], seed=40 + i, res=2.0, ayakta=False)
     return _FIG[key]
 
-def kam_sabit(cx, cy, z):
-    return lambda t: (cx, cy, z)
-
 def authored(sahne, D, ex, ey, t):
     """t anındaki kamerayla ekranda (ex,ey)'ye düşmesi için D katmanındaki yazar koordinatı"""
     s, ox, oy = sahne.matris(D, t)
@@ -116,8 +113,8 @@ def _kule(k, x, G_, h=430, w=96):
 # sığ nişler kapıya göre bakışımlı; 11. sahnede tesbih, kapıya en yakın niş ile kapı arasındaki düz şeridin önünde sarkar
 NISLER = [KX + sg * d for sg in (-1, 1) for d in (316, 428, 540, 652, 764) if sg > 0 or d < 500]
 SOL_SELVI = 1078    # yalnız 1. sahnede: bitişte kapının solundaki dar aralıkta, sağdaki selvinin eşi (geniş taçlı hurma orada yarım kalıyordu)
-def kapi_dunyasi(sh, t0, ic_ravza=False, vinyet=None, kanat_acilis=None, bulut='kapi', ic_ravza_yer=(712, 1155), agacsiz=(), delik_aci=0.0, kenar=None):
-    """kanat_acilis: kanatların mandaldan kurtulup içeri dönmeye başladığı an (sn); delik_aci: kilit deliğinin açısı (derece, t'nin fonksiyonu olabilir)"""
+def kapi_dunyasi(sh, t0, ic_ravza=False, bulut='kapi', ic_ravza_yer=(712, 1155), agacsiz=(), kenar=None):
+    """kapalı kapı; kilitli kanatları hemen ardından kilitli_kapi ya da gul_bahcesi (cizim_kapi.py) yerleştirir"""
     gok_katmani(sh, t0, bulut)   # her sahnenin bulutları ayrı yerleşir (bulut_yerlestir.py)
     if ic_ravza:
         def ic_bahce(k):
@@ -160,32 +157,12 @@ def kapi_dunyasi(sh, t0, ic_ravza=False, vinyet=None, kanat_acilis=None, bulut='
     # perdah düşük: beyaz duvarda ışık lekesi gibi okunan yumuşak parlak bölge kalmaz
     dv = onbellek('kd_duvar7', lambda: parca(duvar_ciz, DUVAR_X0 - 70, 300, DUVAR_X1 + 70, G + 6, 2.0, (0, 0), 6, perdah=0.007))
     sh.katman(1000).ekle(Dugum(dv))
-    # kapı içi görünüm (sahne 11): kanatlar açılınca görünür
-    if vinyet is not None:
-        D_v = 1600
-        acik = kapi_acikligi(KX, G)
-        def klip(t, acik=acik):
-            s1, o1x, o1y = sh.matris(1000, t); s2, o2x, o2y = sh.matris(D_v, t)
-            m = skia.Matrix()
-            # ana düzlem → ekran → vinyet katmanı
-            a = s1 / s2
-            m.setAll(a, 0, W / 2 * (1 - a) + (o1x - o2x) / s2, 0, a, H / 2 * (1 - a) + (o1y - o2y) / s2, 0, 0, 1)
-            p = skia.Path(acik); p.transform(m); return p
-        vk = sh.katman(D_v, Dugum(klip=klip))
-        vinyet(vk)
     # kapı kanatları
     ks = onbellek('kd_kanat_sol5', lambda: parca(lambda k: kapi_kanadi(k, KX, G, True), KX - 124, G - KAPI_H - 8, KX + 2, G + 2, 2.0, (KX - KAPI_W / 2, G), 7))
     kg = onbellek('kd_kanat_sag5', lambda: parca(lambda k: kapi_kanadi(k, KX, G, False), KX - 2, G - KAPI_H - 8, KX + 124, G + 2, 2.0, (KX + KAPI_W / 2, G), 8))
     dl = onbellek('kd_delik', lambda: parca(kilit_deligi, -6, -6, 6, 14, 4.0, (0, 0), 5))
     kat = sh.katman(1000); kx, ky = KILIT(KX, G)
-    if kanat_acilis is None:
-        kat.ekle(Dugum(ks, x=KX - KAPI_W / 2, y=G), Dugum(kg, x=KX + KAPI_W / 2, y=G), Dugum(dl, x=kx, y=ky, rot=delik_aci))
-    else:
-        # sağ kanat (kilitli olan) önce kurtulur, sol kanat iki kare geriden gelir; açılırken kemerin içine kırpılır
-        aci = lambda t, gec: kanat_aci(t, kanat_acilis, gec); _acp = kapi_acikligi(KX, G)
-        sag = kanat_dugumu(kg, KX + KAPI_W / 2, G, lambda t: aci(t, 0.0))
-        sag.ekle(Dugum(dl, x=lambda t: (kx - KX - KAPI_W / 2) * math.cos(math.radians(aci(t, 0.0))), y=ky - G, rot=delik_aci, sx=lambda t: math.cos(math.radians(aci(t, 0.0)))))
-        kat.ekle(Dugum(klip=lambda t: _acp if t > kanat_acilis else None).ekle(kanat_dugumu(ks, KX - KAPI_W / 2, G, lambda t: aci(t, 0.067)), sag))
+    kat.ekle(Dugum(ks, x=KX - KAPI_W / 2, y=G), Dugum(kg, x=KX + KAPI_W / 2, y=G), Dugum(dl, x=kx, y=ky))
     # zemin (yol + çimen)
     zm = zemin_sp('kapi2', -900, 3400, G - 8, 2700, yol_ust=(G - 9, G + 44), res=1.25)   # yol çimenin üst kenarından başlar: duvar dibinde yeşil çizgi kalmaz
     sh.katman(1000).ekle(Dugum(zm))
@@ -200,14 +177,6 @@ CAYIR_DERIN = [(1426, 930, 16, 138), (1480, 880, 20, 164), (1546, 815, 27, 204),
 CAYIR_KAPI = [(1384, 958, 16, 140), (1468, 912, 20, 166), (1572, 855, 26, 200), (1700, 785, 32, 246), (1852, 712, 39, 306), (2036, 645, 47, 370)]
 def kapi_cicekleri(sh, seed=7, tref=None, satirlar=None, ekran=None, tas=None):
     cayir(sh, tref if tref is not None else (sh.t0 + sh.t1) / 2, satirlar or CAYIR_KAPI, seed, ekran=satirlar is not None if ekran is None else ekran, tas=tas)
-
-def on_cicekler(sh, t_ref, satirlar, seed=0):
-    """satirlar: [(ekran_y, D, ekran_boy, ekran_ara)] — t_ref anındaki kamerayla ekranda yerleşen, mana bandının altındaki ön plan çiçekleri"""
-    for j, (ey, D, boy, ara) in enumerate(satirlar):
-        s = sh.matris(D, t_ref)[0]
-        x0, y = authored(sh, D, -320, ey, t_ref)
-        x1, _ = authored(sh, D, W + 320, ey, t_ref)
-        cicek_tarlasi(sh, [(y, D, int(round(boy / (2.1 * s))), ara / s)], x0, x1, seed=seed + j)
 
 # ================================================================ SAHNE 1 (0 – 8.2)
 # güvercin yolları: (t0, t1, yol(u, i), ölçek, tohum, ters yön, gecikme) — bulut_yerlestir kuşların yolunu engel sayar
@@ -712,7 +681,7 @@ def sahne9():
     return sh
 
 # ================================================================ SAHNE 10 (74.4 – 78.9) anahtar
-from cizim_kapi import kilitli_kapi, yamali_zemin, anahtarli, cevirme, ince_dunya, gul_bahcesi, kapi_tarhi, son_kam
+from cizim_kapi import kilitli_kapi, anahtarli, cevirme, ince_dunya, gul_bahcesi, kapi_tarhi, son_kam
 CEVIR = (78.33, 78.80)      # Besmele bitince anahtar kilitte döner; delik de onunla döner ve 11. sahnede öyle kalır
 def sahne10():
     T0, T1 = 74.4, 78.9

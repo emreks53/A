@@ -77,18 +77,6 @@ def yumusak_kalk(s, td):
     q = klamp(s / td)
     return td * (q / 2 - math.sin(math.pi * q) / (2 * math.pi)) + max(0.0, s - td)
 
-def pop(t, t0, dur=0.15, tasma=0.12):
-    """küçük öğe belirişi: 0→1 ölçek, hafif taşma ve oturma (dur içinde taşma tepesi, sonra 0.12 sn oturma)"""
-    if t <= t0: return 0.0
-    u = (t - t0) / dur
-    if u < 1:
-        return (1 + tasma) * math.sin(u * math.pi / 2) ** 1.2
-    v = klamp((t - t0 - dur) / 0.14)
-    return 1 + tasma * (1 - smooth(v))
-
-def gecis(t, t0, dur):
-    return smoother((t - t0) / dur) if dur > 0 else (1.0 if t >= t0 else 0.0)
-
 def lerp(a, b, u): return a + (b - a) * u
 
 def dalga(t, per, faz=0.0, gen=1.0):

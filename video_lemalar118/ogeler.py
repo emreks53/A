@@ -118,11 +118,6 @@ def selvi(k, x, by, h, w, seed=0):
     k.c.restore()
     k.altin(path, w=max(0.7, w * 0.021))
 
-def selvi_sprite(h=520, w=74, seed=0, res=2.0):
-    k = Katman(w * 1.3, h + 10, res=res, seed=seed)
-    selvi(k, w * 0.65, h + 6, h, w, seed=seed)
-    return k.bitir(), (w * 0.65, h + 6)
-
 # ---------------------------------------------------------------- çiçekler
 YAP_KOYU, YAP_ORTA, YAP_ACIK, YAP_KONTUR = '#1F5C3A', '#2E7A4A', '#6DB37C', '#173F2A'
 
@@ -292,18 +287,6 @@ def cimen_obegi(k, x, y, s, seed=0, renkler=('#2C6E45', '#3C8455', '#6FAF74')):
         k.doldur(p, ton(C(renkler[int(r.integers(0, len(renkler)))]), r.normal(0, 0.05)))
 
 CICEKLER = {'lale': lale, 'karanfil': karanfil, 'beyaz_gul': beyaz_gul, 'gul': gul}
-
-def cicek_sprite(tur, s, seed=0, res=2.0, egim=0.0):
-    """tek çiçek; pivot sap dibi. döndürülerek salındırılır."""
-    w = s * 3.2; h = s * 3.4
-    k = Katman(w, h, res=res, seed=seed)
-    CICEKLER[tur](k, w / 2, h - 2, s, egim=egim, seed=seed)
-    return k.bitir(), (w / 2, h - 2)
-
-def cimen_sprite(s, seed=0, res=2.0):
-    k = Katman(s * 1.4, s * 1.2, res=res, seed=seed)
-    cimen_obegi(k, s * 0.7, s * 1.15, s, seed=seed)
-    return k.bitir(), (s * 0.7, s * 1.15)
 
 # ---------------------------------------------------------------- alem (hilal)
 def alem(k, x, y, s, hilal=1.0):
@@ -504,9 +487,6 @@ def duz_boya(k, p, renk, koyu, acik, w=(10, 20), L=(110, 280), guc=1.1, dalga=0.
 def cimen_zemin(k, x0, y0, x1, y1, renk='cimen', seed=0): duz_boya(k, yol([(x0, y0), (x1, y0), (x1, y1), (x0, y1)]), renk, '#437F4F', '#5E9C64')
 def su_boya(k, p): duz_boya(k, p, 'su', '#37748A', '#5897AB', w=(9, 17), L=(90, 230), guc=1.15, dalga=0.035)
 
-def acik_zemin(k, x0, y0, x1, y1, renk='yer'):
-    p = yol([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
-    k.boya(p, renk, mod='yatay', vurus_w=14, sapma=0.04, yogunluk=2.0, uzunluk=(4, 9), acik='#EEF0DA', koyu='#D3D9B3', seyrek=0.1)
 BAHCE_ZEMIN = ('#D3DAB2', '#E7ECCD', '#BCC79A')      # tarh zemini: orta, açık, koyu (bütün sahnelerde aynı)
 def bahce_zemini(k, x0, y0, x1, y1, renk=BAHCE_ZEMIN[0]):
     """tarhların arasındaki uçuk adaçayı zemin: örnekteki gibi yatay, küt, tona ton vuruşlar (tek başına duran açık leke yok)"""

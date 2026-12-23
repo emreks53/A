@@ -247,21 +247,6 @@ def _tarh_ciz(k):
     k.golgele(_kutu(x0, K + 14, x1, K + 32), (0, K + 14), (0, K + 32), [(70, 84, 50, 96), (70, 84, 50, 0)]); k.golgele(_kutu(x0, K - 9, x1, K), (0, K - 9), (0, K), [(24, 58, 34, 0), (24, 58, 34, 70)])
     ks = _kutu(x0, K, x1, K + 15); k.beyaz_boya(ks, 'yatay', vurus_w=3); k.golgele(ks, (0, K + 5), (0, K + 15), [(120, 128, 140, 0), (110, 118, 132, 84)])      # üst yüzü aydınlık, ön yüzü serin gri
     for y in (K + 0.8, K + 14.2): k.altin(yol([(x0, y), (x1, y)], False), w=1.2)
-def _yamala(sp):
-    """yolun önündeki soluk uzun kavis (gülümseyen çizgi gibi duruyordu) onarılır: ton dört kenardan içeri yumuşakça akar, üstüne aşağıdaki çimenin ince dokusu konur; hiçbir vuruş yarım kesilmez, kopyası çıkmaz"""
-    r = sp.res; i0, i1, j0, j1, dj = [int(round(v * r)) for v in (1474 - sp.ox, 1664 - sp.ox, 1079 - sp.oy, 1118 - sp.oy, 41)]; n, w = j1 - j0, i1 - i0; e = int(5 * r)
-    B = sp.arr.copy(); A = B[..., :3].astype(np.float32); bul = lambda a, sx, sy: cv2.GaussianBlur(a, (0, 0), sigmaX=sx * r, sigmaY=sy * r)
-    ust, alt = bul(A[j0 - e:j0].mean(0, keepdims=True), 5, 1)[0, i0:i1], bul(A[j1:j1 + e].mean(0, keepdims=True), 5, 1)[0, i0:i1]; sol, sag = (bul(A[:, a:b].mean(1, keepdims=True), 1, 3)[j0:j1, 0] for a, b in ((i0 - e, i0), (i1, i1 + e)))
-    u, v = np.linspace(0, 1, w)[None, :, None], np.linspace(0, 1, n)[:, None, None]; kose = (1 - v) * ((1 - u) * sol[0] + u * sag[0]) + v * ((1 - u) * sol[-1] + u * sag[-1])
-    L = (1 - v) * ust[None] + v * alt[None] + (1 - u) * sol[:, None] + u * sag[:, None] - kose; K = A[j0 + dj:j1 + dj, i0:i1]; ince = K - bul(K, 3, 1.6)
-    yy, xx = np.mgrid[0:n, 0:w]; m = np.clip(np.minimum(np.minimum(xx, w - 1 - xx) / (14 * r), np.minimum(yy, n - 1 - yy) / (5 * r)), 0, 1)[..., None]; m = m * m * (3 - 2 * m)
-    B[j0:j1, i0:i1, :3] = np.clip(A[j0:j1, i0:i1] * (1 - m) + (L + ince) * m + 0.5, 0, 255).astype(np.uint8); return Sprite(B, sp.res, sp.ox, sp.oy, sp.pivot)
-def yamali_zemin(sh):
-    """1. ve 9. sahne için: kapi_dunyasi'nın geniş zemini aynı kalır, yalnız soluk kavis örtülür (10. ve 11. sahnenin çimeniyle aynı görünür)"""
-    for D, d in sh.katmanlar:
-        for c in d.cocuklar:
-            if c.sp is not None and (c.sp.ox, c.sp.oy) == (-900, G - 10): c.sp = onbellek(f'kpi_zemin_uzun2_{zlib.crc32(c.sp.arr[::16, ::16].tobytes()) & 0xffff:04x}', lambda: _yamala(c.sp)); return
-    raise RuntimeError('zemin bulunamadı')
 def ince_dunya(sh, solda_nis=True, bulutsuz=True):
     """kapi_dunyasi'nın duvar ve zemin resimlerini yakın kadraja yetecek incelikte çizilmişleriyle değiştirir (10. ve 11. sahne). solda_nis=False: tesbihli
     adamın ardındaki niş çizilmez; kemer çizgisi yüzünden çıkıp tesbihin yanından inmesin"""
