@@ -78,6 +78,8 @@ interface Oge {
   engellendi: boolean;
   /** Çözünürlük değişti, yeni kaynak yüklenince bu saniyeye gidilir (videodan ayrılınca silinir: baştan başlar) */
   bekleyenSaniye: number | null;
+  /** Videonun geldiği son saniye (Safari, ağ hatası alan videoda currentTime'ı 0 verir) */
+  sonSaniye: number;
 }
 
 export interface Akis {
@@ -250,6 +252,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
       ayrildi: false,
       uygulamaDurdurdu: false,
       bekleyenSaniye: null,
+      sonSaniye: 0,
       engellendi: false,
     };
     hizDugmesiGuncelle(oge);
@@ -329,6 +332,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     });
     video.addEventListener('loadedmetadata', () => cubukGuncelle(oge));
     video.addEventListener('timeupdate', () => {
+      if (video.currentTime) oge.sonSaniye = video.currentTime;
       if (video.paused) cubukGuncelle(oge);
     });
 
@@ -340,11 +344,12 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
   // iPhone (Safari) sesli oynatma iznini her <video> öğesine ayrı verir: izin, dokunuş sırasında çağrılan play() ya da
   // load() ile o öğeye bir kez verilir. Uygulamadaki ilk dokunuşta (menüdeki simge, Kenz kartı, video) hepsininki
   // alınır; yoksa kaydırınca gelen her video ayrıca dokunulmasını beklerdi. (Kaynağı verilmemiş videoda load() ağ
-  // kullanmaz. Ekrandaki video baştan yüklenmez: dokunulunca kendi play()'iyle izin alır.)
+  // kullanmaz. Ekrandaki video baştan yüklenmez: dokunulunca kendi play()'iyle izin alır. Kendiliğinden oynamış,
+  // yarıda bırakılmış video da: izni vardır, kaldığı yer silinmesin.)
   document.addEventListener(
     'click',
     () => {
-      for (const o of ogeler) if (!etkin || ogeler[aktif] !== o) o.video.load();
+      for (const o of ogeler) if (ogeler[aktif] !== o || (!etkin && !o.video.currentTime)) o.video.load();
     },
     { capture: true, once: true },
   );
@@ -373,6 +378,19 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     return import.meta.env.BASE_URL + surumAdresi(v, cozunurluk);
   }
 
+  /** Video yeniden yüklenecek: kaldığı saniyeden sürsün (art arda yüklenirken önceki daha yüklenmediyse onun beklediği
+      saniyeden); ayrılınan video baştan başlar */
+  function yeriniSakla(o: Oge): void {
+    const saniye = o.bekleyenSaniye ?? (o.video.currentTime || o.sonSaniye);
+    o.bekleyenSaniye = !o.ayrildi && saniye > 0.05 ? saniye : null;
+  }
+
+  /** Videodan ayrılındı: geri gelince baştan başlar */
+  function yeriniUnut(o: Oge): void {
+    o.bekleyenSaniye = null;
+    o.sonSaniye = 0;
+  }
+
   /** Çözünürlük değişince kaynağı yüklenmiş videolar yeni sürüme geçer: izlenen video kaldığı saniyeden, oynuyorsa
       oynayarak; ayrılınan videolar geri gelince yine baştan başlar */
   function cozunurlukUygula(yeni: number): void {
@@ -385,13 +403,11 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
       const eski = v.getAttribute('src');
       const adres = videoAdresi(o.v);
       if (!eski || eski === adres) continue;
-      // (art arda değişimde önceki kaynak daha yüklenmediyse onun beklediği saniye)
-      const saniye = o.bekleyenSaniye ?? v.currentTime;
       const oynuyordu = !v.paused;
+      yeriniSakla(o);
       // Kaynağın değişmesi videoyu "pause" olayı olmadan durdurur (önce pause() çağrılmaz: olayı düşer ve
       // uygulamaDurdurdu takılı kalırdı); oynuyorduysa yeni kaynakla yeniden oynar.
       v.src = adres;
-      o.bekleyenSaniye = !o.ayrildi && saniye > 0.05 ? saniye : null;
       if (oynuyordu) void oynat(o);
     }
   }
@@ -616,11 +632,14 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
   }
 
   /** Kapak görselini aktif video ve iki yanındakiler için verir: video sayısı arttıkça açılışta bütün kapaklar
-      indirilmesin; kaydırınca gelen videonun kapağı hazırdır. */
+      indirilmesin; kaydırınca gelen videonun kapağı hazırdır. Safari kapağı play() çağrılınca, video daha inmemişken
+      kaldırır: ilk kare gelene dek siyah kalmasın diye aynı görsel videonun arkasında zemin olarak da durur. */
   function afisHazirla(i: number): void {
     for (let j = Math.max(0, i - 1); j <= Math.min(ogeler.length - 1, i + 1); j++) {
-      const o = ogeler[j];
-      if (!o.video.getAttribute('poster')) o.video.poster = import.meta.env.BASE_URL + o.v.kapak;
+      const { v, video } = ogeler[j];
+      if (video.getAttribute('poster')) continue;
+      video.poster = import.meta.env.BASE_URL + v.kapak;
+      video.style.backgroundImage = `url("${video.poster}")`;
     }
   }
 
@@ -657,14 +676,14 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     o.video.load();
     // (load() sıradaki "pause" olayını düşürür; işareti takılı kalmasın)
     o.uygulamaDurdurdu = false;
-    o.bekleyenSaniye = null;
+    yeriniUnut(o);
     cubukGuncelle(o);
     durumGoster(o);
   }
 
   /** Kaynağı yeniden yükler (ağ kopunca); izlenen video kaldığı saniyeden sürer */
   function yenidenYukle(o: Oge): void {
-    if (!o.ayrildi && o.video.currentTime > 0.05) o.bekleyenSaniye ??= o.video.currentTime;
+    yeriniSakla(o);
     o.video.load();
   }
 
@@ -739,7 +758,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
       if (a instanceof HTMLElement && onceki.kok.contains(a)) odak = DENETIMLER.find((s) => a.classList.contains(s));
       durdur(onceki);
       onceki.ayrildi = true;
-      onceki.bekleyenSaniye = null;
+      yeriniUnut(onceki);
       onceki.elleDurdu = false;
       onceki.engellendi = false;
       durumGoster(onceki);
@@ -758,7 +777,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     medyaBilgisi(o.v);
     if (o.ayrildi) {
       o.ayrildi = false;
-      o.bekleyenSaniye = null;
+      yeriniUnut(o);
       o.video.currentTime = 0;
     }
     if (!o.elleDurdu) void oynat(o);
@@ -862,7 +881,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
       const v = o.video;
       if (!(v.duration > 0)) return;
       const oran = Math.max(0, Math.min(1, (x - r.left) / r.width));
-      v.currentTime = Math.min(oran * v.duration, v.duration - 0.1);
+      v.currentTime = o.sonSaniye = Math.min(oran * v.duration, v.duration - 0.1);
       cubukGuncelle(o);
     };
     const basla = (e: PointerEvent) => {

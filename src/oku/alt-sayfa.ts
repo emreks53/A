@@ -16,7 +16,7 @@ export interface AltSayfaSecenek {
 }
 
 export interface KapatSecenek {
-  /** Sayfa bir dokunuşla kapandı (seçenek, perde): kapanırken perde bir çift dokunuş aralığı (250 ms) dokunuşları
+  /** Sayfa bir dokunuşla kapandı (seçenek, perde, tutamak): kapanırken perde bir çift dokunuş aralığı (250 ms) dokunuşları
       tutar, ikinci dokunuş alttaki videoya geçip onu durdurmaz. Klavyeyle kapanınca gerekmez. */
   dokunusuTut?: boolean;
 }
@@ -177,7 +177,7 @@ export function altSayfaAc(s: AltSayfaSecenek): AltSayfa {
     // klavyeyle (Enter / boşluk, e.detail 0) her zaman kapatır.
     const yut = suruklendi && e.detail !== 0;
     suruklendi = false;
-    if (!yut) kapat();
+    if (!yut) kapat({ dokunusuTut: e.detail !== 0 });
   });
   perde?.addEventListener('click', (e) => {
     // Açan dokunuşun hemen ardından gelen ikinci dokunuş (çift dokunuş) sayfayı kapatmaz; içerik değişince de

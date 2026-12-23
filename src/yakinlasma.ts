@@ -25,16 +25,19 @@ const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
 const ilkIcerik = meta?.content ?? '';
 const kilitliIcerik = `${ilkIcerik.replace(/\s*,?\s*maximum-scale\s*=[^,]*/gi, '')}, maximum-scale=1`;
 let istendi = false;
+let sifirlama = 0;
 
 gorunum?.addEventListener('resize', () => kok.toggleAttribute('data-buyumus', gorunum.scale > 1.01));
 
-/** Büyütülmüş sayfayı 1'e indirir (viewport sınırına uyan tarayıcılarda) */
+/** Büyütülmüş sayfayı 1'e indirir (viewport sınırına uyan tarayıcılarda). Chrome sınırı ancak sayfa yeniden
+ *  yerleşince uygular: kapanan alt sayfa en geç 400 ms'de kalkar, sınır ondan sonra kaldırılır. */
 export function olcegiSifirla(): void {
   if (!meta || !gorunum || istendi || gorunum.scale < 1.01) return;
   meta.content = kilitliIcerik;
-  setTimeout(() => {
+  window.clearTimeout(sifirlama);
+  sifirlama = window.setTimeout(() => {
     if (!istendi) meta.content = ilkIcerik;
-  }, 150);
+  }, 500);
 }
 
 function guncelle(): void {

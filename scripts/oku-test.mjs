@@ -376,6 +376,12 @@ await adim('Oku sekmesi ilk videoyu sesli oynatır', async () => {
   assert.equal(new URL(page.url()).hash, `#/oku/${F}`);
   assert.equal(await page.locator(`.reel[data-id="${F}"] video`).evaluate((v) => v.muted), false);
   assert.equal(await temaRengi(), '#000000');
+  // (Safari kapağı, video daha inmemişken play() çağrılınca kaldırır: kapak videonun zemininde de durur)
+  const zemin = await page.locator(`.reel[data-id="${F}"] video`).evaluate((v) => {
+    const s = getComputedStyle(v);
+    return [s.backgroundImage, s.backgroundSize, s.backgroundPosition];
+  });
+  assert.deepEqual(zemin, [`url("${base}videolar/${F}-kapak.jpg")`, 'cover', '50% 50%']);
 });
 
 /** Oku görünümünde ekranda görünen bütün <button> öğeleri */
@@ -890,6 +896,17 @@ await adim('çift dokunuş: hız seçeneğine iki kez dokununca hız değişir, 
   assert.equal(await duruyor(I), false, 'ikinci dokunuş videoyu durdurmamalı');
   assert.equal(await page.locator('.reel[data-aktif]').getAttribute('data-durum'), '');
   assert.equal(await page.locator('.reel[data-aktif] video').evaluate((v) => v.playbackRate), 1.25);
+  // sayfayı tutamağına çift dokunarak kapatmak da videoyu durdurmaz
+  await dokun('.reel[data-aktif] .reel__dugme--menba');
+  await page.waitForSelector('.alt-sayfa.acik');
+  await page.waitForTimeout(450);
+  const t = await page.locator('.alt-sayfa.acik .alt-sayfa__tutamak').boundingBox();
+  await page.touchscreen.tap(t.x + t.width / 2, t.y + t.height / 2);
+  await page.waitForTimeout(100);
+  await page.touchscreen.tap(t.x + t.width / 2, t.y + t.height / 2);
+  await page.waitForFunction(() => !document.querySelector('.alt-sayfa, .alt-perde'));
+  await page.waitForTimeout(200);
+  assert.equal(await duruyor(I), false, 'tutamağa ikinci dokunuş videoyu durdurmamalı');
   // üç noktaya çift dokunuş: sayfa açılır ve açık kalır
   const d = await page.locator('.reel[data-aktif] .reel__dugme--diger').boundingBox();
   await page.touchscreen.tap(d.x + d.width / 2, d.y + d.height / 2);
@@ -3346,6 +3363,76 @@ await adim('sağa çekip çıktıktan hemen sonraki ilk dokunuş işlenir; dokun
     await kart.click();
     await p2.waitForFunction((s) => document.querySelector('.reel[data-aktif] video').currentTime > s + 0.2, saniye);
     assert.equal((await izlenen(p2)).durdu, false);
+  } finally {
+    await c2.close();
+  }
+});
+
+await adim('sağa çekip çıkarken alttaki karta erken dokunmak eski videoyu geri getirmez; hiç dokunulmadan izlenen videodan çıkıp menüden dönünce kaldığı yerden sürer', async () => {
+  const { c2, p2, el } = await parmakSayfasi();
+  try {
+    // (ilk dokunuş menüdeki simgeyedir: oynatma izni alınırken izlenen video baştan yüklenmez)
+    await p2.goto(base + `#/oku/${I}`);
+    await p2.waitForFunction(() => document.querySelector('.reel[data-aktif] video')?.currentTime > 2);
+    const once = await izlenen(p2);
+    await el.firlat(60, 300, 330, 306);
+    await p2.waitForFunction(() => document.getElementById('app').dataset.sekme === 'ana');
+    await p2.waitForTimeout(450);
+    await p2.locator('.tab--oku').tap();
+    await oynasin(p2, 1);
+    assert.ok((await izlenen(p2)).saniye > once.saniye, `${once.saniye} → ${(await izlenen(p2)).saniye}`);
+    await el.firlat(60, 300, 330, 306);
+    await p2.waitForFunction(() => document.getElementById('app').dataset.sekme === 'ana');
+    await p2.goto(baseGercek + '#/kenz');
+    // ekranda görünen ilk iki kart (menünün üstünde kalan yerlerinden)
+    const kartlar = await p2.evaluate(() =>
+      Array.from(document.querySelectorAll('a.kart'))
+        .map((k) => {
+          const r = k.getBoundingClientRect();
+          const [x, y] = [r.x + r.width / 2, r.y + 40];
+          return { id: k.dataset.video, x, y, gorunur: document.elementFromPoint(x, y)?.closest('a.kart') === k };
+        })
+        .filter((k) => k.gorunur),
+    );
+    assert.ok(kartlar.length >= 2);
+    const [ilk, oburu] = kartlar;
+    for (const ara of [40, 110, 180]) {
+      await el.dokun(ilk.x, ilk.y);
+      await p2.waitForFunction((id) => location.hash === `#/oku/${id}` && document.querySelector('.reel[data-aktif] video').currentTime > 0.2, ilk.id);
+      await p2.waitForTimeout(400);
+      await el.firlat(60, 330, 350, 334);
+      await p2.waitForTimeout(ara);
+      await el.dokun(oburu.x, oburu.y);
+      await p2.waitForTimeout(900);
+      const adres = await p2.evaluate(() => location.hash);
+      assert.ok(adres === '#/kenz' || adres === `#/oku/${oburu.id}`, `parmak kalktıktan ${ara} ms sonra: ${adres}`);
+      if (adres !== '#/kenz') await p2.goBack();
+      await p2.waitForFunction(() => document.getElementById('app').dataset.sekme === 'kenz');
+      await p2.waitForTimeout(450);
+    }
+  } finally {
+    await c2.close();
+  }
+});
+
+await adim('Menba iki parmakla büyütülüp kapatılınca (tutamak, perde) ekran küçülür, yukarı kaydırmak yine video değiştirir', async () => {
+  const { c2, p2, el } = await parmakSayfasi();
+  try {
+    await p2.goto(baseGercek + '#/oku');
+    const cdp = await c2.newCDPSession(p2);
+    for (const [sira, kapat] of [[0, '.alt-sayfa__tutamak'], [1, '.alt-perde']]) {
+      await oynasin(p2, sira);
+      await p2.locator('.reel[data-aktif] .reel__dugme--menba').tap();
+      await p2.waitForSelector('.alt-sayfa.acik');
+      await p2.waitForTimeout(500);
+      await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 1.7 });
+      await p2.waitForFunction(() => visualViewport.scale > 1.6);
+      await p2.locator(kapat).evaluate((e) => e.click());
+      await p2.waitForFunction(() => visualViewport.scale < 1.01 && !document.querySelector('.alt-sayfa'));
+      await p2.waitForTimeout(600);
+      await el.firlat(150, 540, 153, 230);
+    }
+    await oynasin(p2, 2);
   } finally {
     await c2.close();
   }
