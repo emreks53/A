@@ -143,12 +143,12 @@ SFX = [(59.9, 'wind', 0.22), (60.6, 'pop_soft', 0.3), (60.95, 'pop_soft', 0.27),
 
 # ============================ kamera ============================
 # 2. vites: hiç durmayan yavaş itme (%3.2/sn) + başta yavaş sağa kayma (30 px/sn ≈ %2.6 W/sn); dönüşte sola 10 px/sn'ye döner.
-# Yolculuk 1 (62.6–65.2): yüklü dallar boyunca YATAY ~200 px (+kayma); dönüş (65.2–67.9): adama ~220 px, cam_curve a=0.36.
-# Tepe kayma ~%20 W/sn, zoom ≤%6/sn; adam hiç kadrajdan çıkmaz (sol kenarda dallara bakar). Plan sonunda yalnız itme sürer.
+# Yolculuk 1 (62.6–65.2): yüklü dallar boyunca YATAY ~200 px (+kayma); dönüş (65.2–67.9): adama, cam_curve a=0.36.
+# Tepe kayma ~%31 W/sn (66.2), zoom ≤%7.6/sn; adam hiç kadrajdan çıkmaz (sol kenarda dallara bakar); sonda ortada, kuşlar kadraj dışında. Plan sonunda yalnız itme sürer.
 CAM_OPEN = (640.0, 948.0, 0.92)
 PUSH, DRIFT_V, DRIFT_E, DRIFT_F = 0.032, 30.0, -10.0, 1.1
 D1, Z1, Z2 = 200.0, 0.03, 0.06
-X_END = 535.0                   # plan sonunda adamın kökünün ekran x'i: iman anında kuşlar bütünüyle kadraj dışında
+X_END = 552.0                   # plan sonunda adamın kökünün ekran x'i: iman anında kuşlar bütünüyle kadraj dışında
 
 def _drift_x(t):
     """sürekli kayma: başta sağa DRIFT_V; dönüşte hız smoothstep ile DRIFT_E'ye (sola, dönüşle aynı yön) iner — plan sonunda yön değişmez"""
@@ -464,8 +464,8 @@ FARSIDE = [(140, 580, 260, 160), (450, 640, 280, 165), (760, 646, 240, 148), (-1
 # arka taçın alt ve yan kenarındaki ışıklı yaprak öbekleri (cx, cy, rx, ry, tümsek, ton) ve onları ağaca bağlayan sönük dallar
 SKIRT = [(560, 846, 74, 34, 8, -0.2), (900, 770, 100, 66, 10, -0.06), (806, 838, 88, 54, 9, -0.1), (958, 706, 74, 52, 8, 0.0),
          (462, 790, 108, 62, 10, -0.1), (366, 738, 84, 52, 8, -0.04)]
-HANGS = [((752, 500), (800, 610), (836, 720), (900, 792), 17, 6), ((828, 690), (834, 760), (824, 806), (806, 846), 8, 4),
-         ((864, 748), (900, 742), (930, 730), (960, 716), 7, 4), ((300, 640), (384, 650), (440, 716), (468, 792), 19, 6),
+HANGS = [((752, 500), (764, 610), (822, 690), (900, 784), 16, 6), ((803, 645), (822, 700), (826, 760), (806, 830), 8, 4),
+         ((856, 733), (890, 735), (925, 722), (955, 706), 7, 4), ((300, 640), (384, 650), (440, 716), (468, 792), 19, 6),
          ((404, 668), (396, 700), (384, 728), (374, 750), 8, 4), ((452, 744), (492, 786), (520, 820), (556, 846), 7, 3)]
 LOBES = [(880, 590, 120, 70), (790, 700, 130, 74), (930, 690, 90, 56), (440, 600, 130, 72), (520, 720, 110, 62), (340, 660, 110, 64), (700, 806, 120, 56),
          (160, 620, 130, 70), (0, 590, 120, 66), (850, 780, 100, 50)]          # arka taçın içindeki düşük kontrastlı yaprak kütleleri
@@ -480,6 +480,8 @@ LIMBS = [  # (p0, p1, p2, p3, w0, w1) dünya
     ((1160, 338), (1360, 336), (1530, 366), (1690, 412), 18, 8),
 ]
 R1 = LIMBS[3:6]
+# çizimde ana dal 900'den sonra hızla incelir ve ön taç kütlelerinin içinde kaybolur (R1 merkez çizgisi ve meyve yerleri aynı)
+R1_DRAW = [LIMBS[3], ((900, 516), (958, 514), (1012, 513), (1070, 512), 38, 9), ((1070, 512), (1240, 512), (1440, 530), (1620, 556), 9, 9), LIMBS[5][:4] + (9, 5)]
 # meyve ağırlığıyla sarkan alçak dal (R1'den çıkar; kuşlar yatay kısmına konar). Ekranda y≈650–700, adamın sağında.
 # Ana dalın içinden teğet ayrılır, yumuşak bir S ile iner ve kuşların konduğu yatay kısma teğet bağlanır (dirsek yok).
 BOUGH = [((768, 528), (884, 515), (918, 641), (1018, 668), 27, 16),
@@ -556,8 +558,8 @@ def _tree_build():
     lay = paint(fs, mix('leaf2', 'petrol', 0.45), tf, 0, 0, 1745, [('petrol', 0.4, 0.8), (mix('deep', 'petrol', 0.3), 0.8, 1.0)],
                 [(mix('leaf2', 'lav', 0.2), 0.5, 0.75, 0.35)])
     hb = np.max(np.stack([M(limb(*sg)) for sg in HANGS]), 0)
-    over(lay, paint(hb, mix('wood2', 'petrol', 0.35), tone_auto(hb, r=4 * k, k=1.4, vert=0.0, amb=0.2), 0, 0, 1746, [(mix('deep', 'petrol', 0.3), 0.35, 0.9)],
-                    [(mix('wood', 'wood2', 0.3), 0.6, 1.0, 0.55)]))
+    over(lay, paint(hb, mix('wood2', 'petrol', 0.5), tone_auto(hb, r=4 * k, k=1.4, vert=0.0, amb=0.2), 0, 0, 1746, [(mix('deep', 'petrol', 0.3), 0.35, 0.9)],
+                    [(mix('wood', 'wood2', 0.5), 0.6, 1.0, 0.4)]))
     img, (cx0, cy0) = crop(lay)
     res['f1_farside'] = (img, dict(o=(cx0 / k + ox, cy0 / k + oy)))
     # ---- arka taçın eteğindeki ışıklı öbekler (ön taçla aynı dil, bir kademe sönük)
@@ -580,7 +582,7 @@ def _tree_build():
     # ---- gövde ve dallar ----
     tr = np.zeros((h, w, 4), np.float32)
     xx = np.arange(w, dtype=np.float32)[None, :] / k; yy = np.arange(h, dtype=np.float32)[:, None] / k
-    groups = [[LIMBS[0]], [LIMBS[1]], [LIMBS[2]], LIMBS[3:6], LIMBS[6:8]]
+    groups = [[LIMBS[0]], [LIMBS[1]], [LIMBS[2]], R1_DRAW, LIMBS[6:8]]
     for i, grp in enumerate(groups):
         A = np.max(np.stack([M(limb(*sg)) for sg in grp] + ([M(ROOTS)] if i == 0 else [])), 0)      # kökler gövdeyle tek biçim (ek yeri yok)
         w0 = grp[0][4]
@@ -651,13 +653,13 @@ def _leaf(L=30, wd=12, seed=0, c='emerald', sh='petrol', k=1.0):
     s.shape(poly([(6 * k, cy - 0.6 * k), (L * k, cy - 0.3 * k), (L * k, cy + 0.3 * k), (6 * k, cy + 0.8 * k)]), sh, tone=None)
     return s.img()
 
-def _sprig(seed=0, n=5, k=1.3):
+def _sprig(seed=0, n=5, k=1.3, stem_c='wood'):
     """taç kenarından sarkan yaprak demeti; kök (6k, 8k)"""
     w, h = int(96 * k), int(84 * k)
     res = np.zeros((h, w, 4), np.float32)
     rng = np.random.default_rng(seed)
     stem = limb((6 * k, 8 * k), (20 * k, 16 * k), (34 * k, 30 * k), (44 * k, 46 * k), 4.5 * k, 2 * k)
-    over(res, paint(mask_from(poly(stem), h, w), 'wood', np.full((h, w), 0.5, np.float32), 0, 0, seed, [('wood2', 0.3, 0.9)]))
+    over(res, paint(mask_from(poly(stem), h, w), stem_c, np.full((h, w), 0.5, np.float32), 0, 0, seed, [('wood2' if isinstance(stem_c, str) else 'petrol', 0.3, 0.9)]))
     for i in range(n):
         u = (i + 0.6) / n
         bx, by = (6 + 38 * u) * k, (8 + 38 * u) * k
@@ -1055,18 +1057,18 @@ def _blades(w, h, n=7, seed=0, base='emerald', sh='petrol', hi=None, spread=0.8,
     W_, H_ = int(w * k), int(h * k)
     res = np.zeros((H_, W_, 4), np.float32)
     for i in range(n):
-        bx = w / 2 + (rng.random() - 0.5) * w * 0.3
+        bx = w / 2 + (rng.random() - 0.5) * w * 0.36
         lx = (rng.random() - 0.5 + lean) * w * spread
         bh = h * (0.45 + 0.55 * rng.random()); bw = w * (0.022 + 0.022 * rng.random())
         tip = (bx + lx, h - bh)
-        pts = path([((bx - bw, h + 2), (bx - bw * 0.7, h - bh * 0.45), (tip[0] - lx * 0.25, tip[1] + bh * 0.18), tip),
-                    (tip, (tip[0] - lx * 0.12, tip[1] + bh * 0.3), (bx + bw * 0.6, h - bh * 0.42), (bx + bw, h + 2))])
+        pts = path([((bx - bw * 0.3, h + 2), (bx - bw * 0.7, h - bh * 0.45), (tip[0] - lx * 0.25, tip[1] + bh * 0.18), tip),
+                    (tip, (tip[0] - lx * 0.12, tip[1] + bh * 0.3), (bx + bw * 0.6, h - bh * 0.42), (bx + bw * 0.3, h + 2))])
         A = mask_from(poly([(x * k, y * k) for x, y in pts]), H_, W_)
         t = tone_lin(H_, W_, (0, (h - bh) * k), (0, H_)) * 0.9 + 0.1 * (i % 2)
         lay = paint(A, base, t, 0, 0, seed + i, [(sh, 0.35, 0.95)], [(hi, 0.8, 1.0, 0.5)] if hi is not None else ())
         over(res, lay)
     yy = np.arange(H_, dtype=np.float32)[:, None]
-    fade = np.clip((H_ - yy) / (H_ * 0.2), 0, 1)
+    fade = np.clip((H_ - yy) / (H_ * 0.34), 0, 1)      # taban taneyle zemine erir (kesik kenar yok)
     keep = noise(H_, W_, seed + 40) < fade * 1.1
     res[..., 3] *= keep
     return rgba_img(res)
@@ -1083,8 +1085,8 @@ def _mounds(w, h, seed, lights=True):
     blobs.sort(key=lambda b: b[1])
     res = np.zeros((h, w, 4), np.float32)
     yy = np.arange(h, dtype=np.float32)[:, None] * np.ones((1, w), np.float32)
-    fill = mask([(0, 360), (w, 360), (w, h), (0, h)], w, h)
-    over(res, paint(fill, mix('leaf2', 'petrol', 0.3), np.full((h, w), 0.18, np.float32) - 0.15 * np.clip((yy - 400) / 400, 0, 1), 0, 0, seed,
+    fill = mask([(0, 285), (w, 285), (w, h), (0, h)], w, h)
+    over(res, paint(fill, mix('leaf2', 'petrol', 0.3), np.full((h, w), 0.18, np.float32) - 0.1 * smooth(420, 640, yy), 0, 0, seed,
                     [('petrol', 0.3, 0.8), ('deep', 0.84, 1.0)]))
     for j, (bx, by, r) in enumerate(blobs):
         pts = scallop(bx, by + r * 0.2, r * 1.25, r, bumps=11, depth=0.055, seed=seed + j)
@@ -1190,6 +1192,7 @@ def build():
         L.append(Node(streaks[j % 3], anchor=(0, 23 * LK), pos=spos, alpha=salpha, scale=1.0 / LK, depth=0.8))
     # --- ağaç
     sprig_imgs = [cached(f'f1_sprig{j}', lambda j=j: _sprig(2200 + j * 11)) for j in range(4)]
+    sprig_g = [cached(f'f1_sprigg{j}', lambda j=j: _sprig(2200 + j * 11, stem_c=mix('leaf2', 'wood2', 0.3))) for j in range(4)]     # arka taç: sönük sap
     names = ['f1_farside', 'f1_canback', 'f1_trunk'] + [f'f1_skirt{i}' for i in range(len(SKIRT))] + [f'f1_mass{i}' for i in range(len(MASSES))] + [f'f1_massl{i}' for i in range(len(MASSES))]
     TA = asset_group(names, _tree_build)
     def put(nm, **kw):
@@ -1204,7 +1207,7 @@ def build():
         sk = Node(img, anchor=((cx - o_[0]) * TK, (cy - ry - o_[1]) * TK), pos=(cx, cy - ry), scale=1.0 / TK, rot=wind(1.8, 2.6 + 0.37 * (i % 4), i * 1.4, cx, g=1.0), depth=0.965)
         for q, (dx_, dy_, a_) in enumerate(((-0.55, 0.62, 60), (0.42, 0.7, 25), (0.86, 0.12, -10))):
             if bias < -0.15 and q != 1: continue
-            sk.children.append(Node(sprig_imgs[(i + q) % 4], anchor=(6 * 1.3, 8 * 1.3), pos=((cx + dx_ * rx - o_[0]) * TK, (cy + dy_ * ry - o_[1]) * TK),
+            sk.children.append(Node(sprig_g[(i + q) % 4], anchor=(6 * 1.3, 8 * 1.3), pos=((cx + dx_ * rx - o_[0]) * TK, (cy + dy_ * ry - o_[1]) * TK),
                                     scale=0.62 * TK / 1.3, rot=sway(4.5, 1.8 + 0.29 * q, i + q * 2.0, base=a_)))
         L.append(sk)
     PIV = (300.0, 900.0)
@@ -1332,10 +1335,10 @@ def build():
         gx = -300 + i * 105 + rng_s.random() * 60; ys = 1405 + rng_s.random() * 85
         L.append(Node(lowt[i % 3], anchor=(27 * 1.5, 34 * 1.5), pos=(lambda t, gx=gx, ys=ys: (gx, fg_y(ys, 1.1)(t))),
                       scale=fg_scale(1.1, (0.8 + 0.5 * rng_s.random()) / 1.5), rot=wind(4.0, 2.4 + (i % 4) * 0.3, i * 1.1, gx), depth=1.1))
-    mo = cached('f1_mounds2', lambda: _mounds(3600, 660, 2500))
+    mo = cached('f1_mounds4', lambda: _mounds(3600, 660, 2500))
     for mx_, sy_ in ((1000.0, 1992), (3350.0, 2002)):                   # iki parça: yatay paralakste kenar hiç açılmaz
         L.append(Node(mo, anchor=(mo.size[0] / 2, mo.size[1]), pos=(lambda t, mx_=mx_, sy_=sy_: (mx_, fg_y(sy_, D_FG)(t))),
-                      scale=fg_scale(D_FG, 0.8), depth=D_FG))
+                      scale=fg_scale(D_FG, 0.8, 0.6), depth=D_FG))         # itmede az büyür: tepeleri mana bandına çıkmaz
     # çiçekler: 2–3'lü öbekler; sap boyu, eğim (5–12°) ve boy (0.7–1.2) değişken; bir kısmı uzun otların arkasında yarı gizli
     rngf = np.random.default_rng(31)
     behind, front = [], []

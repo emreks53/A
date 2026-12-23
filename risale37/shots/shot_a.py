@@ -84,7 +84,7 @@ def gust(t, x):
         g += math.exp(-((x - xf) / 230.0) ** 2)
     xf = -470.0 + 470.0 * (t - 4.4)                 # 4.4 olayı: ilk ağaç 4.4–4.6, ikinci 4.75, tek ağaç ~5.0+
     env = clamp((t - 4.15) / 0.25) * (1 - clamp((t - 6.6) / 0.9))
-    g += 1.15 * env * math.exp(-((x - xf) / 260.0) ** 2)
+    g += 1.35 * env * math.exp(-((x - xf) / 260.0) ** 2)
     return g
 
 def sway(amp, per, ph=0.0, base=0.0):
@@ -263,7 +263,7 @@ def _far():
         return 0.74 - 0.22 * (1 - xx / w) + 0.6 * np.clip(d - 0.15, 0, 1)
     lay = _land(w, h, top, HAZE, tf, [('teal', 0.35, 0.95)], [('sky', 0.55, 1.0, 0.85), ('cream', 0.9, 1.0, 0.25)], 332)
     # ışık alan sırt kenarı (sağ üstten şafak): ince şeftali tane
-    a = rim_light(lay, mix('peach', 'sky', 0.45), width=4.0, dens=0.7, seed=333, diry=-1.0)
+    a = rim_light(lay, mix('peach', 'sky', 0.6), width=7.0, dens=0.35, seed=333, diry=-1.0)
     return rgba_img(a)
 
 def _mid():
@@ -272,8 +272,8 @@ def _mid():
     def tf(xx, yy, top):
         d = (yy - top) / 220.0
         return 0.78 - 0.4 * np.clip(d, 0, 1) + 0.15 * (xx / w) + 0.55 * np.clip(d - 0.55, 0, 1)
-    lay = _land(w, h, top, HAZE2, tf, [('teal', 0.3, 0.8), ('petrol', 0.75, 1.0)], [('mustard', 0.82, 1.0, 0.35), ('sky', 0.9, 1.0, 0.4)], 342)
-    a = rim_light(lay, mix('mustard', 'peach', 0.5), width=3.5, dens=0.75, seed=343, diry=-1.0)
+    lay = _land(w, h, top, HAZE2, tf, [('teal', 0.3, 0.8), ('petrol', 0.75, 1.0)], [(mix('gold', HAZE2, 0.5), 0.8, 1.0, 0.4)], 342)
+    a = lay
     return rgba_img(a), top
 
 def _dtree(seed, w=70, h=96):
@@ -305,6 +305,8 @@ def _hedge(w=2200, h=96, seed=370):
                 sh=mix('petrol', 'sky', 0.1), hi='mustard', seed=seed + int(x) % 97, tk=dict(r=r * 0.5), hi_amt=0.25,
                 bbox=(x - r * 1.5, 0, x + r * 1.5, h))
         x += r * 1.6 + rng.random() * 40 + (170 if rng.random() < 0.3 else 0)
+    yy = np.arange(h, dtype=np.float32)[:, None]                       # taban çimene taneli erir (kesik kenar yok)
+    s.a[..., 3] *= np.where(noise_raw(h, w, 2, seed) < smooth(h - 5, h - 24, yy + 5 * np.sin(np.arange(w) / 9.0)[None, :]), 1.0, 0.0)
     return s.img()
 
 # ============================ AĞAÇLAR (B'nin taç dili: loblu kütleler, her biri kendi salınımıyla) ============================
@@ -334,12 +336,11 @@ def tree_build(pre, box, masses, parts, roots, sb=400, gt_r=210, hz=0.0, shade_y
     xx = np.arange(w, dtype=np.float32)[None, :]; yy = np.arange(h, dtype=np.float32)[:, None]
     for i, (pts, r) in enumerate(parts):
         A = mask(pts, w, h, ox, oy)
+        if i == 0: A = np.maximum(A, mask(roots, w, h, ox, oy))        # gövde ve kökler tek biçim (ek yeri görünmez)
         t = tone_auto(A, r=r, k=1.4, vert=0.0, amb=0.12)
         fib = 0.07 * np.sin(xx / 3.7 + np.sin(yy / 41.0) * 2.4) + 0.04 * np.sin(xx / 9.0 + yy / 70.0)
         t = np.clip(t + fib * (i == 0), 0, 1)
         over(tr, paint(A, 'wood', t, ox, oy, sb + 100 + i, [('wood2', 0.28, 0.78), ('deep', 0.82, 1.0)], [('bread', 0.72, 1.0, 0.55), ('peach', 0.9, 1.0, 0.35)]))
-    Ar = mask(roots, w, h, ox, oy)
-    over(tr, paint(Ar, 'wood', np.clip(tone_auto(Ar, r=9) * 0.85, 0, 1), ox, oy, sb + 120, [('wood2', 0.28, 0.78), ('deep', 0.82, 1.0)], [('bread', 0.8, 1.0, 0.4)]))
     Y = yy + oy
     shadeA = tr[..., 3] * np.clip((shade_y - Y) / shade_len, 0, 1)
     m = noise(h, w, sb + 130, ox, oy) < shadeA * 0.75
@@ -379,14 +380,14 @@ LT_MASSES = [
 LT_PIVOT = (205, 700)
 LT_PARTS = [
     (limb((150, 1012), (156, 880), (178, 780), (212, 668), 66, 38), 22),
-    (limb((196, 760), (238, 716), (300, 690), (366, 672), 26, 5), 8),
-    (limb((182, 742), (140, 706), (112, 684), (90, 664), 22, 4), 8),
+    (limb((196, 760), (238, 716), (306, 690), (386, 640), 26, 8), 8),
+    (limb((182, 742), (140, 706), (118, 686), (106, 648), 22, 8), 8),
     (limb((206, 700), (222, 640), (236, 600), (250, 560), 26, 14), 8),
 ]
 LT_ROOTS = [(96, 1016), (118, 1004), (128, 986), (136, 962), (166, 962), (176, 986), (190, 1002), (214, 1016), (180, 1019), (130, 1019)]
 LT_FRUIT = [(268, 690), (306, 682), (150, 650), (470, 420), (396, 466), (770, 628), (800, 470), (660, 470), (330, 360),
-            (140, 440), (212, 560), (590, 330), (520, 640), (250, 250), (880, 440)]   # ilk 9'u B'nin elmaları
-LT_SPRIGS = [(8, 96, 664, 62), (9, 362, 668, 20), (7, 724, 654, 15), (7, 812, 640, -30), (1, 888, 318, -80), (4, 880, 488, -60), (6, 928, 434, -90)]
+            (140, 440), (590, 330), (520, 640), (250, 250), (880, 440)]   # ilk 9'u B'nin elmaları
+LT_SPRIGS = [ (7, 724, 654, 15), (7, 812, 640, -30), (1, 888, 318, -80), (4, 880, 488, -60), (6, 928, 434, -90)]
 
 def _lone_tree():
     return tree_build('a2_lt', LT_BOX, LT_MASSES, LT_PARTS, LT_ROOTS, sb=400)
@@ -402,7 +403,7 @@ def _or_parts(f, flip):
              (limb(P(6, -200), P(40, -238), P(80, -258), P(128, -270), 16 * f, 7 * f), 6 * f),
              (limb(P(0, -212), P(-40, -246), P(-80, -262), P(-120, -268), 15 * f, 7 * f), 6 * f),
              (limb(P(10, -240), P(16, -290), P(20, -320), P(26, -352), 16 * f, 8 * f), 6 * f)]
-    roots = [P(-50, 4), P(-34, -4), P(-25, -16), P(-21, -40), P(6, -40), P(14, -16), P(26, -4), P(46, 4), P(16, 6), P(-30, 6)]
+    roots = [P(-52, 4), P(-40, -3), P(-33, -14), P(-29.5, -32), P(-20, -60), P(0, -60), P(10.5, -32), P(15, -14), P(26, -3), P(46, 4), P(16, 6), P(-30, 6)]
     masses = [(m * cx * f, cy * f, rx * f, ry * f, b, bias) for cx, cy, rx, ry, b, bias in OR_MASSES]
     return parts, roots, masses
 
@@ -417,7 +418,7 @@ def _orch_tree(spec):
     parts, roots, masses = _or_parts(f, flip)
     W_, H_ = int(620 * f), int(640 * f)
     ox, oy = -W_ / 2, -H_ + 12 * f
-    res = tree_build(nm, (int(ox), int(oy), W_, H_), masses, parts, roots, sb=sb, gt_r=150 * f, hz=hz, shade_y=-50 * f, shade_len=150 * f)
+    res = tree_build(nm, (int(ox), int(oy), W_, H_), masses, parts, roots, sb=sb, gt_r=150 * f, hz=hz, shade_y=-30 * f, shade_len=190 * f)
     return res
 
 # ============================ MEYVE, YAPRAK, KUŞ, SEPET, SECCADE (B'den) ============================
@@ -650,14 +651,14 @@ def _twig():
     return s.img()
 
 def _sprig(seed=0, n=5):
-    w, h = 100, 90
+    w, h = 124, 114          # yapraklar tuvalin içinde: kök (22, 24)
     res = np.zeros((h, w, 4), np.float32)
     rng = np.random.default_rng(seed)
-    stem = limb((8, 10), (22, 18), (36, 32), (46, 48), 4.5, 2)
+    stem = limb((22, 24), (36, 32), (50, 46), (60, 62), 4.5, 2)
     over(res, paint(mask_from(poly(stem), h, w), 'wood', np.full((h, w), 0.5, np.float32), 0, 0, seed, [('wood2', 0.3, 0.9)]))
     for i in range(n):
         u = (i + 0.6) / n
-        bx, by = 8 + 38 * u, 10 + 38 * u
+        bx, by = 22 + 38 * u, 24 + 38 * u
         ang = (35 + 70 * rng.random()) * (1 if i % 2 else -1) + 55
         lf = _leaf(24 + rng.random() * 10, 10 + rng.random() * 3, seed + 3 + i, 'emerald' if i % 2 else 'leaf2', 'petrol').rotate(-ang, resample=Image.BICUBIC, expand=True)
         ca, sa = math.cos(math.radians(ang)), math.sin(math.radians(ang))
@@ -748,7 +749,7 @@ def _ground():
     # bahçe tarafı: ağaçların arkasında, hafif gölgeli
     shb = np.clip(1 - (((X + 330) / 420.0) ** 2 + ((Y - 1012) / 70.0) ** 2), 0, 1) ** 0.6 * 0.55
     lit = np.clip(0.9 - 0.6 * np.maximum(sh, shb) + 0.06 * np.clip(X / 1300.0, -0.5, 1), 0, 1)
-    band = np.clip(0.34 + 0.02 * np.sin(X / 110.0 + Y / 70.0) - 0.30 * smooth(1560.0, 2150.0, Y), 0, 1)
+    band = np.clip(0.35 + 0.045 * np.sin(X / 270.0 - Y / 95.0 + 0.8 * np.sin(X / 610.0)) - 0.30 * smooth(1560.0, 2150.0, Y), 0, 1)
     k = smooth(1036, 1078, Y)
     t = lit * (1 - k) + band * k
     lay = paint(A, 'emerald', t, ox, oy, 901, [('leaf2', 0.22, 0.58), ('petrol', 0.58, 0.95), ('deep', 0.9, 1.0)],
@@ -858,22 +859,22 @@ def _fg_flower(kind, r, stem_h, seed, shade=0.12, n=1):
     sc = 2.0
     rng = np.random.default_rng(seed)
     R = r * sc; Hs = stem_h * sc
-    W_, H_ = int(R * 3.2 + n * R * 1.6 + 16), int(Hs + R * 2.8 + 12)
+    W_, H_ = int(R * 3.6 + n * R * 2.4 + 16), int(Hs + R * 2.8 + 12)
     s = Sheet(W_, H_)
     if kind == 'daisy': pc, ps, cc, cs = 'cream', 'sand', 'mustard', 'bread'
     elif kind == 'poppy': pc, ps, cc, cs = 'coral', mix('coral', 'plum', 0.45), 'night', 'deep'
     else: pc, ps, cc, cs = 'mustard', 'bread', 'gold', 'bread'
     heads = []
     for q in range(n):
-        bx = W_ / 2 + (q - (n - 1) / 2) * R * 1.5 + (rng.random() - 0.5) * R * 0.4
-        hh = Hs * (0.75 + 0.25 * rng.random()) if n > 1 else Hs
-        tx = bx + (rng.random() - 0.62) * R * 1.0; ty = H_ - 2 - hh
+        bx = W_ / 2 + (q - (n - 1) / 2) * R * 1.25 + (rng.random() - 0.5) * R * 0.4
+        hh = Hs * [1.0, 0.68, 0.86][(q + seed // 60) % 3] * (0.94 + 0.06 * rng.random()) if n > 1 else Hs
+        tx = W_ / 2 + (q - (n - 1) / 2) * R * 2.15 + (rng.random() - 0.5) * R * 0.7; ty = H_ - 2 - hh
         tx = float(np.clip(tx, R * 1.25 + 4, W_ - R * 1.25 - 4))
         st = bez((bx, H_ - 1), (bx, H_ - hh * 0.4), (tx + (bx - tx) * 0.3, ty + hh * 0.35), (tx, ty), 16)
         th = 1.3 * sc
-        s.shape(poly([(x - th, y) for x, y in st] + [(x + th, y) for x, y in st[::-1]]), 'leaf2', tone=None, sh='petrol', sh_rng=(0, 1), seed=seed + q)
+        s.shape(poly([(x - th, y) for x, y in st] + [(x + th, y) for x, y in st[::-1]]), mix('emerald', 'leaf2', 0.35), tone=None, seed=seed + q)
         lf = _leaf_pts(bx, H_ - hh * 0.32, hh * 0.3, hh * 0.08, 38 + rng.random() * 20)
-        s.shape(poly(lf), 'leaf2', sh='petrol', seed=seed + 10 + q, tk=dict(r=hh * 0.04))
+        s.shape(poly(lf), mix('emerald', 'leaf2', 0.4), sh='petrol', seed=seed + 10 + q, tk=dict(r=hh * 0.04))
         heads.append((tx, ty))
     stems_a = s.a.copy(); s.a[:] = 0
     for q, (tx, ty) in enumerate(heads):
@@ -897,7 +898,7 @@ def _fg_flower(kind, r, stem_h, seed, shade=0.12, n=1):
                 s.shape(poly(pts), pc, sh=ps, sh_rng=(0.35, 1.0), seed=seed + 30 + i, tk=dict(r=R * 0.15))
             s.shape(ellipse(tx, ty, R * 0.3, R * 0.22), cc, sh=cs, sh_rng=(0.3, 0.9), seed=seed + 50 + q, tk=dict(r=R * 0.15))
     a = rim_light(_shade_mix(s.a, shade), 'gold', width=1.2 * sc, dens=0.7, seed=seed % 50 + 3)
-    st_ = _shade_mix(stems_a, shade + 0.12)
+    st_ = _shade_mix(stems_a, shade)
     over(st_, a, 0, 0)
     yy_ = np.arange(H_, dtype=np.float32)[:, None]
     st_[..., 3] *= np.where(noise_raw(H_, W_, seed % 4, seed) < smooth(H_ + 1, H_ * 0.9, yy_), 1.0, 0.0)
@@ -1004,7 +1005,7 @@ def _ik(target, s0=(84.0, 52.0), L1=62.0, L2=50.0, elbow_back=True):
     el = (math.pi - math.acos(clamp(c2, -1, 1))) * (-1 if elbow_back else 1)
     return math.degrees(sh), math.degrees(el)
 
-CHEST = _ik((104.0, 100.0))         # yakın el göğüste (şükür): bilek hedefi gövde yerelinde
+CHEST = _ik((104.0, 73.0))         # yakın el göğüste (şükür): bilek hedefi gövde yerelinde
 BLINKS = [1.62, 4.05, 6.95]
 T_GR = 6.4                           # şükür hareketi
 
@@ -1089,7 +1090,7 @@ def _hook_blit(node, out, canvas, M, a):
 
 class LitWave:
     """bir taç kütlesinin üstünde soldan sağa geçen ışık öbekleri"""
-    def __init__(self, lit_img, wx0, seed, speed=190.0, amt=0.9, lo=0.46, hi=0.76, sc=1.0):
+    def __init__(self, lit_img, wx0, seed, speed=190.0, amt=0.8, lo=0.46, hi=0.76, sc=1.0):
         a = np.asarray(lit_img.convert('RGBA'))
         self.h, self.w = a.shape[:2]; self.ds = 3; self.speed = speed; self.amt = amt; self.lo, self.hi = lo, hi
         self.rgb = a[..., :3]; self.al = a[..., 3]
@@ -1136,7 +1137,7 @@ class FieldLight:
         _hook_blit(self.node, out, canvas, M @ mT(x0 + X0, y0 + Y0), a)
 
 # ============================ KURGU ============================
-def tree_nodes(pre, masses, box, sb, roots_pivot, depth, amp=1.0, fruits=(), sprigs=(), lit_amt=0.9, wob=0.32):
+def tree_nodes(pre, masses, box, sb, roots_pivot, depth, amp=1.0, fruits=(), sprigs=(), lit_amt=0.5, wob=0.14):
     """tree_build parçalarından ağaç: gövde kökünden hafif, her taç kütlesi kendi dalının ucunda salınır; meyveler kütleye bağlı.
     masses dünya koordinatında; fruits=[(kütle, dünya x, y, img, anchor)], sprigs=[(kütle, x, y, açı, img)]"""
     n = len(masses)
@@ -1151,7 +1152,7 @@ def tree_nodes(pre, masses, box, sb, roots_pivot, depth, amp=1.0, fruits=(), spr
         a_ = amp * (1.05 + 0.5 * ((i * 7) % 5) / 4)
         kids = [Node(None, hook=LitWave(lit, bx + ox_, sb + 900 + i, amt=lit_amt, sc=clamp(rx / 200.0, 0.55, 1.0)))]
         for (mi, sx_, sy_, a0, im_) in sprigs:
-            if mi == i: kids.append(Node(im_, anchor=(6, 8), pos=(sx_ - ox_, sy_ - oy_), rot=sway(4.5, 1.7 + (len(kids) % 4) * 0.33, sx_, base=a0)))
+            if mi == i: kids.append(Node(im_, anchor=(20, 22), pos=(sx_ - ox_, sy_ - oy_), rot=sway(4.5, 1.7 + (len(kids) % 4) * 0.33, sx_, base=a0)))
         for j, (mi, fx, fy, im_, an_, sc_) in enumerate(fruits):
             if mi == i:
                 kids.append(Node(im_, anchor=an_, pos=(fx - ox_, fy - oy_), scale=sc_, rot=wind(3.4, 2.1 + (j % 5) * 0.27, j * 1.7, bx + fx, g=1.5)))
@@ -1175,22 +1176,23 @@ def orchard_nodes():
         parts, roots, masses = _or_parts(f, flip)
         spr = _fruit_sprites(kind); fr = []
         for j, (mi, u, v) in enumerate(OR_FRUIT):
+            if q == 1 and mi == 6: continue                # yürürken elin hizasına düşen meyve olmasın (elinde tutuyor gibi okunur)
             cx, cy, rx, ry, *_ = masses[mi]
             im = spr[j % 2]
             an = (im.width / 2, 3 if kind != 'pom' else 6)
             fr.append((mi, cx + u * rx * 0.85, cy + v * ry * 0.85 - 10 * f, im, an, f * (1.0 + 0.1 * ((j * 5) % 3 - 1))))
-        out.append(tree_nodes(nm, masses, (lambda q=q: _orch_tree(ORCH[q])), sb, (bx, by, 0, -160 * f), d, amp=1.15, fruits=fr, lit_amt=0.85, wob=0.4))
+        out.append(tree_nodes(nm, masses, (lambda q=q: _orch_tree(ORCH[q])), sb, (bx, by, 0, 0), d, amp=1.15, fruits=fr, lit_amt=0.5, wob=0.2))
     return out
 
 def lone_tree_node():
     ap = _fruit_sprites('apple')
     fr = []
-    own = [8, 9, 8, 5, 5, 7, 6, 4, 5, 3, 8, 2, 9, 0, 6]                       # meyvenin bağlı olduğu kütle
+    own = [8, 9, 8, 5, 5, 7, 6, 4, 5, 3, 2, 9, 0, 6]                       # meyvenin bağlı olduğu kütle
     for j, ((fx, fy), mi) in enumerate(zip(LT_FRUIT, own)):
         fr.append((mi, fx, fy - 26, ap[j % 2], (ap[j % 2].width / 2, 3), 1.0))
     spg = [cached(f'a2_sprig{k}', lambda k=k: _sprig(620 + k * 11)) for k in range(4)]
     sp = [(mi, x, y, a, spg[k % 4]) for k, (mi, x, y, a) in enumerate(LT_SPRIGS)]
-    return tree_nodes('a2_lt', LT_MASSES, _lone_tree, 400, (0, 0) + LT_PIVOT, 1.0, amp=1.0, fruits=fr, sprigs=sp)
+    return tree_nodes('a2_lt', LT_MASSES, _lone_tree, 400, (0, 0, 178, 1010), 1.0, amp=1.0, fruits=fr, sprigs=sp)
 
 def _birds(L):
     """üç küçük kuş 1.0'da bahçe ağacının tacından kalkar; 4–6 pozlu yumuşak kanat çırpma"""
@@ -1213,7 +1215,7 @@ def _birds(L):
                             rot=8 - 4 * i, visible=vis, depth=0.9))
     return out
 
-BIRDS = [(1.0, (-120, 470), (-150, 330), (-420, 270), 1.5, 1.0), (1.15, (-60, 455), (-40, 300), (-300, 215), 1.6, 0.9), (1.3, (-10, 470), (60, 330), (-170, 200), 1.7, 0.82)]
+BIRDS = [(1.0, (-135, 442), (-190, 330), (-440, 262), 1.5, 1.1), (1.15, (-78, 436), (-60, 300), (-300, 205), 1.6, 1.0), (1.3, (-22, 450), (60, 340), (-170, 190), 1.7, 0.92)]
 
 def build():
     L = []
@@ -1238,7 +1240,7 @@ def build():
     L.append(Node(cached('a2_meadow', _meadow), pos=MEAD_BOX[:2], depth=MEAD_D))
     x0, y0, w, h = MEAD_BOX
     L.append(Node(None, depth=MEAD_D, hook=FieldLight((x0, y0 + 50, x0 + w, y0 + h - 100), lambda Y, X: smooth(770, 815, Y), mix('emerald', 'gold', 0.62), mix('emerald', 'gold', 0.5), 57,
-                                                     speed=180, sx=150, sy=26, amt=0.5)))
+                                                     speed=180, sx=190, sy=30, amt=0.36)))
     L.append(Node(cached('a2_hedge', _hedge), anchor=(0, 92), pos=(-700, 838), depth=HEDGE_D))
     # --- bahçe: üç yüklü ağaç (baştan dolu)
     orch = orchard_nodes()
@@ -1253,8 +1255,8 @@ def build():
     gimg, gm = cached('a2_ground', _ground, meta=True)
     L.append(Node(gimg, pos=tuple(gm['o']), depth=1.0))
     gx0, gx1 = GR_BOX[0], GR_BOX[0] + GR_BOX[2]
-    L.append(Node(None, depth=1.0, hook=FieldLight((gx0, 1380, gx1, 2460), lambda Y, X: smooth(1490, 1640, Y) * (0.8 + 0.2 * smooth(1640, 2000, Y)), mix('emerald', 'gold', 0.34),
-                                                   mix('leaf2', 'emerald', 0.8), 41, speed=230, sx=170, sy=55, amt=0.62)))
+    L.append(Node(None, depth=1.0, hook=FieldLight((gx0, 1400, gx1, 2460), lambda Y, X: (0.35 * smooth(1420, 1520, Y) + 0.65 * smooth(1510, 1660, Y)) * (0.8 + 0.2 * smooth(1640, 2000, Y)), mix('emerald', 'gold', 0.34),
+                                                   mix('leaf2', 'emerald', 0.8), 41, speed=230, sx=190, sy=60, amt=0.46)))
     pimg, pm = cached('a2_path', _path, meta=True)
     L.append(Node(pimg, pos=tuple(pm['o']), depth=1.0))
     for i, (gx, gy, s_) in enumerate([(-640, 1012, 0.9), (-500, 1008, 0.8), (-250, 1010, 0.9), (-190, 1012, 0.7), (20, 1000, 1.0), (92, 1002, 0.9), (330, 1004, 0.9), (520, 1002, 1.0),
@@ -1304,7 +1306,7 @@ def leaf_nodes():
     return out
 
 # ---------------- ön plan: kameraya doğru yükselen çiçekli çayır. Yer düzlemi: 8.0'daki ekran taban çizgisi -> derinlik (perspektif tutarlı)
-def fg_d(sy8): return 1.0 + 0.75 * clamp((sy8 - 1400) / 600.0)
+def fg_d(sy8): return 1.0 + 0.40 * clamp((sy8 - 1400) / 600.0)
 
 def foreground():
     rng = np.random.default_rng(77)
@@ -1318,7 +1320,7 @@ def foreground():
     tf = [cached(f'a2_fgt{i}', lambda i=i: _fg_tuft(300 + i, 190, 200, base=[mix('emerald', 'leaf2', 0.65), mix('emerald', 'leaf2', 0.25), 'leaf2'][i % 3], n=[7, 5, 9, 6, 4, 8][i], rim=OLIVE, rim2='gold',
                                                     tip=TIP if i % 2 else None, shade=0.05)) for i in range(6)]
     # sıralar: taban çizgisi 1405..2010 (8.0 ekranı); uzaktan yakına büyür ve seyrelir
-    rows = [(1412, 13, 0.26), (1466, 13, 0.36), (1525, 12, 0.48), (1600, 11, 0.6), (1690, 10, 0.76), (1795, 10, 0.92), (1905, 10, 1.1), (2010, 11, 1.25)]
+    rows = [(1370, 12, 0.19), (1412, 13, 0.26), (1466, 13, 0.36), (1525, 12, 0.48), (1600, 11, 0.6), (1690, 10, 0.76), (1795, 10, 0.92), (1905, 10, 1.1), (2010, 11, 1.25)]
     q = 0
     for r, (sy, n, sc) in enumerate(rows):
         for i in range(n):
