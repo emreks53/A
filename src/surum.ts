@@ -2,8 +2,8 @@
 // görünmesi için sayfanın bir kez yenilenmesi gerekir. Yenileme kimsenin işini bölmez:
 //  - uygulama yeni açıldıysa (ya da arka plandan yeni dönüldüyse) ve daha dokunulmadıysa hemen,
 //  - dokunulduysa uygulama arka plana geçince yapılır.
-// Video, kitap, açık bir sayfa ya da yazılmış bir arama varken (mesgul) beklenir; uygulama bir sonraki açılışta zaten
-// yeni sürümle gelir.
+// Video, kitap, açık bir sayfa ya da Kenz'de yarım kalmış bir arama varken (mesgul) beklenir; uygulama bir sonraki
+// açılışta zaten yeni sürümle gelir.
 
 export interface SurumOrtami {
   /** Yenilemek kullanıcının işini böler mi */

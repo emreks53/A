@@ -363,8 +363,8 @@ Site göreli yollarla derlendiği için `https://<kullanıcı>.github.io/<depo>/
 Site PWA'dır: telefonda "Ana ekrana ekle" ile uygulama gibi kurulabilir. Bir kez açıldıktan sonra internetsiz de
 açılır: ana ekran, Kenz (kartlar ve arama) ve Güneş eksiksizdir; videolar ve kitaplar internet ister.
 Yeni bir sürüm yayınlanınca açılan sayfa eski sürümle gelse de yenisini arkadan indirir ve kendini bir kez yeniler;
-kullanıcı dokunmaya başladıysa uygulama arka plana geçince yeniler (video, kitap, açık bir sayfa ya da yazılmış bir
-arama varken hiç yenilemez; `src/surum.ts`).
+kullanıcı dokunmaya başladıysa uygulama arka plana geçince yeniler (video, kitap, açık bir sayfa varken ya da Kenz'de
+arama yazılmış, aşağı kaydırılmışken hiç yenilemez; `src/surum.ts`).
 Derlemeden önce `scripts/cozunurluk.mjs` videoların 480p ve 360p sürümlerini üretir (ffmpeg; kodlanan dosyalar
 yalnız kaynak videonun içeriğine göre adlanıp Actions önbelleğinde durur, yalnız yeni ya da değişen video yeniden
 kodlanır, silinen videonunkiler önbellekten çıkar; ffmpeg yalnız kodlanacak sürüm varsa kurulur);

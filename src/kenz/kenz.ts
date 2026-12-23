@@ -126,8 +126,8 @@ function aramaKur(kutuphane: HTMLElement): { form: HTMLFormElement; sayi: HTMLEl
 }
 
 export interface Kenz {
-  /** Arama çubuğunda yazı var mı */
-  aramaVar(): boolean;
+  /** Yazılmış bir arama ya da aşağı kaydırılmış kütüphane var mı (sayfa yenilenirse yeri kaybolur) */
+  yarimKaldi(): boolean;
 }
 
 export function kenzBaslat(gorunum: HTMLElement): Kenz {
@@ -186,5 +186,5 @@ export function kenzBaslat(gorunum: HTMLElement): Kenz {
     });
     izle.observe(gorunum, { attributes: true, attributeFilter: ['hidden'] });
   }
-  return { aramaVar: () => form.querySelector('input')!.value.trim() !== '' };
+  return { yarimKaldi: () => kaydirma.scrollTop > 0 || form.querySelector('input')!.value.trim() !== '' };
 }

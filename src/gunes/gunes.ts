@@ -1,9 +1,10 @@
 // Güneş: Risale-i Nur Külliyatı'nın kütüphanesi, kullanıcının görseli. Açık gül rengi zeminde üstte, çevresinden
 // beyaz nur yayan lacivert kabartma Kur'an-ı Kerim (yalnız süstür, dokunulmaz); altında rafta yan yana dik duran 14
 // kırmızı deri cilt, RNK Neşriyat kütüphanesindeki sırayla (soldan sağa: Sözler … Muhâkemat); altında Said Nursî'nin
-// sözü ve "Hakikatin Kaynağı Ne?" levhası (dokununca Risale-i Nur'dan kesitler açılır: kaynak.ts). Kur'an ve raf görselden kesildi (assets/gunes), sırtlardaki eski (bozuk)
-// yazılar silindi: adlar ve "Said Nursî" sırtlara canlı yazıyla dizilir (EB Garamond 600, mercan, hafif kabartma).
-// Her cilt görselin kendi dilimini taşır; dokununca yerinden oynamaz.
+// sözü ve "Hakikatin Kaynağı Ne?" levhası (dokununca Risale-i Nur'dan kesitler açılır: kaynak.ts). Kur'an ve raf
+// görselden kesildi (assets/gunes), sırtlardaki eski (bozuk) yazılar silindi: adlar ve "Said Nursî" sırtlara canlı
+// yazıyla dizilir (EB Garamond 600, mercan, hafif kabartma). Her cilt görselin kendi dilimini taşır; dokununca
+// yerinden oynamaz.
 // PDF'i eklenmiş kitap okuyucuda açılır; PDF'i olmayan kitap, listede dış adresi varsa o sitede (RNK Neşriyat'ın
 // okuma sitesi rnk.tr; sitede yeni sekmede, telefon uygulamasında tarayıcıda) açılır; ikisi de yoksa cilt soluktur,
 // "yakında" kuşağı taşır. En son okunan kitap için altta "Kaldığın yer"; o cilt raftan biraz çekik durur, kurdelesi

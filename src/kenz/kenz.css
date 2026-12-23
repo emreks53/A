@@ -189,6 +189,11 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+.kenz__ara-sil::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
 .kenz__ara-sil[hidden] {
   display: none;
 }
@@ -248,12 +253,12 @@
 }
 
 /* kitap fihristi (üç ve daha çok kitap olunca): dokununca o kitaba kayar */
-/* (kaydırılan şeritlerde odak çerçevesi kesilmesin diye üstte ve altta 4 px boşluk) */
+/* (kaydırılan şeritte odak çerçevesi ve düğmelerin 44 px'lik dokunma alanı kesilmesin diye üstte ve altta 6 px boşluk) */
 .fihrist__liste {
   display: flex;
   gap: 8px;
-  margin: 22px 0 -4px;
-  padding: 4px 24px;
+  margin: 20px 0 -6px;
+  padding: 6px 24px;
   overflow-x: auto;
   scrollbar-width: none;
   list-style: none;
@@ -262,6 +267,7 @@
   display: none;
 }
 .fihrist__kitap {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -280,6 +286,11 @@
   white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+}
+.fihrist__kitap::after {
+  content: '';
+  position: absolute;
+  inset: -6px -4px;
 }
 .fihrist__kitap:active {
   background: rgba(130, 97, 42, 0.07);
@@ -549,7 +560,7 @@
     padding: 0 20px;
   }
   .fihrist__liste {
-    padding: 4px 20px;
+    padding: 6px 20px;
   }
   .kart {
     gap: 14px;
@@ -643,7 +654,7 @@
 @media (min-width: 648px) {
   .fihrist__liste {
     flex-wrap: wrap;
-    justify-content: center;
+    row-gap: 12px;
     overflow: visible;
   }
   .bolum__videolar--raf {

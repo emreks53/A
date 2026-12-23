@@ -1,4 +1,4 @@
-// Oku'dan çıkış: ekranda geri düğmesi yok (yalnız Neşret ve Menba var). Parmakla sağa sürükleyince video ekranı
+// Oku'dan çıkış: ekranda geri düğmesi yok (sağda yalnız Menba, Neşret ve üç nokta var). Parmakla sağa sürükleyince video ekranı
 // parmağı izler, altından dönülecek ekran görünür; yeterince çekilince (ya da hızlı fırlatınca) Oku kapanır.
 // Dikey kaydırma (video değiştirme) olduğu gibi tarayıcıya kalır (.akis { touch-action: pan-y }).
 import { acikSayfa } from './alt-sayfa';

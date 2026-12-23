@@ -308,6 +308,6 @@ if (Capacitor.isNativePlatform()) {
   void setupNative();
 } else if ('serviceWorker' in navigator && import.meta.env.PROD && window.self === window.top) {
   anaGorseliSakla();
-  // Yeni sürüm video, kitap, açık sayfa ya da yazılmış aramanın üstüne gelmez
-  void surumIzle(() => aktif === 'oku' || aktif === 'kitap' || acikSayfa() !== null || kenz.aramaVar()).catch(() => undefined);
+  // Yeni sürüm video, kitap, açık sayfa ya da Kenz'de kalınan yerin (arama, kaydırma) üstüne gelmez
+  void surumIzle(() => aktif === 'oku' || aktif === 'kitap' || acikSayfa() !== null || (aktif === 'kenz' && kenz.yarimKaldi())).catch(() => undefined);
 }
