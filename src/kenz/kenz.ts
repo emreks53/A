@@ -121,6 +121,14 @@ function aramaKur(kutuphane: HTMLElement): { form: HTMLFormElement; sayi: HTMLEl
   let bulunan: Sonuc[] = [];
   let bekleyen = 0;
   let kesin = false;
+  const listele = () =>
+    liste.replaceChildren(
+      ...bulunan.map((s) => {
+        const li = el('li');
+        li.append(kart(s.video, { kesit: s.kesit, hemen: true }));
+        return li;
+      }),
+    );
   /** Yazılanı arar. bitti: yazma bitti (Ara'ya basıldı ya da bir süre harf yazılmadı); sonuç yoksa artık söylenir. */
   const goster = (bitti: boolean) => {
     clearTimeout(bekleyen);
@@ -131,17 +139,13 @@ function aramaKur(kutuphane: HTMLElement): { form: HTMLFormElement; sayi: HTMLEl
     if (anahtar !== son) {
       son = anahtar;
       bulunan = anahtar ? ara(sorgu, videolar, metinler ?? {}) : [];
-      liste.replaceChildren(
-        ...bulunan.map((s) => {
-          const li = el('li');
-          li.append(kart(s.video, { kesit: s.kesit, hemen: true }));
-          return li;
-        }),
-      );
+      // (yazarken bir harfte sonuç çıkmazsa önceki sonuçlar sayısıyla birlikte durur; aşağıda beklenir)
+      if (bulunan.length || !anahtar) listele();
     }
     if (!anahtar) goruntule('', kutuphane);
     else if (bulunan.length) goruntule(`${bulunan.length} video`, sonuclar);
     else if (bitti) {
+      listele();
       if (metinler) goruntule('Bu soruyla ilgili video bulunamadı.', konular);
       else if (inemedi) goruntule('Videoların metni indirilemedi; bağlantıyı denetleyip yeniden deneyin.', konular);
       else goruntule('Aranıyor…', null);

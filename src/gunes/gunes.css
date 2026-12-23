@@ -82,7 +82,7 @@
   padding: calc(var(--safe-top) + 14px) 14px calc(var(--safe-bottom) + 14px);
 }
 .okuyucu__olcu {
-  position: fixed;
+  position: absolute;
   inset: 0;
   visibility: hidden;
   pointer-events: none;
@@ -1170,6 +1170,8 @@
   background-position: calc(var(--x) * var(--g) * -1 + 0.5px) 0;
   color: var(--sirt-yazi);
   text-decoration: none;
+  /* (sırttaki ad görselin parçasıdır: yazı tarayıcıdan büyütülünce, Safari "aA", sırttan taşmasın) */
+  -webkit-text-zoom: reset;
   -webkit-tap-highlight-color: transparent;
 }
 .raf .cilt:focus-visible {
@@ -1302,7 +1304,6 @@
   font-size: calc(42.13 * var(--gs));
   line-height: calc(47 * var(--gs));
   text-align: center;
-  white-space: nowrap;
 }
 .gunes__soz p {
   margin: 0;
@@ -1327,7 +1328,10 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: calc(640 * var(--gs));
+  /* (yazı tarayıcıdan büyütülmüşse, Safari "aA", levha yazıya göre genişler; ekrana sığmayınca yazı alt satıra iner) */
+  width: max-content;
+  min-width: calc(640 * var(--gs));
+  max-width: 100%;
   min-height: calc(108 * var(--gs));
   margin: calc(40 * var(--g)) 0 0;
   padding: calc(8 * var(--gs)) calc(16 * var(--gs));
@@ -1342,7 +1346,6 @@
   font-weight: 700;
   line-height: 1.15;
   text-align: center;
-  white-space: nowrap;
   text-shadow: 0 1px 2px rgba(0, 22, 40, 0.45);
 }
 .gunes__levha span:first-child {
@@ -1604,7 +1607,7 @@
 
 /* ---------- kitap açılışı (gunes/acilis.ts) ---------- */
 .acilis {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 30;
   overflow: hidden;

@@ -15,6 +15,7 @@ import {
   yalnizBolumAdi,
   yanSoz,
   yazilanlar,
+  yazilislar,
   yazimiDuzelt,
 } from './kelime';
 
@@ -186,7 +187,7 @@ function kesitKur(kelimeler: Kelime[], eslesmeler: Int8Array, bolutler: Bolut[],
     ekle(art, false);
   }
   // devamı varsa (cümle bitmiyorsa) sonda "…"
-  if (son < kelimeler.length && !CUMLE_SONU.test(kelimeler[son - 1].yazi)) ekle(' …', false);
+  if (son < kelimeler.length && !CUMLE_SONU.test(kelimeler[son - 1].yazi)) ekle('\u00a0…', false);
   return { kesit, saniye: bolutler[kelimeler[bas].bolut].t };
 }
 
@@ -194,10 +195,11 @@ function kesitKur(kelimeler: Kelime[], eslesmeler: Int8Array, bolutler: Bolut[],
     "cenn"; sonuçlar üçüncü harfte gelir) ya da tek harfi yanlıştır ("hastalk"): öyleyse ona göre aranır. */
 function aranacaklar(sorgu: string, gecer: (a: Aranan) => boolean): Aranan[] {
   const sonKelime = yazilanlar(sorgu).slice(-1)[0];
+  const yazilis = yazilislar(sorgu);
   return sorguKelimeleri(sorgu).map((kelime) => {
-    const a = coz(kelime);
+    const a = coz(kelime, yazilis.get(kelime));
     if (kelime.length < 3 || gecer(a) || konuKelimesi(a)) return a;
-    const tam = kelime === sonKelime ? tamamla(kelime) : undefined;
+    const tam = kelime === sonKelime ? tamamla(kelime, yazilis.get(kelime)) : undefined;
     if (tam && gecer(tam)) return tam;
     const dogrusu = yazimiDuzelt(kelime);
     return dogrusu ? coz(dogrusu) : a;
@@ -253,7 +255,10 @@ export function ara(sorgu: string, videolar: readonly Video[], metinler: Metinle
   const kac = aranan.map((_, q) => bulunan.filter((v) => v.puanlar[q] > 0).length);
   const sayilan = aranan.map((_, q) => q).filter((q) => !kac.includes(0) || !yanSoz(aranan[q]));
   const ayirtEden = sayilan.filter((q) => (kac[q] ? kac[q] <= videolar.length * YAYGIN : konuKelimesi(aranan[q])));
-  const say = (puanlar: number[]) => (ayirtEden.length ? ayirtEden : sayilan).filter((q) => puanlar[q] > 0).length;
+  // - Fiil ya da genel söz, yanında ayırt eden başka kelime varken sayılmaz ("yarını düşünmek", "kulluk görevi").
+  const asil = ayirtEden.filter((q) => !yanSoz(aranan[q]));
+  const olcu = asil.length ? asil : ayirtEden.length ? ayirtEden : sayilan;
+  const say = (puanlar: number[]) => olcu.filter((q) => puanlar[q] > 0).length;
   const enCok = Math.max(0, ...bulunan.map((v) => say(v.puanlar)));
   if (!enCok && !bulunan.some((v) => v.aynen)) return [];
   // çok kelimeli soruda en iyisinden birden çok kelimesi eksik olan elenir

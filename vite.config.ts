@@ -95,8 +95,9 @@ export default defineConfig({
             },
           },
           {
+            // Saklanan kapak hemen görünür, yenisi arkadan alınır: aynı adla değiştirilen videonun kapağı eski kalmaz
             urlPattern: ({ url }) => /\/videolar\/[\w-]+\.jpg$/.test(url.pathname),
-            handler: 'CacheFirst',
+            handler: 'StaleWhileRevalidate',
             options: {
               cacheName: 'nuruhakikat-kapaklar',
               expiration: { maxEntries: 120 },

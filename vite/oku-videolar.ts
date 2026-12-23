@@ -184,7 +184,9 @@ function kacir(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 }
 
-/** v/<id>/index.html: bağlantı önizlemesi (Open Graph) ve uygulamadaki videoya yönlendirme */
+/** v/<id>/index.html: bağlantı önizlemesi (Open Graph) ve uygulamadaki videoya yönlendirme. Siteyi daha önce açmış
+ *  telefonda uygulama saklanan sürümüyle açılır; o sürüm bu videoyu tanımıyorsa (yeni eklendi) bırakılır, uygulama
+ *  güncel hâliyle ağdan gelir ve kendini yeniden kurar. */
 export function paylasimSayfasi(site: string, v: Video): string {
   const adres = paylasimAdresi(site, v.id);
   const hedef = `../../#/oku/${v.id}`;
@@ -227,8 +229,23 @@ ${[
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${kacir(baslik)}" />
     <meta name="twitter:image" content="${kacir(site + v.onizleme)}" />
-    <meta http-equiv="refresh" content="0; url=${kacir(hedef)}" />
-    <script>location.replace(${JSON.stringify(hedef)});</script>
+    <noscript><meta http-equiv="refresh" content="0; url=${kacir(hedef)}" /></noscript>
+    <script>
+      let gidildi = false;
+      const git = () => {
+        if (!gidildi) location.replace(${JSON.stringify(hedef)});
+        gidildi = true;
+      };
+      // Saklanan sürüm eskiyse (yenisi sırada bekliyorsa ya da bu sayfa dosyaları arasında yoksa) bırak
+      const eskiSurumuBirak = async () => {
+        const kayit = await navigator.serviceWorker.getRegistration();
+        if (!kayit || !kayit.active) return;
+        const taniyor = await caches.match(new URL('index.html', location.href), { ignoreSearch: true });
+        if (kayit.waiting || !taniyor) await kayit.unregister();
+      };
+      eskiSurumuBirak().then(git, git);
+      setTimeout(git, 1500);
+    </script>
   </head>
   <body>
     <p><a href="${kacir(hedef)}">${kacir(baslik)}: Nur-u Hakikat’te izleyin</a></p>
@@ -279,6 +296,14 @@ export function bulunamadiSayfasi(site: string): string {
 `;
 }
 
+/** Yayını durdurmayan, tamamlanması iyi olan eksikler */
+export function eksikler(videolar: readonly Video[], metinler: Metinler): string[] {
+  return videolar.flatMap((v) => [
+    ...(v.kart ? [] : [`${v.id}: ${kartGorseli(v.video)} yok; Kenz kartı büyük önizleme görselini indirir`]),
+    ...(metinler[v.id] ? [] : [`${v.id}: content/oku/metinler.json içinde metni yok; arama onu yalnız konusu, adı ve geçtiği yerle bulur`]),
+  ]);
+}
+
 export function okuVideolar(dosya = 'content/oku/videolar.json', metinDosyasi = 'content/oku/metinler.json'): Plugin {
   let kok = process.cwd();
   let publicDizini = resolve(kok, 'public');
@@ -325,6 +350,11 @@ export function okuVideolar(dosya = 'content/oku/videolar.json', metinDosyasi = 
         this.emitFile({ type: 'asset', fileName: `v/${v.id}/index.html`, source: paylasimSayfasi(akis.site, v) });
       }
       this.emitFile({ type: 'asset', fileName: '404.html', source: bulunamadiSayfasi(akis.site) });
+      // (GitHub'da çalışmanın sayfasında sarı uyarı olarak görünür)
+      for (const eksik of eksikler(akis.videolar, metinlerOku(metinYolu(), new Set(akis.videolar.map((v) => v.id))))) {
+        if (process.env.GITHUB_ACTIONS) console.log(`::warning::${eksik}`);
+        else this.warn(eksik);
+      }
     },
     configureServer(server: ViteDevServer) {
       server.watcher.add([yol(), metinYolu()]);

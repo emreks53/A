@@ -11,6 +11,7 @@ playwright-report/
 oku-test-hata*.png
 dist-test
 dist-test-gercek
+dist-test-onceki
 
 # videoların küçük çözünürlükleri (scripts/cozunurluk.mjs; sitenin derlemesinde üretilir)
 public/videolar/480/

@@ -194,6 +194,8 @@
 
 :root {
   --sky: #5aa2ec;
+  /* sayfanın zemini: iPhone Safari'nin çubukları bu rengi alır; her ekranın kendi rengi (main.ts cubukRengi) */
+  --cubuk: var(--sky);
 
   /* Külliyat ciltlerinin tek rengi */
   --cilt: #d7787b;
@@ -264,7 +266,7 @@ body {
   margin: 0;
   height: 100%;
   overflow: hidden;
-  background: var(--sky);
+  background: var(--cubuk);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -298,6 +300,16 @@ h2[tabindex='-1']:focus {
   inset: 0;
   overflow: hidden;
   background: var(--sky);
+}
+/* Yeni iPhone Safari'si ekran boyunda sabit (fixed) bir kutu görünce çubuklarına onun rengini verir ve ekran değişince
+   yenilemez: her ekranda gök mavisi kalırdı. Sabit kutu yoksa sayfanın zeminini alır (--cubuk). */
+@supports (height: 100dvh) {
+  .app {
+    position: absolute;
+    bottom: auto;
+    height: 100dvh;
+    isolation: isolate;
+  }
 }
 
 /* yüklenemeyen görsel: kırık resim simgesi yerine arkasındaki renk (gorseller.ts) */
@@ -410,20 +422,17 @@ img[data-yok] {
 }
 /* Adres başka bir ekrana gidiyorsa (index.html; main.ts ilk gösterimden sonra kaldırır) betik gelene dek o ekranın
    zemini görünür */
-:root[data-acilis],
-:root[data-acilis] body,
+:root[data-acilis] {
+  --cubuk: var(--sabah-ust);
+}
+:root[data-acilis='gunes'] {
+  --cubuk: #f7ebec;
+}
+:root[data-acilis='oku'] {
+  --cubuk: #05070d;
+}
 :root[data-acilis] .app {
-  background: var(--sabah-ust);
-}
-:root[data-acilis='gunes'],
-:root[data-acilis='gunes'] body,
-:root[data-acilis='gunes'] .app {
-  background: #f7ebec;
-}
-:root[data-acilis='oku'],
-:root[data-acilis='oku'] body,
-:root[data-acilis='oku'] .app {
-  background: #05070d;
+  background: var(--cubuk);
 }
 :root[data-acilis='oku'] .tabbar {
   visibility: hidden;

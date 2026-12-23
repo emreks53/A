@@ -68,6 +68,47 @@ export function surumIzleyici(o: SurumOrtami): SurumIzleyici {
 }
 
 const YENILEME_ANAHTARI = 'nuruhakikat.yenilendi';
+const sonYenileme: SurumOrtami['sonYenileme'] = {
+  oku() {
+    try {
+      return Number(sessionStorage.getItem(YENILEME_ANAHTARI)) || 0;
+    } catch {
+      return 0;
+    }
+  },
+  yaz(zaman) {
+    try {
+      sessionStorage.setItem(YENILEME_ANAHTARI, String(zaman));
+    } catch {
+      // (depolama kapalıysa sınır tutulamaz; yenileme yine çalışır)
+    }
+  },
+};
+
+/** Yeni sürüm bu kadar sürede inmezse beklenmez */
+const BEKLEME_SINIRI = 20_000;
+
+/** Adresteki video bu sürümde yok: ya yeni eklendi (paylaşılan bağlantıya dokunuldu, uygulama ise telefonda saklanan
+ *  eski sürümüyle açıldı) ya da kaldırıldı. Yeni sürüm varsa inip etkinleşmesini bekler; sayfa yenilenince başka bir
+ *  sürüm gelecekse true (yenilemek çağırana kalır). */
+export async function yeniSurumuBekle(): Promise<boolean> {
+  if (Date.now() - sonYenileme.oku() < YENILEME_ARASI) return false;
+  const kayit = await navigator.serviceWorker?.getRegistration();
+  await kayit?.update();
+  const inen = kayit?.installing ?? kayit?.waiting;
+  if (inen) {
+    await new Promise<void>((bitti) => {
+      setTimeout(bitti, BEKLEME_SINIRI);
+      inen.addEventListener('statechange', () => (inen.state === 'activated' || inen.state === 'redundant') && bitti());
+    });
+  }
+  // (sayfanın kendi betiği, sunulan index.html'de yoksa sürüm değişmiştir)
+  const betik = document.querySelector('script[type="module"][src]')?.getAttribute('src');
+  const sayfa = await (await fetch('./', { cache: 'no-cache' })).text();
+  if (!betik || sayfa.includes(betik)) return false;
+  sonYenileme.yaz(Date.now());
+  return true;
+}
 
 /** Service worker'ı kurar ve yeni sürümü yukarıdaki kurallarla ekrana getirir */
 export async function surumIzle(mesgul: () => boolean): Promise<void> {
@@ -77,22 +118,7 @@ export async function surumIzle(mesgul: () => boolean): Promise<void> {
     gizli: () => document.visibilityState === 'hidden',
     yenile: () => location.reload(),
     simdi: () => Date.now(),
-    sonYenileme: {
-      oku() {
-        try {
-          return Number(sessionStorage.getItem(YENILEME_ANAHTARI)) || 0;
-        } catch {
-          return 0;
-        }
-      },
-      yaz(zaman) {
-        try {
-          sessionStorage.setItem(YENILEME_ANAHTARI, String(zaman));
-        } catch {
-          // (depolama kapalıysa sınır tutulamaz; yenileme yine çalışır)
-        }
-      },
-    },
+    sonYenileme,
     denetle: () => void kayit?.update().catch(() => undefined),
   });
   for (const olay of ['pointerdown', 'keydown', 'wheel'] as const) {

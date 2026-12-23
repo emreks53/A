@@ -83,6 +83,9 @@ interface Oge {
 export interface Akis {
   /** Oku sekmesi açıldı; video verilirse o videoya gidilir */
   goster(videoId?: string): void;
+  /** İstenen video bu sürümde yok: başka video oynamaz, videonun kapağında beklenir. yeniSurum, sayfa yenilenecekse
+      true (kapak durur), değilse false getirir (akış başlar, videonun bulunamadığı yazar) */
+  bekle(videoId: string, yeniSurum: Promise<boolean>): void;
   /** Başka sekmeye geçildi */
   ayril(): void;
   aktifVideo(): string;
@@ -143,6 +146,8 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
   let cozunurluk = cozunurlukOku(cozunurluklar);
   /** Oku bu açılışta henüz gösterilmedi: ilk gösterimde istenen video (paylaşılan bağlantı) akışın başına alınır */
   let ilkGosterim = true;
+  /** Yeni sürümü beklenen videonun kapağı (bekle) */
+  let bekleyen: HTMLElement | null = null;
 
   // Her açılışta başka bir sıra (uçtan uca denemelerde listedeki sıra)
   const sira = karistir ? karisik(videolar) : videolar;
@@ -393,7 +398,9 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
 
   /** Seçenekler ya da ayar satırları açılınca bu süre içindeki dokunuş (çift dokunuşun ikincisi) seçim sayılmaz */
   let secimAcildi = 0;
-  const erken = (dokunusla: boolean) => dokunusla && performance.now() - secimAcildi < 350;
+  /** (klavyeyle seçimde detail 0'dır) */
+  const dokunusla = (tik: MouseEvent) => tik.detail !== 0;
+  const erken = (tik: MouseEvent) => dokunusla(tik) && tik.timeStamp - secimAcildi < 350;
 
   /** Bir ayarın seçenekleri: seçilen hemen uygulanır, sayfa kapanır */
   function secimIcerik(ayar: Ayar, sayfa: () => AltSayfa, geri?: () => void): HTMLElement {
@@ -401,11 +408,11 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     if (ayar === 'hiz') {
       return hizIcerik(
         hiz,
-        (h, dokunusla) => {
-          if (erken(dokunusla)) return;
+        (h, tik) => {
+          if (erken(tik)) return;
           const degisti = h !== hiz;
           hizUygula(h);
-          sayfa().kapat({ dokunusuTut: dokunusla });
+          sayfa().kapat({ dokunusuTut: dokunusla(tik) });
           if (degisti) bildir(`Hız: ${hizYazisi(h)}`);
         },
         geri,
@@ -414,11 +421,11 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     return cozunurlukIcerik(
       cozunurluklar,
       cozunurluk,
-      (c, dokunusla) => {
-        if (erken(dokunusla)) return;
+      (c, tik) => {
+        if (erken(tik)) return;
         const degisti = c !== cozunurluk;
         cozunurlukUygula(c);
-        sayfa().kapat({ dokunusuTut: dokunusla });
+        sayfa().kapat({ dokunusuTut: dokunusla(tik) });
         if (degisti) bildir(`Çözünürlük: ${cozunurlukYazisi(c)}`);
       },
       geri,
@@ -453,8 +460,8 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     let sayfa: AltSayfa;
     const ana = (): HTMLElement => {
       secimAcildi = performance.now();
-      return ayarIcerik({ hiz: hizYazisi(hiz), cozunurluk: cozunurlukYazisi(cozunurluk) }, (ayar, dokunusla) => {
-        if (erken(dokunusla)) return;
+      return ayarIcerik({ hiz: hizYazisi(hiz), cozunurluk: cozunurlukYazisi(cozunurluk) }, (ayar, tik) => {
+        if (erken(tik)) return;
         const baslik = ayar === 'hiz' ? 'Hız' : 'Çözünürlük';
         const geri = () => {
           sayfa.guncelle(ana(), 'Ayarlar');
@@ -484,7 +491,43 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     const [o] = ogeler.splice(i, 1);
     ogeler.unshift(o);
     akis.prepend(o.kok);
+    siraYaz();
+  }
+
+  function siraYaz(): void {
     for (const [j, x] of ogeler.entries()) x.kok.setAttribute('aria-posinset', String(j + 1));
+  }
+
+  /** Akışın sonu yoktur: sona yaklaşınca baştaki videolar sona taşınır (listenin yarısı, geri kaydırınca yine gelsin
+      diye üstte kalır). Ekrandaki video DOM'da yerinden oynamaz, kesilmeden sürer. */
+  function sonuUzat(): void {
+    const k = aktif - Math.floor(ogeler.length / 2);
+    const boyu = akis.clientHeight;
+    if (!etkin || k < 1 || ogeler.length - aktif > 3 || Math.abs(akis.scrollTop - aktif * boyu) > 2) return;
+    ogeler.push(...ogeler.splice(0, k));
+    akis.append(...ogeler.slice(-k).map((o) => o.kok));
+    aktif -= k;
+    akis.scrollTop = aktif * boyu;
+    siraYaz();
+    hazirla(aktif); // (sıradaki video değişti: kapağı ve başı insin)
+  }
+  // (kaydırma durulunca ve parmak ekranda değilken: süren kaydırmanın altından video çekilmesin)
+  let parmakVar = false;
+  let durulma = 0;
+  const durulunca = () => {
+    window.clearTimeout(durulma);
+    durulma = window.setTimeout(() => !parmakVar && !yerineTutuluyor && sonuUzat(), 250);
+  };
+  akis.addEventListener('scroll', durulunca, { passive: true });
+  for (const olay of ['touchstart', 'touchend', 'touchcancel'] as const) {
+    akis.addEventListener(
+      olay,
+      (e) => {
+        parmakVar = e.touches.length > 0;
+        durulunca();
+      },
+      { passive: true },
+    );
   }
 
   function bildir(metin: string): void {
@@ -872,8 +915,14 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     });
   }
 
+  function beklemeyiBirak(): void {
+    bekleyen?.remove();
+    bekleyen = null;
+  }
+
   return {
     goster(videoId) {
+      beklemeyiBirak();
       const yeniAcildi = !etkin;
       etkin = true;
       // Çıkış düğmesi olmadığı için ilk açılışta bir kez nasıl çıkılacağı gösterilir.
@@ -898,11 +947,28 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
       // Durdurulup çıkılan video yeniden açılınca oynar (donmuş kare kalmasın); kaldığı saniyeden sürer
       if (yeniAcildi || videoId) ogeler[hedef].elleDurdu = false;
       aktifYap(hedef);
+      durulunca();
       // Odak Oku'nun dışında kaldıysa (gizlenen Kenz kartında ya da sayfada) açılan videoya geçer;
       // yoksa ilk Tab akışın başındaki videoya gider, açılan video durur.
       if (!kok.contains(document.activeElement)) ogeler[hedef].video.focus({ preventScroll: true });
     },
+    bekle(videoId, yeniSurum) {
+      beklemeyiBirak();
+      const kutu = el('div', 'reel akis__bekle');
+      kutu.dataset.durum = 'bekliyor';
+      kutu.setAttribute('role', 'status');
+      kutu.style.backgroundImage = `url("${import.meta.env.BASE_URL}videolar/${encodeURIComponent(videoId)}-kapak.jpg")`;
+      kutu.append(el('div', 'reel__durum'), el('span', 'visually-hidden', 'Video hazırlanıyor'));
+      kok.append(kutu);
+      bekleyen = kutu;
+      void yeniSurum.then((geldi) => {
+        if (geldi || bekleyen !== kutu) return;
+        this.goster();
+        bildir('Bu video bulunamadı');
+      });
+    },
     ayril() {
+      beklemeyiBirak();
       etkin = false;
       ipucuGizle();
       cancelAnimationFrame(cerceve);

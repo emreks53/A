@@ -1,11 +1,11 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ara } from '../src/kenz/ara';
 import { sadelestir, sorguKelimeleri } from '../src/kenz/kelime';
 import { etiketYazisi, kartGorseli, KONULAR, menbaYazisi, paylasimAdresi, surumAdresi, surumYolu, sureYazisi, tipografik } from '../src/oku/ortak';
-import { type Akis, akisOku, bulunamadiSayfasi, metinlerOku, mp4Suresi, paylasimSayfasi } from './oku-videolar';
+import { akisOku, bulunamadiSayfasi, eksikler, metinlerOku, mp4Suresi, paylasimSayfasi } from './oku-videolar';
 
 const kok = resolve(__dirname, '..');
 
@@ -59,7 +59,9 @@ const ornek = (ek: Record<string, unknown> = {}) => ({
   onizleme: 'v/bir-o.jpg',
   ...ek,
 });
-/** İlk yayınlanan 26 video: içeriğe bağlı denemeler yalnız bunlarla yapılır, sonradan video eklenince bozulmaz */
+/** Uçtan uca denemelerin iki videosu (scripts/fixtures/videolar.json) duruyor mu */
+const DENEME_VIDEOLARI = ['fenler-haliki-tanittirir', 'ihlas'].every((id) => existsSync(join(kok, `public/videolar/${id}.mp4`)));
+/** İlk yayınlanan 26 video: aramanın denemeleri yalnız bunlarla yapılır, sonradan video eklenince (yayın da) bozulmaz */
 const ILK_VIDEOLAR = new Set(
   (
     'ihlas fenler-haliki-tanittirir namaz-ve-nefis namaz-hayat-suyu dunya-misafirhanesi rizik-ve-kulluk nimet-ve-sukur hastaya-teselli ' +
@@ -68,7 +70,10 @@ const ILK_VIDEOLAR = new Set(
     'kalp-ebede-penceredir dunyayi-kalben-terk hakiki-lezzet-imanda'
   ).split(' '),
 );
-const ilk26 = (akis: Akis): Akis => ({ ...akis, videolar: akis.videolar.filter((v) => ILK_VIDEOLAR.has(v.id)) });
+const videolar = akisOku(join(kok, 'content/oku/videolar.json'), join(kok, 'public')).videolar.filter((v) => ILK_VIDEOLAR.has(v.id));
+const metinler = metinlerOku(join(kok, 'content/oku/metinler.json'), new Set(videolar.map((v) => v.id)));
+/** Biri yayından kaldırılırsa aramanın denemeleri atlanır (sonuçları o 26 videoya göredir) */
+const ILKI_EKSIK = videolar.length < ILK_VIDEOLAR.size;
 const liste = (videolar: unknown[], ek: Record<string, unknown> = {}) => ({ site: 'https://ornek.com/', videolar, ...ek });
 const DOSYALAR = ['v/bir.mp4', 'v/bir.jpg', 'v/bir-o.jpg'];
 
@@ -83,46 +88,20 @@ describe('mp4Suresi', () => {
     // süresi yazılmamış (parçalı, empty_moov) MP4: kartta 0:00 görünmesin, derleme dursun
     expect(mp4Suresi(yaz('e.mp4', kucukMp4(0)))).toBeNull();
   });
-
-  it('gerçek videoların süresi', () => {
-    expect(Math.round(mp4Suresi(join(kok, 'public/videolar/fenler-haliki-tanittirir.mp4'))!)).toBe(125);
-    expect(Math.round(mp4Suresi(join(kok, 'public/videolar/ihlas.mp4'))!)).toBe(119);
-  });
 });
 
 describe('akisOku', () => {
-  it('gerçek video listesini okur (ilk 26 video; sonradan eklenenler burada denetlenmez)', () => {
-    const akis = ilk26(akisOku(join(kok, 'content/oku/videolar.json'), join(kok, 'public')));
+  it('uygulamanın video listesi okunur (içeriği burada yazılı değildir: video silinince ya da bir bilgisi düzelince yayın durmasın)', () => {
+    const akis = akisOku(join(kok, 'content/oku/videolar.json'), join(kok, 'public'));
     expect(akis.site).toBe('https://emreks53.github.io/A/');
-    // sıra: Drive'daki "Animasyon ders" klasörünün numaraları (1, 2.1, 2.2, 3, 4, 6, 7, 8, 9), sonra
-    // "Nur-u Hakikat videoları" klasörünün yeni numaraları (1.2, 5, 10, 11, …, 26)
+    expect(akis.videolar.length).toBeGreaterThan(0);
+  });
+
+  it.skipIf(!DENEME_VIDEOLARI)('uçtan uca denemelerin listesi: süre video dosyasından; ekranda ve paylaşımda yazılanlar', () => {
+    const akis = akisOku(join(kok, 'scripts/fixtures/videolar.json'), join(kok, 'public'));
     expect(akis.videolar.map((v) => [v.id, v.baslik, v.kitap, v.bolum, sureYazisi(v.sure), menbaYazisi(v), etiketYazisi(v.etiketler)])).toEqual([
-      ['ihlas', "On Yedinci Lem'a'dan", "Lem'alar", "On Yedinci Lem'a", '1:59', "Lem'alar, On Yedinci Lem'a, 154. sayfa", '#İhlas · #Şefkat'],
       ['fenler-haliki-tanittirir', "On Birinci Şuâ'dan", 'Şuâlar', 'On Birinci Şuâ', '2:05', 'Şuâlar, On Birinci Şuâ, Altıncı Mesele, 203. sayfa', "#Allah'ın isimleri ve Allah'ı tanıma · #Tefekkür mesleği · #Allah'a ve birliğine iman"],
-      ['namaz-ve-nefis', "Yirmi Birinci Söz'den", 'Sözler', 'Yirmi Birinci Söz', '1:40', 'Sözler, Yirmi Birinci Söz, 287. sayfa', '#Namaz · #Nefisle mücadele · #İbadet'],
-      ['namaz-hayat-suyu', "Yirmi Birinci Söz'den", 'Sözler', 'Yirmi Birinci Söz', '1:42', 'Sözler, Yirmi Birinci Söz, 288. sayfa', '#Namaz · #İnsanın mahiyeti · #Nefisle mücadele'],
-      ['dunya-misafirhanesi', "Yirmi Birinci Söz'den", 'Sözler', 'Yirmi Birinci Söz', '1:36', 'Sözler, Yirmi Birinci Söz, 289. sayfa', '#Namaz · #Ahiret hayatı, cennet, cehennem · #Nefisle mücadele'],
-      ['rizik-ve-kulluk', "Beşinci Söz'den", 'İman ve Küfür Muvâzeneleri', 'Beşinci Söz', '1:31', 'İman ve Küfür Muvâzeneleri, Beşinci Söz, 22. sayfa', '#İbadet · #Namaz · #İnsanın mahiyeti'],
-      ['nimet-ve-sukur', "Otuzuncu Lem'a'dan", "Lem'alar", "Otuzuncu Lem'a", '1:19', "Lem'alar, Otuzuncu Lem'a, 381. sayfa", '#Hamd ve şükür · #İbadet'],
-      ['hastaya-teselli', "Yirmi Beşinci Lem'a'dan", "Lem'alar", "Yirmi Beşinci Lem'a", '0:56', "Lem'alar, Yirmi Beşinci Lem'a, Birinci Deva, 239. sayfa", '#Hastalık · #Musibette sabır'],
-      ['gul-ve-beka', "Onuncu Söz'den", 'Sözler', 'Onuncu Söz', '1:12', 'Sözler, Onuncu Söz, 81. sayfa', '#Ahirete iman · #Ahiret hayatı, cennet, cehennem · #Hamd ve şükür'],
-      ['insanin-cihazati', "Otuz İkinci Söz'den", 'Sözler', 'Otuz İkinci Söz', '2:19', 'Sözler, Otuz İkinci Söz, Üçüncü Mevkıf, 712. sayfa', '#İnsanın mahiyeti · #Hamd ve şükür · #Ahirete iman'],
-      ['iman-ve-marifetullah', "Yedinci Şuâ'dan", 'Şuâlar', 'Yedinci Şuâ', '1:07', 'Şuâlar, Yedinci Şuâ, 100. sayfa', "#Allah'a ve birliğine iman · #Allah'ın isimleri ve Allah'ı tanıma · #İbadet"],
-      ['salih-ahbaba-muhabbet', "Otuz İkinci Söz'den", 'Sözler', 'Otuz İkinci Söz', '0:40', 'Sözler, Otuz İkinci Söz, Üçüncü Mevkıf, 715. sayfa', '#Uhuvvet · #Ahiret hayatı, cennet, cehennem'],
-      ['enbiya-ve-evliyaya-muhabbet', "Otuz İkinci Söz'den", 'Sözler', 'Otuz İkinci Söz', '0:38', 'Sözler, Otuz İkinci Söz, Üçüncü Mevkıf, 715. sayfa', '#Peygamberlere iman · #Ahiret hayatı, cennet, cehennem'],
-      ['bugunun-kiymeti', "Yirmi Birinci Söz'den", 'Sözler', 'Yirmi Birinci Söz', '0:30', 'Sözler, Yirmi Birinci Söz, 291. sayfa', '#Namaz · #Ahirete iman · #Nefisle mücadele'],
-      ['insan-bir-yolcudur', "Onuncu Risale'den", 'Mesnevî-i Nûriye', 'Onuncu Risale', '1:22', 'Mesnevî-i Nûriye, Onuncu Risale', '#Namaz · #Ahirete iman · #İnsanın mahiyeti'],
-      ['marifet-ve-muhabbetullah', "Yirminci Mektup'tan", 'Mektubat', 'Yirminci Mektup', '1:55', 'Mektubat, Yirminci Mektup, 243. sayfa', "#Allah'ın isimleri ve Allah'ı tanıma · #Allah sevgisi, muhabbetullah · #İmanın nurları ve lezzetleri, inkârın karanlık ve elemleri"],
-      ['hayata-hizmet', "Barla Lâhikası'ndan", 'Barla Lâhikası', 'Lâhika Mektubu', '0:42', 'Barla Lâhikası, Lâhika Mektubu, 67. sayfa', '#İman hizmeti · #Ahirete iman'],
-      ['hastaligin-ikazi', "Yirmi Beşinci Lem'a'dan", "Lem'alar", "Yirmi Beşinci Lem'a", '2:02', "Lem'alar, Yirmi Beşinci Lem'a, Üçüncü Deva, 240. sayfa", '#Hastalık · #Musibette sabır · #Ölüm'],
-      ['kimsesiz-hastaya', "Yirmi Beşinci Lem'a'dan", "Lem'alar", "Yirmi Beşinci Lem'a", '1:18', "Lem'alar, Yirmi Beşinci Lem'a, Yirmi Üçüncü Deva, 255. sayfa", "#Hastalık · #Allah'a ve birliğine iman · #Allah'ın isimleri ve Allah'ı tanıma"],
-      ['dar-i-hizmet', "İkinci Lem'a'dan", "Lem'alar", "İkinci Lem'a", '0:34', "Lem'alar, İkinci Lem'a, 11. sayfa", '#Musibette sabır · #Hamd ve şükür · #Hastalık'],
-      ['darul-hikmet', "Yirmi Dokuzuncu Mektup'tan", 'Mektubat', 'Yirmi Dokuzuncu Mektup', '1:03', 'Mektubat, Yirmi Dokuzuncu Mektup, Dokuzuncu Kısım, 502. sayfa', '#İhlas · #Ahiret hayatı, cennet, cehennem · #Hamd ve şükür'],
-      ['hususi-dunyamiz', "Otuz İkinci Söz'den", 'İman ve Küfür Muvâzeneleri', 'Otuz İkinci Söz', '1:39', 'İman ve Küfür Muvâzeneleri, Otuz İkinci Söz, Üçüncü Mevkıf, 155. sayfa', "#Allah sevgisi, muhabbetullah · #Allah'ın isimleri ve Allah'ı tanıma · #Ahirete iman"],
-      ['kisa-omur-cok-vazife', "Yirminci Söz'den", 'Sözler', 'Yirminci Söz', '0:43', 'Sözler, Yirminci Söz, 285. sayfa', '#İbadet · #Ahirete iman'],
-      ['kalp-ebede-penceredir', "Habbe'den", 'Mesnevî-i Nûriye', 'Habbe', '0:52', 'Mesnevî-i Nûriye, Habbe, 120. sayfa', '#İnsanın mahiyeti · #Ahirete iman'],
-      ['dunyayi-kalben-terk', "Habbe'den", 'Mesnevî-i Nûriye', 'Habbe', '1:16', 'Mesnevî-i Nûriye, Habbe, 125. sayfa', '#Ölüm · #Ahiret hayatı, cennet, cehennem · #Nefisle mücadele'],
-      ['hakiki-lezzet-imanda', "On Üçüncü Söz'den", 'Sözler', 'On Üçüncü Söz', '0:34', 'Sözler, On Üçüncü Söz, 159. sayfa', '#İmanın nurları ve lezzetleri, inkârın karanlık ve elemleri · #Gençlik'],
+      ['ihlas', "On Yedinci Lem'a'dan", "Lem'alar", "On Yedinci Lem'a", '1:59', "Lem'alar, On Yedinci Lem'a, 154. sayfa", '#İhlas · #Şefkat'],
     ]);
   });
 
@@ -177,9 +156,12 @@ describe('Kenz kartının küçük görseli', () => {
     expect(akisOku(yok.json, yok.pub).videolar[0]).not.toHaveProperty('kart');
   });
 
-  it('uygulamanın bütün videolarının küçük görseli hazır', () => {
-    const { videolar } = akisOku(resolve(kok, 'content/oku/videolar.json'), resolve(kok, 'public'));
-    expect(videolar.filter((v) => !v.kart).map((v) => v.id)).toEqual([]);
+  it('küçük görseli ya da metni olmayan video derlemeyi durdurmaz, söylenir', () => {
+    const g = gecici(liste([ornek(), ornek({ id: 'iki', video: 'v/iki.mp4' })]), [...DOSYALAR, 'v/iki.mp4', 'v/iki-kart.webp']);
+    const satir = [{ t: 0, metin: 'Ey nefis!' }];
+    const { videolar: iki } = akisOku(g.json, g.pub);
+    expect(eksikler(iki, { bir: satir, iki: satir })).toEqual(['bir: v/bir-kart.webp yok; Kenz kartı büyük önizleme görselini indirir']);
+    expect(eksikler([iki[1]], {})).toEqual([expect.stringMatching(/^iki: content\/oku\/metinler\.json içinde metni yok/)]);
   });
 });
 
@@ -220,16 +202,12 @@ describe('metinlerOku', () => {
     return join(d, 'metinler.json');
   };
 
-  it('gerçek metinler: her videonun metni var, satırlar zaman sırasıyla, ilk satırlar Arapça değilse Türkçe', () => {
-    const { videolar } = akisOku(join(kok, 'content/oku/videolar.json'), join(kok, 'public'));
-    const kimlikler = new Set(videolar.map((v) => v.id));
-    const m = metinlerOku(join(kok, 'content/oku/metinler.json'), kimlikler);
-    // dosyadaki kimlikler video listesindekilerin aynısı (fazlası da eksiği de yok)
-    expect(Object.keys(JSON.parse(readFileSync(join(kok, 'content/oku/metinler.json'), 'utf8'))).sort()).toEqual([...kimlikler].sort());
-    for (const v of videolar) {
+  it('gerçek metinler: her satır videonun süresi içinde başlar; Arapça satırlar işaretli', () => {
+    const { videolar: hepsi } = akisOku(join(kok, 'content/oku/videolar.json'), join(kok, 'public'));
+    const m = metinlerOku(join(kok, 'content/oku/metinler.json'), new Set(hepsi.map((v) => v.id)));
+    for (const v of hepsi.filter((x) => m[x.id])) {
       const satirlar = m[v.id];
       expect(satirlar.some((b) => !b.arapca), v.id).toBe(true);
-      // satır video süresi içinde başlar
       expect(satirlar[satirlar.length - 1].t, v.id).toBeLessThan(v.sure);
       // Arapça işaretli satırda Arap harfi var, ötekilerde yok
       for (const b of satirlar) expect(/[\u0600-\u06ff]/.test(b.metin), `${v.id} ${b.t}`).toBe(Boolean(b.arapca));
@@ -254,10 +232,7 @@ describe('metinlerOku', () => {
   });
 });
 
-describe('Kenz araması (gerçek videolar ve metinler)', () => {
-  // Yalnız ilk 26 videoyla: yeni video eklenince sıralar değişir, testler (ve onlarla yayın) bozulmasın
-  const { videolar } = ilk26(akisOku(join(kok, 'content/oku/videolar.json'), join(kok, 'public')));
-  const metinler = metinlerOku(join(kok, 'content/oku/metinler.json'), new Set(videolar.map((v) => v.id)));
+describe.skipIf(ILKI_EKSIK)('Kenz araması (gerçek videolar ve metinler)', () => {
   const ilk = (q: string, n = 1) => ara(q, videolar, metinler).slice(0, n).map((s) => s.video.id);
 
   // Sıradan bir kullanıcının yazacağı soru ve konular: ilk sonuç bunlardan biri olmalı
@@ -295,12 +270,26 @@ describe('Kenz araması (gerçek videolar ve metinler)', () => {
     ['yirminci mektup', 'marifet-ve-muhabbetullah'],
     ['hastalk', 'hastaligin-ikazi hastaya-teselli kimsesiz-hastaya'],
     ['tembl', 'namaz-ve-nefis'],
+    // ekli, çekimli ve birinci kişiyle yazılan
+    ['annemi özlüyorum', 'ihlas kimsesiz-hastaya'],
+    ['yaşlanmaktan korkuyorum', 'insan-bir-yolcudur hastaligin-ikazi'],
+    ['sevdiğimi kaybettim', 'gul-ve-beka'],
+    ['namaza üşeniyorum', 'namaz-ve-nefis namaz-hayat-suyu'],
+    ['aşkın tarifi', 'enbiya-ve-evliyaya-muhabbet hususi-dunyamiz'],
+    ['işim yok', 'rizik-ve-kulluk'],
+    ['mahşer günü', 'insan-bir-yolcudur dunya-misafirhanesi enbiya-ve-evliyaya-muhabbet'],
+    ['yarını düşünmek', 'bugunun-kiymeti namaz-ve-nefis'],
+    ['dünya sevgisi', 'hususi-dunyamiz dunyayi-kalben-terk'],
   ])('%s', (q, uygun) => {
     expect(uygun.split(' ')).toContain(ilk(q)[0]);
   });
 
   it('videosu olmayan konuda ilgisiz video gelmez', () => {
     for (const q of ['abdest', 'abdest almak', 'oruç tutmak', 'umreye gitmek', 'rüya tabiri', 'kadir gecesi', 'haset', 'gıybet', '1. söz', 'on dokuzuncu mektup', 'hac', 'futbol', 'ne', 'zz']) {
+      expect(ilk(q, 9), q).toEqual([]);
+    }
+    // doğru yazılmış kelime benzer yazılan başka bir konuya çevrilmez; genel söz tek başına getirmez
+    for (const q of ['imkansız', 'hayret', 'insafın var mı', 'hazret', 'himmeti', 'vahiy', 'konser', 'burun', 'duaya nasıl başlanır', 'büyük günahlar', 'kadının görevi', 'kül']) {
       expect(ilk(q, 9), q).toEqual([]);
     }
   });
@@ -349,10 +338,8 @@ describe('Kenz araması (gerçek videolar ve metinler)', () => {
   });
 });
 
-describe('Kenz araması: bütün metin kelimeleri', () => {
+describe.skipIf(ILKI_EKSIK)('Kenz araması: bütün metin kelimeleri', () => {
   it('metninde aranan kelimenin kendisi geçen her sonucun kesitinde vurgu var; kesit en çok 28 kelime', () => {
-    const { videolar } = akisOku(join(kok, 'content/oku/videolar.json'), join(kok, 'public'));
-    const metinler = metinlerOku(join(kok, 'content/oku/metinler.json'), new Set(videolar.map((v) => v.id)));
     const kelimeleri = new Map(
       videolar.map((v) => [v.id, new Set((metinler[v.id] ?? []).filter((b) => !b.arapca).flatMap((b) => sadelestir(b.metin).match(/[\p{L}\p{N}]+/gu) ?? []))]),
     );
@@ -421,8 +408,9 @@ describe('paylaşım sayfası', () => {
   });
 
   it('uygulamadaki videoya göreli adresle yönlendirir', () => {
-    expect(html).toContain('<script>location.replace("../../#/oku/ahlak");</script>');
-    expect(html).toContain('<meta http-equiv="refresh" content="0; url=../../#/oku/ahlak" />');
+    expect(html).toContain('location.replace("../../#/oku/ahlak");');
+    // (betik çalışmayan tarayıcıda)
+    expect(html).toContain('<noscript><meta http-equiv="refresh" content="0; url=../../#/oku/ahlak" /></noscript>');
   });
 });
 

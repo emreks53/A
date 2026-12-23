@@ -94,7 +94,7 @@ export function kitapAcilisi(o: AcilisSecenek): void {
   kitap.append(sayfa, kapak, sirt);
   sahne.append(kitap);
   katman.append(zemin, sahne);
-  document.body.append(katman);
+  document.getElementById('app')?.append(katman);
   surenAcilis = katman;
 
   // raftan kalkış: kutu 90° dönük (sırtı bize), sırt yüzü cildin tam üstünde (sırt kutunun sol kenarında: kutu

@@ -83,7 +83,8 @@ describe('ara', () => {
     const s = ara('namaz ibadet', [VIDEOLAR[0]], uzun)[0];
     const yazi = s.kesit!.map((p) => p.metin).join('');
     expect(yazi.startsWith('Burada namaz ve ibadet')).toBe(true);
-    expect(yazi.endsWith(' …')).toBe(true);
+    // (bölünmez boşluk: "…" tek başına alt satıra düşmez)
+    expect(yazi.endsWith('\u00a0…')).toBe(true);
     expect(s.saniye).toBe(30);
     expect(s.kesit!.filter((p) => p.vurgu).map((p) => p.metin)).toEqual(['namaz', 'ibadet']);
   });
@@ -187,6 +188,20 @@ describe('ara', () => {
     expect(ara('abdest almak', VIDEOLAR, m)).toEqual([]);
     expect(ara('kadir gecesi', VIDEOLAR, m)).toEqual([]);
     expect(ara('almak', VIDEOLAR, m).map((x) => x.video.id)).toEqual(['namaz']);
+  });
+
+  it('fiil ya da genel söz, yanında videoları ayırt eden başka kelime varken sonuç getirmez', () => {
+    const m: Metinler = {
+      namaz: [{ t: 0, metin: 'Namaz büyük bir iştir.' }],
+      sukur: [{ t: 0, metin: 'Bunu düşünmek gerektir.' }],
+      kalp: [{ t: 0, metin: 'Büyük bir penceredir.' }],
+    };
+    const bul = (q: string) => ara(q, VIDEOLAR, m).map((x) => x.video.id);
+    expect(bul('namazı düşünmek')).toEqual(['namaz']);
+    expect(bul('büyük namaz')).toEqual(['namaz']);
+    // yalnız onlar yazıldıysa onlar aranır
+    expect(bul('düşünmek')).toEqual(['sukur']);
+    expect(bul('büyük').sort()).toEqual(['kalp', 'namaz']);
   });
 
   it('yazılmakta olan son kelime yarımken de sonuç gelir; tek harf yanlışı düzeltilir', () => {

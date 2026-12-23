@@ -1,6 +1,7 @@
 /**
  * Sayfa yakınlaşması (iki parmakla büyütme, çift dokunuşla yakınlaşma) yalnız Güneş ekranında kapalıdır; öbür
- * ekranlarda, okuyucu dahil, tarayıcının yakınlaşması olduğu gibi kalır. main.ts her ekran değişiminde çağırır.
+ * ekranlarda, okuyucu ve Hakikatin Kaynağı sayfası dahil, tarayıcının yakınlaşması olduğu gibi kalır. main.ts her
+ * ekran değişiminde, kaynak.ts sayfa açılıp kapanırken çağırır.
  *
  * Katmanlar:
  *  1. html[data-yakinlasmaz] → touch-action: pan-x pan-y (gunes.css): kaydırma serbest, yakınlaşma kapalı. Chrome ve

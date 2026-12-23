@@ -179,10 +179,10 @@ export function altSayfaAc(s: AltSayfaSecenek): AltSayfa {
     suruklendi = false;
     if (!yut) kapat();
   });
-  perde?.addEventListener('click', () => {
+  perde?.addEventListener('click', (e) => {
     // Açan dokunuşun hemen ardından gelen ikinci dokunuş (çift dokunuş) sayfayı kapatmaz; içerik değişince de
     // (ör. "‹ Ayarlar" ile kısalan sayfada ikinci dokunuş artık perdeye düşer).
-    if (performance.now() - acilis < 350) return;
+    if (e.timeStamp - acilis < 350) return;
     kapat({ dokunusuTut: true });
   });
 

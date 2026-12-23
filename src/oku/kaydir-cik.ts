@@ -1,6 +1,7 @@
-// Oku'dan çıkış: ekranda geri düğmesi yok (sağda yalnız Menba, Neşret ve üç nokta var). Parmakla sağa sürükleyince video ekranı
-// parmağı izler, altından dönülecek ekran görünür; yeterince çekilince (ya da hızlı fırlatınca) Oku kapanır.
-// Dikey kaydırma (video değiştirme) olduğu gibi tarayıcıya kalır (.akis { touch-action: pan-y }).
+// Oku'dan çıkış: ekranda geri düğmesi yok (sağda yalnız Menba, Neşret ve üç nokta var). Parmakla sağa sürükleyince
+// video ekranı parmağı izler, altından dönülecek ekran görünür; yeterince çekilince (ya da hızlı fırlatınca) Oku
+// kapanır. Dikey kaydırma (video değiştirme) olduğu gibi tarayıcıya kalır (.akis { touch-action: pan-y }). İki parmak
+// ve büyütülmüş sayfayı gezdirmek çıkış sayılmaz.
 import { acikSayfa } from './alt-sayfa';
 import { firlatmayiOnle } from './firlatma';
 
@@ -46,6 +47,7 @@ export function sagaKaydirCik(kok: HTMLElement, s: KaydirCikSecenek): KaydirCik 
 
   kok.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' || !e.isPrimary || acikSayfa()) return;
+    if ((window.visualViewport?.scale ?? 1) > 1.01) return;
     if ((e.target as Element).closest('button, .reel__ilerleme, .alt-sayfa')) return;
     bas = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId };
     yatay = false;
@@ -79,15 +81,13 @@ export function sagaKaydirCik(kok: HTMLElement, s: KaydirCikSecenek): KaydirCik 
     kok.style.transform = `translate3d(${dx}px, 0, 0)`;
   });
 
-  const bitir = (e: PointerEvent) => {
-    if (!bas || e.pointerId !== bas.id) return;
-    const sure = Math.max(1, e.timeStamp - bas.t);
+  /** gec: yeterince çekildi, Oku kapanır; değilse ekran yerine döner */
+  const bitir = (gec: boolean) => {
     bas = null;
     if (!yatay) return;
     yatay = false;
     tiklamayiYut = true;
     setTimeout(() => (tiklamayiYut = false), 350);
-    const gec = e.type === 'pointerup' && (dx > kok.clientWidth * 0.33 || (dx > 40 && dx / sure > 0.55));
     kok.classList.remove('suruklenen');
     if (!gec) {
       kok.style.transform = '';
@@ -110,8 +110,14 @@ export function sagaKaydirCik(kok: HTMLElement, s: KaydirCikSecenek): KaydirCik 
       azaltilmis() ? 0 : 220,
     );
   };
-  kok.addEventListener('pointerup', bitir);
-  kok.addEventListener('pointercancel', bitir);
+  kok.addEventListener('pointerup', (e) => {
+    if (!bas || e.pointerId !== bas.id) return;
+    const sure = Math.max(1, e.timeStamp - bas.t);
+    bitir(dx > kok.clientWidth * 0.33 || (dx > 40 && dx / sure > 0.55));
+  });
+  kok.addEventListener('pointercancel', (e) => bas && e.pointerId === bas.id && bitir(false));
+  // İkinci parmak nereye değerse değsin (çekilen ekranın altından görünen ekrana da) ekran yerine döner
+  window.addEventListener('pointerdown', (e) => !e.isPrimary && bitir(false), true);
   firlatmayiOnle(kok, () => yatay, (mx, my) => bas !== null && mx > Math.abs(my) * 1.3);
 
   function durt(): void {

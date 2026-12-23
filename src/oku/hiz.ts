@@ -53,7 +53,7 @@ function secenekler<T extends number>(
   degerler: readonly T[],
   yazi: (d: T) => string,
   secili: number,
-  sec: (d: T, dokunusla: boolean) => void,
+  sec: (d: T, tik: MouseEvent) => void,
   geri?: () => void,
 ): HTMLElement {
   const kap = el('div', 'secim');
@@ -70,8 +70,7 @@ function secenekler<T extends number>(
     const isaret = el('span', 'hiz__isaret');
     isaret.innerHTML = SECILI_SVG;
     d.append(el('span', 'hiz__ad', yazi(deger)), isaret);
-    // (klavyeyle Enter / boşluk tıklamasında e.detail 0'dır)
-    d.addEventListener('click', (e) => sec(deger, e.detail !== 0));
+    d.addEventListener('click', (e) => sec(deger, e));
     liste.append(d);
   }
   kap.append(liste);
@@ -79,17 +78,17 @@ function secenekler<T extends number>(
 }
 
 /** Hız seçenekleri: alt alta beş hız */
-export function hizIcerik(secili: number, sec: (hiz: number, dokunusla: boolean) => void, geri?: () => void): HTMLElement {
+export function hizIcerik(secili: number, sec: (hiz: number, tik: MouseEvent) => void, geri?: () => void): HTMLElement {
   return secenekler('Oynatma hızı', 'hiz', HIZLAR, hizYazisi, secili, sec, geri);
 }
 
 /** Çözünürlük seçenekleri: büyükten küçüğe (720p videonun aslı; 4K ve 1080p yok) */
-export function cozunurlukIcerik(degerler: readonly number[], secili: number, sec: (boy: number, dokunusla: boolean) => void, geri?: () => void): HTMLElement {
+export function cozunurlukIcerik(degerler: readonly number[], secili: number, sec: (boy: number, tik: MouseEvent) => void, geri?: () => void): HTMLElement {
   return secenekler('Çözünürlük', 'cozunurluk', degerler, cozunurlukYazisi, secili, sec, geri);
 }
 
 /** Üç noktanın sayfası: "Hız" ve altında "Çözünürlük" satırı (yanlarında seçili değer ve ›) */
-export function ayarIcerik(degerler: Record<Ayar, string>, ac: (ayar: Ayar, dokunusla: boolean) => void): HTMLElement {
+export function ayarIcerik(degerler: Record<Ayar, string>, ac: (ayar: Ayar, tik: MouseEvent) => void): HTMLElement {
   const liste = el('div', 'ayar');
   for (const [ayar, ad] of [
     ['hiz', 'Hız'],
@@ -103,7 +102,7 @@ export function ayarIcerik(degerler: Record<Ayar, string>, ac: (ayar: Ayar, doku
     ok.innerHTML = ILERI_SVG;
     d.append(el('span', 'ayar__ad', ad), el('span', 'ayar__deger', degerler[ayar]), ok);
     for (const c of Array.from(d.children)) c.setAttribute('aria-hidden', 'true');
-    d.addEventListener('click', (e) => ac(ayar, e.detail !== 0));
+    d.addEventListener('click', (e) => ac(ayar, e));
     liste.append(d);
   }
   return liste;

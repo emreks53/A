@@ -56,7 +56,7 @@ const KAGIT: Record<Tema, string> = { gunduz: '#FFFFFF', sepya: '#F6EEDC', gece:
 export function tahminiSayfaKutusu(oran = 1.414): { x: number; y: number; w: number; h: number } {
   const olcu = document.createElement('div');
   olcu.className = 'okuyucu__olcu';
-  document.body.append(olcu);
+  document.getElementById('app')?.append(olcu);
   const st = getComputedStyle(olcu);
   const r = olcu.getBoundingClientRect();
   const [pt, pr, pb, pl] = [st.paddingTop, st.paddingRight, st.paddingBottom, st.paddingLeft].map((d) => parseFloat(d) || 0);
@@ -594,7 +594,7 @@ export function okuyucuBaslat(gorunum: HTMLElement, s: OkuyucuSecenek): Okuyucu 
 
   iz.addEventListener('pointerdown', (e) => {
     imler.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (imler.size === 1) dokunus = { x: e.clientX, y: e.clientY, t: performance.now(), scroll: iz.scrollLeft };
+    if (imler.size === 1) dokunus = { x: e.clientX, y: e.clientY, t: e.timeStamp, scroll: iz.scrollLeft };
     if (imler.size === 2) {
       dokunus = null;
       const [a, b] = [...imler.values()];
@@ -628,11 +628,10 @@ export function okuyucuBaslat(gorunum: HTMLElement, s: OkuyucuSecenek): Okuyucu 
     if (!dokunus || e.type === 'pointercancel') return;
     const d = dokunus;
     dokunus = null;
-    const kisa = performance.now() - d.t < 350;
+    const kisa = e.timeStamp - d.t < 350;
     const kipirti = Math.hypot(e.clientX - d.x, e.clientY - d.y) < 10 && Math.abs(iz.scrollLeft - d.scroll) < 4;
     if (!kisa || !kipirti) return;
-    const simdi = performance.now();
-    const ikinci = sonDokunus && simdi - sonDokunus.t < 300 && Math.hypot(e.clientX - sonDokunus.x, e.clientY - sonDokunus.y) < 30;
+    const ikinci = sonDokunus && e.timeStamp - sonDokunus.t < 300 && Math.hypot(e.clientX - sonDokunus.x, e.clientY - sonDokunus.y) < 30;
     if (ikinci) {
       clearTimeout(tekZamanlayici);
       sonDokunus = null;
@@ -643,7 +642,7 @@ export function okuyucuBaslat(gorunum: HTMLElement, s: OkuyucuSecenek): Okuyucu 
       }
       return;
     }
-    sonDokunus = { x: e.clientX, y: e.clientY, t: simdi };
+    sonDokunus = { x: e.clientX, y: e.clientY, t: e.timeStamp };
     const x = e.clientX;
     tekZamanlayici = window.setTimeout(() => {
       sonDokunus = null;
@@ -729,7 +728,7 @@ export function okuyucuBaslat(gorunum: HTMLElement, s: OkuyucuSecenek): Okuyucu 
     };
     yakin.addEventListener('pointerdown', (e) => {
       yimler.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (yimler.size === 1) ybas = { x: e.clientX, y: e.clientY, t: performance.now() };
+      if (yimler.size === 1) ybas = { x: e.clientX, y: e.clientY, t: e.timeStamp };
       if (yimler.size === 2) {
         const [a, b] = [...yimler.values()];
         ytutam = { mesafe: ymesafe(), oran: 1, ortaX: (a.x + b.x) / 2, ortaY: (a.y + b.y) / 2 };
@@ -760,14 +759,13 @@ export function okuyucuBaslat(gorunum: HTMLElement, s: OkuyucuSecenek): Okuyucu 
         return;
       }
       if (!ybas || e.type === 'pointercancel') return;
-      const kisa = performance.now() - ybas.t < 350 && Math.hypot(e.clientX - ybas.x, e.clientY - ybas.y) < 10;
+      const kisa = e.timeStamp - ybas.t < 350 && Math.hypot(e.clientX - ybas.x, e.clientY - ybas.y) < 10;
       ybas = null;
       if (!kisa) return;
-      const simdi = performance.now();
-      if (simdi - ysonDokunus < 300) {
+      if (e.timeStamp - ysonDokunus < 300) {
         ysonDokunus = 0;
         yakinKapat();
-      } else ysonDokunus = simdi;
+      } else ysonDokunus = e.timeStamp;
     };
     yakin.addEventListener('pointerup', ybit);
     yakin.addEventListener('pointercancel', ybit);

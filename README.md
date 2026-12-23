@@ -64,7 +64,9 @@ kitapta da **bölümüne** göre gruplanır.
   ve ekli yazılan da bulunur (*sukur* → *şükür*, *şükrünü*; *namazın* → *namaz*; *kalp* → *kalbin*; *tanımak* →
   *tanıttırıyorlar*), günlük kelimeyle ya da tek harfi yanlış yazılan da (*hapishane* → *hapis*, *hastalk* →
   *hastalık*); en çok soru kelimesini karşılayan, konusunda geçen önce gelir. Hatırlanan bir söz yazılınca o sözün
-  aynen geçtiği video başta, kesiti o sözden başlar. Her sonuç kütüphanedeki gibi bir karttır (görsel, süre, ad,
+  aynen geçtiği video başta, kesiti o sözden başlar. Doğru yazılmış kelime benzer yazılan başka bir konuya
+  çevrilmez (*konser*, *vahiy*), Türkçe harfi başka olan kelimeyle karışmaz (*açı*, *acı*). Yazarken bir harfte
+  sonuç çıkmazsa öncekiler ekranda durur. Her sonuç kütüphanedeki gibi bir karttır (görsel, süre, ad,
   geçtiği yer, konular); altında videonun metninden soruyla en alakalı kısa kesit (yaklaşık 24 kelime, cümle yarım
   kalabilir; eşleşen kelimeler vurgulu) yazar. İlgili video yoksa bunu söyler ve videosu olan konuları düğme
   olarak gösterir.
@@ -115,8 +117,9 @@ Ne? / Risale-i Nur’un Ayna Tuttuğu Güneş?*
   bir çizgi girmez.
   Yatay telefonda Kur'an ve levha solda, raf sağdadır; yer kalmadığı için söz gizlenir (çok alçak ekranda levha da).
 - Kütüphane ekranında sayfa iki parmakla ya da çift dokunuşla büyütülmez (kaydırma serbest; `src/yakinlasma.ts`:
-  touch-action, iOS'un iki parmak olayları ve viewport'a `maximum-scale=1`). Öbür ekranlarda tarayıcının
-  yakınlaşması olduğu gibi kalır; okuyucunun kendi yakınlaşması vardır. Başka ekranda büyütülmüşken gelinirse
+  touch-action, iOS'un iki parmak olayları ve viewport'a `maximum-scale=1`). Uzun okuma metni olan Hakikatin
+  Kaynağı sayfası açıkken yakınlaşma açıktır. Öbür ekranlarda tarayıcının yakınlaşması olduğu gibi kalır;
+  okuyucunun kendi yakınlaşması vardır. Başka ekranda büyütülmüşken gelinirse
   Android'de sayfa 1'e döner; iOS'ta sayfa programla küçültülemediği için kilit, sayfa parmakla 1'e inince kurulur.
 - PDF'i okuyucuda olmayan eser, listede bağlantısı varsa yayınevinin okuma sitesinde açılır (şimdi RNK Neşriyat'ın
   okuma sitesi `rnk.tr`; tarayıcıda yeni sekmede, telefon uygulamasında sistem tarayıcısında; ekran okuyucu bunu
@@ -191,7 +194,7 @@ vardır; yalnız klavyeyle odaklanınca belirir, dokunmatik ekranda hiç görün
 
 - Videolar her açılışta **karışık sıradadır** (hep aynı sırayla gelmez). Oku paylaşılan bir bağlantıyla
   (`v/<video>/`, `#/oku/<video>`) ya da Kenz'deki bir karta dokunarak ilk kez açılınca o video başta olur,
-  öbürleri altından karışık sırayla gelir.
+  öbürleri altından karışık sırayla gelir. Akışın sonu yoktur: son videodan sonra baştakiler yeniden gelir.
 - Yukarı/aşağı kaydırınca sonraki/önceki video ekrana oturur ve kendiliğinden, sesli oynar; önceki durur.
   Geri dönülen video baştan başlar. Videoya dokununca durur / sürer; bu sırada ekranın tam ortasında soluk,
   küçük bir simge (durunca ‖, başlayınca ▶) kısa süre belirip söner (kalıcı simge yoktur). Alttaki ince çizgiyle videoda ileri geri
@@ -199,8 +202,10 @@ vardır; yalnız klavyeyle odaklanınca belirir, dokunmatik ekranda hiç görün
 - Sağda üstten alta **Menba**, **Neşret** ve yazısız **üç nokta** vardır:
   - **Neşret** — videonun bağlantısını telefonun paylaşım menüsüyle gönderir (WhatsApp, Instagram, …).
     Bağlantı `https://emreks53.github.io/A/v/<video>/` biçimindedir; mesajlaşma uygulamaları önizlemeyi o
-    videonun görseli ve adıyla çizer, bağlantıyı açan kişi doğrudan o videoya gelir. Paylaşım menüsü olmayan
-    tarayıcıda bağlantı panoya kopyalanır.
+    videonun görseli ve adıyla çizer, bağlantıyı açan kişi doğrudan o videoya gelir. Siteyi daha önce açmış telefon
+    uygulamayı saklanan sürümüyle açar; o sürüm yeni eklenen videoyu tanımıyorsa paylaşım sayfası onu bırakır ve
+    güncel uygulama gelir (uygulamanın içinde ise yeni sürüm inene dek videonun kapağında beklenir). Paylaşım menüsü
+    olmayan tarayıcıda bağlantı panoya kopyalanır.
   - **Menba** — videonun kaynağı, Güneş'in açık gül rengi sayfasında. Üstte Güneş'teki resmin tıpatıp aynısı:
     beyaz nur saçan Kur’an-ı Kerim ve altında rafta 14 cilt Risale-i Nur Külliyatı (aynı görseller ve sırt adları;
     hiçbir cilt raftan çekilmez, resim dokunulmaz; nur sayfanın yuvarlak üst kenarında kesilir, başlık kaydırınca
@@ -220,6 +225,8 @@ vardır; yalnız klavyeyle odaklanınca belirir, dokunmatik ekranda hiç görün
     sürer, seçim cihazda saklanır. 4K ve 1080p yoktur: asıl videolar 720p'dir ve site GitHub Pages'in 1 GB
     sınırına sığmalıdır (26 video: 720p ≈ 470 MB, 480p 182 MB, 360p 98 MB). Küçük çözünürlükler yoksa (telefon
     uygulaması, geliştirme) üç nokta doğrudan hız seçeneklerini açar.
+- İki parmak Oku'yu kapatmaz. Sayfa başka bir ekranda büyütülmüşken gelinirse parmak büyütülmüş sayfayı gezdirir, iki
+  parmakla küçültülür.
 - Başka sekmeye geçince ya da uygulama arka plana alınınca video durur; dönünce kaldığı yerden sürer.
   Ana ekrandayken hiçbir video indirilmez. Yalnız ekrandaki video ve bir sonraki yüklenir; ikiden uzakta kalan
   videonun verisi bırakılır.
@@ -292,7 +299,8 @@ vardır; yalnız klavyeyle odaklanınca belirir, dokunmatik ekranda hiç görün
    - `id` paylaşım bağlantısında görünür (küçük harf, rakam, tire). Eksik dosya, tekrar eden `id`, Külliyat dışı
      `kitap` ya da listede olmayan konu derlemeyi anlaşılır bir hatayla durdurur. Süre video dosyasından
      okunur. `kapak` video yüklenirken görünen ilk kare, `onizleme` paylaşılan bağlantının önizleme görselidir;
-     Kenz kartı onun küçüğünü (`<video adı>-kart.webp`, ≈ 20 kB) kullanır, o dosya yoksa önizlemenin kendisini.
+     Kenz kartı onun küçüğünü (`<video adı>-kart.webp`, ≈ 20 kB) kullanır; o dosya yoksa önizlemenin kendisini
+     (derleme bunu uyarı olarak yazar, yayın durmaz).
    - `yaziKenarda` (isteğe bağlı, `true`): yazısı karenin iki kenarına kadar uzanan video; çok uzun ekranda yanları
      kırpılmasın diye üstte ve altta ince siyah pay bırakılır.
 
@@ -307,7 +315,7 @@ vardır; yalnız klavyeyle odaklanınca belirir, dokunmatik ekranda hiç görün
    ]
    ```
 
-   Metni olmayan video da aramada konusu, adı ve geçtiği yerle bulunur (kesitsiz). Metinde başka türlü geçen günlük
+   Metni olmayan video da yayınlanır (derleme uyarır), aramada konusu, adı ve geçtiği yerle bulunur (kesitsiz). Metinde başka türlü geçen günlük
    bir kelimeyle de bulunsun isteniyorsa `src/kenz/kelime.ts` içindeki `KARSILIK` tablosuna bir satır eklenir
    (solda yazılan, sağda metinde geçen). Aramanın gerçek sorularla denendiği testler ilk 26 videoyla çalışır: yeni
    video onları bozmaz.
@@ -437,5 +445,8 @@ npm run assets:native
   `claude/kurzgesagt-style-video-p5a1gi` dalı). Kaynakları ve lisansları o dallarda; künyesi Menba'da.
 - Telefon tarayıcısı: ölçü birimi dikeyde boy 640 px'e göre sınırlanır (`--u`), adres ve araç çubukları ekranı
   kısalttığında menü küçülmez. Ana ekranın arka planı ekranın oranına en yakın görseldir (12 oran: 9:20'den 21:9'a);
-  görselin içindeki söz hiçbir ekranda kesilmez (sınırlar ve kırpma payları `design/OLCULER.md`'de). Reels videosu
+  görselin içindeki söz hiçbir ekranda kesilmez (sınırlar ve kırpma payları `design/OLCULER.md`'de). Çubuklar açık
+  ekranın rengindedir: Android ve eski Safari `theme-color`'a, yeni iPhone Safari'si (26+) sayfanın zeminine
+  (`--cubuk`) bakar; o Safari ekran boyunda sabit (`position: fixed`) bir kutu görürse çubuğu ilk ekranın renginde
+  bırakır, uygulamada böyle bir kutu yoktur. Reels videosu
   dar ekranlarda kenardan kenara, geniş ekranlarda ortada 9:16'dır.

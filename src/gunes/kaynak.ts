@@ -6,6 +6,7 @@ import { Capacitor } from '@capacitor/core';
 import { baglanti } from 'virtual:kitaplar';
 import { altSayfaAc } from '../oku/alt-sayfa';
 import { tipografik } from '../oku/ortak';
+import { yakinlasmayiKapat } from '../yakinlasma';
 import { KAYNAK_BOLUMLERI } from './kaynak-kesitleri';
 import { type Baglanti, disAdres } from './ortak';
 
@@ -82,7 +83,16 @@ export function kaynakIcerik(bolumler: KaynakBolumu[] = KAYNAK_BOLUMLERI, b: Bag
   return kok;
 }
 
-/** Levhaya dokununca: alttan açılan, ekranı neredeyse kaplayan sayfa */
+/** Levhaya dokununca: alttan açılan, ekranı neredeyse kaplayan sayfa. Uzun okuma metnidir: Güneş'te kapalı olan
+ *  yakınlaşma sayfa açıkken açılır, yazı iki parmakla büyütülebilir. */
 export function kaynakSayfasiAc(): void {
-  altSayfaAc({ baslik: 'Hakikatin Kaynağı', icerik: kaynakIcerik(), modal: true, sinif: 'alt-sayfa--kaynak' });
+  yakinlasmayiKapat(false);
+  altSayfaAc({
+    baslik: 'Hakikatin Kaynağı',
+    icerik: kaynakIcerik(),
+    modal: true,
+    sinif: 'alt-sayfa--kaynak',
+    // (başka ekrana geçilirken kapandıysa main.ts o ekrana göre yeniden ayarlar)
+    kapaninca: () => yakinlasmayiKapat(true),
+  });
 }

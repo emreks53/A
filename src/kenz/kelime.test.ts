@@ -1,8 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { coz, eslesme, gecenAd, konuKelimesi, sorguKelimeleri, tamamla, yalnizBolumAdi, yanSoz, yazilanlar, yazimiDuzelt } from './kelime';
+import {
+  coz,
+  eslesme,
+  gecenAd,
+  konuKelimesi,
+  sadelestir,
+  sorguKelimeleri,
+  tamamla,
+  yalnizBolumAdi,
+  yanSoz,
+  yazilanlar,
+  yazilislar,
+  yazimiDuzelt,
+} from './kelime';
 
 /** Aranan kelime metindeki kelimeyi bulur mu (ikisi de katlanmış) */
 const bulur = (aranan: string, w: string) => eslesme(coz(aranan), w) > 0;
+/** Türkçe harfleriyle yazılan kelime metindeki kelimeyi bulur mu */
+const yazincaBulur = (yazilan: string, w: string) => eslesme(coz(sadelestir(yazilan), yazilan), w) > 0;
 
 describe('yazılan sorunun kelimeleri', () => {
   it('ölmek fiilinin biçimleri "ölüm" sayılır; "olmak" ve "ölçü" sayılmaz', () => {
@@ -10,6 +25,19 @@ describe('yazılan sorunun kelimeleri', () => {
     expect(sorguKelimeleri('öldükten sonra')).toEqual(['olum']);
     expect(sorguKelimeleri('olunca')).toEqual([]);
     expect(sorguKelimeleri('ölçü')).toEqual(['olcu']);
+  });
+
+  it('"mahşer günü"nde "günü", "ölümsüz"de "ölüm" aranmaz; "dünya sevgisi" dünyayı kalben terk etmeyi de arar', () => {
+    expect(sorguKelimeleri('mahşer günü')).toEqual(['mahser']);
+    expect(sorguKelimeleri('ahiret gününe iman')).toEqual(['ahiret', 'iman']);
+    for (const [q, k] of [['bugünün kıymeti', 'bugunun'], ['her gününü bil', 'gununu'], ['günü yaşamak', 'gunu']]) expect(sorguKelimeleri(q), q).toContain(k);
+    expect(sorguKelimeleri('ölümsüzlük')).toEqual(['sonsuz']);
+    expect(sorguKelimeleri('dünya sevgisi')).toEqual(['dunya', 'kalben', 'sevgisi']);
+  });
+
+  it('Türkçe harfleriyle yazıldığı hâli de bilinir; büyük I i sayılır', () => {
+    expect([...yazilislar('Açısı Kur’an’ın hâli')]).toEqual([['acisi', 'açısı'], ['kuranin', 'kuranın'], ['hali', 'hali']]);
+    expect(yazilislar('Iman').get('iman')).toBe('iman');
   });
 
   it('bölüm numarası rakamla, noktasız, ekli ya da bitişik yazılabilir', () => {
@@ -53,8 +81,46 @@ describe('kelimelerin eşleşmesi', () => {
       ['saat', 'saadet'],
       ['fayda', 'faydasiz'],
       ['pencere', 'pence'],
+      ['deva', 'devam'],
+      ['ilac', 'devamli'],
+      ['kadinin', 'kadim'],
     ])
       expect(bulur(a, w), `${a} → ${w}`).toBe(false);
+  });
+
+  it('ek atarken bilinen kelimede durulur; kısa köke yalnız kendi ekiyle inilir', () => {
+    for (const [a, w] of [
+      ['aşkın', 'muhabbet'],
+      ['acılar', 'elemleri'],
+      ['ruhlar', 'ruhunu'],
+      ['günler', 'gun'],
+      ['annemi', 'validelerin'],
+      ['kalbimi', 'kalpleri'],
+      ['çocuğum', 'evlatlarina'],
+      ['gönlümü', 'kalbin'],
+      ['işim', 'maiset'],
+    ])
+      expect(yazincaBulur(a, w), `${a} → ${w}`).toBe(true);
+    for (const [a, w] of [
+      ['şeytanın', 'seyde'],
+      ['saadete', 'saatini'],
+      ['talebeler', 'talep'],
+      ['yarını', 'yarim'],
+      ['kültür', 'abdi'],
+      ['kullanım', 'abdi'],
+      ['fena', 'bilim'],
+      ['güneş', 'gunun'],
+      // Türkçe harfi başka olan kelime başka kelimedir
+      ['açı', 'elemleri'],
+      ['bakım', 'baki'],
+      ['işim', 'isimleri'],
+      ['isim', 'maiset'],
+      ['kül', 'abdi'],
+    ])
+      expect(yazincaBulur(a, w), `${a} → ${w}`).toBe(false);
+    // harfsiz yazılan da bulunur
+    expect(yazincaBulur('acilar', 'elemleri')).toBe(true);
+    expect(yazincaBulur('cocugum', 'evlatlarina')).toBe(true);
   });
 
   it('günlük söz Risale-i Nur\'daki karşılığıyla aranır; "=" satırında kendisi aranmaz', () => {
@@ -74,9 +140,24 @@ describe('kelimelerin eşleşmesi', () => {
     expect(bulur('mutlu', 'mutlak')).toBe(false);
   });
 
+  it('günlük söz fiilse hangi eki alırsa alsın karşılığıyla aranır', () => {
+    for (const [a, w] of [
+      ['kaybetmek', 'firaki'],
+      ['kaybettiğim', 'firaki'],
+      ['kaybedince', 'firaki'],
+      ['özlüyorum', 'firaki'],
+      ['yaşlanmaktan', 'ihtiyarliktan'],
+      ['inanmaya', 'imandadir'],
+      ['dirileceğiz', 'hasre'],
+      ['üşenmek', 'tembellik'],
+      ['üzülme', 'teselli'],
+    ])
+      expect(yazincaBulur(a, w), `${a} → ${w}`).toBe(true);
+  });
+
   it('yan söz: tek başına konu anlatmayan fiil ve genel söz', () => {
-    for (const k of ['almak', 'gitmek', 'tabiri', 'gecesi', 'gorevi']) expect(yanSoz(coz(k)), k).toBe(true);
-    for (const k of ['namaz', 'sevmek', 'iman', 'hastalik']) expect(yanSoz(coz(k)), k).toBe(false);
+    for (const k of ['almak', 'gitmek', 'verilmiyor', 'tabiri', 'gecesi', 'gorevi', 'buyuk']) expect(yanSoz(coz(k)), k).toBe(true);
+    for (const k of ['namaz', 'sevmek', 'seviyorum', 'iman', 'hastalik', 'gunun']) expect(yanSoz(coz(k)), k).toBe(false);
   });
 
   it('konu listesindeki kelime (videosu olmasa da)', () => {
@@ -94,6 +175,9 @@ describe('yarım ve yanlış yazılan kelime', () => {
     // "hac" "hacet"i, "deli" "delil"i bulmaz
     expect(tamamla('hac')).toBeUndefined();
     expect(tamamla('deli')).toBeUndefined();
+    // "kul" "kulluk"un başıdır, "kül" değildir
+    expect(tamamla('kul')).toBeDefined();
+    expect(tamamla('kul', 'kül')).toBeUndefined();
   });
 
   it('tek harf yanlışı bilinen kelimeye düzeltilir (eksik, fazla, yanlış, yer değiştirmiş); doğru yazılmış kelimeye dokunulmaz', () => {
@@ -101,6 +185,11 @@ describe('yarım ve yanlış yazılan kelime', () => {
     expect(yazimiDuzelt('muhhabbet')).toBe('muhabbet');
     expect(yazimiDuzelt('nanaz')).toBe('namaz');
     expect(yazimiDuzelt('nmaaz')).toBe('namaz');
+    expect(yazimiDuzelt('tesekur')).toBe('tesekkur');
+    expect(yazimiDuzelt('yanliz')).toBe('yalniz');
     for (const k of ['kabir', 'kadar', 'yalan', 'gelin', 'hayal', 'vefa', 'himmet']) expect(yazimiDuzelt(k), k).toBeUndefined();
+    // (ekli ya da yalın: gövdesi yeter)
+    for (const k of ['duaya', 'imamın', 'imkansız', 'kurbana', 'hayret', 'hazret', 'vahiy', 'konser', 'haftalık', 'insafın', 'davut', 'bilişsel', 'kanserli'])
+      expect(yazimiDuzelt(sadelestir(k)), k).toBeUndefined();
   });
 });

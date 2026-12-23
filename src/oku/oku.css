@@ -83,9 +83,10 @@
   /* dikey kaydırma tarayıcıda; yatay sürükleme Oku'dan çıkış için bizde */
   touch-action: pan-y;
 }
-/* başka ekranda büyütülmüş sayfa Oku'da iki parmakla küçültülebilsin (yakinlasma.ts) */
+/* başka ekranda büyütülmüş sayfa Oku'da gezdirilebilsin ve iki parmakla küçültülebilsin (yakinlasma.ts) */
 :root[data-buyumus] .akis {
-  touch-action: pan-y pinch-zoom;
+  overscroll-behavior: auto;
+  touch-action: auto;
 }
 .akis::-webkit-scrollbar {
   display: none;
@@ -155,6 +156,18 @@
       rgba(0, 0, 0, 0) calc(var(--safe-bottom) + 96px)
     );
   pointer-events: none;
+}
+
+/* paylaşılan yeni video, uygulamanın yeni sürümü inerken: videonun kapağı ve bekleme halkası (akis.ts bekle) */
+.akis__bekle {
+  position: absolute;
+  inset: 0;
+  background: #000 center / cover no-repeat;
+}
+@media (min-aspect-ratio: 3/4) {
+  .akis__bekle {
+    background-size: auto 100%;
+  }
 }
 
 /* ortada: oynatma engellendi (dokununca oynar) / yükleniyor / hata */

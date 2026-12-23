@@ -4,6 +4,7 @@ import './kenz/kenz.css';
 import './gunes/gunes.css';
 import { Capacitor } from '@capacitor/core';
 import { kitaplar } from 'virtual:kitaplar';
+import { videolar } from 'virtual:oku-videolar';
 import { kitapAcilisi } from './gunes/acilis';
 import { gunesBaslat } from './gunes/gunes';
 import { okuyucuBaslat, tahminiSayfaKutusu, ZEMIN } from './gunes/okuyucu';
@@ -14,7 +15,7 @@ import { akisBaslat } from './oku/akis';
 import { sagaKaydirCik } from './oku/kaydir-cik';
 import { tipografik } from './oku/ortak';
 import { paylasimdanVideo, rotaCoz, rotaHash, type Rota, type Sekme } from './rota';
-import { surumIzle } from './surum';
+import { surumIzle, yeniSurumuBekle } from './surum';
 import { olcegiSifirla, yakinlasmayiKapat } from './yakinlasma';
 
 const app = document.getElementById('app')!;
@@ -52,9 +53,14 @@ function yerineGec(hash: string): void {
   history.replaceState(history.state, '', hash);
   show(rotaCoz(location.hash), true, true);
 }
-/** Tarayıcının üst çubuğu ekranın rengini alsın (index.html'deki ilk kare de bu renkleri kullanır) */
+/** Tarayıcının çubukları ekranın rengini alsın: Android ve eski Safari theme-color'a, yeni iPhone Safari'si sayfanın
+ *  zeminine (styles.css --cubuk) bakar. index.html'deki ilk kare de bu renkleri kullanır. */
 const TEMA: Record<Exclude<Sekme, 'kitap'>, string> = { ana: '#5AA2EC', kenz: '#FBF6F2', gunes: '#F7EBEC', oku: '#000000' };
 const temaRengi = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+function cubukRengi(renk: string): void {
+  temaRengi?.setAttribute('content', renk);
+  document.documentElement.style.setProperty('--cubuk', renk);
+}
 /** Oku açılırken odaktaki öğe (ör. dokunulan Kenz kartı): çıkınca odak ona döner */
 let okuOncesiOdak: HTMLElement | null = null;
 const azaltilmisHareket = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -80,13 +86,14 @@ function anaEkranaDon(): void {
 }
 
 /** Çift dokunuşta ilk dokunuş ekranı değiştirdiyse ikincisi yeni ekranda bir şeye basmaz: menüde ana ekrana geri
- *  döndürmez, Oku'da videoyu durdurmaz. (Klavyeyle ve kodla yapılan tıklamalarda detail 0'dır; onlar süzülmez.) */
+ *  döndürmez, Oku'da videoyu durdurmaz. Ara parmağın değdiği ana göre ölçülür: yavaş telefonda ekran açılırken
+ *  ikinci dokunuş geç işlenir. (Klavyeyle ve kodla yapılan tıklamalarda detail 0'dır; onlar süzülmez.) */
 let sonDokunus = { an: -Infinity, x: 0, y: 0, sekme: null as Sekme | null };
 document.addEventListener(
   'click',
   (e) => {
     if (!e.detail) return;
-    const an = performance.now();
+    const an = e.timeStamp;
     const ayniYer = Math.hypot(e.clientX - sonDokunus.x, e.clientY - sonDokunus.y) < 30;
     if (an - sonDokunus.an < 400 && ayniYer && sonDokunus.sekme !== aktif) {
       sonDokunus.an = an;
@@ -116,7 +123,7 @@ const okuyucu = okuyucuBaslat(kitapGorunumu, {
   },
   temaDegisti(renk) {
     if (aktif !== 'kitap') return;
-    temaRengi?.setAttribute('content', renk);
+    cubukRengi(renk);
     durumCubuguGuncelle('kitap', 'gunes');
   },
 });
@@ -252,7 +259,7 @@ function show(r: Rota, icerden = false, yerine = false): void {
   const alttaki = sekme === 'oku' ? okuOncesi : sekme;
   const gorunen = alttaki === 'kitap' ? 'gunes' : alttaki;
   app.dataset.zemin = gorunen;
-  temaRengi?.setAttribute('content', sekme === 'kitap' ? okuyucu.zeminRengi() : TEMA[sekme]);
+  cubukRengi(sekme === 'kitap' ? okuyucu.zeminRengi() : TEMA[sekme]);
   durumCubuguGuncelle(sekme, gorunen);
   // Oku ve okuyucu tam ekrandır: örtülen alt menü ne odak alır ne de ekran okuyucuya görünür.
   tabbar.inert = sekme === 'oku' || sekme === 'kitap';
@@ -263,7 +270,7 @@ function show(r: Rota, icerden = false, yerine = false): void {
   for (const view of views) view.hidden = view.dataset.view !== sekme;
   // (Oku'da ve okuyucuda ad videoya ve sayfaya göredir: adresDegisti)
   baslikYaz(sekme === 'kitap' ? acilacakKitap?.kitap : { ana: undefined, oku: 'Oku', kenz: 'Kenz', gunes: 'Güneş' }[sekme]);
-  if (sekme === 'oku') akis.goster(r.video);
+  if (sekme === 'oku') videoyuAc(r.video);
   else if (sekme === 'kitap' && acilacakKitap) okuyucu.ac(acilacakKitap, r.sayfa);
   else if (okudanDonus) odagiGeriVer(sekme);
   else if (kitaptanDonus) {
@@ -272,6 +279,15 @@ function show(r: Rota, icerden = false, yerine = false): void {
     kitapOncesiOdak = null;
     (hedef ?? views.find((v) => v.dataset.view === sekme)?.querySelector<HTMLElement>('h1'))?.focus({ preventScroll: true });
   }
+}
+
+/** Adresteki videoyu açar. Video bu sürümde yoksa yeni sürümle gelmiş olabilir: kapağında beklenir, yeni sürüm inince
+ *  sayfa aynı adresle yenilenir (surum.ts). */
+function videoyuAc(id?: string): void {
+  if (!id || videolar.some((v) => v.id === id)) return akis.goster(id);
+  const yeniSurum = Capacitor.isNativePlatform() ? Promise.resolve(false) : yeniSurumuBekle().catch(() => false);
+  akis.bekle(id, yeniSurum);
+  void yeniSurum.then((geldi) => geldi && aktif === 'oku' && location.reload());
 }
 
 /** Oku'dan dönünce odak kaldığı yere (açılan karta) ya da dönülen ekranın başlığına gelir; gizli Oku'da kalmaz. */
