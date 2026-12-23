@@ -98,19 +98,19 @@ def sp_obek(tur, s, d, seed, res=1.8, bas=True):
 def sp_gulbas(s, seed, res=2.0):
     return onbellek(f'gulbas3_{s}_{seed}', lambda: parca(lambda k: gul_basi(k, 0, 0, s, seed, 'gul'), -0.8 * s, -0.8 * s, 0.8 * s, 0.8 * s, res, (0, 0), seed + 61, perdah=0.0))
 
-def gul_obegi(kat, t0, x, y, s, d, seed, r, flip=False):
-    """salavat gülü öbeği: gövde dipten yükselir, başlar ortadan yanlara sırayla açılır; sonra bütün öbek rüzgârla salınır. t0 < 0: baştan açık"""
+def gul_obegi(kat, t0, x, y, s, d, seed, r, flip=False, hiz=1.0):
+    """salavat gülü öbeği: gövde dipten yükselir, başlar ortadan yanlara sırayla açılır; sonra bütün öbek rüzgârla salınır. t0 < 0: baştan açık. hiz: uzaktaki küçük öbek daha çabuk açılır"""
     ac = ruzgar(x, r, 2.4)
     if t0 < 0: kat.ekle(egilen(sp_obek('gul', s, d, seed), x, y, ac, flip=flip)); return
-    ses_kayit(tur='gul', kat=kat, t=t0 + 0.12, x=x, y=y - 2 * s, s=2 * s)
-    boy = lambda t: 0.0 if t <= t0 else tasip_otur((t - t0) / 0.34, 1.0)
-    kok = Dugum(x=x, y=y, t0=t0, flip=flip, rot=lambda t: ac(t) * smooth((t - t0 - 0.4) / 0.8))
-    kok.ekle(Dugum(sp_obek('gul', s, d, seed, bas=False), sy=boy, sx=lambda t: 0.45 + 0.55 * yavasla((t - t0) / 0.30)))
+    ses_kayit(tur='gul', kat=kat, t=t0 + 0.12 / hiz, x=x, y=y - 2 * s, s=2 * s)
+    boy = lambda t: 0.0 if t <= t0 else tasip_otur((t - t0) * hiz / 0.34, 1.0)
+    kok = Dugum(x=x, y=y, t0=t0, flip=flip, rot=lambda t: ac(t) * smooth(((t - t0) * hiz - 0.4) / 0.8))
+    kok.ekle(Dugum(sp_obek('gul', s, d, seed, bas=False), sy=boy, sx=lambda t: 0.45 + 0.55 * yavasla((t - t0) * hiz / 0.30)))
     yer = _obek_yer('gul', s, d, seed); sira = sorted(range(len(yer)), key=lambda i: abs(yer[i][0]))
     for n, i in enumerate(sira):
-        hx, hy, _, _ = yer[i]; ta = t0 + 0.12 + 0.055 * n; yon = 1 if (i + seed) % 2 else -1
-        kok.ekle(Dugum(sp_gulbas(s, (seed * 7 + i) % 6), x=lambda t, hx=hx: hx * (0.45 + 0.55 * yavasla((t - t0) / 0.30)), y=lambda t, hy=hy: hy * boy(t), t0=ta,
-                       sc=lambda t, ta=ta: 0.26 + 0.74 * tasip_otur((t - ta) / 0.34, 1.25) if t > ta else 0.0, rot=lambda t, ta=ta, yon=yon: -yon * 38 * (1 - yavasla((t - ta) / 0.36))))
+        hx, hy, _, _ = yer[i]; ta = t0 + (0.12 + 0.055 * n) / hiz; yon = 1 if (i + seed) % 2 else -1
+        kok.ekle(Dugum(sp_gulbas(s, (seed * 7 + i) % 6), x=lambda t, hx=hx: hx * (0.45 + 0.55 * yavasla((t - t0) * hiz / 0.30)), y=lambda t, hy=hy: hy * boy(t), t0=ta,
+                       sc=lambda t, ta=ta: 0.26 + 0.74 * tasip_otur((t - ta) * hiz / 0.34, 1.25) if t > ta else 0.0, rot=lambda t, ta=ta, yon=yon: -yon * 38 * (1 - yavasla((t - ta) * hiz / 0.36))))
     kat.ekle(kok)
 
 # ---------------------------------------------------------------- uzun çiçekli dal (örnek görselin ön planı): S kıvrımlı sap, almaşık yapraklar, ucunda çiçek

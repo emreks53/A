@@ -552,18 +552,17 @@ def sahne7():
             for i, e in enumerate(ex):
                 if -190 < orta + e < 1270: kisi(kat, D, orta + e, ey, boy, sira, yon < 0, False, ana_adam=(j == 0 and yon < 0 and i == 1))
         komsu = sira
-    # salavat gülleri (52.4, 4 adım): ortadaki yolda önden başlar, uzaktaki cemaatin önünde belirir; yazı çekilince (53.62) yol Ravza'nın kapısına varır
-    adimlar = [52.4, 52.8, 53.2, 53.62]
-    sh.guller = []
-    # sıralar ekranda verilir (son kadraj): dibi y, baş çapı; üçlü dörtlü şaşırtmalı, uzaklaştıkça küçülür ve sıklaşır
-    ey, k = 1985.0, 0
-    while ey > 1022:
-        u = (ey - 1010) / 975; D = float(np.interp(ey, [1010, 1036, 1068, 1114, 1178, 1264, 1370, 1500, 1630, 1782, 2002], [1000, 985, 965, 945, 925, 905, 880, 850, 815, 775, 730])) - 1.0
-        s_ = sh.matris(D, TR)[0]; bas = lerp(9.0, 33.0, u); kat = sh.katman(D); adm = 0 if ey > 1640 else 1 if ey > 1400 else 2 if ey > 1215 else 3
-        for j, dx in enumerate((-1, 0, 1) if k % 2 == 0 else (-1.5, -0.5, 0.5, 1.5)):
-            ex = sh.ekran(D, 532, 0, TR)[0] + dx * bas * 1.62 + r.normal(0, bas * 0.06); x, y = authored(sh, D, ex, ey + r.normal(0, bas * 0.08), TR); ta = adimlar[adm] + 0.05 * ((k // 2) % 4) + 0.02 * j
-            gul_acilisi(kat, ta, x, y, s=int(round(bas / 1.2 / s_)), seed=j + k * 4, hiz=1.1); sh.guller.append((D, x, y, bas / 1.2 / s_, ta))
-        ey -= bas * 1.75; k += 1
+    # salavat gülleri (52.4, 4 adım): ortadaki yolda önden arkaya kesintisiz bir dalga; yazı çekilirken (53.54) yol yazının hizasını geçip Ravza'nın kapısına varır
+    # öbekler ikişer ve birer şaşırtmalı; her öbek başka dizilişte, uzaklaştıkça küçülüp sıklaşır. Ölçüler ekranda verilir (son kadraj): dibi y, baş boyu b
+    adimlar = [52.4, 52.78, 53.16, 53.54]; ADIM_Y = [2002, 1640, 1400, 1255, 1016]; q = np.random.default_rng(71); sh.guller, sh.obek7 = [], []; ey, k = 1996.0, 0
+    while ey > 1020:
+        u = (ey - 1010) / 975; b = lerp(4.8, 17.0, u); D = float(np.interp(ey, [1010, 1036, 1068, 1114, 1178, 1264, 1370, 1500, 1630, 1782, 2002], [1000, 985, 965, 945, 925, 905, 880, 850, 815, 775, 730])) - 1.0
+        m = sh.matris(D, TR)[0]; s = max(5, int(round(b / m))); kat = sh.katman(D); adm = next(i for i in range(4) if ey > ADIM_Y[i + 1]); ta0 = adimlar[adm] + (0.30, 0.30, 0.30, 0.19)[adm] * (ADIM_Y[adm] - ey) / (ADIM_Y[adm] - ADIM_Y[adm + 1])
+        for j, dx in enumerate((-2.55, 2.55) if k % 2 == 0 else (0.0,)):
+            ex = sh.ekran(D, 532, 0, TR)[0] + (dx + q.uniform(-0.28, 0.28)) * b; x, y = authored(sh, D, ex, ey + q.uniform(-0.3, 0.3) * b, TR); ta = ta0 + 0.03 * j; sd = int(q.integers(0, 3))
+            x, d, cv = basizi(sh).obek_yeri(D, 'gul', x, y, s, int(q.integers(0, 4)), sd, 1.0, bool(q.random() < 0.5), adim=(0, .2, -.2, .4, -.4))
+            gul_obegi(kat, ta, x, y, s, d, sd, q, flip=cv, hiz=(1.0, 1.1, 1.3, 1.95)[adm]); sh.guller.append((D, x, y, s, ta)); sh.obek7.append((D, x, y, s, d, sd, cv, ta))
+        ey -= 2.25 * b; k += 1
     olay(45.2, 'kesme', 'Ravza bahçesi')
     olay(46.4, 'yolculuk', 'uzun geri çekiliş: etrafta oturan ümmet')
     sh.katmanlar.sort(key=lambda q: -q[0] if q[0] < 1000 else -1e6)      # 1000'den yakın katmanlar arkadan öne
