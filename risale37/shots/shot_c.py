@@ -443,7 +443,7 @@ MASSES = [  # (cx, cy, rx, ry, tümsek, ton kayması) dünya — arkadan öne; a
     (1300, 236, 186, 104, 10, -0.1), (1580, 250, 200, 112, 10, -0.12),
 ]
 CAN_O = (-420, -420); CAN_W, CAN_H = 2400, 900
-APPLES = [(6, 0.30, 0.8), (7, -0.25, 0.55), (8, 0.42, 0.9), (9, -0.1, 0.62), (10, 0.3, 0.78), (11, -0.35, 0.85), (2, 0.5, 0.7), (4, -0.4, 0.72)]
+APPLES = [(6, 0.30, 0.8), (7, -0.25, 0.55), (8, 0.42, 0.9), (9, -0.1, 0.62), (10, 0.3, 0.78), (11, -0.35, 0.85)]
 
 def _apple(r, seed=0, leaf=True):
     """mercan elma (B ile aynı el): sapı ve yaprağıyla; çapa sap ucu (w/2, 3)"""
@@ -1472,7 +1472,7 @@ def build():
         wx, wy = wp(sx, sy, d)
         st = cached(f'c_stone{i}', lambda i=i, rx=rx: _stone(rx, rx * 0.55, 950 + i))
         items.append((d, wy, Node(st, anchor=(st.width / 2, st.height * 0.8), pos=(wx, wy), depth=d)))
-    for i, (sx, sy, d, ang) in enumerate([(420, 1530, 1.05, -20), (690, 1660, 1.15, 30), (1010, 1550, 1.1, 160), (250, 1720, 1.2, 60)]):
+    for i, (sx, sy, d, ang) in enumerate([(420, 1530, 1.05, -20), (690, 1660, 1.15, 30), (1010, 1550, 1.1, 24), (250, 1720, 1.2, 60)]):
         wx, wy = wp(sx, sy, d)
         lfi = cached(f'c_gleaf{i}', lambda i=i, ang=ang: _leaf_on_ground(['mustard', 'emerald', 'coral', 'leaf2'][i], ['wood', 'petrol', 'madder', 'petrol'][i],
                                                                           'cream', 960 + i, ang=ang * 0.2))

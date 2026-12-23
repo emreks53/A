@@ -593,6 +593,40 @@ class FieldFX:
         if dR <= 1e-4: qblit(canvas, self.snode, M2, a)
         else: qblit(canvas, _Blend(None), M2, a, img=self._img(dR))
 
+def _shade_variant(arr, k=0.80, dens=0.62, seed=21):
+    """kumaşın kıvrım gölgesindeki hâli: aynı sprite, taneyle koyulaşmış (rüzgâr kıvrımı bununla karışır)"""
+    out = arr.copy(); h, w = arr.shape[:2]
+    m = cv2.GaussianBlur((noise_raw(h, w, seed % 4, seed) < dens).astype(np.float32), (0, 0), 0.5)[..., None]
+    tint = np.array([1.0, 0.90, 0.78], np.float32)
+    out[..., :3] = arr[..., :3] * (1 - m) + arr[..., :3] * k * tint * m
+    return out
+
+class ClothWind:
+    """sofra bezinde rüzgâr: hamle cephesiyle ilerleyen yumuşak kumaş kıvrımı (gölge varyantıyla karışım). Bez daire simgesi gibi değil,
+    çayıra serilmiş bir kumaş gibi okunsun; döngüdür, olay değildir."""
+    def __init__(self, ring, field): self.parts = [ring, field]
+    def hook(self, canvas, Mn, t, a):
+        Mi = np.linalg.inv(Mn)
+        c = ccen(t); R_ = RC * 1.02 + open_dr(t)
+        p0 = Mn @ np.array([c[0] - R_, c[1] - R_ * KP, 1.0]); p1 = Mn @ np.array([c[0] + R_, c[1] + R_ * KP, 1.0])
+        x0, y0 = max(0, int(p0[0]) - 2), max(0, int(p0[1]) - 2); x1, y1 = min(W, int(p1[0]) + 3), min(H, int(p1[1]) + 3)
+        if x1 - x0 < 8 or y1 - y0 < 8: return
+        gx = np.arange(x0, x1 + 8, 8, dtype=np.float32); gy = np.arange(y0, y1 + 8, 8, dtype=np.float32)
+        X, Y = np.meshgrid(gx, gy)
+        wx = Mi[0, 0] * X + Mi[0, 1] * Y + Mi[0, 2]; wy = Mi[1, 0] * X + Mi[1, 1] * Y + Mi[1, 2]
+        ph = gust_phase(wx, wy, t) - 40.0
+        d = np.exp(-(np.clip(ph, 0, None) / 26.0) ** 2) * (ph >= 0) + np.exp(-(np.clip(-ph, 0, None) / 70.0) ** 2) * (ph < 0)
+        d = d * (0.5 + 0.5 * gust_patch(wx, wy, t))
+        al = cv2.resize(d.astype(np.float32), (len(gx) * 8, len(gy) * 8), interpolation=cv2.INTER_LINEAR)[:y1 - y0, :x1 - x0]
+        if al.max() < 0.01: return
+        tmp = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        for q in self.parts: q.hook(tmp, Mn, t, 1.0)
+        hi = np.asarray(tmp.crop((x0, y0, x1, y1)), np.float32)
+        base = np.asarray(canvas.crop((x0, y0, x1, y1)), np.float32).copy()
+        m = (al * hi[..., 3] / 255.0 * a)[..., None]
+        base[..., :3] = base[..., :3] * (1 - m) + hi[..., :3] * m
+        canvas.paste(Image.fromarray(np.clip(base, 0, 255).astype(np.uint8), 'RGBA'), (x0, y0))
+
 class _Blend:
     def __init__(self, b): self.blend = b
 
@@ -636,9 +670,14 @@ class MeadowWind:
     """çayırda rüzgâr: önceden boyanmış daha açık (otların ters yüzü) çayır varyantı, hamle cephesinin yoğunluğuyla karışır.
     Tane dünyaya bağlıdır (mip ile süzülen sabit sprite); yalnız karışım alanı hareket eder. Mana bandında (y 1060–1360) çok zayıf."""
     def __init__(self, img, box):
-        self.node = Node(img); self.box = box
+        # dünyaya bağlı tane alfa kanalında taşınır: kuşak bulanık bir ışık lekesi gibi değil, tane yoğunluğuyla girer (S-033)
+        a_ = np.asarray(img.convert('RGBA')).copy(); h, w = a_.shape[:2]
+        nz = cv2.GaussianBlur(noise_raw(h, w, 2, 77).astype(np.float32), (0, 0), 1.25)         # küçültmede kaybolmayan iri tane
+        nz = np.clip(0.5 + (nz - nz.mean()) / nz.std() * 0.30, 0, 1)
+        a_[..., 3] = (255 * (0.35 + 0.65 * nz)).astype(np.uint8)
+        self.node = Node(Image.fromarray(a_, 'RGBA')); self.box = box
         sy = np.arange(0, H, 8, dtype=np.float32) + 4
-        f = 1 - 0.88 * smooth(1000, 1070, sy) * smooth(1420, 1350, sy)
+        f = 1 - 0.90 * smooth(1000, 1070, sy) * smooth(1580, 1370, sy)
         self.fade = f
     def hook(self, canvas, Mn, t, a):
         tmp = Image.new('RGBA', (W, H), (0, 0, 0, 0))
@@ -653,9 +692,28 @@ class MeadowWind:
         al = cv2.resize(al.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)
         if al.max() < 0.01: return
         base = np.asarray(canvas, np.float32); hi = np.asarray(tmp, np.float32)
-        m = (al * hi[..., 3] / 255.0)[..., None]
-        out = base.copy(); out[..., :3] = base[..., :3] * (1 - m) + hi[..., :3] * m
+        n_ = np.clip((hi[..., 3] / 255.0 - 0.35) / 0.65, 0, 1)
+        m = (al ** 0.6 * smooth(-0.16, 0.16, al * 1.05 - n_) * (hi[..., 3] > 0) * 0.72)[..., None]
+        # cephenin önünde dar, yumuşak bir gölge (eğilen otun koyu yüzü)
+        dk = np.exp(-((ph - 105.0) / 58.0) ** 2) * (0.35 + 0.65 * gust_patch(wx, wy, t)) * self.fade[:, None]
+        dk = cv2.resize(dk.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)[..., None]
+        out = base.copy(); out[..., :3] = (base[..., :3] * (1 - m) + hi[..., :3] * m) * (1 - 0.09 * dk)
         canvas.paste(Image.fromarray(out.astype(np.uint8), 'RGBA'), (0, 0))
+
+class GrassWind:
+    """alt bölümdeki ot örtüsünden geçen aynı hamle: cephede ot uçları açılır, önünde hafif koyulaşır. Mana bandına girmez (y > 1375)."""
+    Y0 = 1372
+    def hook(self, canvas, Mn, t, a):
+        y0 = self.Y0
+        gx = np.arange(0, W, 8, dtype=np.float32) + 4; gy = np.arange(y0, H + 8, 8, dtype=np.float32) + 4
+        X, Y = np.meshgrid(gx, gy); Mi = np.linalg.inv(Mn)
+        wx = Mi[0, 0] * X + Mi[0, 1] * Y + Mi[0, 2]; wy = Mi[1, 0] * X + Mi[1, 1] * Y + Mi[1, 2]
+        ph = gust_phase(wx, wy, t); pt = 0.35 + 0.65 * gust_patch(wx, wy, t)
+        k = (0.20 * gust_prof(ph) - 0.08 * np.exp(-((ph - 105.0) / 58.0) ** 2)) * pt * smooth(y0 + 20, y0 + 200, Y)
+        k = cv2.resize(k.astype(np.float32), (len(gx) * 8, len(gy) * 8), interpolation=cv2.INTER_LINEAR)[:H - y0, :W][..., None]
+        b = np.asarray(canvas.crop((0, y0, W, H)), np.float32).copy()
+        b[..., :3] = np.clip(b[..., :3] * (1 + k * np.array([1.05, 1.0, 0.8], np.float32)), 0, 245)
+        canvas.paste(Image.fromarray(b.astype(np.uint8), 'RGBA'), (0, y0))
 
 # ------------------------------------------------------------------ minyatür dünya (bezin üstüne serili disk)
 # ------------------------------------------------------------------ minyatür dünya (bezin üstüne serili disk)
@@ -1152,7 +1210,7 @@ def _heap(kind, seed):
     pf = PF * 2.0
     rr = {'pom': 6.0, 'bread': 8.0, 'grape': 7.0, 'apr': 5.0, 'fig': 5.2, 'apple': 5.6, 'date': 4.4}[kind] * pf * 1.75
     sp = 2.3 if kind == 'bread' else 1.85
-    layers = {'bread': [(2, 0.0, 0.0), (1, 0.85, 0.0)], 'grape': [(3, 0.0, 0.0), (2, 0.85, 0.3), (1, 1.6, 0.5)]}.get(
+    layers = {'bread': [(2, 0.0, 0.0), (1, 0.62, 0.0)], 'grape': [(3, 0.0, 0.0), (2, 0.85, 0.3), (1, 1.6, 0.5)]}.get(
         kind, [(4, 0.0, 0.0), (3, 0.45, -0.5), (3, 0.95, 0.15), (2, 1.55, 0.0), (1, 2.15, 0.1)])
     wd = rr * 2.5 * 4 + 10 * pf; ht = rr * 5.4 + 8 * pf
     w, h = int(wd), int(ht)
@@ -1183,7 +1241,7 @@ def _heap2(kind, seed):
     pf = PF * 2.0
     rr = {'pom': 6.0, 'bread': 8.0, 'grape': 7.0, 'apr': 5.0, 'fig': 5.2, 'apple': 5.6, 'date': 4.4}[kind] * pf * 1.75 * 1.4
     sp = 2.3 if kind == 'bread' else 1.85
-    layers = {'bread': [(2, 0.0, 0.0), (1, 0.85, 0.0)], 'grape': [(3, 0.0, 0.0), (2, 0.85, 0.3), (1, 1.6, 0.5)]}.get(
+    layers = {'bread': [(2, 0.0, 0.0), (1, 0.62, 0.0)], 'grape': [(3, 0.0, 0.0), (2, 0.85, 0.3), (1, 1.6, 0.5)]}.get(
         kind, [(4, 0.0, 0.0), (3, 0.45, -0.5), (3, 0.95, 0.15), (2, 1.55, 0.0), (1, 2.15, 0.1)])
     wd = rr * 2.5 * 4 + 14 * pf; ht = rr * 5.4 + 12 * pf
     w, h = int(wd), int(ht)
@@ -1624,12 +1682,15 @@ class SlabFX:
             self.riv[ys, xs] = np.maximum(self.riv[ys, xs], RA[ys, xs])
         self.riv *= (self.water > 0.05)
         self.sea = np.clip(self.water - self.riv, 0, 1)
+        self.land = (to_arr(cached('f2_slab2', _slab, meta=True)[0])[..., 3] > 0.9).astype(np.float32)[:h, :w] * (1 - np.clip(self.water * 2, 0, 1))
+        self.land *= 1 - (self.wheat > 0)
+        self.land *= smooth(26.0, 40.0, np.hypot(U - TOWN_C[0], V - TOWN_C[1]))
         self.ox, self.oy = int(round(box[0] * PF)), int(round(box[1] * PF))
         self.n1 = wnoise(1, self.ox, self.oy, h, w); self.n2 = wnoise(2, self.ox, self.oy, h, w); self.n3 = wnoise(3, self.ox, self.oy, h, w)
-        ys, xs = np.nonzero((self.water > 0.05) | (self.wheat > 0))
+        ys, xs = np.nonzero((self.water > 0.05) | (self.wheat > 0) | (self.land > 0))
         self.bb = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
         x0, y0, x1, y1 = self.bb
-        for nm in ('U', 'V', 'water', 'wheat', 'riv', 'rs', 'sea', 'n1', 'n2', 'n3'):
+        for nm in ('U', 'V', 'land', 'water', 'wheat', 'riv', 'rs', 'sea', 'n1', 'n2', 'n3'):
             setattr(self, nm, getattr(self, nm)[y0:y1, x0:x1].copy())
         # buğday çizgileri: hamle yönüne dik ince şeritler (yön sabit), cepheyle birlikte ilerler
         self.q = (CC[0] + self.U) * GUST_D[0] + (CC[1] + self.V * KP) * GUST_D[1]
@@ -1647,9 +1708,13 @@ class SlabFX:
         # ırmak: akış yönünde ilerleyen kesik krem çizgiler (dağdan denize)
         fl = smooth(0.58, 0.9, 0.5 + 0.5 * np.sin(2 * math.pi * (self.rs - 15.0 * tt) / 13.0 + 1.6 * np.sin(self.rs / 29.0)))
         m = self.n3 < self.riv * fl * 0.85; arr[m, :3] = mix('ivory', 'sky', 0.25); arr[m, 3] = 0.85
-        # buğday: rüzgâr kuşağı içinde iki tonlu çizgisel dalga
         q = self.q - GUST_V * tt
         gp = (q + 50000.0) % GUST_L - GUST_L / 2
+        # tarlalar, çayırlar, bahçeler: hamle geçerken otların açık yüzü döner (ince taneli açık kuşak), önünde dar bir gölge
+        gb = gust_prof(gp) * self.land
+        m = self.n1 < gb * 0.62; arr[m, :3] = mix('emerald', 'mustard', 0.42); arr[m, 3] = 0.8
+        m = self.n3 < np.exp(-((gp - 60.0) / 26.0) ** 2) * self.land * 0.5; arr[m, :3] = C['petrol']; arr[m, 3] = 0.7
+        # buğday: rüzgâr kuşağı içinde iki tonlu çizgisel dalga
         band = gust_prof(gp) * self.wheat
         st = np.sin(2 * math.pi * q / 9.0)
         lt = band * smooth(0.15, 0.75, st) * 0.95
@@ -1747,7 +1812,7 @@ def build():
     L = []
     mimg, mmeta = _meta_cached('f2_meadow3', _meadow)
     L.append(sprite_node(mimg, mmeta['box']))
-    hiimg, _ = _meta_cached('f2_meadow3_hi', lambda: _meadow(lift=0.17))
+    hiimg, _ = _meta_cached('f2_meadow4_hi', lambda: _meadow(lift=0.36))
     L.append(PNode(None, hook=MeadowWind(hiimg, MEADOW_BOX).hook))
     for (x, y, r, sd, kind) in MTREES:
         sh = cached(f'f2_mtsh4_{sd}_{int(r)}', lambda r=r, sd=sd: _tree_shadow(r, sd))
@@ -1762,6 +1827,8 @@ def build():
     L.append(PNode(None, hook=RingFX(rimg, tuple(rmeta['box']), RC * (1 + OPEN_AMT * 1.1) * 1.03 + 8).hook, name='cloth_rings'))
     fimg, fmeta = _meta_cached('f2_field', _field_full)
     L.append(PNode(None, hook=FieldFX(to_arr(fimg), tuple(fmeta['box'])).hook, name='cloth_field'))
+    rdk = rgba_img(_shade_variant(to_arr(rimg))); fdk = _shade_variant(to_arr(fimg), seed=22)
+    L.append(PNode(None, hook=ClothWind(RingFX(rdk, tuple(rmeta['box']), RC * (1 + OPEN_AMT * 1.1) * 1.03 + 8), FieldFX(fdk, tuple(fmeta['box']))).hook, name='cloth_wind'))
     rpimg, rpmeta = cached('f2_ripple3', _ripple, meta=True)
     box = rpmeta['box']
     L.append(PNode(rpimg, anchor=((CC[0] - box[0]) * PF, (CC[1] - box[1]) * PF), pos=ccen, scale=lambda t: ripple_r(t) / PF, alpha=ripple_a, blend='mul',
@@ -1822,7 +1889,7 @@ def build():
             upr.append((hy_ - 0.5, Node(puff, anchor=(puff.width / 2, puff.height / 2), pos=ppuff, scale=spuff, alpha=apuff)))
     # yığınlar
     for i, (ad, fr, kind, t0) in enumerate(HEAPS):
-        img = cached(f'f2_hp3_{i}_{kind}', lambda kind=kind, i=i: _heap2(kind, 30 + i))
+        img = cached(f'f2_hp4_{i}_{kind}', lambda kind=kind, i=i: _heap2(kind, 30 + i))
         a_ = math.radians(ad)
         def hpos(t, a_=a_, fr=fr):
             rr = RC * fr + 0.55 * open_dr(t)
@@ -1851,6 +1918,7 @@ def build():
         def wv(t, x=x, y=y, i=i, a0=a0, a1=a1):
             return 0.0 if a0 == 0 else a0 * math.sin(2 * math.pi * t / (2.3 + (i % 5) * 0.3) + i * 1.7) - a1 * gust(x, y, t) - 1.0
         L.append(Node(im, anchor=(im.width / 2, im.height - (6 if nm[0] == 'r' else 2)), pos=ppos((x, y)), rot=wv, scale=sc_ / CK))
+    L.append(PNode(None, hook=GrassWind().hook, name='grass_wind'))
     bf = [cached('f2_bfly_o', lambda: _butterfly(True)), cached('f2_bfly_c', lambda: _butterfly(False))]
     for k_, (x0, y0, per) in enumerate([(300.0, 1690.0, 7.4), (800.0, 1740.0, 8.6)]):
         def bpos(t, x0=x0, y0=y0, per=per, k_=k_):
