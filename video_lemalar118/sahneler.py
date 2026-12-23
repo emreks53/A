@@ -234,7 +234,7 @@ def sahne2():
         ana.ekle(Dugum(sp_selvi(h, 72, sd), x=x, y=G + 2, rot=salin(1.7, 3.5, sd * 0.3)))
     ana.ekle(Dugum(rv))
     # Ravza'nın iki yanında güllü alçak çit (1. sahnedeki bahçenin çiti): güvercinler onun ardından havalanır
-    cb = [(-700, -520), (-508, -330), (-318, -140), (-128, 60), (72, 200), (812, 1000), (1012, 1210), (1222, 1400), (1412, 1620)]
+    cb = [(-700, -502), (-520, -312), (-330, -122), (-140, 78), (60, 200), (812, 1018), (1000, 1228), (1210, 1418), (1400, 1620)]
     for i, (a, b) in enumerate(cb): ana.ekle(Dugum(sp_cit(b - a, 58, i % 3), x=a, y=G))
     for i, x in enumerate((-512, -134, 146, 1006, 1216)): ana.ekle(Dugum(sp_gul_cali(120, 80, i % 4), x=x, y=G, rot=salin(2.0, 3.4, i * 0.3)))
     def hv(k):
