@@ -1567,7 +1567,7 @@ await adim('karta dokununca video Oku\'da açılır; sağa kaydırınca altında
   assert.equal(await duruyor(I), true);
 });
 
-await adim('klavyeyle: kartta Enter videoyu açar, odak videoya geçer; Escape karta geri getirir', async () => {
+await adim('klavyeyle: kartta Enter videoyu açar, odak videoya geçer; Escape karta geri getirir; adresle başka ekrana geçilince odak gizli ekranda kalmaz', async () => {
   await page.locator(`a.kart[data-video="${F}"]`).focus();
   await page.keyboard.press('Enter');
   await page.waitForURL(new RegExp(`#/oku/${F}$`));
@@ -1578,8 +1578,18 @@ await adim('klavyeyle: kartta Enter videoyu açar, odak videoya geçer; Escape k
   // Tab akışı başa kaydırmaz: hâlâ aynı video
   assert.equal(await aktif(), F);
   await page.keyboard.press('Escape');
-  await page.waitForFunction(() => document.getElementById('app').dataset.sekme === 'kenz');
+  const ekran = (ad) => page.waitForFunction((x) => document.getElementById('app').dataset.sekme === x, ad);
+  await ekran('kenz');
   assert.equal(await page.evaluate(() => document.activeElement?.dataset.video), F);
+  await page.keyboard.press('Enter');
+  await oynuyor(F);
+  await page.evaluate(() => (location.hash = '#/gunes'));
+  await ekran('gunes');
+  assert.equal(await page.evaluate(() => document.activeElement?.closest('#view-gunes') && document.activeElement.tagName), 'H1');
+  await page.goBack();
+  await ekran('oku');
+  await page.goBack();
+  await ekran('kenz');
 });
 
 await adim('Oku\'dan geri tuşuyla dönünce Kenz bir anda yerindedir (sönükten belirmez)', async () => {

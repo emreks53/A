@@ -277,12 +277,12 @@ function show(r: Rota, icerden = false, yerine = false): void {
   baslikYaz(sekme === 'kitap' ? acilacakKitap?.kitap : { ana: undefined, oku: 'Oku', kenz: 'Kenz', gunes: 'Güneş' }[sekme]);
   if (sekme === 'oku') videoyuAc(r.video);
   else if (sekme === 'kitap' && acilacakKitap) okuyucu.ac(acilacakKitap, r.sayfa);
-  else if (okudanDonus) odagiGeriVer(sekme);
-  else if (kitaptanDonus) {
-    const hedef =
-      kitapOncesiOdak?.isConnected && !kitapGorunumu.contains(kitapOncesiOdak) && !kitapOncesiOdak.closest('.view[hidden]') ? kitapOncesiOdak : null;
+  else if (okudanDonus) {
+    odagiGeriVer(okuOncesiOdak, sekme);
+    okuOncesiOdak = null;
+  } else if (kitaptanDonus) {
+    odagiGeriVer(kitapOncesiOdak, sekme);
     kitapOncesiOdak = null;
-    (hedef ?? views.find((v) => v.dataset.view === sekme)?.querySelector<HTMLElement>('h1'))?.focus({ preventScroll: true });
   }
 }
 
@@ -295,15 +295,15 @@ function videoyuAc(id?: string): void {
   void yeniSurum.then((geldi) => geldi && aktif === 'oku' && location.reload());
 }
 
-/** Oku'dan dönünce odak kaldığı yere (açılan karta) ya da dönülen ekranın başlığına gelir; gizli Oku'da kalmaz. */
-function odagiGeriVer(sekme: Sekme): void {
+/** Oku'dan ve kitaptan dönünce odak kaldığı yere (açılan karta, cilde) ya da dönülen ekranın başlığına gelir; gizli
+ *  ekranda kalmaz. */
+function odagiGeriVer(onceki: HTMLElement | null, sekme: Sekme): void {
   const hedef =
-    okuOncesiOdak?.isConnected && !okuGorunumu.contains(okuOncesiOdak)
-      ? okuOncesiOdak
+    onceki?.isConnected && !onceki.closest('.view[hidden]')
+      ? onceki
       : views.find((v) => v.dataset.view === sekme)?.querySelector<HTMLElement>('h1');
-  okuOncesiOdak = null;
   if (hedef) hedef.focus({ preventScroll: true });
-  else if (okuGorunumu.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+  else if (document.activeElement?.closest('.view[hidden]')) (document.activeElement as HTMLElement).blur();
 }
 
 window.addEventListener('hashchange', () => show(rotaCoz(location.hash), true));
