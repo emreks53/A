@@ -149,8 +149,10 @@ def govde_diz(k, renk='civit', kusak='kusak', basrenk=None):
     p = yumusak_yol(DIZ_CUBBE, True, 0.42)
     koyu = ton(C(renk), -0.28)
     k.boya(p, renk, mod='dikey', vurus_w=3.2, sapma=0.06, yogunluk=2.0, uzunluk=(4, 10), isik=(-50, 100))
-    # beyaz entari: kuşağın altından ön açıklık boyunca kucağa iner (ayakta pozdaki şeridin devamı)
-    en = yumusak_yol([(29, -110), (36.5, -110), (40, -88), (58, -71), (82, -57), (79, -52), (55, -64), (35, -80), (30, -96)], True, 0.3)
+    # beyaz entari: kuşağın altından, cübbenin ön kenarı boyunca dize ve eteğe dek iner (ayakta pozdaki şeridin eşi; kucakta küt kesilmez).
+    # dış kenarı cübbenin kenarından taşar, kırpma onu tam kenara oturtur.
+    en = yumusak_yol([(29, -110), (40, -110), (46, -86), (62, -76), (86, -62), (107, -50), (118, -30), (114, -8), (106, 4),
+                      (91, 3), (98.5, -14), (100, -28), (94, -37.5), (78, -48.5), (51, -62), (34.5, -79), (30, -96)], True, 0.35)
     k.c.save(); k.c.clipPath(p, skia.ClipOp.kIntersect, True)
     k.beyaz_boya(en, yon='dikey', vurus_w=2.0)
     k.cizgi(en, ton(C('entari'), -0.25)[:3] + (180,), w=0.9)

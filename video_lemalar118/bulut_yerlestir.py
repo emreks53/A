@@ -4,6 +4,7 @@
 # Bulutlar büyükten küçüğe tek tek yerleştirilir: hiçbir karede engele ya da önceki bir buluta değmeyen adaylar
 # arasından, karede az bulut olan anlarda görünen ve öbür bulutlardan uzak duranı seçilir. Her bulut iki biçimde (aslı ve yatay
 # aynası) denenir: en yakın komşusuyla aynı biçimde olan ve bir başkasının tam üstünde/altında asılı duran aday puan kaybeder.
+# Üç kurdele aynı çapraz çizgide eşit aralıkla basamak gibi dizilmez (merdiven() cezası): örnek görselde dağınık dururlar.
 # kullanım: python3 bulut_yerlestir.py [dünya ...] [--kus N] [--deneme]   (dünyalar: k1 k9 k10 k11 d2 d4 d5 d7 d8)
 # Dünyalar ayrı süreçlerde aynı anda yerleştirilir; --deneme sonucu yalnız yazdırır (bulutlar.json değişmez).
 import sys, json, os, math, numpy as np, skia, cv2
@@ -29,6 +30,22 @@ def agirlik(n, tavan):
 DUNYALAR = {'k1': [1], 'k9': [9], 'k10': [10], 'k11': [11], 'd2': [2], 'd4': [4], 'd5': [5, 6], 'd7': [7], 'd8': [8]}
 TAVAN = {'k10': 1}   # kapının solunda dar bir gök parçası: ikinci kurdele birincinin altında çengel gibi asılı kalıyor
 MW, MH = int(W * SC), int(H * SC)
+
+def merdiven(cx, cy, noktalar):
+    """aday merkezleri (cx: (n,), cy: (m,)) ile kareye yerleşmiş bulutlardan herhangi ikisi bir çizgi üstünde, benzer aralıkla
+    diziliyorsa 1'e yaklaşan (m, n) ceza alanı döner"""
+    out = np.zeros((len(cy), len(cx)))
+    X, Y = cx[None, :], cy[:, None]
+    for a in range(len(noktalar)):
+        for b in range(a + 1, len(noktalar)):
+            (ax, ay), (bx, by) = noktalar[a][:2], noktalar[b][:2]
+            vx, vy = bx - ax, by - ay; L = math.hypot(vx, vy)
+            if L < 60 or L > 620: continue
+            u = ((X - ax) * vx + (Y - ay) * vy) / (L * L)                    # a=0, b=1 olacak biçimde çizgi üstündeki yer
+            dik = np.abs((X - ax) * vy - (Y - ay) * vx) / L                  # çizgiye uzaklık (px)
+            yer = np.maximum.reduce([np.clip(1 - np.abs(u - c) / 0.55, 0, 1) for c in (-1.0, 2.0)] + [np.clip(1 - np.abs(u - 0.5) / 0.30, 0, 1)])
+            out = np.maximum(out, np.clip(1.6 - dik / 55, 0, 1) * np.clip(yer * 1.8, 0, 1))
+    return out
 
 def _maske(arg):
     i, ts = arg
@@ -139,6 +156,7 @@ def yerlestir(ad):
                         # tam üst üste asılı durmasın: merkezler en az yarım kurdele boyu kaymış olsun
                         ust_ |= (dy < 360) & (dx < 0.5 * max(bw * s, mw))
                     yay = np.where(sira_, -1.0, np.clip(d / 420, 0, 1)) * np.where(bicim, 0.75, 1.0)
+                    if len(merkezler[f]) >= 2: puan -= 1.1 * g * merdiven(cxs, cys, merkezler[f])
                 else:
                     yay = 1.0; ust_ = np.zeros((len(ys), len(xs)), bool)
                 ag = agirlik(int(say[f]), tavan)

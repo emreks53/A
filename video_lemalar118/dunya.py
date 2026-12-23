@@ -30,7 +30,7 @@ def sp_selvi(h, w, seed, res=1.5):
                                                             -0.7 * w, -h - 8, 0.7 * w, 4, res, (0, 0), seed))
 
 def sp_hurma(h, seed, res=1.5):
-    return onbellek(f'hurma2_{h}_{seed}', lambda: parca(lambda k: hurma(k, 0, 0, h, seed=seed),
+    return onbellek(f'hurma3_{h}_{seed}', lambda: parca(lambda k: hurma(k, 0, 0, h, seed=seed),
                                                         -0.62 * h, -1.48 * h, 0.62 * h, 4, res, (0, 0), seed))
 
 def sp_cicek(tur, s, seed, res=2.0):
@@ -45,7 +45,7 @@ def sp_cit(L, h, seed, res=1.5):
     return onbellek(f'cit4_{L}_{h}_{seed}', lambda: parca(lambda k: cit(k, 0, L, 0, h, seed=seed), -14, -h * 1.12 - 6, L + 14, 2, res, (0, 0), seed))
 
 def sp_gul_cali(w, h, seed, n=4, s=16, res=1.5):
-    return onbellek(f'gulcali3_{w}_{h}_{seed}_{n}_{s}', lambda: parca(lambda k: gul_cali(k, 0, 0, w, h, seed=seed, gul_n=n, gul_s=s),
+    return onbellek(f'gulcali4_{w}_{h}_{seed}_{n}_{s}', lambda: parca(lambda k: gul_cali(k, 0, 0, w, h, seed=seed, gul_n=n, gul_s=s),
                                                                      -w * 0.62 - 12, -h * 1.15 - 20, w * 0.62 + 12, 2, res, (0, 0), seed))
 
 def sp_guvercin():
@@ -105,14 +105,14 @@ def ucus_yolu(noktalar, n=240):
         return tuple(P[i] * (1 - w) + P[i + 1] * w)
     return f
 
-def guvercin_suru(kat, t0, t1, yol_fn, n=3, sc=1.0, seed=0, flip=False, ara=0.18):
+def guvercin_suru(kat, t0, t1, yol_fn, n=3, sc=1.0, seed=0, flip=False, ara=0.18, dik=52, uyum=0.8):
     """yol_fn(u, i) -> (x, y): u=0..1 uçuş ilerlemesi; her kuş farklı fazda kanat çırpar, gövdesi uçuş yönüne döner.
-    ara: kuşların arka arkaya gelme gecikmesi (sn)"""
+    ara: kuşların arka arkaya gelme gecikmesi (sn; tek sayı ya da kuş başına liste); dik: gövdenin yukarı en çok eğimi (derece); uyum: gövdenin yola uyma oranı"""
     g, k1, k2 = sp_guvercin()
     kat.kus = True                      # bulut_yerlestir: kuş katmanı (yukarı ek pay uygulanmaz)
     r = np.random.default_rng(seed)
     for i in range(n):
-        faz = r.random(); per = r.uniform(0.30, 0.36); gec = i * ara
+        faz = r.random(); per = r.uniform(0.30, 0.36); gec = ara[i] if isinstance(ara, (tuple, list)) else i * ara
         def uf(t, gec=gec): return klamp((t - t0 - gec) / (t1 - t0))
         def xf(t, i=i, uf=uf): return yol_fn(uf(t), i)[0]
         def yf(t, i=i, uf=uf, faz=faz): return yol_fn(uf(t), i)[1] + 3 * math.sin(2 * math.pi * (t / 0.7 + faz))
@@ -120,7 +120,7 @@ def guvercin_suru(kat, t0, t1, yol_fn, n=3, sc=1.0, seed=0, flip=False, ara=0.18
             u = uf(t); a = yol_fn(max(0.0, u - 0.02), i); b = yol_fn(min(1.0, u + 0.02), i)
             dx, dy = b[0] - a[0], b[1] - a[1]
             if abs(dx) + abs(dy) < 1e-6: return 0.0
-            return klamp(0.8 * math.degrees(math.atan2(dy, abs(dx))), -52, 30) * (-1 if flip else 1)
+            return klamp(uyum * math.degrees(math.atan2(dy, abs(dx))), -dik, 30) * (-1 if flip else 1)
         def kan(t, per=per, faz=faz): return -62 * (0.5 + 0.5 * math.sin(2 * math.pi * (t / per + faz)))
         def kan2(t, per=per, faz=faz): return -50 * (0.5 + 0.5 * math.sin(2 * math.pi * (t / per + faz - 0.08))) - 8
         d = Dugum(x=xf, y=yf, rot=yon, sc=sc * r.uniform(0.9, 1.08), flip=flip, t0=t0 + gec - 0.01, t1=t1 + gec + 0.5)

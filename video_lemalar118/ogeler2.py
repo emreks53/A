@@ -352,6 +352,7 @@ def kucuk_cami(k, cx, by, s, seed=0):
     w = 70 * s; h = 50 * s
     p = yol([(cx - w / 2, by), (cx + w / 2, by), (cx + w / 2, by - h), (cx - w / 2, by - h)])
     k.beyaz_boya(p, 'dikey', vurus_w=max(1.2, w * 0.06), golge=(cx - w / 2, cx + w / 2))
+    k.altin(p, w=max(0.5, 0.8 * s))                  # beyaz gövde, yanındaki beyaz evlerden ince altınla ayrılır
     kirmizi_bant(k, cx - w / 2 - 2, cx + w / 2 + 2, by - h - 5 * s, 5 * s)
     r = w * 0.36
     d = skia.Path(); d.moveTo(cx - r, by - h - 5 * s)
@@ -366,10 +367,11 @@ def kucuk_cami(k, cx, by, s, seed=0):
     mx = cx + w / 2 + 9 * s; mw = 9 * s; mh = 120 * s
     g = yol([(mx - mw / 2, by), (mx + mw / 2, by), (mx + mw / 2, by - mh * 0.85), (mx - mw / 2, by - mh * 0.85)])
     k.beyaz_boya(g, 'dikey', vurus_w=max(1, mw * 0.2))
+    k.altin(g, w=0.6)                                # gövdenin altını önce: şerefenin içinden geçmez
     k.doldur(yol([(mx - mw * 0.8, by - mh * 0.62), (mx + mw * 0.8, by - mh * 0.62), (mx + mw * 0.7, by - mh * 0.58), (mx - mw * 0.7, by - mh * 0.58)]), 'kirmizi')
     kl = yol([(mx - mw * 0.6, by - mh * 0.85), (mx + mw * 0.6, by - mh * 0.85), (mx, by - mh)])
     k.boya(kl, 'kursun', mod='dikey', vurus_w=1, sapma=0.05, yogunluk=1.2, uzunluk=(2, 3))
-    k.altin(kl, w=0.6); k.altin(g, w=0.6)
+    k.altin(kl, w=0.6)
 
 def tepe(k, x0, x1, by, h, renk='cimen', seed=0):
     r = np.random.default_rng(seed)
@@ -400,7 +402,7 @@ def kasaba(k, x0, x1, by, s=1.0, seed=0, cami=True, cami_x=0.5, tepe_h=40):
     for x in xs:
         if cami and abs((x - x0) / (x1 - x0) - cami_x) < 0.12: continue
         w = r.uniform(34, 56) * s; h = r.uniform(26, 46) * s
-        ev(k, x, by + r.uniform(-4, 4) * s, w, h, cati=['#B5553C', '#A94B35', '#C06A45'][int(r.integers(3))], r=r)
+        ev(k, x, by - abs(r.uniform(-4, 4)) * s, w, h, cati=['#B5553C', '#A94B35', '#C06A45'][int(r.integers(3))], r=r)
     if cami:
         kucuk_cami(k, x0 + (x1 - x0) * cami_x, by, s, seed=seed)
 
@@ -428,10 +430,25 @@ def hurma(k, x, by, h, seed=0):
         sp = serit(pts, h * 0.07, w_fn=lambda t: np.sin(np.pi * np.clip(t * 0.95 + 0.03, 0, 1)) ** 0.6)
         k.boya(sp, ton(C('yaprak'), r.normal(-0.05, 0.06)), mod='yatay', aci=a, vurus_w=h * 0.012, sapma=0.1, yogunluk=1.6, uzunluk=(2, 4))
         k.cizgi(yumusak_yol(pts, False, 0.5), ton(C('yaprak'), -0.35)[:3] + (180,), w=max(0.6, h * 0.004))
-    for sgn in (-1, 1):
-        for i in range(7):
-            c = skia.Path(); c.addCircle(tp[0] + sgn * (8 + i % 3 * 5) * h / 300, tp[1] + (10 + i // 3 * 6) * h / 300, 3.2 * h / 300)
-            k.doldur(c, '#C8743A')
+    # hurma salkımları: tacın altından ince altın sapla sarkan, damla biçimli, üç tonda küçük hurmalar
+    ton3 = ('#C8743A', '#A8552A', '#DC9650')
+    for sgn, boy in ((-1, 1.0), (1, 0.88)):
+        bx, by_ = tp[0] + sgn * 0.012 * h, tp[1] + 0.006 * h
+        ux, uy = tp[0] + sgn * 0.058 * h, tp[1] + 0.046 * h                  # salkımın başladığı yer
+        sq = skia.Path(); sq.moveTo(bx, by_); sq.quadTo(tp[0] + sgn * 0.052 * h, tp[1] + 0.004 * h, ux, uy + 0.05 * h * boy)
+        k.altin(sq, w=max(0.9, h * 0.0052))
+        n = 30
+        for i in range(n):
+            v = (i + 0.5) / n                                                # yukarıdan aşağı; altta kalanlar öne biner
+            gen = 0.027 * h * math.sin(math.pi * (0.16 + 0.76 * v)) ** 0.8
+            px = ux + r.uniform(-1, 1) * gen + sgn * 0.010 * h * v; py = uy + v * 0.112 * h * boy + r.normal(0, 0.003 * h)
+            rx, ry = 0.0082 * h * r.uniform(0.85, 1.12), 0.0118 * h * r.uniform(0.88, 1.12)
+            o = skia.Path(); o.addOval(skia.Rect(-rx, -ry, rx, ry))
+            m = skia.Matrix(); m.setRotate(float(r.normal(sgn * -8, 14))); m.postTranslate(float(px), float(py)); o.transform(m)
+            k.doldur(o, ton(C(ton3[int(r.integers(3))]), r.normal(0, 0.05)))
+            k.cizgi(o, (112, 62, 30, 120), w=max(0.5, h * 0.0016))
+            pr = skia.Path(); pr.addOval(skia.Rect(-rx * 0.45, -ry * 0.62, rx * 0.05, ry * 0.05)); pr.transform(m)
+            k.doldur(pr, (246, 208, 150, 95))
 
 def cit(k, x0, x1, by, h, seed=0):
     """budanmış çit bloğu: üst kenarı küçük yaprak öbekleriyle hafif dalgalı, köşeleri yumuşak (düz dikdörtgen değil)"""
@@ -465,14 +482,29 @@ def gul_cali(k, x, by, w, h, seed=0, gul_n=4, gul_s=16):
         pts.append((x + math.cos(a) * w / 2 * rr, by + math.sin(a) * h * rr))
     p = yumusak_yol(pts, False, 0.5); p.close()
     k.boya(p, 'yaprak', mod='aci', vurus_w=max(1.6, w * 0.04), sapma=0.12, yogunluk=2.8, uzunluk=(1.2, 2.2), koyu='selvi', acik='#5AA56A', seyrek=0.12)
-    yer = []
-    for i in range(gul_n):
-        for _ in range(60):
-            dx = r.uniform(-0.38, 0.38); tepe = h * math.sqrt(1 - (2 * dx) ** 2)      # o x'te çalının boyu
-            gx = x + dx * w; gy = by - max(gul_s * 0.9, r.uniform(0.34, 0.86) * tepe)
-            if all(math.hypot(gx - q[0], gy - q[1]) > gul_s * 1.45 for q in yer): break
-        yer.append((gx, gy))
-        gul(k, gx, gy + gul_s * 0.45, gul_s * r.uniform(0.85, 1.1), sapli=False, seed=int(r.integers(1e6)))
+    # güller: her biri yaprak dalıyla birlikte tümüyle silüetin içinde; merkezleri arasında en az 1,95 gül boyu (başlar birbirine değmez).
+    # Her gül için geçerli adaylar arasından öbürlerinden en uzak olanlardan biri seçilir; geçerli yer kalmadıysa gül konmaz.
+    R = gul_s * 0.80; yer = []
+    ic = lambda gx, gy: gy + R <= by - 1 and all(p.contains(float(gx + (R + 1.5) * math.cos(b)), float(gy + (R + 1.5) * math.sin(b)))
+                                                  for b in np.linspace(0, 2 * math.pi, 14, endpoint=False) if gy + (R + 1.5) * math.sin(b) < by)
+    for _dene in range(40):                          # hedef sayıya ulaşan ilk diziliş; ulaşılamazsa en çok gül alan
+        y_ = []
+        for i in range(gul_n):
+            aday = []
+            for _ in range(300):
+                gx, gy = x + r.uniform(-0.46, 0.46) * w, by - r.uniform(0.15, 0.95) * h
+                if ic(gx, gy):
+                    d = min((math.hypot(gx - q[0], gy - q[1]) for q in y_), default=1e9)
+                    if d >= 1.95 * gul_s: aday.append((min(d, 2.5 * gul_s), gx, gy))
+                if len(aday) >= 24: break
+            if not aday: break
+            aday.sort(key=lambda q: -q[0])
+            y_.append(aday[int(r.integers(0, max(1, len(aday) // 4)))][1:])
+        if len(y_) > len(yer): yer = y_
+        if len(yer) == gul_n: break
+    for gx, gy in yer:
+        gul(k, gx, gy + gul_s * 0.45, gul_s * r.uniform(0.88, 1.08), sapli=False, seed=int(r.integers(1e6)))
+    return len(yer)
 
 def gol(k, x0, y0, x1, y1, seed=0, renk='su'):
     p = yol([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])

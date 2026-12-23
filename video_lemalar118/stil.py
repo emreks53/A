@@ -262,7 +262,11 @@ class Katman:
         return self.arr
 
 def resim(arr):
-    """RGBA uint8 (unpremul) → skia.Image (mipmap'li)"""
-    im = skia.Image.fromarray(np.ascontiguousarray(arr), colorType=skia.kRGBA_8888_ColorType,
-                              alphaType=skia.kUnpremul_AlphaType)
+    """RGBA uint8 (unpremul) → skia.Image (mipmap'li). Renkler önceden alfayla çarpılır: süzme ve küçültme sırasında
+    saydam piksellerin siyahı kenara karışmaz (yoksa çayır ve tepe kenarlarında kesik kesik koyu bir kıl çizgisi kalıyordu)"""
+    a = arr[..., 3:4].astype(np.uint16)
+    pm = arr.copy()
+    pm[..., :3] = ((arr[..., :3].astype(np.uint16) * a + 127) // 255).astype(np.uint8)
+    im = skia.Image.fromarray(np.ascontiguousarray(pm), colorType=skia.kRGBA_8888_ColorType,
+                              alphaType=skia.kPremul_AlphaType)
     return im.withDefaultMipmaps()

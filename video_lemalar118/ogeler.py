@@ -333,6 +333,8 @@ def kasnak(k, cx, by, w, h, pencere_n=13, seed=0):
 def kaide(k, x0, x1, by, h, pencere=3, seed=0):
     p = yol([(x0, by), (x1, by), (x1, by - h), (x0, by - h)])
     k.beyaz_boya(p, 'yatay', vurus_w=max(2, h * 0.06), golge=(x0, x1))
+    for xx in (x0, x1):                              # yan kenarlarda ince altın: beyaz kaide, arkasındaki beyaz minareden ayrılır
+        k.altin(yol([(xx, by), (xx, by - h)], False), w=max(0.7, h * 0.013))
     kirmizi_bant(k, x0 - h * 0.03, x1 + h * 0.03, by - h - h * 0.07, h * 0.09)
     kirmizi_bant(k, x0, x1, by - h * 0.06, h * 0.06, baklava=False)
     # dalgalı kırmızı çizgi kornişin altında
@@ -343,37 +345,52 @@ def kaide(k, x0, x1, by, h, pencere=3, seed=0):
         kemer_pencere(k, x, by - h * 0.17, (x1 - x0) * 0.07, h * 0.52, cerceve='kirmizi')
 
 def minare(k, x, by, h, w, seed=0):
-    # gövde
-    g = yol([(x - w / 2, by), (x + w / 2, by), (x + w / 2, by - h * 0.82), (x - w / 2, by - h * 0.82)])
-    k.beyaz_boya(g, 'dikey', vurus_w=max(1.5, w * 0.12), golge=(x - w / 2, x + w / 2))
+    """örnek görseldeki gibi üç kademeli minare: gövde her şerefede biraz daralır; şerefe gövdenin önündedir (gövdenin altın çizgisi
+    şerefenin içinden geçmez), altındaki altın konturlu konsol gövdeye doğru daralarak iner. by: taban; h, w: boy ve alt gövde eni"""
+    y1, y2, ky = by - h * 0.46, by - h * 0.70, by - h * 0.835        # iki şerefenin tabanı (konsolun üstü) ve külahın tabanı
+    w2, w3 = w * 0.84, w * 0.66
+    ince = max(0.7, w * 0.018)
+    # gövde: üç kademe, yan kenarları altın
+    for ww, ya, yb in ((w3, y2, ky), (w2, y1, y2), (w, by, y1)):
+        g = yol([(x - ww / 2, ya), (x + ww / 2, ya), (x + ww / 2, yb), (x - ww / 2, yb)])
+        k.beyaz_boya(g, 'dikey', vurus_w=max(1.5, w * 0.12), golge=(x - ww / 2, x + ww / 2))
+        for sg in (-1, 1):
+            k.altin(yol([(x + sg * ww / 2, ya), (x + sg * ww / 2, yb)], False), w=ince)
     # zikzaklar
     for yy in (by - h * 0.3, by - h * 0.34):
         zikzak(k, x - w / 2 + 1, x + w / 2 - 1, yy, w * 0.16)
-    # şerefeler
-    for yy in (by - h * 0.46, by - h * 0.7):
-        sw = w * 1.45
-        sp = yol([(x - sw / 2, yy), (x + sw / 2, yy), (x + sw / 2 * 0.9, yy + w * 0.2), (x - sw / 2 * 0.9, yy + w * 0.2)])
-        k.beyaz_boya(sp, 'yatay', vurus_w=2)
-        kirmizi_bant(k, x - sw / 2, x + sw / 2, yy - w * 0.22, w * 0.22)
-        # korkuluk
-        kor = yol([(x - sw / 2, yy - w * 0.22), (x + sw / 2, yy - w * 0.22), (x + sw / 2, yy - w * 0.48), (x - sw / 2, yy - w * 0.48)])
-        k.beyaz_boya(kor, 'yatay', vurus_w=2)
-        for i in range(7):
-            xx = x - sw / 2 + (i + 0.5) * sw / 7
-            k.doldur(yol([(xx - sw * 0.03, yy - w * 0.25), (xx + sw * 0.03, yy - w * 0.25), (xx + sw * 0.03, yy - w * 0.45), (xx - sw * 0.03, yy - w * 0.45)]), 'kirmizi')
-        k.altin(kor, w=0.8)
-    # pencereler
-    for yy in (by - h * 0.23, by - h * 0.58):   # alttaki pencere kaidenin bandının üstünde kalır
-        kemer_pencere(k, x, yy, w * 0.28, w * 0.55, cerceve=None)
-    # külah: soğanımsı beyaz
-    ky = by - h * 0.82
-    kp = skia.Path(); kp.moveTo(x - w * 0.55, ky)
-    kp.cubicTo(x - w * 0.7, ky - w * 0.55, x - w * 0.15, ky - w * 0.9, x, ky - w * 1.15)
-    kp.cubicTo(x + w * 0.15, ky - w * 0.9, x + w * 0.7, ky - w * 0.55, x + w * 0.55, ky); kp.close()
-    k.beyaz_boya(kp, 'dikey', vurus_w=2, golge=(x - w * 0.6, x + w * 0.6))
-    k.altin(kp, w=0.9)
-    alem(k, x, ky - w * 1.12, w * 1.4)
-    k.altin(g, w=0.8)
+    # pencereler (alttaki, kaidenin bandının üstünde kalır)
+    for yy, f in ((by - h * 0.23, 1.0), (by - h * 0.575, 0.92), (by - h * 0.752, 0.74)):
+        kemer_pencere(k, x, yy, w * 0.28 * f, w * 0.55 * f, cerceve=None)
+    # şerefeler: konsol, kırmızı bant, korkuluk
+    for yy, alt_w in ((y1, w), (y2, w2)):
+        sw = alt_w * 1.52; bh = w * 0.21; kh = w * 0.29; ko = w * 0.30
+        kon = yol([(x - sw * 0.47, yy), (x + sw * 0.47, yy), (x + alt_w / 2 + ince, yy + kh), (x - alt_w / 2 - ince, yy + kh)])
+        k.beyaz_boya(kon, 'dikey', vurus_w=max(1.4, w * 0.09), golge=(x - sw / 2, x + sw / 2))
+        k.altin(kon, w=ince)
+        kor = yol([(x - sw * 0.45, yy - bh), (x + sw * 0.45, yy - bh), (x + sw * 0.45, yy - bh - ko), (x - sw * 0.45, yy - bh - ko)])
+        k.beyaz_boya(kor, 'yatay', vurus_w=max(1.4, w * 0.05))
+        n = 9; kw = sw * 0.90 / n
+        for i in range(n):                          # korkuluğun kemerli kırmızı gözleri
+            xx = x - sw * 0.45 + (i + 0.5) * kw; gw = kw * 0.52
+            gz = skia.Path(); gz.addRect(skia.Rect(xx - gw / 2, yy - bh - ko * 0.70, xx + gw / 2, yy - bh - ko * 0.10))
+            gz.addOval(skia.Rect(xx - gw / 2, yy - bh - ko * 0.86, xx + gw / 2, yy - bh - ko * 0.54))
+            gz.setFillType(skia.PathFillType.kWinding)
+            k.doldur(gz, 'kirmizi')
+        k.altin(kor, w=ince)
+        kirmizi_bant(k, x - sw / 2, x + sw / 2, yy - bh, bh)
+        for sg in (-1, 1):
+            k.altin(yol([(x + sg * sw / 2, yy), (x + sg * sw / 2, yy - bh)], False), w=ince)
+    # külah: bilezik ve soğanımsı beyaz tepe
+    cw = w3 * 1.22; bl = w * 0.12
+    kp = skia.Path(); kp.moveTo(x - cw * 0.44, ky - bl)
+    kp.cubicTo(x - cw * 0.66, ky - bl - cw * 0.46, x - cw * 0.16, ky - bl - cw * 0.80, x, ky - bl - cw * 1.02)
+    kp.cubicTo(x + cw * 0.16, ky - bl - cw * 0.80, x + cw * 0.66, ky - bl - cw * 0.46, x + cw * 0.44, ky - bl); kp.close()
+    k.beyaz_boya(kp, 'dikey', vurus_w=max(1.4, w * 0.05), golge=(x - cw * 0.6, x + cw * 0.6))
+    k.altin(kp, w=ince * 1.1)
+    bz = yol([(x - cw * 0.52, ky), (x + cw * 0.52, ky), (x + cw * 0.52, ky - bl), (x - cw * 0.52, ky - bl)])
+    k.beyaz_boya(bz, 'yatay', vurus_w=max(1.2, w * 0.05)); k.altin(bz, w=ince)
+    alem(k, x, ky - bl - cw * 0.99, w * 1.36)
 
 def ravza(k, cx, by, olcek=1.0, minare_sol=True, seed=0):
     """Ravza-i Mutahhara: kaide + iki kat kasnak + Yeşil Kubbe (+ minare). by: kaide alt kenarı; olcek=1 → kaide genişliği 520"""
