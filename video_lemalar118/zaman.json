@@ -1,8 +1,8 @@
 {
  "fps": 30,
  "anlatim_son": 81.59,
- "gecis_bas": 82.7,
- "son": 83.5,
+ "gecis_bas": 82.9,
+ "son": 83.7,
  "sahneler": [
   {
    "no": 1,
@@ -37,11 +37,11 @@
   {
    "no": 7,
    "t0": 45.2,
-   "t1": 54.1
+   "t1": 54.27
   },
   {
    "no": 8,
-   "t0": 54.1,
+   "t0": 54.27,
    "t1": 65.9
   },
   {
@@ -57,7 +57,7 @@
   {
    "no": 11,
    "t0": 78.9,
-   "t1": 83.5
+   "t1": 83.7
   }
  ],
  "olaylar": [
@@ -68,7 +68,7 @@
    "ana": false
   },
   {
-   "t": 1.6,
+   "t": 1.2,
    "tur": "yolculuk",
    "ack": "kamera kapıya yolculuk",
    "ana": true
@@ -86,7 +86,7 @@
    "ana": true
   },
   {
-   "t": 9.2,
+   "t": 9.4,
    "tur": "guvercin",
    "ack": "güvercinler bahçeden havalanır",
    "ana": true
@@ -206,7 +206,7 @@
    "ana": true
   },
   {
-   "t": 54.1,
+   "t": 54.27,
    "tur": "kesme",
    "ack": "diyar diyar tepeler, köyler ve göl",
    "ana": true
@@ -292,7 +292,7 @@
   {
    "t": 81.4,
    "tur": "gul",
-   "ack": "kapının önünde güller 3 adım, çift çift (kapının bağlı parçası)",
+   "ack": "bahçede salavat gülleri arkadan öne üç adımda açılır (kapının bağlı parçası)",
    "ana": false
   }
  ],

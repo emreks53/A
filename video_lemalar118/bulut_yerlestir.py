@@ -26,7 +26,7 @@ KAPI_GEN = {1: 16, 9: 20, 10: 20, 11: 20}      # kapı sahnelerinde mazgal ve ko
 NESNE_UST = 15       # d dünyalarında alemin, minarenin ve ağaç tepesinin üstünde ek boşluk (tam boyda ~60 px; GEN ile ~90 px)
 ADIM = 0.1
 MERDIVEN = 2.4       # üç kurdelenin bir çizgiye dizilmesinin cezası (bir bulutun getirisi en çok 1)
-HIZLI = {1: (2.2, 4.7), 9: (71.4, 72.1)}      # kamera yolculuğunun hızlı bölümü: kapı kurdelenin önünden süpürerek geçer; değme yalnız bu aralıkta serbest
+HIZLI = {1: (2.2, 4.7), 9: (71.4, 72.1), 11: (81.1, 83.7)}      # kamera yolculuğunun hızlı bölümü: kapı kurdelenin önünden süpürerek geçer; değme yalnız bu aralıkta serbest
 def agirlik(n, tavan):
     """karede zaten n bulut varken bir tane daha görünmesinin değeri (tavan: gök alanına göre en çok bulut)"""
     return [1.0, 1.0, 0.85, 0.7, 0.55][n] if n < tavan else -0.8 * (n - tavan + 1)
@@ -38,7 +38,8 @@ ACILIS = {'d2': {0: (790, 200, 0), 2: (215, 105, 1)},
           'd7': {3: (225, 105, 1), 1: (560, 290, 0), 0: (890, 160, 1)},
           'd8': {0: (800, 215, 0), 1: (440, 95, 1), 2: (215, 340, 0)}}
 CEKIM, CEKIM_R = 1.6, 260.0
-SAYI = {'k1': 1, 'd2': 2, 'd6': 2, 'd7': 3}      # yerleştirilecek en çok kurdele: sakin kalsın, insanın başının üstünde üst üste binmesin
+ELLE = {'k11'}       # yeri elle verildi: açılışta sol üstteki boş gökte durur, kamera itişinde kapı önünden geçip kapatır; ancak adı yazılırsa yeniden aranır
+SAYI = {'k1': 1, 'k11': 1, 'd2': 2, 'd6': 2, 'd7': 3}      # yerleştirilecek en çok kurdele: sakin kalsın, insanın başının üstünde üst üste binmesin
 TAVAN = {'k10': 1, 'd6': 2}   # kapının solunda dar bir gök parçası: ikinci kurdele birincinin altında çengel gibi asılı kalıyor
 MW, MH = int(W * SC), int(H * SC)
 
@@ -225,7 +226,7 @@ if __name__ == '__main__':
     kus = KUS_PAY
     if '--kus' in arg:
         i = arg.index('--kus'); kus = int(arg[i + 1]); del arg[i:i + 2]
-    adlar = arg or list(DUNYALAR)
+    adlar = arg or [ad for ad in DUNYALAR if ad not in ELLE]
     yol = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bulutlar.json')
     mevcut = json.load(open(yol, encoding='utf-8')) if os.path.exists(yol) else {}
     # uzun dünyalar önce başlar (iş dağılımı dengeli kalsın)

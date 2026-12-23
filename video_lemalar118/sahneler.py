@@ -231,7 +231,7 @@ def sahne1():
         cx = lerp(cx, 1716, p); cy = lerp(lerp(968, 950, u), 870, p); z = lerp(z, 1.46, p)
         return cx, cy, z
     sh = Sahne(T0, T1, kam, 'kapiya_yuruyus')
-    kapi_dunyasi(sh, T0, bulut='k1', kenar=1304)
+    kapi_dunyasi(sh, T0, bulut='k1', kenar=1304); kilitli_kapi(sh)
     fg = adam()
     sh.katman(1000).ekle(fg.yuruyen(x_adam, y=G + 18, sc=ADAM_KAPI, adim=280, t_dur=5.95, kirp_anlar=(1.35, 4.6, 7.2)))
     # güvercinler: soldan sağa, bulutların altından
@@ -703,7 +703,7 @@ def sahne9():
         v = yolculuk_u(t, 71.05, 73.675, 1.2, 1.6)
         return lerp(1480 + 17 * (t - T0), 1925, u) + 10 * b, lerp(960, 770, v), lerp(z, 1.04, u) + 0.025 * b
     sh = Sahne(T0, T1, kam, 'hazine_vinc')
-    kapi_dunyasi(sh, T0, ic_ravza=True, bulut='k9', ic_ravza_yer=(705, 865), kenar=1346)
+    kapi_dunyasi(sh, T0, ic_ravza=True, bulut='k9', ic_ravza_yer=(705, 865), kenar=1346); kilitli_kapi(sh)
     guvercin_suru(sh.katman(1600), GUV9['t0'], GUV9['t1'], GUV9['yol'], n=3, sc=GUV9['sc'], seed=GUV9['seed'], flip=GUV9.get('flip', False), ara=GUV9.get('ara', 0.18))
     kapi_cicekleri(sh, seed=8, satirlar=CAYIR_DERIN, tref=68.0, tas=1346)
     olay(65.9, 'kesme', 'hazine kapısı')
@@ -712,65 +712,35 @@ def sahne9():
     return sh
 
 # ================================================================ SAHNE 10 (74.4 – 78.9) anahtar
+from cizim_kapi import kilitli_kapi, yamali_zemin, anahtarli, cevirme, ince_dunya, gul_bahcesi, kapi_tarhi, son_kam
 CEVIR = (78.33, 78.80)      # Besmele bitince anahtar kilitte döner; delik de onunla döner ve 11. sahnede öyle kalır
 def sahne10():
     T0, T1 = 74.4, 78.9
     def kam(t):
-        return 1672, 806, 1.64 + 0.05 * (t - T0)      # kapı ve kilit itiş boyunca kadrajda; kilit ortaya yakın kalır
+        u = yolculuk_u(t, 75.0, 77.1, 0.8, 1.1)       # anahtar kalkarken tek itiş; Besmele'de kadraj kilidin üstünde dinlenir
+        return lerp(1647, 1669, u), lerp(813, 890, u), 1.70 * (2.14 / 1.70) ** u * (1 + 0.008 * (t - T0))
     sh = Sahne(T0, T1, kam, 'anahtar')
-    kapi_dunyasi(sh, T0, bulut='k10', agacsiz=(1745, SOL_SELVI), delik_aci=lambda t: -90 * yolculuk_u(t, CEVIR[0], CEVIR[1], 0.20, 0.24))
-    sh.katman(1000).ekle(adam().anahtarli(sp_anahtar(), 1570.6, G + 18, ADAM_KAPI, kalk=(75.40, 76.22), cevir=CEVIR, kirp_anlar=(75.12, 77.7)))
-    kapi_cicekleri(sh, seed=9)
-    on_cicekler(sh, 76.6, [(1545, 850, 92, 106), (1665, 780, 104, 122), (1805, 710, 118, 140)], seed=90)
+    kapi_dunyasi(sh, T0, bulut='k10', agacsiz=(1745, SOL_SELVI)); ince_dunya(sh); kilitli_kapi(sh, delik_aci=lambda t: -180 * cevirme(t, CEVIR))
+    sh.katman(1000).ekle(anahtarli(adam(), 1570.6, G + 18, ADAM_KAPI, kalk=(75.40, 76.22), cevir=CEVIR, kirp_anlar=(75.12,)))      # Besmele okunurken göz bile kırpılmaz, yalnız nefes
+    kapi_tarhi(sh)
     olay(74.4, 'kesme', 'kapıda adam')
     olay(75.40, 'kol', 'elindeki altın anahtarı kilide kaldırır')
     olay(78.33, 'donus', 'Besmele bitince anahtar kilitte döner', ana=False)
     return sh
 
-# ================================================================ SAHNE 11 (78.9 – 83.1) kapı açılır
+# ================================================================ SAHNE 11 (78.9 – 83.6) kapı açılır
 TESBIH11 = [79.27, 80.36, 81.38, 82.47]
 def sahne11():
-    T0, T1 = 78.9, 83.5
-    def kam(t):
-        return 1738 + 4 * (t - T0), 935, 1.02 + 0.04 * (t - T0)     # kapı ortada; sol köşe kulesi ilk kareden itibaren kadraj dışında
-    def vinyet(kat):
-        def f(k):
-            gok(k, 1480, 520, 1920, 1000)
-            ravza(k, 1700, 960, 0.42, False, seed=41)     # minaresiz: açılan kanadın dibinde ince minare şeridi kalmasın
-            for x in (1560, 1840):
-                selvi(k, x, 965, 250, 34, seed=int(x))
-            cimen_zemin(k, 1480, 955, 1920, 1160)
-            # bahçe yolu: Ravza'nın kaidesinden başlar, bize doğru hafif kavisle genişler; iki kenarı ince altın
-            def kenar(sg):
-                q = skia.Path(); q.moveTo(1700 + sg * 30, 954); q.cubicTo(1700 + sg * 34, 978, 1700 + sg * 44, 1002, 1700 + sg * 66, 1030)
-                q.lineTo(1700 + sg * 150, 1160); return q
-            p = skia.Path(kenar(1)); s_ = kenar(-1)
-            p.lineTo(1550, 1160); p.lineTo(1634, 1030); p.cubicTo(1656, 1002, 1666, 978, 1670, 954); p.close()
-            k.boya(p, 'toprak', mod='dikey', vurus_w=5, sapma=0.05, yogunluk=2.0, uzunluk=(2, 5), acik='#D8CBA4', koyu='#B9A87C', seyrek=0.08)
-            k.altin(kenar(1), w=1.1); k.altin(s_, w=1.1)
-            for i, (dx, y, s_) in enumerate([(56, 975, 8), (78, 978, 8), (100, 974, 8), (64, 994, 10), (90, 996, 10), (74, 1016, 13), (104, 1018, 13)]):      # yolun iki yanında kaydırmalı sıralar
-                for sg in (-1, 1): gul(k, 1700 + sg * dx, y, s_, sapli=True, seed=i + (sg > 0) * 10)
-        v = onbellek('r11_vinyet6', lambda: parca(f, 1480, 520, 1920, 1160, 1.6, (1480, 520), 41))
-        tr = 81.3
-        ex, ey = sh.ekran(1000, 1480, 520, tr)
-        ax, ay = authored(sh, 1600, ex, ey, tr)
-        sc = sh.matris(1000, tr)[0] / sh.matris(1600, tr)[0]
-        kat.ekle(Dugum(v, x=ax, y=ay, sc=sc))
-    sh = Sahne(T0, T1, kam, 'kapi_acilir')
-    kapi_dunyasi(sh, T0, vinyet=vinyet, kanat_acilis=80.9, bulut='k11', agacsiz=(SOL_SELVI,), delik_aci=-90)
-    fg = adam()
-    # tesbih düz beyaz duvarın önünde sarkar (1448'de kapının kırmızı şeridinin üstüne düşüyor, görünmüyordu)
-    sh.katman(1000).ekle(fg.ayakta_tesbihli(1393, y=G + 18, sc=ADAM_KAPI, cek=cekis(TESBIH11, 0.30), anlar=TESBIH11, kirp_anlar=(79.75, 82.45)))
-    gk = sh.katman(960)
-    for j, (t, dx, y) in enumerate([(81.4, 118, 100), (81.4, 156, 170), (81.8, 194, 102), (81.8, 232, 172), (81.8, 270, 99), (82.2, 308, 169), (82.2, 346, 102), (82.2, 384, 171), (82.2, 422, 100), (82.2, 460, 171)]):      # yolun çimen kenarında iki sıra, kapının iki yanında çift çift
-        for yon in ((-1, 1) if dx < 400 else (1,)):       # soldaki son ikisi kadrajın kenarında yarım kalırdı
-            a = authored(sh, 960, *sh.ekran(1000, KX + yon * dx, G + y, 81.4), 81.4)
-            gul_acilisi(gk, t + (0.067 if yon > 0 else 0.0), a[0], a[1], s=33, seed=2 * j + (yon > 0) + 50)      # sağdaki iki kare geriden
-    kapi_cicekleri(sh, seed=10)
+    T0, T1 = 78.9, 83.7
+    sh = Sahne(T0, T1, son_kam, 'kapi_acilir')
+    kapi_dunyasi(sh, T0, bulut='k11', agacsiz=(1745, SOL_SELVI)); ince_dunya(sh, solda_nis=False, bulutsuz=False); gul_bahcesi(sh, 80.9, 83.3, (81.4, 81.8, 82.2))
+    kapi_tarhi(sh)
+    # tesbih düz krem duvarın önünde sarkar (daha sağda kapının kırmızı şeridinin üstüne düşer, görünmez)
+    sh.katman(1000).ekle(adam().ayakta_tesbihli(1377, y=G + 32, sc=ADAM_KAPI, cek=cekis(TESBIH11, 0.30), anlar=TESBIH11, kirp_anlar=(79.75, 82.45)))
     olay(78.9, 'kesme', 'geniş plan, tesbihli adam')
     olay(79.9, 'ikincil', 'tesbih tanesi çekilir (döngü)', ana=False)
     olay(80.9, 'kapi', 'kapı açılır: güllü bahçe ve Yeşil Kubbe')
-    olay(81.4, 'gul', 'kapının önünde güller 3 adım, çift çift (kapının bağlı parçası)', ana=False)
+    olay(81.4, 'gul', 'bahçede salavat gülleri arkadan öne üç adımda açılır (kapının bağlı parçası)', ana=False)
     return sh
 
 SAHNELER = [sahne1, sahne2, sahne3, sahne4, sahne5, sahne6, sahne7, sahne8, sahne9, sahne10, sahne11]
