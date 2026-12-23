@@ -2,11 +2,11 @@
 # Ölçü: ayakta boy 420 (ayak tabanı y=0, yukarı eksi). Parçalar ayrı sprite; pivotlar eklemlerde.
 import math, numpy as np, skia
 from stil import *
-from motor import Sprite, parca, Dugum, Orgu, rampa, klamp, smooth, lerp, yolculuk_u
+from motor import parca, Dugum, Orgu, rampa, klamp, smooth, lerp
 
 RES = 3.0
 CIZ = 1.3   # kontur kalınlığı
-KREM = '#DECFAF'   # iç entari (ön şerit)
+KREM = '#E2C283'   # iç entari (ön şerit): bal rengi; krem duvardan, beyaz sarıktan ayrılır
 
 def _kontur(k, p, renk, w=CIZ, a=255):
     c = C(renk) if isinstance(renk, str) else renk
@@ -301,8 +301,6 @@ def yer_golgesi(cx, rx, ry=5.2, koyuluk=66):
     return f
 
 # ---------------------------------------------------------------- hareket: kumaş, dirsek, nefes, göz
-def don(a):
-    c, s_ = math.cos(math.radians(a)), math.sin(math.radians(a)); return np.array([[c, -s_], [s_, c]])
 
 DIRSEK = 78.0                                   # omuzdan dirseğe; sarkık kolda el noktası omuzdan (5, 158)
 def kol_dugumu(sp, x, y, ust, dirsek, bilek=None, yar=20.0):
@@ -320,13 +318,6 @@ def kol_dugumu(sp, x, y, ust, dirsek, bilek=None, yar=20.0):
         TH = np.interp(s_, S_, th)
         return px + np.interp(s_, S_, cx) + n * np.cos(TH), py + np.interp(s_, S_, cy) + n * np.sin(TH)
     return Orgu(sp, buk, nx=6, ny=40, x=x, y=y)
-
-def kol_ik(hx, hy):
-    """omuza göre el noktası → (üst kol°, dirsek°). Dirsek hep aşağıda ve geride kalır (ters bükülmez)."""
-    l2 = math.hypot(5.0, 158.0 - DIRSEK); d = min(math.hypot(hx, hy), DIRSEK + l2 - 0.05)
-    a = math.degrees(math.acos(klamp((DIRSEK ** 2 + d * d - l2 * l2) / (2 * DIRSEK * d), -1, 1)))
-    f = 180 - math.degrees(math.acos(klamp((DIRSEK ** 2 + l2 * l2 - d * d) / (2 * DIRSEK * l2), -1, 1)))
-    return -(math.degrees(math.atan2(hx, hy)) - a), -f + math.degrees(math.atan2(5.0, 158.0 - DIRSEK))
 
 def nefes_egri(t, faz=0.0, per=4.0):
     """nefes: 1,5 sn alış, kısa duruş, 1,9 sn veriş, dinlenme; 0..1"""
@@ -435,37 +426,6 @@ class Figur:
         return g
 
     # --- 10. sahne: elindeki anahtarı kilide kaldırır; Besmele bitince anahtar kilitte döner
-    def anahtarli(self, an, x, y, sc, kalk=(75.40, 76.22), cevir=(78.33, 78.80), kirp_anlar=()):
-        """Bakış önce kilide iner, el hafifçe geri hazırlanır, dirsek kırılarak kalkar ve kilide doğru açılır; omuz kola biraz geç katılır.
-        Anahtar kendi ekseni çevresinde döner (dişler alttan üste)."""
-        A0, A1 = kalk; u = lambda t: yolculuk_u(t, A0, A1, 0.30, 0.46)
-        haz = lambda t: smooth((t - A0 + 0.22) / 0.18) * (1 - smooth((t - A0 + 0.04) / 0.22))
-        egim = lambda t: 6.0 * yolculuk_u(t, A0 + 0.12, A1 + 0.20, 0.34, 0.5) - 1.6 * haz(t)
-        nef = lambda t: -2.6 * nefes_egri(t, 0.35)
-        bas_ = lambda t: 3.0 * yolculuk_u(t, A0 - 0.18, A0 + 0.55, 0.28, 0.4)
-        donus = lambda t: yolculuk_u(t, cevir[0], cevir[1], 0.20, 0.24)
-        def el(t):
-            v = u(t); r = 152.0 * (1 - 0.105 * math.sin(math.pi * v)) - 3.0 * haz(t)          # yolun ortasında el gövdeye yakın: dirsek kırılır
-            return don(lerp(-4.0 + 4.0 * haz(t), -62.7, v)) @ np.array([5.0, r]) + np.array([6.0, -318.0]) + np.array([egim(t), nef(t)]) * (1 - v)
-        omuz = lambda t: np.array([6.0 + egim(t), -318.0 + nef(t)])
-        ac_ = lambda t: kol_ik(*(el(t) - omuz(t)))
-        def buk(X, Y, t):
-            X2 = X + egim(t) * np.clip((-20 - Y) / 300.0, 0, 1.25) ** 1.2; Y2 = Y + nef(t) * np.clip((-190 - Y) / 110.0, 0, 1)
-            a = math.radians(bas_(t)) * rampa(-326, -344, Y); bx, by = 4.0 + egim(t), -330.0 + nef(t); dx, dy = X2 - bx, Y2 - by
-            return bx + dx * np.cos(a) - dy * np.sin(a), by + dx * np.sin(a) + dy * np.cos(a)
-        g = Dugum(x=x, y=y, sc=sc, ad='figur'); g.ekle(Dugum(ciz=yer_golgesi(8, 50)))
-        g.ekle(kol_dugumu(self.kol_arka, lambda t: -8 + egim(t), lambda t: -318 + nef(t), lambda t: -1.0, lambda t: -6.0))
-        g.ekle(Dugum(self.ayak_arka, x=DUR_ARKA), Dugum(self.ayak, x=DUR_ON), Orgu(self.govde, buk, nx=8, ny=36))
-        def goz(cv, t, a):
-            c = kirpma(t, kirp_anlar)
-            if c > 0: cv.save(); cv.translate(4.0 + egim(t), -330.0 + nef(t)); cv.rotate(bas_(t)); cv.translate(-4.0 + 0.17 * egim(t), 330.0); goz_kapagi(cv, a, c, 0.0, self.ten); cv.restore()
-        g.ekle(Dugum(ciz=goz))
-        rot = lambda t: lerp(sum(ac_(t)) + 84, 20.0, smooth((u(t) - 0.25) / 0.7))
-        g.ekle(Dugum(an, x=lambda t: el(t)[0], y=lambda t: el(t)[1], rot=rot, sy=lambda t: math.cos(math.pi * donus(t))))
-        g.ekle(kol_dugumu(self.kol, lambda t: omuz(t)[0], lambda t: omuz(t)[1], lambda t: ac_(t)[0], lambda t: ac_(t)[1], bilek=donus))
-        g.figur = True
-        return g
-
     # --- tesbihli duruşların ortak devinimi: göğüste nefes, başta hafif eğilme, her tanede ön kolun inişi, tesbihte sönümlü sarkaç
     def _tesbihli(self, g, govde_sp, kol_sp, boyun, gogus, dirsek, el_n, boy, cek, nefes_faz, anlar, kirp_anlar, kol_xy, on_ac, goz_dy, izgara, dirsek_bolge, uzak):
         b = lambda t: nefes_egri(t, nefes_faz)

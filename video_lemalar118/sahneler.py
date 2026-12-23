@@ -109,6 +109,7 @@ def _kule(k, x, G_, h=430, w=96):
     dikey_bant(k, x + w / 2 - 18, G_ - h + 30, G_ - 20, 10)
 
 # sığ nişler kapıya göre bakışımlı; 11. sahnede tesbih, kapıya en yakın niş ile kapı arasındaki düz şeridin önünde sarkar
+MAZGAL = [(DUVAR_X0 + 48, KX - 220), (KX + 220, DUVAR_X1 - 48)]      # kuleden kapıya, kapıdan kuleye
 NISLER = [KX + sg * d for sg in (-1, 1) for d in (316, 428, 540, 652, 764) if sg > 0 or d < 500]
 SOL_SELVI = 1078    # yalnız 1. sahnede: bitişte kapının solundaki dar aralıkta, sağdaki selvinin eşi (geniş taçlı hurma orada yarım kalıyordu)
 def kapi_dunyasi(sh, t0, ic_ravza=False, bulut='kapi', ic_ravza_yer=(712, 1155), agacsiz=(), kenar=None):
@@ -149,11 +150,11 @@ def kapi_dunyasi(sh, t0, ic_ravza=False, bulut='kapi', ic_ravza_yer=(712, 1155),
         on_bahce.ekle(Dugum(sp_gul_cali(120, 80, i % 4), x=x + 208, y=1000, rot=salin(2.2, 3.4, i * 0.3)))
     # duvar + taç kapı
     def duvar_ciz(k):
-        duvar(k, DUVAR_X0, DUVAR_X1, G, 330, seed=4, nisler=NISLER)
+        duvar(k, DUVAR_X0, DUVAR_X1, G, 330, seed=4, nisler=NISLER, mazgal=MAZGAL)
         _kule(k, DUVAR_X0, G); _kule(k, DUVAR_X1, G)
         tac_kapi(k, KX, G, seed=6)
     # perdah düşük: beyaz duvarda ışık lekesi gibi okunan yumuşak parlak bölge kalmaz
-    dv = onbellek('kd_duvar9', lambda: parca(duvar_ciz, DUVAR_X0 - 70, 300, DUVAR_X1 + 70, G + 6, 2.0, (0, 0), 6, perdah=0.007))
+    dv = onbellek('kd_duvar11', lambda: parca(duvar_ciz, DUVAR_X0 - 70, 300, DUVAR_X1 + 70, G + 6, 2.0, (0, 0), 6, perdah=0.007))
     sh.katman(1000).ekle(Dugum(dv))
     # kapı kanatları
     ks = onbellek('kd_kanat_sol5', lambda: parca(lambda k: kapi_kanadi(k, KX, G, True), KX - 124, G - KAPI_H - 8, KX + 2, G + 2, 2.0, (KX - KAPI_W / 2, G), 7))
@@ -219,11 +220,7 @@ def sahne2():
         return lerp(cx, 360, u), lerp(cy, 980, u), lerp(z, 1.10, u) + 0.018 * yumusak_kalk(t - 13.9, 0.8)      # bitişte Ravza'nın kaidesi sağda, dış selvi solda tümüyle kadrajda; minarenin alemi güvenli alanda (y≥290)
     sh = Sahne(T0, T1, kam, 'ravza_havuz')
     gok_katmani(sh, T0, 'd2')  # minare/alemle hiç kesişmez (cakisma.py)
-    # uzak çayır ve alçak uzak selviler: bahçe duvarının ardında derinlik (Ravza'nın iki yanında)
-    uzk = sh.katman(3000)
-    uzk.ekle(Dugum(uzak_bant('2', -700, 1900, 884, 1012, seed=12)))
-    for i, (x, h) in enumerate([(30, 74), (152, 88), (1066, 92)], 1):      # 152: minareye ve öndeki selviye değmez; bitişte sol kenarda yarım kalan ağaç yok
-        uzk.ekle(Dugum(sp_selvi(h, 20, i % 4 + 30), x=x, y=902 + (i % 3) * 5, rot=salin(1.6, 3.2, i * 0.23)))
+    sh.katman(3000).ekle(Dugum(uzak_bant('2', -700, 1900, 884, 1012, seed=12)))      # uzak çayır; uzak selvi yok: kamera kayarken öndeki selvilerin ardında kalıp onlara yapışık bir çıkıntı gibi okunurlardı
     # güvercinler (ilki 9,4'te görünür, üçüncüsü mana penceresinden önce; katman Ravza'dan ve çitten önce eklenir, yani onların ardında çizilir): güllü çitin ardından,
     # Ravza ile sağdaki selvinin arasındaki boşluktan havalanır, selviye değmeden ucunun ~90 px üstünden sağa süzülür.
     # Kubbenin ardından ya da minarenin önünden geçmezler; kuyruklar birbirine değmeyecek aralıkla gelirler.
@@ -332,8 +329,8 @@ def sahne4():
     uz.ekle(Dugum(uzak_bant('4', -700, 2000, RV4['y'] - 14, 1070, seed=6)))
     X, Y = RV4['x'], RV4['y']      # yol Ravza'nın kapısından kıvrılarak iner, çalıların arasındaki açıklıktan adamın yoluna kavuşur
     gx = authored(sh, 1000, 560, 1000, 22.7)[0]                  # çalı sırasındaki açıklık (ana düzlem x)
-    P4 = [(X, Y + 1), (X + 14, Y + 30), (X + 66, Y + 64), (X + 112, Y + 100), (X + 100, Y + 142), (X + 72, Y + 200)]
-    uz.ekle(Orgu(onbellek('yol4m', lambda: parca(lambda k: kivrimli_yol(k, P4, 26, 92), X - 40, Y - 2, X + 240, Y + 202, 2.0, (0, 0), 3)),
+    P4 = [(X + 58 * math.sin(math.pi * v) * v ** 0.25, Y + 1 + 199 * v) for v in np.linspace(0, 1, 13)]      # tek, yumuşak kıvrım: hiçbir yerinde köşe yok
+    uz.ekle(Orgu(onbellek('yol4n', lambda: parca(lambda k: kivrimli_yol(k, P4, 26, 92), X - 60, Y - 2, X + 140, Y + 202, 2.0, (0, 0), 3)),
                  yol_makasi(sh, RV4['D'], lambda y: yol_ortasi(P4, 26, 92)(y)[0], Y + 1, gx, G - 10), nx=2, ny=40))
     for dx, h, sd in ((-214, 214, 1), (206, 236, 2)): uz.ekle(Dugum(sp_selvi(h, 34, sd + 40), x=X + dx, y=Y + 6, rot=salin(1.4, 3.4, sd * 0.2)))
     uz.ekle(Dugum(sp_ravza_uzak(), x=X, y=Y))
@@ -350,7 +347,7 @@ def sahne4():
         on_ = xx - X4(YOL_GUL4[0])                               # adamın önündeki çalılar goncadır; "sünnetidir" denince ondan Ravza'nın yoluna doğru açılır
         if on_ < 60: ana.ekle(Dugum(sp_gul_cali(148, 104, (i % 4) + 10, n=5, s=25), x=xx, y=G + 2, rot=salin(2.0, 3.3, fz)))
         else: acilan_cali(ana, xx, G + 2, 148, 104, (i % 4) + 10, YOL_GUL4[min(2, int((on_ - 60) / 150))], n=5, s=25, rot=salin(2.0, 3.3, fz))
-    zm = zemin_sp('yol4', -700, 3000, G - 8, 2600, yol_ust=(G - 6, G + 44), res=1.25)
+    zm = zemin_sp('yol4b', -700, 3000, G - 8, 2600, yol_ust=(G - 9, G + 44), res=1.25)
     ana.ekle(Dugum(zm), Dugum(sp_yol_agzi('4', 80, 138, 34), x=gx, y=G - 10, sx=agiz_olcegi(sh, RV4['D'], lambda y: yol_ortasi(P4, 26, 92)(y)[1], gx, G - 10, 80)))
     ana.ekle(Dugum(sp_tarh_zemini('4_1344', -700, 2400, 1344, alt=2500)))      # mana bandının altında komşu sahnelerdeki aynı kenar taşı ve adaçayı zemin
     ot_serpme(sh, 1000, -700, 2400, G + 66, 1344 - 16, seed=6)
@@ -431,8 +428,8 @@ def dunya5(sh, t0, guller, gok, rv, selviler, bloklar, agiz=YOL5, kenar=1284, mx
     for i, (a, b) in enumerate(bloklar): ana.ekle(Dugum(sp_cit(int(b - a), 64, i % 5 + 4), x=a, y=G + 4))
     zm = zemin_sp('cimen5', -800, 3300, G - 6, 2700, None, res=1.4)
     ana.ekle(Dugum(zm))
-    ana.ekle(Dugum(sp_yol_agzi('5', 84, 104, 42, True), x=YOL5, y=G - 8, sx=agiz_olcegi(sh, RV5['D'], lambda y: 2 * float(np.interp(y - 880, [-2, 40, 70, 110, 150], [24, 28.5, 36.5, 52, 60])), YOL5, G - 8, 84, 86.0)))      # yol çimene uzanan yuvarlak bir eşikle biter
-    for dx, dy, s_, sd in ((-52, 30, 15, 1), (38, 39, 13, 4), (55, 25, 16, 2)): ana.ekle(Dugum(sp_ot(s_, sd, renkler=OT_SOLUK), x=YOL5 + dx, y=G + dy, rot=salin(2.4, 2.1, sd * 0.3)))
+    ana.ekle(Dugum(sp_yol_agzi('5', 84, 104, 42, True), x=YOL5, y=G - 8, sx=agiz_olcegi(sh, RV5['D'], lambda y: 2 * float(np.interp(y - 880, [-2, 40, 70, 110, 150], [24, 28.5, 36.5, 52, 60])), YOL5, G - 8, 84, 86.0)))      # yol çimende fırça uçlarıyla dağılarak biter, ucunu ot kümeleri örter
+    for dx, dy, s_, sd in ((-55, 23, 15, 1), (-41, 33, 12, 3), (-19, 39, 13, 0), (6, 41, 11, 2), (30, 38, 14, 4), (47, 31, 12, 1), (57, 21, 16, 2)): ana.ekle(Dugum(sp_ot(s_, sd, renkler=OT_SOLUK), x=YOL5 + dx, y=G + dy, rot=salin(2.4, 2.1, sd * 0.3)))
     ana.ekle(Dugum(sp_tarh_zemini(f'5_{kenar}', -800, 2700, kenar)))      # mana bandının altında alçak kenar taşı ve uçuk adaçayı bahçe zemini
     ot_serpme(sh, 1000, -300, 1700, G + 40, kenar - 16, seed=7)
     gk = sh.katman(990)                  # güller (çitin önünde, bandın üstünde)
@@ -665,7 +662,8 @@ def sahne9():
     T0, T1 = 65.9, 74.4
     # Başta Yeşil Kubbe taç kapının ardında gizlidir (kapı ortanın sağında; kanatlar ve kilit arayüz şeridinin dışında. Daha sola alınırsa Kubbe erken görünür);
     # vinç sağa ve yukarı süzülürken kule sola çekilir, Ravza kulenin sağında duvarın üstünde belirir.
-    # Bitiş kadrajı: kapı x 58–532, tepesi ~y 480, duvar üstü ~820; Yeşil Kubbe ~450–820, sağ ucu arayüz şeridinin dışında (~890).
+    # Bitiş kadrajı: kapı x 58–532, tepesi ~y 480, duvar üstü ~820; Yeşil Kubbe ~500–820, sağ ucu arayüz şeridinin dışında (~890).
+    # Beyaz kaidesi duvarın ardındadır: krem mazgalların arkasında yalnız kubbenin yeşili durur, iki açık ton birbirine karışmaz.
     # Yükseliş yana süzülmeden 0,35 sn geç başlar: Kubbe'nin alemi kapının yanından korniş bandının altında (~24 px) belirir, banda değmez.
     def kam(t):
         a = yumusak_dur(t - T0, 4.6, 1.0)          # yavaş itme vincin altında sürerken söner; görüntü hiç donmaz
@@ -674,7 +672,7 @@ def sahne9():
         v = yolculuk_u(t, 71.05, 73.675, 1.2, 1.6)
         return lerp(1480 + 17 * (t - T0), 1925, u) + 10 * b, lerp(960, 770, v), lerp(z, 1.04, u) + 0.025 * b
     sh = Sahne(T0, T1, kam, 'hazine_vinc')
-    kapi_dunyasi(sh, T0, ic_ravza=True, bulut='k9', ic_ravza_yer=(705, 865), kenar=1346); kilitli_kapi(sh)
+    kapi_dunyasi(sh, T0, ic_ravza=True, bulut='k9', ic_ravza_yer=(720, 928), kenar=1346); kilitli_kapi(sh)
     guvercin_suru(sh.katman(1600), GUV9['t0'], GUV9['t1'], GUV9['yol'], n=3, sc=GUV9['sc'], seed=GUV9['seed'], flip=GUV9.get('flip', False), ara=GUV9.get('ara', 0.18))
     kapi_cicekleri(sh, seed=17, satirlar=CAYIR_DERIN, tref=68.0, tas=1346)
     olay(65.9, 'kesme', 'hazine kapısı')
@@ -683,20 +681,19 @@ def sahne9():
     return sh
 
 # ================================================================ SAHNE 10 (74.4 – 78.9) anahtar
-from cizim_kapi import kilitli_kapi, anahtarli, cevirme, ince_dunya, gul_bahcesi, kapi_tarhi, son_kam
-CEVIR = (78.33, 78.80)      # Besmele bitince anahtar kilitte döner; delik de onunla döner ve 11. sahnede öyle kalır
+from cizim_kapi import KALK, CEVIR, kilitli_kapi, anahtarli, cevirme, ince_dunya, gul_bahcesi, kapi_tarhi, son_kam
 def sahne10():
     T0, T1 = 74.4, 78.9
     def kam(t):
         u = yolculuk_u(t, 75.0, 77.1, 0.8, 1.1)       # anahtar kalkarken tek itiş; Besmele'de kadraj kilidin üstünde dinlenir
         return lerp(1647, 1669, u), lerp(813, 890, u), 1.70 * (2.14 / 1.70) ** u * (1 + 0.008 * (t - T0))
     sh = Sahne(T0, T1, kam, 'anahtar')
-    kapi_dunyasi(sh, T0, bulut='k10', agacsiz=(1745, SOL_SELVI)); ince_dunya(sh); kilitli_kapi(sh, delik_aci=lambda t: -180 * cevirme(t, CEVIR))
-    sh.katman(1000).ekle(anahtarli(adam(), 1570.6, G + 18, ADAM_KAPI, kalk=(75.40, 76.22), cevir=CEVIR, kirp_anlar=(75.12,)))      # Besmele okunurken göz bile kırpılmaz, yalnız nefes
+    kapi_dunyasi(sh, T0, bulut='k10', agacsiz=(1745, SOL_SELVI)); ince_dunya(sh); kilitli_kapi(sh, delik_aci=lambda t: -180 * cevirme(t))
+    sh.katman(1000).ekle(anahtarli(adam(), 1570.6, G + 18, ADAM_KAPI, kirp_anlar=(75.12,)))      # Besmele okunurken göz bile kırpılmaz, yalnız nefes
     kapi_tarhi(sh)
     olay(74.4, 'kesme', 'kapıda adam')
-    olay(75.40, 'kol', 'elindeki altın anahtarı kilide kaldırır')
-    olay(78.33, 'donus', 'Besmele bitince anahtar kilitte döner', ana=False)
+    olay(KALK[0], 'kol', 'elindeki altın anahtarı kilide kaldırır')
+    olay(CEVIR[0], 'donus', 'Besmele bitince anahtar kilitte döner', ana=False)
     return sh
 
 # ================================================================ SAHNE 11 (78.9 – 83.6) kapı açılır

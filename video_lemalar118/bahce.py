@@ -277,6 +277,9 @@ def cayir(sh, tref, satirlar, seed, turler=('lale', 'beyaz_gul', 'karanfil'), ag
         else: kat.ekle(Dugum(sp_ot(max(6, int(round(s * 0.62))), int(r.integers(0, 6))), x=x, y=y, sc=r.uniform(0.85, 1.2), rot=ruzgar(x, r, 2.8)))
 
 # ---------------------------------------------------------------- tarh: tek türden sık çiçek kuşağı, önünde alçak budanmış çit
+def sp_sap_alti(s, h):
+    """çiçeğin sapını kökünden h·s kadar aşağı uzatan parça; pivot çiçeğin sap dibi"""
+    return onbellek(f'sapalti_{s}_{h:.2f}', lambda: parca(lambda k: _sap(k, 0, h * s, h * s + 1.5, s * 0.103 / 0.82), -0.3 * s, -2, 0.3 * s, h * s + 2, 2.0, (0, 0), 3))
 def tarh(sh, tref, ey, D, tur, s, ara, sira, seed, cit_h=0, dik=0.62):
     r = np.random.default_rng(seed); kat = sh.katman(D); m = sh.matris(D, tref)[0]; y = authored_(sh, D, 0, ey, tref)[1]; ss, a = int(round(s / m)), ara / m
     x0, x1 = gorunur(sh, D, pay=2 * ss)
@@ -285,7 +288,9 @@ def tarh(sh, tref, ey, D, tur, s, ara, sira, seed, cit_h=0, dik=0.62):
         yy = y - (sira - 1 - q) * ss * dik
         for i in range(int((x1 - x0) / a) + 1):
             x = x0 + (i + 0.5 * (q % 2)) * a + r.normal(0, a * 0.045)
-            kat.ekle(egilen(sp_cicek(tur, ss, int(r.integers(0, 3))), x, yy + r.normal(0, 0.05 * ss), ruzgar(x, r, 2.7), sc=r.uniform(0.93, 1.07)))
+            sd, y_, rz, sc = int(r.integers(0, 3)), yy + r.normal(0, 0.05 * ss), ruzgar(x, r, 2.7), r.uniform(0.93, 1.07)
+            if q < sira - 1: kat.ekle(Dugum(sp_sap_alti(ss, dik * (sira - 1 - q)), x=x, y=y_, sc=sc))      # arka sıranın sapı çitin ardına dek iner: dibi havada kalmaz
+            kat.ekle(egilen(sp_cicek(tur, ss, sd), x, y_, rz, sc=sc))
     if cit_h:
         x, i = x0 - r.uniform(0, 120), 0
         while x < x1:
@@ -317,25 +322,30 @@ def agiz_olcegi(sh, D, gen, ax, y_on, ust, cok=1e9):
 
 def sp_yol_agzi(ad, ust, alt, boy, yuvarlak=False, seed=5, res=2.4):
     """yolun ana düzlemdeki ucu; pivot üst kenarın ortası. Üstte genişliği `ust`, aşağı doğru açılarak `alt` olur.
-    yuvarlak: çimene uzanan, kenarı hafif düzensiz yuvarlak son (altın çizgili). Değilse alt kenarı yumuşakça erir: yatay yola karışır"""
+    yuvarlak: çimende biter: kenarları açılır, ucu küt fırça vuruşlarıyla dağılır. Değilse alt kenarı yumuşakça erir: yatay yola karışır"""
+    def kenar_(k, yan):                             # altın kenar çizgisi ağzın içine girmeden incelip söner
+        n = len(yan) - 1
+        for sg in (1, -1):
+            for i in range(n): k.altin(yol([(sg * x, y) for x, y in yan[i:i + 2]], False), w=1.0 * (1 - i / n) ** 0.7)
     def f(k):
         r = np.random.default_rng(seed); u = np.linspace(0, 1, 9)
         if yuvarlak:
-            a = np.linspace(0, math.pi, 13); yan = [(ust / 2 + (alt - ust) / 2 * v ** 1.15, 0.60 * boy * v) for v in u[:-1]]
-            uc = [(alt / 2 * math.cos(q) * (1 + 0.012 * math.sin(5 * q + 1)), 0.60 * boy + 0.40 * boy * math.sin(q) ** 0.62 + r.normal(0, 0.4)) for q in a]
-            L = [(-x, y) for x, y in yan[::-1]]; p = yumusak_yol(yan + uc + L, False, 0.6); kenar = skia.Path(p); p.close()
-            k.boya(p, 'toprak', mod='yatay', vurus_w=5, sapma=0.05, yogunluk=2.0, uzunluk=(3, 7), acik='#D8CBA4', koyu='#B9A87C', seyrek=0.08); k.altin(kenar, w=1.0)
+            yan = [(ust / 2 + (alt - ust) / 2 * v ** 1.4, 0.62 * boy * v) for v in u]; p = yol(yan + [(-x, y) for x, y in yan[::-1]])
+            kut = lambda t: np.sqrt(np.clip(1 - (np.maximum(0, 0.05 - t) / 0.05) ** 2, 0, 1) * np.clip(1 - (np.maximum(0, t - 0.95) / 0.05) ** 2, 0, 1)) + 0.02
+            for j, (g, dx) in enumerate([(1.03, 0.4), (1.00, -1.4), (0.94, 1.6), (0.85, -2.2), (0.73, 2.0), (0.56, -2.4), (0.34, 1.6)]):
+                y = boy * (0.54 + 0.068 * j); e = r.normal(0, 0.35); p = skia.Op(p, serit([(dx + g * alt / 2 * q, y + e * q) for q in np.linspace(-1, 1, 21)], boy * 0.115, w_fn=kut), skia.PathOp.kUnion_PathOp)
+            k.boya(p, 'toprak', mod='yatay', vurus_w=5, sapma=0.05, yogunluk=2.0, uzunluk=(3, 7), acik='#D8CBA4', koyu='#B9A87C', seyrek=0.08); kenar_(k, yan)
         else:
             yan = [(ust / 2 + (alt - ust) / 2 * v ** 2.2, 0.5 * boy * v) for v in u]
             sag = yan + [(alt / 2, boy)]; k.boya(yol(sag + [(-x, y) for x, y in sag[::-1]]), 'toprak', mod='yatay', vurus_w=5, sapma=0.05, yogunluk=2.0, uzunluk=(3, 7), acik='#D8CBA4', koyu='#B9A87C', seyrek=0.08)
-            for sg in (1, -1): k.altin(yol([(sg * x, y) for x, y in yan], False), w=1.0)
+            kenar_(k, yan[:6])
     def uret():
         sp = parca(f, -alt / 2 - 4, -1, alt / 2 + 4, boy + 4, res, (0, 0), seed)
         if not yuvarlak:
             y = np.arange(sp.arr.shape[0]) / res - 1; x = np.arange(sp.arr.shape[1]) / res - alt / 2 - 4
             m = 1 - rampa(0.55 * boy, boy, y)[:, None] * np.ones(len(x)); sp.arr[..., 3] = (sp.arr[..., 3] * m + 0.5).astype(np.uint8)
         return sp
-    return onbellek('yolagzi2_' + ad, uret)
+    return onbellek('yolagzi4_' + ad, uret)
 
 # ---------------------------------------------------------------- arazi: kavisli tepeler, köyler ve gül tarlaları
 def egri(P, n=900):

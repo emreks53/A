@@ -60,7 +60,7 @@ def sp_cit(L, h, seed, res=1.5):
     return onbellek(f'cit4_{L}_{h}_{seed}', lambda: parca(lambda k: cit(k, 0, L, 0, h, seed=seed), -14, -h * 1.12 - 6, L + 14, 2, res, (0, 0), seed))
 
 def sp_gul_cali(w, h, seed, n=4, s=16, res=1.5, gullu=True):
-    return onbellek(f'gulcali4_{w}_{h}_{seed}_{n}_{s}' + ('' if gullu else '_yaprak'), lambda: parca(lambda k: gul_cali(k, 0, 0, w, h, seed=seed, gul_n=n, gul_s=s, gullu=gullu),
+    return onbellek(f'gulcali5_{w}_{h}_{seed}_{n}_{s}' + ('' if gullu else '_yaprak'), lambda: parca(lambda k: gul_cali(k, 0, 0, w, h, seed=seed, gul_n=n, gul_s=s, gullu=gullu),
                                                                      -w * 0.62 - 12, -h * 1.15 - 20, w * 0.62 + 12, 2, res, (0, 0), seed))
 
 def acilan_cali(kat, x, y, w, h, seed, t0, n=4, s=16, rot=None, ara=0.045):

@@ -84,8 +84,9 @@ def tac_kapi(k, cx, G, seed=0):
     k.altin(pano, w=1.4); k.altin(yol([(ix0 + 7, G), (ix0 + 7, iy0 + 7), (ix1 - 7, iy0 + 7), (ix1 - 7, G)], False), w=0.9)
     for sg in (-1, 1):
         X = lambda v: cx + sg * v
-        altin_dal(k, [(X(160), iy0 + 246), (X(163), iy0 + 200), (X(160), iy0 + 150), (X(148), iy0 + 112), (X(150), iy0 + 66), (X(136), iy0 + 32),
-                      (X(104), iy0 + 28), (X(86), iy0 + 50), (X(94), iy0 + 78), (X(112), iy0 + 84)], w=1.5, adim=14, yl=10, yw=4.0, ters=sg)
+        altin_dal(k, [(X(153), iy0 + 146), (X(157), iy0 + 124), (X(148), iy0 + 96), (X(150), iy0 + 62), (X(136), iy0 + 32),
+                      (X(104), iy0 + 28), (X(86), iy0 + 50), (X(94), iy0 + 78), (X(112), iy0 + 84)], w=1.5, adim=14, yl=10, yw=4.0, bas=0.07, ters=sg)
+        altin_yaprak(k, X(153.5), iy0 + 154, math.pi / 2 - sg * 0.12, 17, 5.2); penc(k, X(153), iy0 + 148, 6.6, n=5)      # dal, kemerle cetvel arasının en geniş yerindeki küçük pençten çıkar
         altin_dal(k, [(X(100), iy0 + 29), (X(76), iy0 + 22), (X(50), iy0 + 30), (X(30), iy0 + 24), (X(12), iy0 + 30)], w=1.3, adim=13, yl=8, yw=3.4, ters=-sg)
         penc(k, X(118), iy0 + 58, 13, n=6)
     nis = sivri_kemer(cx, G, 300, 520, 0.66)
@@ -108,14 +109,15 @@ def tac_kapi(k, cx, G, seed=0):
 
 DUVAR_TAS = ('#E7DAC0', '#D8C8A8', '#F3EBD9')      # krem taş: beyaz kapı, kule ve önünden geçen beyaz sarık ondan ayrılır
 MAZGAL_TAS = ('#EBE0C6', '#DBCDAC', '#F6EFDD')
-def duvar(k, x0, x1, G, h=330, seed=0, nisler=()):
-    """krem taştan bahçe duvarı; nisler: sığ sivri nişlerin merkez x'leri (içlerinde soluk tonlarla vazoda çiçek; uzaktan sakin bir dizi)"""
+def duvar(k, x0, x1, G, h=330, seed=0, nisler=(), mazgal=None):
+    """krem taştan bahçe duvarı; nisler: sığ sivri nişlerin merkez x'leri (içlerinde soluk tonlarla vazoda çiçek; uzaktan sakin bir dizi).
+    mazgal: taç dizisinin aralıkları [(x0, x1)]: kule ve kapı kenarında yarım yaprak kalmaz"""
     p = yol([(x0, G - h), (x1, G - h), (x1, G), (x0, G)])
     k.boya(p, DUVAR_TAS[0], mod='yatay', vurus_w=6.6, sapma=0.03, yogunluk=2.2, uzunluk=(5, 12), koyu=DUVAR_TAS[1], acik=DUVAR_TAS[2], seyrek=0.05)
     for cx in nisler: cicekli_nis(k, cx, G)
     alt_golge(k, x0, x1, G - h + 15, 24, (104, 88, 72, 112))
     kirmizi_bant(k, x0, x1, G - h, 16)
-    mazgal_dizisi(k, x0, x1, G - h, 36, tas=MAZGAL_TAS)                      # kuledekilerle aynı ende: kamera kayarken seçilir, titreşmez; duvarın taşından: ardındaki beyaz Ravza'dan ayrılır
+    for a, b in mazgal or [(x0, x1)]: mazgal_dizisi(k, a, b, G - h, 36, n=int(round((b - a) / 32.4)), tas=MAZGAL_TAS)      # kuledekilerle aynı ende: kamera kayarken seçilir, titreşmez; duvarın taşından: ardındaki beyaz Ravza'dan ayrılır
     kirmizi_bant(k, x0, x1, G - 14, 10, baklava=False)
 
 def cicekli_nis(k, cx, G):
@@ -384,10 +386,10 @@ def gul_cali(k, x, by, w, h, seed=0, gul_n=4, gul_s=16, gullu=True):
     if k is not None:
         yaprakla(k, p, max(5.0, w * 0.075), ('#22603C', '#337D4C', '#479761', '#74B97C'), r=np.random.default_rng(seed + 300))
         k.cizgi(p, C('#173F2A')[:3] + (170,), w=1.0)
-    # güller: her biri yaprak dalıyla birlikte tümüyle silüetin içinde; merkezleri arasında en az 1,95 gül boyu (başlar birbirine değmez).
+    # güller: her biri yaprak dalıyla birlikte tümüyle silüetin içinde, dipteki yolun ya da taşın örttüğü 12 birimin üstünde; merkezleri arasında en az 1,95 gül boyu (başlar birbirine değmez).
     # Her gül için geçerli adaylar arasından öbürlerinden en uzak olanlardan biri seçilir; geçerli yer kalmadıysa gül konmaz.
     R = gul_s * 0.80; yer = []
-    ic = lambda gx, gy: gy + R <= by - 1 and all(p.contains(float(gx + (R + 1.5) * math.cos(b)), float(gy + (R + 1.5) * math.sin(b)))
+    ic = lambda gx, gy: gy + R <= by - 12 and all(p.contains(float(gx + (R + 1.5) * math.cos(b)), float(gy + (R + 1.5) * math.sin(b)))
                                                   for b in np.linspace(0, 2 * math.pi, 14, endpoint=False) if gy + (R + 1.5) * math.sin(b) < by)
     for _dene in range(40):                          # hedef sayıya ulaşan ilk diziliş; ulaşılamazsa en çok gül alan
         y_ = []

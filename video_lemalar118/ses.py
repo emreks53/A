@@ -4,7 +4,7 @@
 # müzik, ezgi, ritim yok. Son miks −14 LUFS, tepe ≤ −1 dBTP, 48 kHz stereo → ses_miks.wav
 import json, subprocess as sp, numpy as np, re, sys
 from scipy.signal import butter, sosfilt, sosfiltfilt, stft, istft, lfilter, fftconvolve
-from cizim_kapi import kapi_aci          # kapının sesi çizilen dönüşün kendisini izler
+from cizim_kapi import kapi_aci, GIRIS, CEVIR          # anahtarın ve kapının sesi çizilen hareketin kendisini izler
 
 SR = 48000
 Z = json.load(open('zaman.json', encoding='utf-8'))
@@ -129,7 +129,11 @@ def avlu(x, db=-12, t60=0.28, f=2600):
     r /= np.sqrt((r ** 2).sum(0).mean())
     for i, (d, k) in enumerate(((0.009, 0.5), (0.017, 0.4), (0.026, 0.33), (0.037, 0.25))): r[int(d * SR), i % 2] += k
     w = lp(np.stack([fftconvolve(x[:, c], r[:, c]) for c in (0, 1)], 1), f, 1); return np.vstack([x, np.zeros((len(w) - len(x), 2))]) + 10 ** (db / 20) * w
-def kilide_oturma(): return dizi((0, tahta(300), 0.38), (0.036, tahta(185), 1.0), (0.036, govde(), 0.35))
+def kilide_giris(sure):
+    """anahtar deliğe süzülür (çok hafif sürtünme), sonunda yumuşakça dayanır; tepesi sure anında"""
+    n = int(sure * SR); e = np.sin(np.pi * np.arange(n) / n) ** 1.3; s = tepe(n, 750 + 350 * e, e * (0.55 + 0.45 * titrek(n, 26)), 1.4, 1.6, 0.7, 512)
+    t = dizi((0, tahta(300), 0.38), (0.036, tahta(185), 1.0), (0.036, govde(), 0.35)); y = np.zeros((n + len(t), 2)); y[:n] += 0.13 * s / np.abs(s).max(); i = n - int(0.036 * SR); y[i:i + len(t)] += t
+    return y
 def kilitte_donme(): return dizi((0, tahta(260), 0.30), (0.045, tahta(170, 2000), 0.9), (0.045, govde(600, 0.026), 0.35))
 def kapi_acilis():
     """ahşap kapı, çizilen dönüşün kendisiyle: dil kurtulur (0,02) → kanatlar açısal hızları kadar eşiği sıyırır → yavaşlayıp yerlerine yumuşakça dayanır (sol kanat 2 kare geriden)"""
@@ -176,8 +180,8 @@ for t, sonra in zip(GUL, GUL[1:] + [1e9]):
 # anahtar, kilit, kapı: anlar sahne 10–11'in olaylarından
 an = {o['tur']: o['t'] for o in OLAY}
 ekle(an['kol'] + 0.02, hisirti(0.75, 900, 10, 0.6, 0.12, -0.15), 23.5, 'kol')                       # kol kalkarken kumaş hışırtısı
-ekle(an['kol'] + 0.70, avlu(kilide_oturma() * panla(np.ones(1), 0.1)), 23, 'anahtar')               # anahtar kilide oturur
-ekle(an['donus'] + 0.38, avlu(kilitte_donme() * panla(np.ones(1), 0.1)), 24, 'donus')               # dönüş biter
+ekle(GIRIS[0], avlu(kilide_giris(GIRIS[1] - GIRIS[0] - 0.05) * panla(np.ones(1), 0.1)), 23.5, 'anahtar')    # anahtar kilide girer, oturur
+ekle(CEVIR[1] - 0.09, avlu(kilitte_donme() * panla(np.ones(1), 0.1)), 24, 'donus')               # dönüş biter
 ekle(an['kapi'], avlu(kapi_acilis(), -14), 20, 'kapi')
 
 # ---------------------------------------------------------------- ortam: her yerin kendi sesi; esinti okuyuşun nefes aralarında kabarır

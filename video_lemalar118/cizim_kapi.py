@@ -196,27 +196,29 @@ def yen_coz(hx, hy):
     """omuza göre hedef → (üst kol°, dirsek°)"""
     d = float(np.interp(math.hypot(hx, hy), _DR, _DA)); ex, ey = _yen_ucu(d); return math.degrees(math.atan2(hy, hx) - math.atan2(ey, ex)), d
 
-def cevirme(t, aralik):
-    """anahtarın dönüşü 0…1; kilit deliği de aynı eğriyle döner (delik_aci=lambda t: -180 * cevirme(t, aralik)). Orta kısmı eşit hızlıdır: halka ince görünüp yeniden açılırken göz izleyebilsin"""
-    return yolculuk_u(t, aralik[0], aralik[1], 0.14, 0.20)
-def anahtarli(fig, x, y, sc, kalk, cevir, kirp_anlar=()):
+KALK = (75.40, 76.14)        # el anahtarı kilide kaldırır
+GIRIS = (76.02, 76.50)       # hizaya gelen anahtar dişleriyle deliğe girer: Besmele'nin ilk hecesinde yerindedir
+CEVIR = (78.33, 78.80)       # Besmele bitince anahtar kilitte döner; delik de onunla döner ve 11. sahnede öyle kalır
+def cevirme(t):
+    """anahtarın dönüşü 0…1; kilit deliği de aynı eğriyle döner (delik_aci=lambda t: -180 * cevirme(t)). Orta kısmı eşit hızlıdır: halka ince görünüp yeniden açılırken göz izleyebilsin"""
+    return yolculuk_u(t, *CEVIR, 0.14, 0.20)
+def anahtarli(fig, x, y, sc, kirp_anlar=()):
     """10. sahnenin adamı: bakış kilide iner, el hafifçe geri hazırlanır, dirsek kırılarak kalkar; anahtar kilidin hizasına gelir, sonra yatay süzülüp
     dişleriyle deliğe girer. Besmele boyunca yalnız nefes. Sonra anahtar kendi ekseni çevresinde döner, göbek de onunla."""
-    A0, A1 = kalk; u = lambda t: yolculuk_u(t, A0, A1, 0.30, 0.42); gir = lambda t: yolculuk_u(t, A1 - 0.12, A1 + 0.44, 0.20, 0.28)
+    A0, A1 = KALK; u = lambda t: yolculuk_u(t, A0, A1, 0.30, 0.40); gir = lambda t: yolculuk_u(t, *GIRIS, 0.18, 0.26)
     haz = lambda t: smooth((t - A0 + 0.22) / 0.18) * (1 - smooth((t - A0 + 0.04) / 0.22))
     egim = lambda t: 6.0 * yolculuk_u(t, A0 + 0.12, A1 + 0.20, 0.34, 0.5) - 1.6 * haz(t)
     nef = lambda t: -2.6 * nefes_egri(t, 0.35)
     bas_ = lambda t: 3.0 * yolculuk_u(t, A0 - 0.18, A0 + 0.55, 0.28, 0.4)
-    don = lambda t: cevirme(t, cevir)
     omuz = lambda t: (6.0 + egim(t), -318.0 + nef(t))
     KL = ((KLX - x) / sc, (KLY - y) / sc); PAY, DIP = 10.0, 23.0   # deliğin yeri; hizalanırken uç ile deliğin ortası arası, sonunda ucun deliğin ortasını geçişi
     B1 = (KL[0] - AN_UC - PAY, KL[1])                             # hizalanmış anahtarın halka merkezi
     BIL, KAV = (-41.0, 0.6), -13.0                                # yen ağzının ortası ve parmakların halkayı kavradığı yer (anahtarın ölçüsünde)
-    yat = lambda t: -5.0 * don(t)                                 # çevirirken bilek iner, dirsek gövdeye yaklaşır; kavrama noktası yerinde kalır
+    yat = lambda t: -5.0 * cevirme(t)                                 # çevirirken bilek iner, dirsek gövdeye yaklaşır; kavrama noktası yerinde kalır
     def aci(t): return lerp(86.0 + 1.6 * math.sin(2 * math.pi * t / 3.1) * (1 - smooth((t - A0 + 0.3) / 0.3)), 0.0, smoother((u(t) - 0.10) / 0.70))
     P0 = (17.5, -143.0)                                           # sarkıkken halka merkezi
     def halka(t):
-        """halka merkezinin yolu: önce öne, sonra yukarı; son ~20 birim yatay (anahtar deliğe girer)"""
+        """halka merkezinin yolu: önce öne, sonra yukarı, hizaya; ardından yatay olarak deliğe"""
         v = u(t); w = 1 - v; q = [P0, (52.0, -150.0), (B1[0] - 42, B1[1] + 4), B1]; h = haz(t)
         return tuple(w ** 3 * q[0][i] + 3 * w * w * v * q[1][i] + 3 * w * v * v * q[2][i] + v ** 3 * q[3][i] + (0.6 * nef(t) * w if i else (PAY + DIP) * gir(t)) + h * (-5.0, 1.5)[i] for i in (0, 1))
     def yen(t):
@@ -236,8 +238,8 @@ def anahtarli(fig, x, y, sc, kalk, cevir, kirp_anlar=()):
     g.ekle(Dugum(ciz=goz))
     kr = ton(C(fig.renk), 0.06); sp_k = onbellek('kpi_yen1', lambda: parca(lambda k: yen_ciz(k, kr), -20, -340, 40, -170, 3.2, (6, -318), 12))
     el = Dugum(x=lambda t: halka(t)[0], y=lambda t: halka(t)[1], rot=aci)
-    yer = lambda t: (KL[0] - halka(t)[0], KL[1] - halka(t)[1], -180 * don(t), sc) if u(t) > 0.985 else None
-    el.ekle(Dugum(ciz=lambda cv, t, a: anahtar_boya(cv, math.pi * don(t), a, aci=aci(t), delik=yer(t))), Dugum(x=KAV, rot=yat).ekle(Dugum(x=-KAV, ciz=lambda cv, t, a: el_ciz(cv, don(t), a))))
+    yer = lambda t: (KL[0] - halka(t)[0], KL[1] - halka(t)[1], -180 * cevirme(t), sc) if u(t) > 0.985 else None
+    el.ekle(Dugum(ciz=lambda cv, t, a: anahtar_boya(cv, math.pi * cevirme(t), a, aci=aci(t), delik=yer(t))), Dugum(x=KAV, rot=yat).ekle(Dugum(x=-KAV, ciz=lambda cv, t, a: el_ciz(cv, cevirme(t), a))))
     g.ekle(el, kol_dugumu(sp_k, lambda t: omuz(t)[0], lambda t: omuz(t)[1], lambda t: ac_(t)[0], lambda t: ac_(t)[1]))
     g.figur = True
     return g
@@ -267,7 +269,7 @@ def ince_dunya(sh, solda_nis=True, bulutsuz=True):
     adamın ardındaki niş çizilmez; kemer çizgisi yüzünden çıkıp tesbihin yanından inmesin"""
     import sahneler as S
     def f(k):
-        duvar(k, S.DUVAR_X0, S.DUVAR_X1, G, 330, seed=4, nisler=[x for x in S.NISLER if solda_nis or x != KX - 316]); S._kule(k, S.DUVAR_X0, G); S._kule(k, S.DUVAR_X1, G); tac_kapi(k, KX, G, seed=6)
+        duvar(k, S.DUVAR_X0, S.DUVAR_X1, G, 330, seed=4, nisler=[x for x in S.NISLER if solda_nis or x != KX - 316], mazgal=S.MAZGAL); S._kule(k, S.DUVAR_X0, G); S._kule(k, S.DUVAR_X1, G); tac_kapi(k, KX, G, seed=6)
     yeni = {(S.DUVAR_X0 - 70, 300): onbellek('kpi_duvar4_' + _surum(tac_kapi, duvar, cicekli_nis, mazgal_dizisi, kirmizi_bant, S._kule, S.NISLER) + ('' if solda_nis else '_adam'), lambda: parca(f, 1200, 300, 2160, G + 6, 2.8, (0, 0), 6, perdah=0.007)), (-900, G - 10): onbellek('kpi_onzemin3_' + _surum(cimen_zemin), lambda: (parca(_on_zemin_ciz, 1200, G - 10, 2160, 1600, 2.6, (0, 0), 3, perdah=0.010)))}
     n = 0
     for D, d in sh.katmanlar:
