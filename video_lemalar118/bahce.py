@@ -200,26 +200,30 @@ class BasIzi:
     def govde(self, D, x, y, B):                                  # öbeğin dibi, yarı genişliği ve boyu (ekranda, zaman boyunca)
         B = np.asarray(B, float); self.iz(D, x, y, B); s, ox, oy = self.m[D]
         return W / 2 + (x - W / 2) * s + ox, H / 2 + (y - H / 2) * s + oy, (np.abs(B[:, 0]) + B[:, 2]).max() * s, (B[:, 2] - B[:, 1]).max() * s
-    def kok_bedeli(self, D, x, y, B):
-        """kok > 0: iki öbek aynı kökten çıkmış tek bir karışık çalı gibi durmasın"""
+    def kok_bedeli(self, D, tur, x, y, G):
+        """kok > 0: iki bitki aynı kökten çıkmış tek bir karışık çalı gibi durmaz, biri öbürünün tepesinde bitmez; aynı türden olanlar birbirinden daha uzaktır"""
         if not self.kok or not self.o: return 0.0
-        X, Y, g, h = self.govde(D, x, y, B); q = 0.0
-        for X2, Y2, g2, h2 in self.o:
-            u = np.hypot(np.abs(X - X2) / ((g + g2) / 2), 1.25 * np.abs(Y - Y2) / np.maximum(h, h2)); q += float((np.clip(self.kok - u, 0, None) * np.minimum(g, g2) * ((X > -30) & (X < W + 30) & (Y < H + 60))).sum())
+        X, Y, g, h = self.govde(D, x, y, G); q = 0.0; gor = (X > -g) & (X < W + g) & (Y - h < H)      # dibi karenin altında kalsa da başı görünen bitki sayılır
+        for tur2, (X2, Y2, g2, h2) in self.o:
+            u = np.hypot(np.abs(X - X2) / ((g + g2) / 2), 1.25 * np.abs(Y - Y2) / np.where(Y > Y2, h, h2)); q += float((np.clip(self.kok + (0.5 if tur == tur2 else 0) - u, 0, None) * np.minimum(g, g2) * gor).sum())
         return q
     def ekle(self, D, tur, x, y, B):
         a = self.iz(D, x, y, B); q = self.k.get(self.AILE[tur]); self.k[self.AILE[tur]] = a if q is None else tuple(np.vstack(e) for e in zip(q, a))
-    def yer(self, D, tur, x, y, B, adim, uygun=lambda x: True):
-        """x'e en yakın temiz yer (adim: denenecek kaymalar); döner: (x, kalan örtüşme)"""
-        en = min(((round(self.bedel(D, tur, x + k, y, B) + (self.kok_bedeli(D, x + k, y, B) if len(B) > 1 else 0.0), 1), abs(k), x + k) for k in adim if k == 0 or uygun(x + k)), key=lambda q: q[:2]); return en[2], en[0]
-    def obek_yeri(self, D, tur, x, y, s, d, sd, sc=1.0, flip=False, adim=(0, .3, -.3, .6, -.6, .9, -.9, 1.2, -1.2, 1.5, -1.5), uygun=lambda x: True):
-        """öbek önce kendi dizilişiyle denenir; temiz yer yoksa öteki dizilişler ve aynaları. döner: (x, d, flip), başları kaydedilmiş"""
+    def yer(self, D, tur, x, y, B, adim, uygun=lambda x: True, G=None):
+        """x'e en yakın temiz yer (adim: denenecek kaymalar; G: bitkinin başları ve dip yaprakları); döner: (x, kalan örtüşme)"""
+        en = min(((round(self.bedel(D, tur, x + k, y, B) + self.kok_bedeli(D, tur, x + k, y, G or B), 1), abs(k), x + k) for k in adim if k == 0 or uygun(x + k)), key=lambda q: q[:2]); return en[2], en[0]
+    def dik(self, D, tur, x, y, B, G=None):
+        self.ekle(D, tur, x, y, B); self.o.append((tur, self.govde(D, x, y, G or B)))
+    def obek_yeri(self, D, turler, x, y, s, d, sd, sc=1.0, flip=False, adim=(0, .3, -.3, .6, -.6, .9, -.9, 1.2, -1.2, 1.5, -1.5, 1.8, -1.8), uygun=lambda x: True):
+        """öbek önce kendi türü ve dizilişiyle denenir; temiz yer yoksa öteki dizilişler ve aynaları, sonra öteki türler. döner: (x, d, flip, tür), dikilmiş"""
         en = None
-        for d_, f_ in [(d, flip)] + [(q, f) for f in (flip, not flip) for q in range(len(OBEK)) if (q, f) != (d, flip)]:
-            x_, kalan = self.yer(D, tur, x, y, self.basi(tur, s, d_, sd, sc, f_), [k * s for k in adim], uygun)
-            if en is None or kalan < en[0] - 0.05 * s: en = (kalan, x_, d_, f_)
+        for tur in turler:
+            for d_, f_ in [(d, flip)] + [(q, f) for f in (flip, not flip) for q in range(len(OBEK)) if (q, f) != (d, flip)]:
+                x_, kalan = self.yer(D, tur, x, y, self.basi(tur, s, d_, sd, sc, f_), [k * s for k in adim], uygun)
+                if en is None or kalan < en[0] - 0.05 * s: en = (kalan, x_, d_, f_, tur)
+                if en[0] <= 0.10 * s: break
             if en[0] <= 0.10 * s: break
-        _, x, d, flip = en; B = self.basi(tur, s, d, sd, sc, flip); self.ekle(D, tur, x, y, B); self.o.append(self.govde(D, x, y, B)); return x, d, flip
+        _, x, d, flip, tur = en; self.dik(D, tur, x, y, self.basi(tur, s, d, sd, sc, flip)); return x, d, flip, tur
 def basizi(sh):
     if not hasattr(sh, 'basizi'): sh.basizi = BasIzi(sh)
     return sh.basizi
@@ -230,7 +234,8 @@ def cayir(sh, tref, satirlar, seed, turler=('lale', 'beyaz_gul', 'karanfil'), ag
     Öbekler sıranın altına üstüne kayar (oynak), derinlikleri de onunla değişir: sıra gibi okunmaz. Aralarında tek çiçekler ve ot kümeleri.
     tas: kenar taşının y'si (D=1000); hiçbir çiçek sahnenin hiçbir anında taşa basmaz, dibi en az 16 px önünde kalır.
     acilan(ekran_x) → an: 'gul' öbekleri o anda dipten yükselip açılır (yoksa baştan açıktır).
-    kok: iki öbeğin dipleri arasındaki en küçük uzaklık (yarı genişlik ve boy cinsinden): öbekler yan yana ya da tam arka arkaya kaynaşmaz; 0: bakılmaz."""
+    kok: iki bitkinin dipleri arasındaki en küçük uzaklık (yarı genişlik ve boy cinsinden; aynı türde 0,5 fazlası): öbekler ve tek çiçekler ne yan yana
+    ne arka arkaya kaynaşır; temiz yer çıkmayan öbek tür değiştirir, tek çiçeğin yerine ot dikilir. 0: bakılmaz."""
     r = np.random.default_rng(seed); once = []; ag = np.array(agirlik or [1] * len(turler), float); hepsi = []
     for j, (ey, D, s, a) in enumerate(satirlar):
         m = sh.matris(D, tref)[0]
@@ -266,14 +271,19 @@ def cayir(sh, tref, satirlar, seed, turler=('lale', 'beyaz_gul', 'karanfil'), ag
         sd = int(r.integers(0, 3))
         if tip == 'o':
             d = int(r.integers(0, len(OBEK))); ac = tur == 'gul' and acilan is not None; rg = None if ac else ruzgar(x, r, 3.0); sc = 1.0 if ac else r.uniform(0.88, 1.08); cv = bool(r.random() < 0.5)
-            x, d, cv = iz.obek_yeri(Dq, tur, x, y, s, d, sd, sc, cv, uygun=uygun); sh.obekler.append((Dq, x, y, s))
+            x, d, cv, tur = iz.obek_yeri(Dq, [tur] + [q for q in turler if q != tur and not ac and (q != 'gul' or acilan is None)], x, y, s, d, sd, sc, cv, uygun=uygun); sh.obekler.append((Dq, x, y, s))
             if ac: ta = acilan(sh.ekran(D, x, y, tref)[0]); gul_obegi(kat, ta, x, y, s, d, sd, r, flip=cv); sh.guller = getattr(sh, 'guller', []) + [(Dq, x, y, s, ta)]
             else: kat.ekle(egilen(sp_obek(tur, s, d, sd), x, y, rg, sc=sc, flip=cv))
         elif tip == 't':
-            s1 = max(8, int(round(s * 0.86))); sp = sp_cicek(tur, s1, sd); sc = r.uniform(0.9, 1.08); rg = ruzgar(x, r, 2.7)
-            B = iz.teki(tur, sp, s1, sc); x, kalan = iz.yer(Dq, tur, x, y, B, [k * s for k in (0, .3, -.3, .6, -.6, .9, -.9, 1.2, -1.2, 1.6, -1.6, 2.0, -2.0)], uygun)
-            if kalan > 0.35 * s: continue                                                      # hiçbir komşu yer temiz değil: bu tek çiçek dikilmez
-            iz.ekle(Dq, tur, x, y, B); kat.ekle(Dugum(sp, x=x, y=y, sc=sc, rot=rg))
+            s1 = max(8, int(round(s * 0.86))); sc = r.uniform(0.9, 1.08); rg = ruzgar(x, r, 2.7); en = None
+            for q in [tur] + [q for q in turler if q != tur and (q != 'gul' or acilan is None)]:
+                sp = sp_cicek(q, s1, sd); B = iz.teki(q, sp, s1, sc); G = B + [(0.0, -0.10 * s1 * sc, 0.80 * s1 * sc)]
+                x_, kalan = iz.yer(Dq, q, x, y, B, [k * s for k in (0, .3, -.3, .6, -.6, .9, -.9, 1.2, -1.2, 1.6, -1.6, 2.0, -2.0)], uygun, G)
+                if en is None or kalan < en[0] - 0.05 * s: en = (kalan, x_, q, sp, B, G)
+                if en[0] <= 0.05 * s: break
+            kalan, x_, tur, sp, B, G = en
+            if kalan > 0.35 * s: kat.ekle(Dugum(sp_ot(max(6, int(round(s * 0.62))), sd), x=x, y=y, sc=sc, rot=rg)); continue      # hiçbir komşu yer temiz değil: yerine ot
+            x = x_; iz.dik(Dq, tur, x, y, B, G); kat.ekle(Dugum(sp, x=x, y=y, sc=sc, rot=rg))
         else: kat.ekle(Dugum(sp_ot(max(6, int(round(s * 0.62))), int(r.integers(0, 6))), x=x, y=y, sc=r.uniform(0.85, 1.2), rot=ruzgar(x, r, 2.8)))
 
 # ---------------------------------------------------------------- tarh: tek türden sık çiçek kuşağı, önünde alçak budanmış çit
@@ -294,7 +304,7 @@ def tarh(sh, tref, ey, D, tur, s, ara, sira, seed, cit_h=0, dik=0.62):
     if cit_h:
         x, i = x0 - r.uniform(0, 120), 0
         while x < x1:
-            L = [190, 226, 172, 208][i % 4]; kat.ekle(Dugum(sp_cit(L, ch, i % 4 + 20), x=x, y=y + ch * 0.62)); x += L + 2; i += 1
+            L = [190, 226, 172, 208][i % 4]; kat.ekle(Dugum(sp_cit(L, ch, i % 4 + 20), x=x, y=y + ch * 0.62)); x += L - 0.30 * ch; i += 1      # öbekler omuz omuza: aralarında zemin yarığı kalmaz
 
 # ---------------------------------------------------------------- kıvrımlı toprak yol (zemine yatık; uzaktan yakına genişler)
 def kivrimli_yol(k, P, w0, w1, us=1.3, kenar=0.9):
