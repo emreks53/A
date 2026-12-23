@@ -256,8 +256,10 @@ export function okuVideolar(dosya = 'content/oku/videolar.json', metinDosyasi = 
       if (id === METIN_COZULMUS) {
         this.addWatchFile(yol());
         this.addWatchFile(metinYolu());
-        const kimlikler = new Set(akisOku(yol(), publicDizini).videolar.map((v) => v.id));
-        return `export const metinler = ${JSON.stringify(metinlerOku(metinYolu(), kimlikler))};\n`;
+        // (yalnız denetim; dosyanın kendisi ayrı bir varlık olarak yayınlanır)
+        metinlerOku(metinYolu(), new Set(akisOku(yol(), publicDizini).videolar.map((v) => v.id)));
+        if (!existsSync(metinYolu())) return "export const adres = 'data:application/json,{}';\n";
+        return `export { default as adres } from ${JSON.stringify(`${metinYolu()}?url`)};\n`;
       }
       if (id !== COZULMUS) return undefined;
       this.addWatchFile(yol());

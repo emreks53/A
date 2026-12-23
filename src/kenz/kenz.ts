@@ -1,9 +1,12 @@
 // Kenz ekranı: Risale-i Nur'dan videolar, geçtiği kitap ve bölüme göre. Başlığın altında arama çubuğu: soru ya da
 // konu yazılınca kütüphanenin yerinde ilgili videolar listelenir (başlık, önizleme, konular ve videonun metninden
-// soruyla en alakalı kısa kesit; ara.ts). Videoların metinleri ayrı parçadır; Kenz ilk açılınca arkadan yüklenir.
+// soruyla en alakalı kısa kesit; ara.ts); bulunmazsa videosu olan konular. Videoların metinleri ayrı dosyadır; Kenz
+// ilk açılınca arkadan yüklenir.
+import { adres as metinAdresi } from 'virtual:oku-metinler';
 import { videolar } from 'virtual:oku-videolar';
-import type { Metinler } from '../oku/ortak';
-import { ara } from './ara';
+import { KONULAR, type Metinler, tipografik } from '../oku/ortak';
+import { ara, type Sonuc } from './ara';
+import { sorguKelimeleri } from './kelime';
 import { kart, kutuphaneCiz } from './kutuphane';
 
 /** Nur-u Hakikat düğümü: kullanıcının logosu, index.html'deki #dugum simgesinden aynen (başlıkta ve sonda; rengi CSS'ten) */
@@ -22,22 +25,52 @@ function el<K extends keyof HTMLElementTagNameMap>(etiket: K, sinif?: string, me
 }
 
 let metinler: Metinler | null = null;
-let yukleniyor: Promise<Metinler> | null = null;
+let inemedi = false;
+let yukleniyor: Promise<void> | null = null;
 
-/** Videoların metinleri (bir kez indirilir; inemezse metinsiz aranır, sonra yeniden denenir) */
-function metinleriYukle(): Promise<Metinler> {
-  yukleniyor ??= import('virtual:oku-metinler').then(
-    (m) => (metinler = m.metinler),
-    () => {
-      yukleniyor = null;
-      return {};
-    },
-  );
+/** Videoların metinleri (bir kez indirilir; inemezse yalnız konu ve başlıklarda aranır, sonra yeniden denenir) */
+function metinleriYukle(): Promise<void> {
+  if (!yukleniyor) {
+    inemedi = false;
+    yukleniyor = fetch(metinAdresi)
+      .then((y) => (y.ok ? y.json() : Promise.reject(new Error(`HTTP ${y.status}`))))
+      .then(
+        (m: Metinler) => void (metinler = m),
+        () => {
+          yukleniyor = null;
+          inemedi = true;
+        },
+      );
+  }
   return yukleniyor;
 }
 
-/** Arama çubuğu, sonuç sayısı ve sonuç listesi; sorgu varken kütüphane gizlenir */
-function aramaKur(kutuphane: HTMLElement): { form: HTMLFormElement; sayi: HTMLElement; sonuclar: HTMLElement } {
+/** "Bulunamadı" son harften bu kadar sonra yazılır (yazarken her harfte belirip kaybolmasın) */
+const OLUMSUZ_BEKLEME_MS = 600;
+
+/** Videosu olan konular: sonuç bulunmayınca gösterilir, dokununca o konu aranır */
+function konularCiz(sec: (konu: string) => void): HTMLElement {
+  const kutu = el('section', 'kenz__konular');
+  kutu.hidden = true;
+  const bas = el('h2', 'kenz__konular-bas', 'Videosu olan konular');
+  bas.id = 'kenz-konular';
+  kutu.setAttribute('aria-labelledby', bas.id);
+  const liste = el('ul', 'kenz__konular-listesi');
+  for (const konu of KONULAR) {
+    if (!videolar.some((v) => v.etiketler.includes(konu))) continue;
+    const dugme = el('button', 'kenz__konu', tipografik(konu));
+    dugme.type = 'button';
+    dugme.addEventListener('click', () => sec(konu));
+    const li = el('li');
+    li.append(dugme);
+    liste.append(li);
+  }
+  kutu.append(bas, liste);
+  return kutu;
+}
+
+/** Arama çubuğu, sonuç sayısı, sonuç listesi ve konular; sorgu varken kütüphane gizlenir */
+function aramaKur(kutuphane: HTMLElement): { form: HTMLFormElement; sayi: HTMLElement; sonuclar: HTMLElement; konular: HTMLElement } {
   const form = el('form', 'kenz__ara');
   form.setAttribute('role', 'search');
   const etiket = el('label', 'visually-hidden', 'Videolarda ara');
@@ -63,66 +96,90 @@ function aramaKur(kutuphane: HTMLElement): { form: HTMLFormElement; sayi: HTMLEl
   // doldurulup birlikte açılsaydı ilk aramada çoğu ekran okuyucu hiçbir şey söylemezdi); boşken yer kaplamaz.
   const sayi = el('p', 'kenz__sonuc-sayi');
   sayi.setAttribute('role', 'status');
+  sayi.tabIndex = -1;
   const sonuclar = el('section', 'kenz__sonuclar');
   sonuclar.id = 'kenz-sonuclar';
   sonuclar.hidden = true;
   sonuclar.setAttribute('aria-label', 'Arama sonuçları');
   const liste = el('ul', 'kenz__sonuc-listesi');
   sonuclar.append(liste);
+  // (konuya dokununca klavye açılmaz: kutu odaklanmaz, odak sonuç sayısına geçer)
+  const konular = konularCiz((konu) => {
+    kutu.value = konu;
+    goster(true);
+    sayi.focus({ preventScroll: true });
+    kutu.closest('.kenz')!.scrollTop = 0;
+  });
+
+  /** Kütüphane, sonuçlar ya da konular: yalnız biri görünür */
+  const goruntule = (yazi: string, hangisi: HTMLElement | null) => {
+    if (sayi.textContent !== yazi) sayi.textContent = yazi;
+    for (const e of [kutuphane, sonuclar, konular]) e.hidden = e !== hangisi;
+  };
 
   let son = '';
-  const goster = () => {
+  let bulunan: Sonuc[] = [];
+  let bekleyen = 0;
+  let kesin = false;
+  /** Yazılanı arar. bitti: yazma bitti (Ara'ya basıldı ya da bir süre harf yazılmadı); sonuç yoksa artık söylenir. */
+  const goster = (bitti: boolean) => {
+    clearTimeout(bekleyen);
+    kesin = bitti;
     const sorgu = kutu.value;
     sil.hidden = !sorgu;
-    const bos = !sorgu.trim();
-    kutuphane.hidden = !bos;
-    sonuclar.hidden = bos;
-    if (bos) {
-      son = '';
-      liste.replaceChildren();
-      sayi.textContent = '';
-      return;
+    const anahtar = sorgu.trim() && `${sorgu}\u0000${metinler ? 1 : 0}`;
+    if (anahtar !== son) {
+      son = anahtar;
+      bulunan = anahtar ? ara(sorgu, videolar, metinler ?? {}) : [];
+      liste.replaceChildren(
+        ...bulunan.map((s) => {
+          const li = el('li');
+          li.append(kart(s.video, { kesit: s.kesit, hemen: true }));
+          return li;
+        }),
+      );
     }
-    const anahtar = `${sorgu}\u0000${metinler ? 1 : 0}`;
-    if (anahtar === son) return;
-    son = anahtar;
-    const bulunan = ara(sorgu, videolar, metinler ?? {});
-    sayi.textContent = bulunan.length ? `${bulunan.length} video` : 'Bu soruyla ilgili video bulunamadı.';
-    liste.replaceChildren(
-      ...bulunan.map((s) => {
-        const li = el('li');
-        li.append(kart(s.video, { kesit: s.kesit, hemen: true }));
-        return li;
-      }),
-    );
+    if (!anahtar) goruntule('', kutuphane);
+    else if (bulunan.length) goruntule(`${bulunan.length} video`, sonuclar);
+    else if (bitti) {
+      if (metinler) goruntule('Bu soruyla ilgili video bulunamadı.', konular);
+      else if (inemedi) goruntule('Videoların metni indirilemedi; bağlantıyı denetleyip yeniden deneyin.', konular);
+      else goruntule('Aranıyor…', null);
+    } else {
+      // aranacak kelime daha yazılmadı ("na", "ne"): kütüphane durur; yazıldıysa biraz bekleyip söylenir
+      if (sorguKelimeleri(sorgu).some((k) => k.length >= 3)) bekleyen = window.setTimeout(() => goster(true), OLUMSUZ_BEKLEME_MS);
+      else goruntule('', kutuphane);
+    }
   };
-  let bekleyen = 0;
+  const metinleriBekle = () => {
+    if (!metinler) void metinleriYukle().then(() => goster(kesin));
+  };
   kutu.addEventListener('input', () => {
     clearTimeout(bekleyen);
-    if (!metinler) void metinleriYukle().then(goster);
-    bekleyen = window.setTimeout(goster, 120);
+    metinleriBekle();
+    bekleyen = window.setTimeout(() => goster(false), 120);
   });
   kutu.addEventListener('focus', () => void metinleriYukle(), { once: true });
   kutu.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && kutu.value) {
       e.preventDefault();
       kutu.value = '';
-      goster();
+      goster(false);
     }
   });
   // Ara (Enter): klavye kapanır, sonuçlar görünür kalır
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    clearTimeout(bekleyen);
-    goster();
+    metinleriBekle();
+    goster(true);
     kutu.blur();
   });
   sil.addEventListener('click', () => {
     kutu.value = '';
-    goster();
+    goster(false);
     kutu.focus();
   });
-  return { form, sayi, sonuclar };
+  return { form, sayi, sonuclar, konular };
 }
 
 export interface Kenz {
@@ -143,7 +200,7 @@ export function kenzBaslat(gorunum: HTMLElement): Kenz {
   ad.textContent = 'Kenz';
   baslik.append(ad);
   const kutuphane = kutuphaneCiz();
-  const { form, sayi, sonuclar } = aramaKur(kutuphane);
+  const { form, sayi, sonuclar, konular } = aramaKur(kutuphane);
   bas.append(baslik, form);
   const son = document.createElement('div');
   son.className = 'kenz__son';
@@ -161,7 +218,7 @@ export function kenzBaslat(gorunum: HTMLElement): Kenz {
   // (kalkanlar kaydırma alanının iç boşluğuna göre değil kenarına göre dursun diye iç boşluk ayrı kaptadır)
   const ic = document.createElement('div');
   ic.className = 'kenz__ic';
-  ic.append(bas, sayi, sonuclar, kutuphane, son);
+  ic.append(bas, sayi, sonuclar, konular, kutuphane, son);
   kaydirma.append(kalkan('ust'), ic, kalkan('alt'));
 
   // Kart önizlemeleri Kenz ilk görününce yüklenir (açılışta ana ekrandayken indirilmez); sonra loading="lazy"

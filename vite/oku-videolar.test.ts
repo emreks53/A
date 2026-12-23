@@ -2,9 +2,10 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ara, sadelestir, sorguKelimeleri } from '../src/kenz/ara';
+import { ara } from '../src/kenz/ara';
+import { sadelestir, sorguKelimeleri } from '../src/kenz/kelime';
 import { etiketYazisi, kartGorseli, KONULAR, menbaYazisi, paylasimAdresi, surumAdresi, surumYolu, sureYazisi, tipografik } from '../src/oku/ortak';
-import { akisOku, metinlerOku, mp4Suresi, paylasimSayfasi } from './oku-videolar';
+import { type Akis, akisOku, metinlerOku, mp4Suresi, paylasimSayfasi } from './oku-videolar';
 
 const kok = resolve(__dirname, '..');
 
@@ -58,6 +59,16 @@ const ornek = (ek: Record<string, unknown> = {}) => ({
   onizleme: 'v/bir-o.jpg',
   ...ek,
 });
+/** İlk yayınlanan 26 video: içeriğe bağlı denemeler yalnız bunlarla yapılır, sonradan video eklenince bozulmaz */
+const ILK_VIDEOLAR = new Set(
+  (
+    'ihlas fenler-haliki-tanittirir namaz-ve-nefis namaz-hayat-suyu dunya-misafirhanesi rizik-ve-kulluk nimet-ve-sukur hastaya-teselli ' +
+    'gul-ve-beka insanin-cihazati iman-ve-marifetullah salih-ahbaba-muhabbet enbiya-ve-evliyaya-muhabbet bugunun-kiymeti insan-bir-yolcudur ' +
+    'marifet-ve-muhabbetullah hayata-hizmet hastaligin-ikazi kimsesiz-hastaya dar-i-hizmet darul-hikmet hususi-dunyamiz kisa-omur-cok-vazife ' +
+    'kalp-ebede-penceredir dunyayi-kalben-terk hakiki-lezzet-imanda'
+  ).split(' '),
+);
+const ilk26 = (akis: Akis): Akis => ({ ...akis, videolar: akis.videolar.filter((v) => ILK_VIDEOLAR.has(v.id)) });
 const liste = (videolar: unknown[], ek: Record<string, unknown> = {}) => ({ site: 'https://ornek.com/', videolar, ...ek });
 const DOSYALAR = ['v/bir.mp4', 'v/bir.jpg', 'v/bir-o.jpg'];
 
@@ -80,8 +91,8 @@ describe('mp4Suresi', () => {
 });
 
 describe('akisOku', () => {
-  it('gerçek video listesini okur', () => {
-    const akis = akisOku(join(kok, 'content/oku/videolar.json'), join(kok, 'public'));
+  it('gerçek video listesini okur (ilk 26 video; sonradan eklenenler burada denetlenmez)', () => {
+    const akis = ilk26(akisOku(join(kok, 'content/oku/videolar.json'), join(kok, 'public')));
     expect(akis.site).toBe('https://emreks53.github.io/A/');
     // sıra: Drive'daki "Animasyon ders" klasörünün numaraları (1, 2.1, 2.2, 3, 4, 6, 7, 8, 9), sonra
     // "Nur-u Hakikat videoları" klasörünün yeni numaraları (1.2, 5, 10, 11, …, 26)
@@ -244,9 +255,55 @@ describe('metinlerOku', () => {
 });
 
 describe('Kenz araması (gerçek videolar ve metinler)', () => {
-  const { videolar } = akisOku(join(kok, 'content/oku/videolar.json'), join(kok, 'public'));
+  // Yalnız ilk 26 videoyla: yeni video eklenince sıralar değişir, testler (ve onlarla yayın) bozulmasın
+  const { videolar } = ilk26(akisOku(join(kok, 'content/oku/videolar.json'), join(kok, 'public')));
   const metinler = metinlerOku(join(kok, 'content/oku/metinler.json'), new Set(videolar.map((v) => v.id)));
   const ilk = (q: string, n = 1) => ara(q, videolar, metinler).slice(0, n).map((s) => s.video.id);
+
+  // Sıradan bir kullanıcının yazacağı soru ve konular: ilk sonuç bunlardan biri olmalı
+  it.each([
+    ['namaz kılmak zor geliyor', 'namaz-ve-nefis namaz-hayat-suyu'],
+    ['hastayım ne yapmalıyım', 'hastaya-teselli hastaligin-ikazi kimsesiz-hastaya dar-i-hizmet'],
+    ['yalnızım', 'kimsesiz-hastaya'],
+    ['anne sevgisi', 'ihlas'],
+    ['karşılıksız sevgi', 'ihlas'],
+    ['geçim sıkıntısı', 'rizik-ve-kulluk'],
+    ['iş bulamıyorum', 'rizik-ve-kulluk'],
+    ['bilim Allah’ı gösterir mi', 'fenler-haliki-tanittirir'],
+    ['öğretmenler', 'fenler-haliki-tanittirir'],
+    ['eczane örneği', 'fenler-haliki-tanittirir'],
+    ['ahirette sevdiklerimizle buluşmak', 'salih-ahbaba-muhabbet'],
+    ['dostlarla cennette', 'salih-ahbaba-muhabbet'],
+    ['peygamber sevgisi', 'enbiya-ve-evliyaya-muhabbet'],
+    ['hayatın gayesi', 'nimet-ve-sukur iman-ve-marifetullah'],
+    ['mutluluk', 'marifet-ve-muhabbetullah hakiki-lezzet-imanda'],
+    ['gençlik', 'hakiki-lezzet-imanda insan-bir-yolcudur'],
+    ['duyularımız', 'insanin-cihazati'],
+    ['ayrılık acısı', 'namaz-hayat-suyu gul-ve-beka hastaligin-ikazi'],
+    ['kibir', 'hastaligin-ikazi'],
+    ['24 saat', 'insan-bir-yolcudur'],
+    ['ölüm korkusu', 'hastaligin-ikazi dunyayi-kalben-terk dunya-misafirhanesi'],
+    ['dünya fani', 'hususi-dunyamiz dunyayi-kalben-terk marifet-ve-muhabbetullah kisa-omur-cok-vazife'],
+    // metinden akılda kalan söz (şapkasız, tiresiz, yarım)
+    ['insan bir yolcudur', 'insan-bir-yolcudur'],
+    ['her gün ekmek yersin', 'namaz-hayat-suyu'],
+    ['sana her sey var', 'kimsesiz-hastaya'],
+    ['usanç veriyor mu', 'namaz-hayat-suyu'],
+    ['bir üzüm tanesi', 'hakiki-lezzet-imanda'],
+    // bölüm adı ve numarası, yazım hatası, yarım kelime
+    ['30. lema', 'nimet-ve-sukur'],
+    ['yirminci mektup', 'marifet-ve-muhabbetullah'],
+    ['hastalk', 'hastaligin-ikazi hastaya-teselli kimsesiz-hastaya'],
+    ['tembl', 'namaz-ve-nefis'],
+  ])('%s', (q, uygun) => {
+    expect(uygun.split(' ')).toContain(ilk(q)[0]);
+  });
+
+  it('videosu olmayan konuda ilgisiz video gelmez', () => {
+    for (const q of ['abdest', 'abdest almak', 'oruç tutmak', 'umreye gitmek', 'rüya tabiri', 'kadir gecesi', 'haset', 'gıybet', '1. söz', 'on dokuzuncu mektup', 'hac', 'futbol', 'ne', 'zz']) {
+      expect(ilk(q, 9), q).toEqual([]);
+    }
+  });
 
   it('soruyla en ilgili video önce gelir', () => {
     expect(ilk('ihlas')).toEqual(['ihlas']);

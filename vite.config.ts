@@ -48,7 +48,7 @@ export default defineConfig({
         // Arka plan görsellerinin yalnızca tarayıcının seçtiği sürümü indirilir; onlar çalışma anında önbelleğe alınır.
         // Videolar (videolar/*.mp4) büyük olduğu için önbelleğe alınmaz, akarak oynar. Kenz kartlarının küçük
         // görselleri (videolar/*-kart.webp) baştan iner: Kenz internetsiz de eksiksiz açılır.
-        globPatterns: ['**/*.{html,js,css,woff2,svg,ico,png,webp}'],
+        globPatterns: ['**/*.{html,js,css,woff2,svg,ico,png,webp}', '**/assets/metinler-*.json'],
         // Kitap PDF'leri, okuyucunun (pdf.js) dosyaları ve yalnız okuyucunun yazı tipi bir kitap açılınca indirilir.
         globIgnores: [
           '**/bg-*',

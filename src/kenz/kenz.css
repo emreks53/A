@@ -207,12 +207,14 @@
 /* arama sonuçları: kütüphanenin yerinde, kartlar alt alta; her kartta videonun metninden kısa kesit. Üstünde sonuç
    sayısı (ekran okuyucunun canlı bölgesi: hep sayfadadır, arama yokken boştur ve yer kaplamaz). */
 .kenz__sonuc-sayi,
-.kenz__sonuclar {
+.kenz__sonuclar,
+.kenz__konular {
   max-width: 600px;
   margin: 18px auto 0;
   padding: 0 24px;
 }
-.kenz__sonuclar[hidden] {
+.kenz__sonuclar[hidden],
+.kenz__konular[hidden] {
   display: none;
 }
 .kenz__sonuc-sayi {
@@ -225,6 +227,9 @@
 }
 .kenz__sonuc-sayi:empty {
   margin-top: 0;
+}
+.kenz__sonuc-sayi:focus {
+  outline: none;
 }
 .kenz__sonuc-listesi {
   margin: 0;
@@ -252,6 +257,57 @@
   background: rgba(215, 120, 123, 0.24);
   color: inherit;
   font-weight: 600;
+}
+
+/* sonuç bulunmayınca videosu olan konular: dokununca o konu aranır (uzun konu iki satıra iner) */
+.kenz__konular {
+  margin-top: 30px;
+}
+.kenz__konular-bas {
+  margin: 0 0 14px;
+  color: var(--lacivert);
+  font-family: var(--eb);
+  font-weight: 500;
+  font-size: 23px;
+  line-height: 1.1;
+}
+.kenz__konular-listesi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kenz__konu {
+  position: relative;
+  min-height: 40px;
+  margin: 0;
+  padding: 9px 15px;
+  border: 0;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 0 0 1px var(--yaldiz-cizgi);
+  color: var(--kalem);
+  font-family: var(--sans);
+  font-weight: 500;
+  font-size: 13.5px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.kenz__konu::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+.kenz__konu:active {
+  background: rgba(130, 97, 42, 0.07);
+}
+.kenz__konu:focus-visible {
+  outline: 1.5px solid var(--lacivert);
+  outline-offset: 2px;
 }
 
 /* kitap fihristi (üç ve daha çok kitap olunca): dokununca o kitaba kayar */
@@ -561,7 +617,8 @@
   .kenz__bas,
   .kitap,
   .kenz__sonuc-sayi,
-  .kenz__sonuclar {
+  .kenz__sonuclar,
+  .kenz__konular {
     padding: 0 20px;
   }
   .fihrist__liste {

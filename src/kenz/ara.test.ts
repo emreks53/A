@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Video } from '../oku/ortak';
-import { ara, sadelestir, sorguKelimeleri, type Metinler } from './ara';
+import { ara, type Metinler } from './ara';
+import { sadelestir, sorguKelimeleri } from './kelime';
 
 const video = (id: string, baslik: string, etiketler: string[], kitap = 'Sözler', bolum = 'Yirmi Birinci Söz'): Video => ({
   id,
@@ -159,5 +160,38 @@ describe('ara', () => {
   it('çok kelimeli soruda daha çok kelimeyi karşılayan önce gelir, çok eksik olan elenir', () => {
     const s = ara('nimet şükür rızık', VIDEOLAR, METINLER);
     expect(s.map((x) => x.video.id)).toEqual(['sukur']);
+  });
+
+  it('metinde aynen geçen söz önce gelir (şapkasız, tiresiz, son kelimesi yarım yazılsa da); kesit o sözden başlar', () => {
+    const m: Metinler = {
+      namaz: [{ t: 0, metin: 'Nazar, dikkat ve rahmet; nazar, rahmet, nazar, rahmet.' }],
+      kalp: [{ t: 0, metin: `${Array.from({ length: 40 }, (_, i) => `kelime${i}`).join(' ')}. Onun nazar-ı rahmetini sana celbeder.` }],
+    };
+    for (const q of ['nazar-ı rahmetini', 'nazari rahmet', 'nazarı rahmeti']) {
+      const s = ara(q, VIDEOLAR, m);
+      expect(s[0].video.id, q).toBe('kalp');
+      expect(s[0].kesit!.filter((p) => p.vurgu).map((p) => p.metin), q).toEqual(['nazar-ı', 'rahmetini']);
+    }
+    // sözün içindeki bağ kelimesi de vurgulanır
+    expect(ara('dikkat ve rahmet', VIDEOLAR, m)[0].kesit!.filter((p) => p.vurgu).map((p) => p.metin)).toContain('ve');
+  });
+
+  it('yalnız bölüm adı yazılınca o bölümün videoları; videosu yoksa sonuç yok', () => {
+    expect(ara('21. söz', VIDEOLAR, METINLER).map((x) => x.video.id)).toEqual(['namaz']);
+    expect(ara('otuzuncu lema', VIDEOLAR, METINLER).map((x) => x.video.id)).toEqual(['sukur']);
+    expect(ara('1. söz', VIDEOLAR, METINLER)).toEqual([]);
+  });
+
+  it('metinde olmayan konunun yanındaki fiil ya da genel söz sonuç getirmez', () => {
+    const m: Metinler = { namaz: [{ t: 0, metin: 'Lezzet almak için gelmedi; her gece gitmek ister.' }] };
+    expect(ara('abdest almak', VIDEOLAR, m)).toEqual([]);
+    expect(ara('kadir gecesi', VIDEOLAR, m)).toEqual([]);
+    expect(ara('almak', VIDEOLAR, m).map((x) => x.video.id)).toEqual(['namaz']);
+  });
+
+  it('yazılmakta olan son kelime yarımken de sonuç gelir; tek harf yanlışı düzeltilir', () => {
+    expect(ara('nam', VIDEOLAR, METINLER)[0].video.id).toBe('namaz');
+    expect(ara('şükü', VIDEOLAR, METINLER)[0].video.id).toBe('sukur');
+    expect(ara('nmaaz', VIDEOLAR, METINLER)[0].video.id).toBe('namaz');
   });
 });

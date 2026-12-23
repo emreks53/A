@@ -1340,10 +1340,34 @@ await adim('Kenz\'de arama çubuğu (başlığın altında; "Risale\'den okumala
   await page.waitForFunction(() => document.querySelector('.kenz__sonuc-listesi a.kart')?.getAttribute('href') === '#/oku/fenler-haliki-tanittirir');
   const [fen] = await sonuclar();
   assert.ok(fen.vurgu.some((m) => m.startsWith('tanıttır')), JSON.stringify(fen));
-  // sonuç yok
-  await kutu.fill('zzqx');
+  // metinde geçen söz aynen yazılınca (şapkasız, tiresiz) kesit o sözden, bütünüyle vurgulu
+  await kutu.fill('vazifei ilahiyeye karismamali');
+  await page.waitForFunction(() => document.querySelector('.kenz__sonuc-listesi a.kart')?.getAttribute('href') === '#/oku/ihlas');
+  assert.deepEqual((await sonuclar())[0].vurgu, ['vazife-i', 'İlahiyeye', 'karışmamalı']);
+  // iki harfte kütüphane durur, bir şey söylenmez
+  await kutu.fill('zz');
+  await page.waitForFunction(() => document.querySelector('.kenz__sonuc-sayi').textContent === '');
+  assert.equal(await page.locator('.kitap').first().isVisible(), true);
+  // sonuç yok: yazma bitince bir kez söylenir; altında videosu olan konular
+  await page.evaluate(() => {
+    window.soylenen = [];
+    const sayi = document.querySelector('.kenz__sonuc-sayi');
+    new MutationObserver(() => window.soylenen.push(sayi.textContent)).observe(sayi, { childList: true, characterData: true, subtree: true });
+  });
+  await kutu.pressSequentially('qxabc', { delay: 200 });
   await page.waitForFunction(() => document.querySelector('.kenz__sonuc-sayi').textContent === 'Bu soruyla ilgili video bulunamadı.');
+  assert.deepEqual(await page.evaluate(() => window.soylenen), ['Bu soruyla ilgili video bulunamadı.']);
   assert.equal(await page.locator('.kenz__sonuc-listesi li').count(), 0);
+  assert.equal(await page.locator('.kitap').first().isVisible(), false);
+  const konular = page.locator('.kenz__konular');
+  assert.equal(await konular.locator('h2').innerText(), 'Videosu olan konular');
+  assert.deepEqual(await konular.locator('button').allInnerTexts(), ['Allah’a ve birliğine iman', 'İhlas', 'Şefkat', 'Tefekkür mesleği', 'Allah’ın isimleri ve Allah’ı tanıma']);
+  // konuya dokununca o konu aranır; klavye açılmaz (kutu odaklanmaz)
+  await konular.getByRole('button', { name: 'Tefekkür mesleği' }).click();
+  await page.waitForFunction(() => document.querySelector('.kenz__sonuc-listesi a.kart')?.getAttribute('href') === '#/oku/fenler-haliki-tanittirir');
+  assert.equal(await kutu.inputValue(), 'Tefekkür mesleği');
+  assert.equal(await page.evaluate(() => document.activeElement?.className), 'kenz__sonuc-sayi');
+  assert.equal(await konular.isVisible(), false);
   // Escape siler, kütüphane döner
   await kutu.press('Escape');
   assert.equal(await kutu.inputValue(), '');
@@ -1366,6 +1390,41 @@ await adim('Kenz\'de arama çubuğu (başlığın altında; "Risale\'den okumala
   assert.equal(await page.locator('.kenz__ara-sil').isVisible(), false);
   assert.equal(await page.locator('.kitap').first().isVisible(), true);
   await kutu.blur();
+});
+
+await adim('videoların metni inmezse arama bunu söyler ("bulunamadı" demez), konularda arar; bağlantı gelince yeniden denenir', async () => {
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  const p = await c.newPage();
+  let kesik = true;
+  let istek = 0;
+  let birak = () => {};
+  await p.route(/\/assets\/metinler-[^/]*\.json/, async (r) => {
+    istek++;
+    if (kesik) await r.abort();
+    else {
+      await new Promise((d) => (birak = d));
+      await r.continue();
+    }
+  });
+  const durum = () => p.locator('.kenz__sonuc-sayi').textContent();
+  await p.goto(base + '#/kenz');
+  const kutu = p.locator('#kenz-ara');
+  await kutu.fill('eczacı');
+  await p.waitForFunction(() => document.querySelector('.kenz__sonuc-sayi').textContent.startsWith('Videoların metni indirilemedi'));
+  assert.equal(await p.locator('.kenz__konular').isVisible(), true);
+  // konular ve başlıklar metinsiz de aranır
+  await kutu.fill('ihlas');
+  await p.waitForFunction(() => document.querySelector('.kenz__sonuc-sayi').textContent === '1 video');
+  // bağlantı geldi: yazınca yeniden iner; inerken "Aranıyor…", inince sonuç kendiliğinden gelir
+  kesik = false;
+  const once = istek;
+  await kutu.fill('eczane');
+  await p.waitForFunction(() => document.querySelector('.kenz__sonuc-sayi').textContent === 'Aranıyor…');
+  assert.ok(istek > once, 'yeniden istenmedi');
+  birak();
+  await p.waitForFunction(() => document.querySelector('.kenz__sonuc-listesi a.kart')?.getAttribute('href') === '#/oku/fenler-haliki-tanittirir');
+  assert.equal(await durum(), '1 video');
+  await c.close();
 });
 
 await adim('menünün altındaki ve yanındaki bantta (saydam kalkan) görünmeyen karta dokunulmaz; kaydırma oradan da başlar', async () => {

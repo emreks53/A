@@ -6,6 +6,7 @@ declare module 'virtual:oku-videolar' {
 }
 
 declare module 'virtual:oku-metinler' {
-  /** Videoların okunan metinleri (Kenz'deki arama; ayrı parça olarak, gerekince yüklenir) */
-  export const metinler: import('./ortak').Metinler;
+  /** Videoların okunan metinlerinin adresi (JSON, ortak.ts'teki Metinler; Kenz'deki arama gerekince indirir). Kod parçası
+      değildir: Safari bir kez inemeyen parçayı sayfa yenilenene kadar bir daha istemez. */
+  export const adres: string;
 }

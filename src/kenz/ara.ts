@@ -1,9 +1,22 @@
 // Kenz'de arama: yazılan soru ya da konu videoların konularında (#), başlığında, geçtiği yerde ve okunan metninde
-// aranır. Türkçe harfler katlanır (ş/s, ı/i, â/a … "sukur" da "şükür"ü bulur), kesme işareti yok sayılır; ekler için
-// kelime başı eşleşir ("namaz" → "namazın", "namazı" → "namaz"), düşen ünlü ("şükür" → "şükrün") ve sondaki
-// yumuşama ("kalp" → "kalbi") da tanınır. Her sonuçta videonun metninden soruyla en alakalı kısa kesit verilir
-// (cümle yarım kalabilir); eşleşen kelimeler vurgulanır.
+// aranır. Kelimelerin nasıl karşılaştırıldığı (ekler, Türkçe harfler, günlük sözlerin karşılıkları, yazım hataları)
+// kelime.ts'tedir. Her sonuçta videonun metninden soruyla en alakalı kısa kesit verilir (cümle yarım kalabilir);
+// eşleşen kelimeler vurgulanır.
 import { type Bolut, type Metinler, tipografik, type Video } from '../oku/ortak';
+import {
+  type Aranan,
+  coz,
+  eslesme,
+  gecenAd,
+  kelimeler as katlanmis,
+  konuKelimesi,
+  sorguKelimeleri,
+  tamamla,
+  yalnizBolumAdi,
+  yanSoz,
+  yazilanlar,
+  yazimiDuzelt,
+} from './kelime';
 
 export type { Bolut, Metinler };
 
@@ -23,115 +36,26 @@ export interface Sonuc {
   saniye: number | null;
 }
 
-/** Küçük harf, Türkçe harfler ve şapkalar katlanmış, kesme işaretsiz: "Kur’an’ın Şükrü" → "kuranin sukru" */
-export function sadelestir(s: string): string {
-  return s
-    .toLocaleLowerCase('tr')
-    .replace(/ı/g, 'i')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/['’‘`ʼ]/g, '');
-}
+/** Aranan kelimenin bu kelimelerle en iyi eşleşmesi */
+const enIyi = (a: Aranan, kelimeler: string[]) => kelimeler.reduce((m, w) => Math.max(m, eslesme(a, w)), 0);
 
-/** Sorguda anlamı aramaya katkı vermeyen kelimeler (katlanmış) */
-const DURAK = new Set(
-  (
-    've ile bir bu su o de da ki mi mu ne neden nicin nasil nedir niye icin gibi en cok daha her hangi kim kimin var yok ' +
-    'olan olur olmak olarak ise ya yani ama fakat veya hem ben sen biz siz onlar bana beni benim bizim nelerdir midir mudur ' +
-    'hakkinda konusu konu dair uzerine nerede nereden nicin acaba'
-  )
-    .split(' ')
-    .map(sadelestir),
-);
-
-const KELIME = /[\p{L}\p{N}]+/gu;
-
-/** Sorgunun aranacak kelimeleri (katlanmış, tekrarsız, en az iki harf, durak kelimeleri dışında; "ne zaman"daki
-    "zaman" aranır) */
-export function sorguKelimeleri(sorgu: string): string[] {
-  const hepsi = sadelestir(sorgu).match(KELIME) ?? [];
-  return [...new Set(hepsi.filter((k) => k.length >= 2 && !DURAK.has(k)))].slice(0, 12);
-}
-
-/** Ek alınca ünlüsü düşen ya da ünsüzü ikizleşen kelimeler (katlanmış): şükür → şükrü, ömür → ömrü, sır → sırrı */
-const DUSEN = new Map(
-  (
-    'agiz:agz akil:akl alin:aln beyin:beyn boyun:boyn burun:burn gonul:gonl gogus:gogs ogul:ogl omur:omr sehir:sehr ' +
-    'sukur:sukr sabir:sabr kabir:kabr fikir:fikr zikir:zikr emir:emr ilim:ilm isim:ism hukum:hukm kahir:kahr nehir:nehr ' +
-    'resim:resm kisim:kism cisim:cism vakit:vakt nefis:nefs asir:asr sekil:sekl nakis:naks keyif:keyf zulum:zulm ' +
-    'kadir:kadr nesil:nesl fasil:fasl rizik:rizk kayip:kayb nakil:nakl ecir:ecr medih:medh fetih:feth metin:metn ' +
-    'bahis:bahs devir:devr seyir:seyr husun:husn ahit:ahd sir:sirr hak:hakk his:hiss zan:zann hac:hacc hat:hatt ' +
-    'sef:seff had:hadd ret:redd zit:zidd'
-  )
-    .split(' ')
-    .map((x) => x.split(':') as [string, string]),
-);
-
-/** Sık ekler (katlanmış): aranan kelime ekli yazılınca eki atılmış gövdesi de aranır ("namazin" → "namaz",
-    "hikmeti" → "hikmet"; "pencere" → "pençe" olmaz: "re" ek değil) */
-const EKLER = new Set(
-  (
-    'i u e a in un nin nun ni nu na ne yi yu ye ya de da te ta den dan ten tan nde nda nden ndan le la yle yla ' +
-    'ler lar leri lari im um imiz umuz iniz unuz miz muz si su sini sunu ki dir dur tir tur lik luk ce ca'
-  ).split(' '),
-);
-
-/** Sondaki p/t/k ünlüyle başlayan ek alınca b/d/g olur (kitap → kitabı, umut → umudu, git → gidiyor; ç/c katlanmış) */
-const YUMUSAMA: Record<string, string> = { p: 'b', t: 'd', k: 'g' };
-
-/** Üç harfli fiil kökünün ardından gelebilen ekler (katlanmış; kökün kendisi de). Ünsüzle biten kök: bil → bilir,
-    biliyor, bilmiyor, bildi, bilen, bilgi, bilinir, bilip, bilse, bilsin, bilmez, bilebilir, bilemez, bilemiyor,
-    bilelim …; ünlüyle biten: oku → okur, okuyor, okumuyor, okudu, okunur, okuma, okusun … Kısa kök her kelimenin
-    başında aranmaz: "bilmek" "billah"ı, "sevmek" "sevap"ı, "aramak" "arasında"yı, "kalmak" "kaleme"yi bulmaz. */
-const FIIL_EKI_UNSUZ =
-  /^(?:$|[iu]yor|m[iu]yor|[iuea]r|m[ea]|m[iu]s|[dt][iu]|ece|aca|[ea]n|[iu][snlp]|g[iu]|s[ea]|s[iu]n(?:$|l|[iu]z)|[iu]c[iu]|[ea]bil|[ea]m[ea][zdmy]|[ea]m[iu]yor|[ea]l[iu]m)/;
-const FIIL_EKI_UNLU = /^(?:$|r|yor|m[iu]yor|y[eaiu]|n[iu]|d[iu]|m[ea]|m[iu]s|s[ea]|s[iu]n(?:$|l|[iu]z))/;
-/** Sonu ünlüyle başlayan ekte yumuşayan üç harfli fiiller (git → gidiyor, tat → tadar); başkaları yumuşamaz:
-    "sapmak" "sabır"ı, "katmak" "kadar"ı bulmaz */
-const YUMUSAYAN_FIIL = new Set(['git', 'tat', 'gut']);
-
-interface Govde {
-  /** başı bunlardan biriyle başlayan kelime ekli biçimdir */
-  onek: string[];
-  /** mastarın üç harfli fiil kökü: ardından fiil eki gelmeli */
-  fiil: string | null;
-}
-
-/** Sorgu kelimesinin eklerle değişmiş biçimlerinin kökleri: "sukur" → sukr, "kalp" → kalb, "tanimak" → tani,
-    "namazin" → namaz; "bilmek" → fiil kökü bil */
-function govdeler(q: string): Govde {
-  const g: Govde = { onek: [], fiil: null };
-  const d = DUSEN.get(q);
-  if (d) g.onek.push(d);
-  // mastar: fiil kökü ("tanımak" → "tanı": tanıttırır, tanıyor); üç harfliyse yalnız fiil ekiyle
-  if (/m[ae]k$/.test(q) && q.length >= 6) {
-    const kok = q.slice(0, -3);
-    if (kok.length >= 4) g.onek.push(kok);
-    else g.fiil = kok;
+/** Yazılan söz metinde aynen geçiyorsa (kelime kelime; son kelimesi yarım olabilir) geçtiği ilk ve son kelimenin sırası.
+    Boşluk ve tireye bakılmaz: "nazarı rahmet" "nazar-ı rahmetini"dir. */
+function sozYeri(metin: Kelime[], soz: string): [number, number] | null {
+  const baslar: { harf: number; kelime: number }[] = [];
+  let harfler = '';
+  metin.forEach((k, kelime) => {
+    for (const w of k.sade) {
+      baslar.push({ harf: harfler.length, kelime });
+      harfler += w;
+    }
+  });
+  const kacinci = (harf: number) => baslar.findLast((b) => b.harf <= harf)!;
+  for (let yer = harfler.indexOf(soz); yer >= 0; yer = harfler.indexOf(soz, yer + 1)) {
+    const bas = kacinci(yer);
+    if (bas.harf === yer) return [bas.kelime, kacinci(yer + soz.length - 1).kelime];
   }
-  // aranan ekli yazıldı: eki atılmış gövde (en az dört harf), metindeki başka ekli biçimleri de bulur
-  for (const ek of EKLER) if (q.endsWith(ek) && q.length - ek.length >= 4) g.onek.push(q.slice(0, -ek.length));
-  // yumuşama: kitap → kitabı, umut → umudu, renk → rengi
-  const yumusak = YUMUSAMA[q[q.length - 1]];
-  if (q.length >= 4 && yumusak) g.onek.push(q.slice(0, -1) + yumusak);
-  return g;
-}
-
-/** Metin kelimesi üç harfli fiil kökünün bir biçimi mi (git → gitti, gidiyor) */
-function fiilBicimi(kok: string, w: string): boolean {
-  const ek = w.slice(kok.length);
-  if (w.startsWith(kok)) return (/[aeiou]$/.test(kok) ? FIIL_EKI_UNLU : FIIL_EKI_UNSUZ).test(ek);
-  if (!YUMUSAYAN_FIIL.has(kok)) return false;
-  return w.startsWith(kok.slice(0, -1) + YUMUSAMA[kok[kok.length - 1]]) && /^[aeiou]/.test(ek) && FIIL_EKI_UNSUZ.test(ek);
-}
-
-/** Bir sorgu kelimesinin bir metin kelimesiyle eşleşmesi: 3 aynı, 2 ekli biçim, 0 eşleşmez */
-function eslesme(q: string, gq: Govde, w: string): number {
-  if (w === q) return 3;
-  if (q.length >= 3 && w.startsWith(q)) return 2;
-  for (const g of gq.onek) if (w.startsWith(g)) return 2;
-  if (gq.fiil && fiilBicimi(gq.fiil, w)) return 2;
-  return 0;
+  return null;
 }
 
 interface Kelime {
@@ -155,24 +79,25 @@ function metinKelimeleri(bolutler: Bolut[]): Kelime[] {
     if (b.arapca) return;
     const parcalar = tipografik(b.metin).split(/\s+/).filter(Boolean);
     parcalar.forEach((yazi, j) => {
-      const sade = sadelestir(yazi).match(KELIME) ?? [];
-      liste.push({ yazi, sade, bolut: i, bas: j === 0 });
+      liste.push({ yazi, sade: katlanmis(yazi), bolut: i, bas: j === 0 });
     });
   });
   metinOnbellek.set(bolutler, liste);
   return liste;
 }
 
-/** Videonun konularının ve başlık, eser, bölüm, kısım adlarının katlanmış kelimeleri (bir kez) */
-const videoOnbellek = new WeakMap<Video, { etiket: string[]; ust: string[] }>();
+/** Videonun konularının, başlık ve bölüm adlarının ve eser adının katlanmış kelimeleri (bir kez) */
+interface VideoKelimeleri {
+  etiket: string[];
+  ust: string[];
+  kitap: string[];
+}
+const videoOnbellek = new WeakMap<Video, VideoKelimeleri>();
 
-function videoKelimeleri(v: Video): { etiket: string[]; ust: string[] } {
+function videoKelimeleri(v: Video): VideoKelimeleri {
   let k = videoOnbellek.get(v);
   if (!k) {
-    k = {
-      etiket: v.etiketler.flatMap((e) => sadelestir(e).match(KELIME) ?? []),
-      ust: [v.baslik, v.kitap, v.bolum, v.kisim ?? ''].flatMap((e) => sadelestir(e).match(KELIME) ?? []),
-    };
+    k = { etiket: v.etiketler.flatMap(katlanmis), ust: [v.baslik, v.bolum, v.kisim ?? ''].flatMap(katlanmis), kitap: katlanmis(v.kitap) };
     videoOnbellek.set(v, k);
   }
   return k;
@@ -186,14 +111,16 @@ const CUMLE_SONU = /[.!?…]["”’»)]*$/;
 /** Ardından yeni cümle ya da söz başlar */
 const CUMLE_ARASI = /[.!?…:]["”’»)]*$/;
 
-function kesitKur(kelimeler: Kelime[], eslesmeler: Int8Array, bolutler: Bolut[]): { kesit: KesitParcasi[]; saniye: number } {
-  let enIyi = 0;
+/** En alakalı kısa kesit; yer verilmişse (sözün aynen geçtiği kelime) oradan */
+function kesitKur(kelimeler: Kelime[], eslesmeler: Int8Array, bolutler: Bolut[], yer?: number): { kesit: KesitParcasi[]; saniye: number } {
+  const sonBas = Math.max(0, kelimeler.length - PENCERE);
+  let enIyi = yer === undefined ? 0 : Math.max(0, Math.min(yer - 3, sonBas));
   let enIyiPuan = -1;
   let enIyiFark = Infinity;
   const ayri = new Set<number>();
   // pencere puanı: içindeki ayrı sorgu kelimesi sayısı (önce) ve eşleşme sayısı; eşit puanda ilk eşleşmesi baştan
   // üçüncü kelimeye en yakın olan (kesit eşleşmeyle başlar, öncesinden biraz bağlam kalır)
-  for (let bas = 0; bas < Math.max(1, kelimeler.length - PENCERE + 1); bas++) {
+  for (let bas = 0; yer === undefined && bas <= sonBas; bas++) {
     ayri.clear();
     let toplam = 0;
     let ilk = -1;
@@ -259,46 +186,92 @@ function kesitKur(kelimeler: Kelime[], eslesmeler: Int8Array, bolutler: Bolut[])
   return { kesit, saniye: bolutler[kelimeler[bas].bolut].t };
 }
 
-/** Videolarda arar; sonuçlar alakaya göre sıralı. Boş ya da yalnız durak kelimeli sorguda boş liste. */
-export function ara(sorgu: string, videolar: readonly Video[], metinler: Metinler): Sonuc[] {
-  const sorgular = sorguKelimeleri(sorgu);
-  if (!sorgular.length) return [];
-  const gov = sorgular.map(govdeler);
-  const enIyiEslesme = (q: number, kelimeler: string[]) => kelimeler.reduce((m, w) => Math.max(m, eslesme(sorgular[q], gov[q], w)), 0);
+/** Sorgunun aranacak kelimeleri. Hiçbir videoda geçmeyen kelime ya yarım yazılmıştır (yazılmakta olan son kelime: "nam",
+    "cenn"; sonuçlar üçüncü harfte gelir) ya da tek harfi yanlıştır ("hastalk"): öyleyse ona göre aranır. */
+function aranacaklar(sorgu: string, gecer: (a: Aranan) => boolean): Aranan[] {
+  const sonKelime = yazilanlar(sorgu).at(-1);
+  return sorguKelimeleri(sorgu).map((kelime) => {
+    const a = coz(kelime);
+    if (kelime.length < 3 || gecer(a) || konuKelimesi(a)) return a;
+    const tam = kelime === sonKelime ? tamamla(kelime) : undefined;
+    if (tam && gecer(tam)) return tam;
+    const dogrusu = yazimiDuzelt(kelime);
+    return dogrusu ? coz(dogrusu) : a;
+  });
+}
 
-  const sonuclar: Sonuc[] = [];
-  for (const v of videolar) {
-    const { etiket, ust } = videoKelimeleri(v);
-    const bolutler = metinler[v.id] ?? [];
-    const kelimeler = metinKelimeleri(bolutler);
-    // her metin kelimesinin eşleştiği sorgu kelimesi (yoksa -1)
-    const eslesmeler = new Int8Array(kelimeler.length).fill(-1);
-    const metinSayisi = sorgular.map(() => 0);
-    const metinEn = sorgular.map(() => 0);
-    kelimeler.forEach((k, i) => {
-      for (let q = 0; q < sorgular.length; q++) {
-        const m = k.sade.reduce((en, w) => Math.max(en, eslesme(sorgular[q], gov[q], w)), 0);
-        if (!m) continue;
-        eslesmeler[i] = q;
-        metinSayisi[q]++;
-        metinEn[q] = Math.max(metinEn[q], m);
-        break;
-      }
-    });
-    let puan = 0;
-    let eslesen = 0;
-    for (let q = 0; q < sorgular.length; q++) {
-      const p = enIyiEslesme(q, etiket) * 5 + enIyiEslesme(q, ust) * 3 + metinEn[q] * (1 + 0.5 * Math.min(4, Math.max(0, metinSayisi[q] - 1)));
-      if (p > 0) eslesen++;
-      puan += p;
-    }
-    if (!eslesen) continue;
-    let kesit: KesitParcasi[] | null = null;
-    let saniye: number | null = null;
-    if (kelimeler.length) ({ kesit, saniye } = kesitKur(kelimeler, eslesmeler, bolutler));
-    sonuclar.push({ video: v, puan, eslesen, kesit, saniye });
-  }
-  // en çok sorgu kelimesini karşılayanlar önce; çok kelimeli soruda en iyisinden birden çok kelimesi eksik olan elenir
-  const enCok = Math.max(0, ...sonuclar.map((s) => s.eslesen));
-  return sonuclar.filter((s) => s.eslesen >= Math.max(1, enCok - 1)).sort((a, b) => b.eslesen - a.eslesen || b.puan - a.puan);
+/** Videoların bu kadarından çoğunda geçen kelime (hayat, dünya, iman, insan) ayırt etmez */
+const YAYGIN = 0.45;
+
+/** Videolarda arar; sonuçlar alakaya göre sıralı */
+export function ara(sorgu: string, videolar: readonly Video[], metinler: Metinler): Sonuc[] {
+  const liste = videolar.map((video) => ({ video, ...videoKelimeleri(video), metin: metinKelimeleri(metinler[video.id] ?? []) }));
+  const gecer = (a: Aranan) => liste.some((v) => [v.etiket, v.ust, v.kitap].some((k) => enIyi(a, k)) || v.metin.some((k) => enIyi(a, k.sade)));
+  const aranan = aranacaklar(sorgu, gecer);
+  // en az iki kelimelik söz ("usanç veriyor mu", "Hamd ve şükür"): aynen geçtiği metin ve konu önce gelir. Yalnız durak
+  // kelimelerinden oluşan söz ("sana her şey var") en az üç kelimeyse aranır.
+  const yazili = katlanmis(sorgu);
+  const soz = yazili.length > 1 ? yazili.join('') : '';
+  if (!aranan.length && yazili.length < 3) return [];
+
+  const bulunan = liste
+    .map((v) => {
+      // her metin kelimesinin eşleştiği sorgu kelimesi (yoksa -1)
+      const eslesmeler = new Int8Array(v.metin.length).fill(-1);
+      const sayi = aranan.map(() => 0);
+      const metinde = aranan.map(() => 0);
+      v.metin.forEach((k, i) => {
+        for (const [q, a] of aranan.entries()) {
+          const m = enIyi(a, k.sade);
+          if (!m) continue;
+          eslesmeler[i] = q;
+          sayi[q]++;
+          metinde[q] = Math.max(metinde[q], m);
+          break;
+        }
+      });
+      // (eser adı hafif: "iman" sorusunda "İman ve Küfür Muvâzeneleri" kitabı öne geçmesin)
+      const puanlar = aranan.map(
+        (a, q) => enIyi(a, v.etiket) * 5 + enIyi(a, v.ust) * 3 + enIyi(a, v.kitap) + metinde[q] * (1 + 0.5 * Math.min(4, Math.max(0, sayi[q] - 1))),
+      );
+      const yer = soz ? sozYeri(v.metin, soz) : null;
+      if (yer) for (let i = yer[0]; i <= yer[1]; i++) if (eslesmeler[i] < 0) eslesmeler[i] = aranan.length;
+      const aynen = !!yer || (soz !== '' && v.video.etiketler.some((e) => katlanmis(e).join('').startsWith(soz)));
+      return { ...v, eslesmeler, puanlar, aynen, yer: yer?.[0] };
+    })
+    .filter((v) => v.aynen || v.puanlar.some((p) => p > 0));
+
+  // Hangi kelimeler sonuç getirir:
+  // - Sorudaki bir kelime hiçbir videoda geçmiyorsa ("abdest almak", "umreye gitmek", "rüya tabiri") yanındaki fiil ya
+  //   da genel söz tek başına getirmez.
+  // - Çok videoda geçen kelime tek başına getirmez, soruda ayırt eden başka kelime varsa ("ölümden sonra hayat").
+  //   Videosu olmayan konunun adı da ayırt edendir: "kadere iman" bütün iman videolarını dökmez.
+  const kac = aranan.map((_, q) => bulunan.filter((v) => v.puanlar[q] > 0).length);
+  const sayilan = aranan.map((_, q) => q).filter((q) => !kac.includes(0) || !yanSoz(aranan[q]));
+  const ayirtEden = sayilan.filter((q) => (kac[q] ? kac[q] <= videolar.length * YAYGIN : konuKelimesi(aranan[q])));
+  const say = (puanlar: number[]) => (ayirtEden.length ? ayirtEden : sayilan).filter((q) => puanlar[q] > 0).length;
+  const enCok = Math.max(0, ...bulunan.map((v) => say(v.puanlar)));
+  if (!enCok && !bulunan.some((v) => v.aynen)) return [];
+  // çok kelimeli soruda en iyisinden birden çok kelimesi eksik olan elenir
+  const enAz = ayirtEden.length ? Math.max(1, enCok - 1) : enCok;
+
+  // Bölümün ya da kısmın adı yazıldıysa ("yirmi birinci söz", "25. lema", "üçüncü deva") yalnız onun videoları (en uzun
+  // uyan ad); yalnız bölüm adı yazıldıysa ve videosu yoksa başka bölümün videosu gösterilmez
+  const yazilan = yazilanlar(sorgu);
+  const adi = (v: Video) => Math.max(gecenAd(yazilan, v.bolum), gecenAd(yazilan, v.kisim ?? ''));
+  const enUzunAd = Math.max(0, ...bulunan.map((v) => adi(v.video)));
+  if (!enUzunAd && yalnizBolumAdi(yazilan)) return [];
+
+  // seyrek geçen kelime ağır basar
+  const agirlik = kac.map((n) => (n ? Math.log(1 + videolar.length / n) : 0));
+  return bulunan
+    .filter((v) => (enUzunAd ? adi(v.video) === enUzunAd : v.aynen || say(v.puanlar) >= enAz))
+    .map((v) => ({ ...v, puan: v.puanlar.reduce((t, p, q) => t + p * agirlik[q], 0), eslesen: say(v.puanlar) }))
+    .sort((a, b) => Number(b.aynen) - Number(a.aynen) || b.eslesen - a.eslesen || b.puan - a.puan)
+    .map(({ video, puan, eslesen, metin, eslesmeler, yer }) => ({
+      video,
+      puan,
+      eslesen,
+      ...(metin.length ? kesitKur(metin, eslesmeler, metinler[video.id], yer) : { kesit: null, saniye: null }),
+    }));
 }

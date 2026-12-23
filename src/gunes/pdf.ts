@@ -8,6 +8,10 @@ export type { PDFDocumentProxy, PDFPageProxy };
 
 type PdfJs = typeof import('pdfjs-dist/legacy/build/pdf.mjs');
 let pdfjsSozu: Promise<PdfJs> | null = null;
+let kodInmedi = false;
+/** Okuyucunun kodu inemedi mi: Safari inemeyen kod parçasını sayfa yenilenene kadar bir daha istemez, "Yeniden dene"
+    sayfayı yeniler (adres kitabı ve sayfayı taşır) */
+export const okuyucuKoduInmedi = (): boolean => kodInmedi;
 
 function pdfjs(): Promise<PdfJs> {
   // önce eksik özellikler tamamlanır, sonra pdf.js; işçi ayrı derlenmiş bir dosyadır
@@ -19,6 +23,7 @@ function pdfjs(): Promise<PdfJs> {
     })
     .catch((e) => {
       pdfjsSozu = null;
+      kodInmedi = true;
       throw e;
     });
   return pdfjsSozu;

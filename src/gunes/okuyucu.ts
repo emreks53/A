@@ -6,7 +6,7 @@ import { videolar } from 'virtual:oku-videolar';
 import { acikSayfa, altSayfaAc } from '../oku/alt-sayfa';
 import { sureYazisi, tipografik } from '../oku/ortak';
 import { basiliSayfa, bolumBul, pdfSayfasi, sayfaninVideosu, type IcindekilerOgesi, type Kitap } from './ortak';
-import { hataNedeni, kitapYukle, pdfIcindekiler, sayfaCiz, type Cizim, type HataNedeni, type KitapYukleme, type PDFDocumentProxy, type PDFPageProxy } from './pdf';
+import { hataNedeni, kitapYukle, okuyucuKoduInmedi, pdfIcindekiler, sayfaCiz, type Cizim, type HataNedeni, type KitapYukleme, type PDFDocumentProxy, type PDFPageProxy } from './pdf';
 import { kalinanYer, yeriKaydet } from './yer';
 
 export type Tema = 'gunduz' | 'sepya' | 'gece';
@@ -246,7 +246,8 @@ export function okuyucuBaslat(gorunum: HTMLElement, s: OkuyucuSecenek): Okuyucu 
       const yeniden = el('button', 'okuyucu__yeniden', 'Yeniden dene');
       yeniden.type = 'button';
       yeniden.addEventListener('click', () => {
-        if (kitap) {
+        if (okuyucuKoduInmedi() && navigator.onLine) location.reload();
+        else if (kitap) {
           const k = kitap;
           kitap = null;
           // hiç açılamadıysa istenen sayfa (adresteki) yeniden istenir
