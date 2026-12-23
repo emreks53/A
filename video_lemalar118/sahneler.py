@@ -221,13 +221,13 @@ def sahne2():
     def kam(t):
         cx = lerp(500, 620, (t - T0) / 3.3); cy = 960; z = 1.16 - 0.15 * (t - T0) / 3.3
         u = yolculuk_u(t, 11.5, 14.6, 1.2, 1.9)
-        return lerp(cx, 360, u), lerp(cy, 980, u), lerp(z, 1.16, u)      # bitişte Ravza'nın kaidesi sağda, dış selvi solda tümüyle kadrajda
+        return lerp(cx, 360, u), lerp(cy, 980, u), lerp(z, 1.10, u)      # bitişte Ravza'nın kaidesi sağda, dış selvi solda tümüyle kadrajda; minarenin alemi güvenli alanda (y≥290)
     sh = Sahne(T0, T1, kam, 'ravza_havuz')
     gok_katmani(sh, T0, 'd2')  # minare/alemle hiç kesişmez (cakisma.py)
     # uzak çayır ve alçak uzak selviler: bahçe duvarının ardında derinlik (Ravza'nın iki yanında)
     uzk = sh.katman(3000)
     uzk.ekle(Dugum(uzak_bant('2', -700, 1900, 884, 1012, seed=12)))
-    for i, (x, h) in enumerate([(-40, 92), (30, 74), (152, 88), (1066, 92)]):      # 152: minareye ve öndeki selviye değmez
+    for i, (x, h) in enumerate([(30, 74), (152, 88), (1066, 92)], 1):      # 152: minareye ve öndeki selviye değmez; bitişte sol kenarda yarım kalan ağaç yok
         uzk.ekle(Dugum(sp_selvi(h, 20, i % 4 + 30), x=x, y=902 + (i % 3) * 5, rot=salin(1.6, 3.2, i * 0.23)))
     # güvercinler (9.2; katman Ravza'dan ve havuz duvarından önce eklenir, yani onların ardında çizilir): bahçe duvarının ardından,
     # Ravza ile sağdaki selvinin arasındaki boşluktan havalanır, selviye değmeden ucunun ~90 px üstünden sağa süzülür.
@@ -309,7 +309,7 @@ def sahne3():
             c.save(); c.translate(540, G + 4); c.scale(1.12, 1.12); c.translate(-540, -(G + 4))
         kursu_mushaf(k, 540, G + 4)
         k.c.restore(); k.g.restore()
-    ks = onbellek('r3_kursu4', lambda: parca(kursu_b, 320, 620, 760, G + 8, 2.2, (0, 0), 8))
+    ks = onbellek('r3_kursu5', lambda: parca(kursu_b, 320, 620, 760, G + 8, 2.2, (0, 0), 8))
     ana.ekle(Dugum(ks, y=28))      # duvardan bir adım önde, halının üstünde: Mushaf'ın üstü ile kırmızı kuşak arasında çini alanı kalır
     # iki yanda çini vazo + laleler (salınır)
     def vazo(k):
@@ -581,7 +581,7 @@ def sahne8():
     sh.katman(1000).ekle(Dugum(ciz=dalga_ciz))
     yakin = sira('yakin', -918, 1982, 1690, 1.0, 80, 2800)      # sağdaki caminin minaresi ilk kareden itibaren tümüyle kadrajda
     sh.katman(800).ekle(Dugum(yakin)); gul_kat[800] = sh.katman(800)
-    cicek_tarlasi(sh, [(2000, 720, 36, 94), (2170, 655, 40, 104)], -1300, 2500, seed=31)
+    cicek_tarlasi(sh, [(2000, 720, 36, 94), (2222, 655, 40, 104)], -1300, 2500, seed=31)      # çekilişte bile ön sıranın başları arkadakinin saplarına değmez
     # ---- salavat gülleri: "hadsiz bir kesretle". Her sıranın evlerinin önündeki çayırda seyrek, kaydırmalı alt sıralar; hepsi saplıdır,
     # başları duvar diplerinin altında kalır. Bir kısmı kesmede zaten açıktır (önceki sahnede ümmetin güllerinin devamı);
     # ötekiler 6 adımda bütün çayıra, ikinci dalgada göl kıyısına ve yakın kıyıya yayılır. Kadraja sonradan girenler açık gelir.

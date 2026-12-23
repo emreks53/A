@@ -203,9 +203,9 @@ def kursu_mushaf(k, cx, by):
         k.altin(ak, w=1.4)
         # sedef noktalar kemer çevresinde
         m = skia.PathMeasure(sivri_kemer(cx + ox, by - 6, 108, 136, 0.6), False, 1)
-        L = m.getLength()
-        for j in range(18):
-            pos, _ = m.getPosTan(L * (j + 0.5) / 18 * 0.72)
+        L = m.getLength() - 108                  # alt kenar hariç: sol dipten tepeye, tepeden sağ dibe
+        for j in range(19):                      # tek sayı: biri tam tepede, iki yan aynalı ve aynı yükseklikte biter
+            pos, _ = m.getPosTan(L * (j + 0.5) / 19)
             c = skia.Path(); c.addCircle(pos.fX, pos.fY, 2.2); k.doldur(c, '#F3EFE4')
     k.altin(gv, w=1.4)
     ust = yol([(x0, y0), (x1, y0), (x1, y0 + 16), (x0, y0 + 16)])
