@@ -1,0 +1,66 @@
+{
+ "satirlar": [
+  {
+   "dosya": "yazi/kunye_1.png",
+   "metin": "Risale-i Nur",
+   "boy_px": 96,
+   "png_w": 1080,
+   "png_h": 145,
+   "merkez_y": 79.4,
+   "taban_y": 104
+  },
+  {
+   "dosya": "yazi/kunye_2.png",
+   "metin": "Lem'alar",
+   "boy_px": 68,
+   "png_w": 1080,
+   "png_h": 122,
+   "merkez_y": 64.57,
+   "taban_y": 82
+  },
+  {
+   "dosya": "yazi/kunye_3.png",
+   "metin": "Yirmi Altıncı Lem'a",
+   "boy_px": 68,
+   "png_w": 1080,
+   "png_h": 122,
+   "merkez_y": 64.57,
+   "taban_y": 82
+  },
+  {
+   "dosya": "yazi/kunye_4.png",
+   "metin": "271. Sayfa",
+   "boy_px": 68,
+   "png_w": 1080,
+   "png_h": 139,
+   "merkez_y": 66.57,
+   "taban_y": 84
+  }
+ ],
+ "aciklama": "merkez_y: satırın optik merkezinin PNG içindeki y'si (taban çizgisinden (x+H)/4 em yukarıda). Ekrana koyarken PNG'nin üstü = y_merkez - merkez_y. Yatayda PNG 1080 genişlikte, mürekkep ortalı.",
+ "oneri": {
+  "y_merkezleri": [
+   905,
+   1019,
+   1105,
+   1191
+  ],
+  "merkez_aralari_px": [
+   114,
+   86,
+   86
+  ],
+  "not_": "Varsayılan: güvenli alanın alt-ortası (son satırın alt ucu < 1250). Kapanış görselinde orası kalabalıksa üst seçenek: y_merkezleri_ust. Satır aralıkları korunarak blok kaydırılır.",
+  "y_merkezleri_ust": [
+   430,
+   544,
+   630,
+   716
+  ]
+ },
+ "animasyon": {
+  "satir_suresi": 0.6,
+  "satir_arasi": 0.35,
+  "yukselme_px": 8.0
+ }
+}

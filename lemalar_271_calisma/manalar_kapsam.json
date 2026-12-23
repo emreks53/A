@@ -1,0 +1,122 @@
+[
+ {
+  "mana": "yok oluşuyla",
+  "kelimeler": "zevaliyle",
+  "giris": 1.141,
+  "okunus_sonu": 1.681
+ },
+ {
+  "mana": "hayran",
+  "kelimeler": "meftun",
+  "giris": 3.782,
+  "okunus_sonu": 4.182
+ },
+ {
+  "mana": "hasret bırakan",
+  "kelimeler": "müştak eden",
+  "giris": 4.462,
+  "okunus_sonu": 5.103
+ },
+ {
+  "mana": "unutkanlık",
+  "kelimeler": "gaflet",
+  "giris": 6.504,
+  "okunus_sonu": 6.904
+ },
+ {
+  "mana": "şikayet",
+  "kelimeler": "şekva",
+  "giris": 44.224,
+  "okunus_sonu": 44.544
+ },
+ {
+  "mana": "esef",
+  "kelimeler": "teessüf",
+  "giris": 52.268,
+  "okunus_sonu": 52.769
+ },
+ {
+  "mana": "hasretle",
+  "kelimeler": "tahassürle",
+  "giris": 52.989,
+  "okunus_sonu": 53.589
+ },
+ {
+  "mana": "kalp ehli",
+  "kelimeler": "ehl-i kalp,",
+  "giris": 57.331,
+  "okunus_sonu": 57.912
+ },
+ {
+  "mana": "huzur ehli",
+  "kelimeler": "ehl-i huzur",
+  "giris": 58.512,
+  "okunus_sonu": 59.132
+ },
+ {
+  "mana": "hayırlı işlere",
+  "kelimeler": "hayrata",
+  "giris": 65.296,
+  "okunus_sonu": 65.776
+ },
+ {
+  "mana": "ahiret ticaretine",
+  "kelimeler": "ticaret-i uhreviyeye",
+  "giris": 66.196,
+  "okunus_sonu": 67.317
+ },
+ {
+  "mana": "ticaret vesilesi",
+  "kelimeler": "vesile-i ticaret",
+  "giris": 69.678,
+  "okunus_sonu": 70.638
+ },
+ {
+  "mana": "hayırlı işlerin aracıdır",
+  "kelimeler": "vasıta-i hayrattır.",
+  "giris": 72.66,
+  "okunus_sonu": 73.74
+ },
+ {
+  "mana": "dinî vazifesini",
+  "kelimeler": "vazife-i diniyesini",
+  "giris": 76.302,
+  "okunus_sonu": 77.302
+ },
+ {
+  "mana": "kötüye kullanmayanlara",
+  "kelimeler": "sû-i istimal etmeyenlere",
+  "giris": 77.662,
+  "okunus_sonu": 78.983
+ },
+ {
+  "mana": "Allah'ın nimetidir",
+  "kelimeler": "nimet-i İlahiyedir.",
+  "giris": 81.024,
+  "okunus_sonu": 82.025
+ },
+ {
+  "mana": "doğruluk",
+  "kelimeler": "istikamet,",
+  "giris": 84.046,
+  "okunus_sonu": 84.726
+ },
+ {
+  "mana": "sonsuz mutluluğunu",
+  "kelimeler": "saadet-i ebediyesini",
+  "giris": 91.41,
+  "okunus_sonu": 92.49
+ },
+ {
+  "mana": "ahiret hayatını",
+  "kelimeler": "hayat-ı uhreviyesini",
+  "giris": 93.131,
+  "okunus_sonu": 94.171
+ },
+ {
+  "mana": "dünya hayatını",
+  "kelimeler": "hayat-ı dünyeviyesini",
+  "giris": 95.732,
+  "okunus_sonu": 96.753
+ }
+]
