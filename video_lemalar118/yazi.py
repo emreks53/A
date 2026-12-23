@@ -10,9 +10,26 @@ Y_ORTA = 1210          # mana bloğunun alt satır orta hizası (karenin %63'ü)
 MAKS_EN = 700
 YUKARI_EM = 0.16
 
+# yazı tipinin varsayılan rakamları eski stil ('118' küçük ekranda 'ıı8' gibi okunuyor): OpenType 'lnum' karşılıkları (tam boy rakam) kullanılır
+TAM_RAKAM = {197: 207, 198: 208, 199: 209, 200: 210, 201: 211, 202: 212, 203: 213, 204: 214, 205: 215, 206: 216}
+
+def _glifler(font, w):
+    return [TAM_RAKAM.get(g, g) for g in font.textToGlyphs(w)]
+
+def _gen(font, w):
+    return sum(font.getWidths(_glifler(font, w))) if any(c.isdigit() for c in w) else font.measureText(w)
+
+def _yaz(cv, w, x, y, font, paint):
+    if not any(c.isdigit() for c in w):
+        cv.drawString(w, x, y, font, paint); return
+    gl = _glifler(font, w); xs = [0.0]
+    for g in font.getWidths(gl)[:-1]: xs.append(xs[-1] + g)
+    b = skia.TextBlobBuilder(); b.allocRunPosH(font, gl, xs, 0)
+    cv.drawTextBlob(b.make(), x, y, paint)
+
 def _kelimeler_genislik(font, kelimeler):
     bos = font.measureText(' ')
-    return sum(font.measureText(w) for w in kelimeler) + bos * (len(kelimeler) - 1)
+    return sum(_gen(font, w) for w in kelimeler) + bos * (len(kelimeler) - 1)
 
 def satirla(font, metin):
     k = metin.split()
@@ -44,8 +61,8 @@ def metin_resmi(metin, yukari=(), boy=BOY, satir_aralik=1.12, renk=FILDISI):
             x = Wr / 2 - gen / 2
             for w in sat:
                 yy = y - (boy * YUKARI_EM if w in yukari else 0)
-                cv.drawString(w, x, yy, font, paint)
-                x += font.measureText(w) + bos
+                _yaz(cv, w, x, yy, font, paint)
+                x += _gen(font, w) + bos
     # geniş gölge (15–20 px bulanık, ~%65), sıkı gölge (2–3 px, ~%80)
     genis = skia.Paint(AntiAlias=True, Color=skia.Color(0, 0, 0, int(255 * 0.68)),
                        ImageFilter=skia.ImageFilters.Blur(8.5, 8.5))
