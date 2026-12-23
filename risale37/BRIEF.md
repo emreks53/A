@@ -229,3 +229,34 @@ tuval boyutuna göre yapılıyor (global W,H değil). D ve F1'in yerel dblit kop
 
 **C) Kesme sürekliliği (tam video denetimi bunlara bakacak):** aynı kişi (oran, kıyafet, renk), ışığın saate göre mantıklı
 ilerleyişi (şafak → gün → akşam → gece → ...), kesmede kamera hızının sıçramaması, mana bandının kesmenin iki yanında sakin olması.
+
+## 4. TUR — BİTİRME (2026-12-23; çelişirse bu bölüm geçerli)
+
+**Durum:** D ve E bitti (dokunma). A yarım (çiziciler ve figür hazır, `build()` yok). B eski sürüm, hiç düzeltilmedi. C, F2, G büyük ölçüde yeniden
+yazıldı, son düzeltme ve doğrulama eksik. F1 bitti ama hâlâ ESKİ figürü kullanıyor. Denetçi bulguları (JSON): `/tmp/claude-0/s/278644516734/scratchpad/reviews/review_<KOD>.json`.
+
+**A) Çalışma disiplini (önceki iki tur kullanım sınırına takılıp yarım kaldı):**
+- Önce BİTİR, sonra cilala. Her kayıtta modül çalışır durumda olsun (`python3 -c "import shots.shot_<kod> as m; m.build()"`). Büyük yeniden yazımı
+  scratchpad'de yap, çalışınca `cp` ile yerine koy.
+- `notlar/<kod>.md` dosyasına her aşamada 3–8 satır yaz: ne bitti, ne kaldı, nerede. Oturum kesilirse sonraki ajan oradan sürer.
+- Bağlamı koru: SKILL_risale.md'nin tamamını okuma (kurallar bu dosyada özetli; gerekirse grep ile tek bölüm). Kareleri küçültülmüş yan yana
+  montajla incele (4 kare × 540 px tek PNG), tam boy yalnız kırpıntı. Aynı şeyi iki kez ölçme. Hedef: ~120 araç çağrısından az.
+- Zaten iyi olanı yeniden tasarlama; bulguyu kapat, ölç, geç.
+
+**B) Figür:** `figure.py`'de diz çökmüş oturuşun ayakları yenilendi: yere yatık iki çıplak ayak, parmaklar geride, topuk cübbenin altında
+(`figure.sole_poly('near'|'far')`, `figure.sit_poly()`); eski yumurta biçimli tabanlar gitti. Kendi figür önbelleğini sil (c_fig2_*, f2_cfig_*, g_fig2_* silindi,
+kendiliğinden yeniden üretilir). Sol uç ~8 birim daha geride: sol güvenli kenarı kontrol et.
+
+**C) Göğüs ışığı (F1, F2, G ORTAK):** kanonik tanım `shots/shot_f2.py` içindeki `_heart_glow` (dolu, yumuşak krem çekirdek + seyrek düşük kontrastlı krem/şeftali
+tane), `HEART=(111, 84)`, `HEART_FIG_H=438`; çizim sırası gövde → ışık → yakın kol. Sert beyaz benek, yıldız, sim tozu gibi okunmayacak; sıcak krem bir ışıltı.
+F1 bunu birebir kopyalar; G aynı ışıkla başlar, "muhabbet"te sıcak güle döner.
+
+**D) Ön plan öbekleri:** ot, çalı ve çiçek sprite'larının tabanı DÜZ KESİK bitmez (F2 ve G'de alt bölümde yatay kesik kenarlar görünüyor, eski grass_img de öyle).
+Taban zemine karışır: bıçaklar farklı yükseklikte başlar, en alt %15–20 zemin rengine taneli geçişle erir ya da kadrajın altına taşar.
+
+**E) Aynı yer, aynı nesne (A–B–C):** ağaç, sepet, seccade, gök ve sabah ışığı üç planda aynı yerdir. A'nın çizicileri (tree_build + LT_*, _basket, _seccade, _sky,
+_far/_mid, _hedge) ortak tasarımdır; B bunların yerel kopyasını kullanır. C'nin tacındaki rüzgârla açılan sıcak ışık öbekleri (LitWave) üçünde de olabilir.
+
+**F) Bitti sayma koşulu:** check_events temiz; `render.py seg T0 T1 previews/<kod>_prev.mp4 0.5` + `tools/dinamiklik_olc.py` kapıyı geçiyor (yerel ≥%4.5; C ve F2 ≥%3.5);
+delik testi (parlak macenta zeminle hiçbir karede kadraj içinde boşluk/kenar çizgisi yok, üst ve alt satırlar dahil); olay anları, mana girişleri ve kesmenin iki yanı
+gözle incelendi; edep pencereleri temiz; mana bandı sakin; `notlar/<kod>.md` güncel.

@@ -15,6 +15,25 @@ SHOULDER = (84, 52)          # gövde yerel koordinatında omuz pivotu
 ELBOW = (30, 14 + UARM_L)    # üst kol yerelinde dirsek (ön kol pivotu)
 WRIST = (31, 10 + FARM_L)    # ön kol yerelinde el çapası
 
+SOLE_OFF = {'near': (6.0, 0.0), 'far': (-1.0, -6.5)}      # sitbody yerelinde ayakların kayması
+def sole_poly(side='near'):
+    """diz çökmüş oturuşta arkadaki çıplak ayak (sitbody yereli, birim): yere yatık ayak, parmaklar solda"""
+    dx, dy = SOLE_OFF[side]
+    p = path([((60, 268), (52, 262.5), (41, 264.5), (28, 271.5)), ((28, 271.5), (20, 274), (10, 275), (6, 280)),
+              ((6, 280), (3.5, 284.5), (5, 290), (12, 291)), ((12, 291), (25, 292), (38, 290.5), (48, 281)), ((48, 281), (60, 268))])
+    return [(x + dx, y + dy) for x, y in p]
+
+def sit_poly():
+    """diz çökmüş oturuşta cübbenin dış hattı (sitbody yereli, birim)"""
+    return path([((60, 18), (84, 10), (104, 12), (116, 24)),
+                ((116, 24), (127, 44), (132, 70), (129.5, 96)),
+                ((129.5, 96), (127, 120), (126, 140), (128, 160)),
+                ((128, 160), (150, 186), (200, 200), (232, 222)),   # kucak -> diz
+                ((232, 222), (250, 236), (252, 262), (236, 272)),   # diz önü
+                ((236, 272), (180, 286), (90, 288), (40, 278)),     # oturak alt
+                ((40, 278), (26, 262), (34, 220), (42, 180)),
+                ((42, 180), (46, 140), (44, 104), (44, 104)), ((44, 104), (40, 80), (44, 42), (60, 18))])
+
 def _mix(a, b, k):
     a = C[a] if isinstance(a, str) else a; b = C[b] if isinstance(b, str) else b
     return a * (1 - k) + b * k
@@ -85,25 +104,20 @@ def build_parts(k=1.0, rim=None):
     P_['body'] = (done(s, 'cloth', 2.6, 0.7, 22), (85 * k, 30 * k))
     # --- oturuş gövdesi (diz çökmüş, profil): yerel 270x300, boyun (85,30) çapa; kuşak ayaktakiyle aynı yükseklikte
     s = sheet(270, 300)
-    sit = path([((60, 18), (84, 10), (104, 12), (116, 24)),
-                ((116, 24), (127, 44), (132, 70), (129.5, 96)),
-                ((129.5, 96), (127, 120), (126, 140), (128, 160)),
-                ((128, 160), (150, 186), (200, 200), (232, 222)),   # kucak -> diz
-                ((232, 222), (250, 236), (252, 262), (236, 272)),   # diz önü
-                ((236, 272), (180, 286), (90, 288), (40, 278)),     # oturak alt
-                ((40, 278), (26, 262), (34, 220), (42, 180)),
-                ((42, 180), (46, 140), (44, 104), (44, 104)), ((44, 104), (40, 80), (44, 42), (60, 18))])
+    # çıplak ayaklar arkada (diz çökmüş oturuş): ayak yere yatık, parmaklar geriye; topuk cübbenin altında kalır. Uzak ayak koyu tonda.
+    for pts_, sk_, sk2_, sd_ in ((sole_poly('far'), 'skin2', 'wood', 31), (sole_poly('near'), 'skin', 'skin2', 40)):
+        a_ = s.shape(_K(poly(pts_), k), sk_, sh=sk2_, hi='peach' if sk_ == 'skin' else None, sh_rng=(0.4, 1.0), seed=sd_, tk=dict(r=8 * k))
+        dx_, dy_ = SOLE_OFF['near' if sk_ == 'skin' else 'far']
+        for (x_, y0_, y1_) in ((17.5, 277.5, 284.5), (22.0, 276.0, 281.5)):       # iki parmak arası: kısa, yumuşak çizgi
+            s.shape(_K(poly(path([((x_ + dx_, y0_ + dy_), (x_ + dx_ - 1.6, (y0_ + y1_) / 2 + dy_), (x_ + dx_ - 1.2, y1_ + dy_)),
+                                  ((x_ + dx_ - 1.2, y1_ + dy_), (x_ + dx_ + 0.2, (y0_ + y1_) / 2 + dy_), (x_ + dx_ + 0.9, y0_ + dy_))])), k),
+                    sk2_, tone=None, clip=a_)
+    sit = sit_poly()
     A = s.shape(_K(poly(sit), k), 'robe', sh='robe2', sh2='deep', hi='lav', seed=9, tk=dict(r=30 * k), sh_rng=(0.3, 0.9))
     s.shape(_K(poly(path([((111, 25), (118, 48), (121, 82), (119.5, 122)), ((119.5, 122), (116.8, 122)),
                           ((116.8, 122), (118, 84), (115, 50), (108.5, 27))])), k), 'robe2', tone=None)
     s.shape(_K(poly([(40, 122), (132, 118), (132, 131.5), (40, 135.5)]), k), 'teal',
             tone=lambda A_, x, y: tone_lin(A_.shape[0], A_.shape[1], (A_.shape[1], 0), (0, 0)) * 0.8 + 0.2, sh='petrol', seed=10, clip=A)
-    # çıplak ayak tabanları arkada (diz çökmüş oturuş): iki taban, topuk ve parmak yönü okunur
-    for (dx_, sk_) in ((0, 'skin2'), (9, 'skin')):
-        s.shape(_K(poly(path([((20 + dx_, 286), (14 + dx_, 276), (18 + dx_, 264), (30 + dx_, 262)),
-                              ((30 + dx_, 262), (42 + dx_, 262), (54 + dx_, 270), (56 + dx_, 282)),
-                              ((56 + dx_, 282), (50 + dx_, 290), (30 + dx_, 291), (20 + dx_, 286))])), k),
-                sk_, sh='wood' if sk_ == 'skin2' else 'skin2', sh_rng=(0.4, 1.0), seed=31 + dx_, tk=dict(r=5 * k))
     P_['sitbody'] = (done(s, 'cloth', 2.6, 0.7, 27), (85 * k, 30 * k))
     for nm, base, sh in (('near', 'robe', 'robe2'), ('far', 'robe2', 'deep')):
         hi = 'lav' if nm == 'near' else None

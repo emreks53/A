@@ -189,10 +189,6 @@ L_UP, L_FORE = FIG.UARM_L, FIG.FARM_L            # 62, 50 (kanonik)
 SIT_ANC = (85.0, 288.0)                           # sitbody yerelinde kök (diz-kalça tabanı); figure.py: boyun (85,30), body_y -258
 TP = (86.0, 120.0)                                # gövdenin dönme merkezi (sitbody yerelinde; kuşak üst kenarının ortası)
 BELT = [(40, 122), (132, 118), (132, 131.5), (40, 135.5)]      # figure.py sitbody kuşağı (yalnız maske için)
-def _sole(dx_):                                   # figure.py sitbody ayak tabanı (yalnız maske için)
-    return path([((20 + dx_, 286), (14 + dx_, 276), (18 + dx_, 264), (30 + dx_, 262)),
-                 ((30 + dx_, 262), (42 + dx_, 262), (54 + dx_, 270), (56 + dx_, 282)),
-                 ((56 + dx_, 282), (50 + dx_, 290), (30 + dx_, 291), (20 + dx_, 286))])
 _BEARD = path([((56, 49), (59, 48), (62, 48), (64.5, 49)), ((64.5, 49), (64, 58), (64.5, 66), (66.5, 73)),
                ((66.5, 73), (70, 80), (76, 85), (82, 87.5)), ((82, 87.5), (86, 89.5), (91, 89.5), (94.5, 91)),
                ((94.5, 91), (97.5, 97), (96.5, 105), (89.5, 111)), ((89.5, 111), (81, 116.5), (68, 116.5), (58, 111.5)),
@@ -208,11 +204,13 @@ def _day_parts(k=KF):
     full, _ = _arr(CP['sitbody'][0]), CP['sitbody'][1]
     h, w = full.shape[:2]
     P_['belt_mask'] = mask_from(K(poly(BELT), k), h, w)
-    P_['feet_mask'] = mask_from(K(many(poly(_sole(0)), poly(_sole(9))), k), h, w)
-    s9 = mask_from(K(poly(_sole(9)), k), h, w); s0 = mask_from(K(poly(_sole(0)), k), h, w)
-    P_['sole_back'] = np.clip(s0 - s9, 0, 1)                                        # arkadaki tabanın görünen hilali
+    s9 = mask_from(K(poly(FIG.sole_poly('near')), k), h, w); s0 = mask_from(K(poly(FIG.sole_poly('far')), k), h, w)
+    out = 1 - mask_from(K(poly(FIG.sit_poly()), k), h, w)                          # topuklar cübbenin altında (cübbe üstte çizilir)
+    s9 = s9 * out; s0 = s0 * out
+    P_['feet_mask'] = np.maximum(s9, s0)
+    P_['sole_back'] = np.clip(s0 - s9, 0, 1)                                        # uzak ayağın görünen kısmı
     rim9 = np.clip(cv2.dilate(s9, np.ones((int(2.2 * k) | 1,) * 2, np.uint8)) - s9, 0, 1)
-    P_['sole_seam'] = rim9 * s0                                                     # iki taban arasındaki temas çizgisi
+    P_['sole_seam'] = rim9 * s0                                                     # iki ayak arasındaki temas çizgisi
     P_['beard_mask'] = mask_from(K(poly(_BEARD), k), *P_['head'][0].shape[:2])
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32) / k
     belt_top = 122.0 - 4.0 * (xx - 40.0) / 92.0
