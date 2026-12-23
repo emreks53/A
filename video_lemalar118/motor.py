@@ -7,6 +7,10 @@ F = 1000.0  # odak; ana düzlem derinliği
 
 SAMP = skia.SamplingOptions(skia.FilterMode.kLinear, skia.MipmapMode.kLinear)
 
+# ses_veri.py için: sahne kurulurken açılan her gül ve uçan her kuş buraya yazılır (ses, çizilen harekete bu kayıttan bağlanır)
+SES_KAYIT = []
+def ses_kayit(**kw): SES_KAYIT.append(kw)
+
 # ---------------------------------------------------------------- sprite
 class Sprite:
     """arr: RGBA unpremul; res: authored px başına piksel; (ox,oy): dizinin sol üstünün authored koordinatı;
@@ -147,6 +151,27 @@ class Dugum:
             c.ciz(cv, t, a)
         if fig: MASKE_FILTRE[1] -= 1
         cv.restore()
+
+class Orgu(Dugum):
+    """sprite'ı üçgen ızgarayla büken düğüm (kumaş, dirsek, nefes, kanat). bukme(X, Y, t) -> (X', Y'): sprite'ın çizim koordinatında
+    (pivot çıkarılmadan) numpy dizileri. Doku kareden kareye aynı kalır, yalnız köşeler yer değiştirir."""
+    def __init__(self, sp, bukme, nx=8, ny=26, **kw):
+        super().__init__(None, **kw); self.osp = sp; self.bukme = bukme
+        self.X, self.Y = np.meshgrid(np.linspace(sp.ox, sp.ox + sp.w, nx + 1), np.linspace(sp.oy, sp.oy + sp.h, ny + 1))
+        self.tex = [skia.Point(float((x - sp.ox) * sp.res), float((y - sp.oy) * sp.res)) for x, y in zip(self.X.ravel(), self.Y.ravel())]
+        self.idx = [k for j in range(ny) for i in range(nx) for k in (lambda p, q: (p, p + 1, q, p + 1, q + 1, q))(j * (nx + 1) + i, (j + 1) * (nx + 1) + i)]
+        self.golgeleyici = None; self.ciz_fn = self._ciz
+    def _ciz(self, cv, t, a):
+        if self.golgeleyici is None: self.golgeleyici = self.osp.img.makeShader(skia.TileMode.kDecal, skia.TileMode.kDecal, SAMP)
+        X2, Y2 = self.bukme(self.X, self.Y, t); px, py = self.osp.pivot
+        pos = [skia.Point(float(u - px), float(v - py)) for u, v in zip(np.ravel(X2), np.ravel(Y2))]
+        p = skia.Paint(AntiAlias=True, Shader=self.golgeleyici)
+        if a < 0.999: p.setAlphaf(a)
+        cv.drawVertices(skia.Vertices(skia.Vertices.kTriangles_VertexMode, pos, self.tex, None, self.idx), p)
+
+def rampa(a, b, y):
+    """a→b arası 0→1 yumuşak geçiş (numpy dizileri için)"""
+    u = np.clip((y - a) / (b - a), 0, 1); return u * u * (3 - 2 * u)
 
 # ---------------------------------------------------------------- sahne ve kamera
 class Sahne:

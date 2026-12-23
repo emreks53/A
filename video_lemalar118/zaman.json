@@ -68,12 +68,6 @@
    "ana": false
   },
   {
-   "t": 0.4,
-   "tur": "guvercin",
-   "ack": "güvercinler",
-   "ana": true
-  },
-  {
    "t": 1.6,
    "tur": "yolculuk",
    "ack": "kamera kapıya yolculuk",
@@ -118,13 +112,13 @@
   {
    "t": 18.6,
    "tur": "kesme",
-   "ack": "güllü yolda yürüyüş",
+   "ack": "güllü yolda yürüyüş: kamera adamla kayar, uzakta Ravza",
    "ana": true
   },
   {
-   "t": 19.0,
-   "tur": "yolculuk",
-   "ack": "kamera adamla kayar; uzakta Ravza",
+   "t": 20.5,
+   "tur": "gul",
+   "ack": "\"sünnetidir\": adamın önündeki yol 3 adımda güllenir",
    "ana": true
   },
   {
@@ -146,15 +140,9 @@
    "ana": true
   },
   {
-   "t": 28.4,
-   "tur": "kayma",
-   "ack": "kamera yola kayar",
-   "ana": false
-  },
-  {
    "t": 29.1,
    "tur": "gul",
-   "ack": "güller 2 adım",
+   "ack": "\"Evet\": ikinci gül",
    "ana": true
   },
   {
@@ -164,28 +152,28 @@
    "ana": false
   },
   {
+   "t": 30.6,
+   "tur": "gul",
+   "ack": "\"rahmettir\": üçüncü gül",
+   "ana": true
+  },
+  {
    "t": 33.7,
    "tur": "yolculuk",
-   "ack": "kamera yol boyunca Ravza'ya; yolda iki gül açar",
+   "ack": "kamera güllerin önünden Ravza'nın yoluna varır",
    "ana": true
+  },
+  {
+   "t": 34.47,
+   "tur": "gul",
+   "ack": "yolculuğun içinde iki gül açar (ikincisi \"salavat\"ta)",
+   "ana": false
   },
   {
    "t": 39.6,
    "tur": "kesme",
-   "ack": "adama yakın plan; uzakta Ravza",
+   "ack": "adama yakın plan; önünde Ravza",
    "ana": true
-  },
-  {
-   "t": 40.3,
-   "tur": "guvercin",
-   "ack": "güvercinler Ravza'nın üstünden",
-   "ana": true
-  },
-  {
-   "t": 40.8,
-   "tur": "itis",
-   "ack": "kamera itişi",
-   "ana": false
   },
   {
    "t": 41.3,
@@ -196,13 +184,7 @@
   {
    "t": 41.9,
    "tur": "gul",
-   "ack": "yanında gül açar",
-   "ana": true
-  },
-  {
-   "t": 43.9,
-   "tur": "kayma",
-   "ack": "kamera yola kayar",
+   "ack": "önünde iri bir gül açar",
    "ana": true
   },
   {
@@ -218,28 +200,28 @@
    "ana": true
   },
   {
-   "t": 52.0,
+   "t": 52.4,
    "tur": "gul",
-   "ack": "aralarında güller 4 adım",
+   "ack": "ortadaki yolda güller 4 adımda Ravza'ya varır",
    "ana": true
   },
   {
    "t": 54.1,
    "tur": "kesme",
-   "ack": "diyar diyar şehirler ve göl",
+   "ack": "diyar diyar tepeler, köyler ve göl",
    "ana": true
   },
   {
    "t": 55.8,
    "tur": "gul",
-   "ack": "evlerin önündeki bütün çayırda güller, 6 adım",
+   "ack": "gül tarlaları Ravza'dan dışa doğru açılır, 6 adım",
    "ana": true
   },
   {
-   "t": 58.0,
+   "t": 57.2,
    "tur": "yolculuk",
-   "ack": "geri çekiliş",
-   "ana": true
+   "ack": "geri çekiliş: diyarlar genişler",
+   "ana": false
   },
   {
    "t": 61.5,
@@ -250,8 +232,8 @@
   {
    "t": 63.9,
    "tur": "gul",
-   "ack": "son güller",
-   "ana": false
+   "ack": "\"parlak bir surette ispat eder\": en dıştaki halka da güllenir, 3 adım",
+   "ana": true
   },
   {
    "t": 65.9,
@@ -278,16 +260,10 @@
    "ana": true
   },
   {
-   "t": 75.3,
-   "tur": "anahtar",
-   "ack": "altın anahtar belirir",
-   "ana": true
-  },
-  {
-   "t": 75.45,
+   "t": 75.4,
    "tur": "kol",
-   "ack": "anahtar kilide uzanır",
-   "ana": false
+   "ack": "elindeki altın anahtarı kilide kaldırır",
+   "ana": true
   },
   {
    "t": 78.33,
@@ -308,7 +284,7 @@
    "ana": false
   },
   {
-   "t": 81.0,
+   "t": 80.9,
    "tur": "kapi",
    "ack": "kapı açılır: güllü bahçe ve Yeşil Kubbe",
    "ana": true

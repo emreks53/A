@@ -5,6 +5,7 @@
 # arasından, karede az bulut olan anlarda görünen ve öbür bulutlardan uzak duranı seçilir. Her bulut iki biçimde (aslı ve yatay
 # aynası) denenir: en yakın komşusuyla aynı biçimde olan ve bir başkasının tam üstünde/altında asılı duran aday puan kaybeder.
 # Üç kurdele aynı çapraz çizgide eşit aralıkla basamak gibi dizilmez (merdiven() cezası): örnek görselde dağınık dururlar.
+# Kapının (ağacın, kubbenin) ardında TÜMÜYLE gizlenen kurdele engelsiz sayılır; yarım gizlenen yalnız kameranın hızlı anında (HIZLI) olabilir.
 # kullanım: python3 bulut_yerlestir.py [dünya ...] [--kus N] [--deneme]   (dünyalar: k1 k9 k10 k11 d2 d4 d5 d6 d7 d8)
 # Dünyalar ayrı süreçlerde aynı anda yerleştirilir; --deneme sonucu yalnız yazdırır (bulutlar.json değişmez).
 import sys, json, os, math, numpy as np, skia, cv2
@@ -24,6 +25,8 @@ UST = 36             # insan figürünün üstünde ek boşluk (maske pikseli; t
 KAPI_GEN = {1: 16, 9: 20, 10: 20, 11: 20}      # kapı sahnelerinde mazgal ve kornişe pay (tam boyda ~65–80 px): kurdelenin ucu kapıya kanca gibi takılmasın
 NESNE_UST = 15       # d dünyalarında alemin, minarenin ve ağaç tepesinin üstünde ek boşluk (tam boyda ~60 px; GEN ile ~90 px)
 ADIM = 0.1
+MERDIVEN = 2.4       # üç kurdelenin bir çizgiye dizilmesinin cezası (bir bulutun getirisi en çok 1)
+HIZLI = {1: (2.4, 4.7), 9: (71.4, 72.1)}      # kamera yolculuğunun hızlı bölümü: kapı kurdelenin önünden süpürerek geçer; değme yalnız bu aralıkta serbest
 def agirlik(n, tavan):
     """karede zaten n bulut varken bir tane daha görünmesinin değeri (tavan: gök alanına göre en çok bulut)"""
     return [1.0, 1.0, 0.85, 0.7, 0.55][n] if n < tavan else -0.8 * (n - tavan + 1)
@@ -71,9 +74,10 @@ def _maske(arg):
         el = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
         m = cv2.dilate(ms[0], el(KAPI_GEN.get(i, GEN)))
         if i in (2, 4, 5, 6, 7, 8): m = cv2.dilate(m, np.ones((NESNE_UST + 1, 1), np.uint8), anchor=(0, 0))      # yukarı doğru (kapı sahnelerinde gök dar, orada yok)
+        if HIZLI.get(i, (9e9, 0))[0] <= t <= HIZLI.get(i, (9e9, 0))[1]: m[:] = 0
         # insan figürü: kurdele başın üstünde asılı durmasın (gölgelik / bulut motifi gibi okunmasın)
         m |= cv2.dilate(cv2.dilate(ms[1], el(GEN)), np.ones((UST + 1, 1), np.uint8), anchor=(0, 0))
-        out.append(np.stack([m, cv2.dilate(ms[2], el(KUS_GEN))]))   # [engel, kuş]
+        out.append(np.stack([m, cv2.dilate(ms[2], el(KUS_GEN)), ms[0]]))   # [engel, kuş, örten (genişletilmemiş)]
     return np.array(out)
 
 def kareler(sahneler):
@@ -90,7 +94,7 @@ def kareler(sahneler):
         sh = S.SAHNELER[i - 1]()
         for t in ts:
             bilgi.append((i, t, sh.t0, sh.matris(5000, t)))
-    return bilgi, MK[:, 0], MK[:, 1]
+    return bilgi, MK[:, 0], MK[:, 1], MK[:, 2]
 
 def sablon(sp, s):
     a = sp.arr[..., 3].astype(np.float32) / 255
@@ -101,7 +105,7 @@ def yerlestir(ad):
     seed, liste = S.bulut_listesi(ad)
     liste = [tuple(b[:5]) for b in S.BULUT_VARSAYILAN[ad][1]]
     oz = dunya.bulut_ozellik(liste, seed)
-    bilgi, M, K = kareler(DUNYALAR[ad])
+    bilgi, M, K, ORT = kareler(DUNYALAR[ad])
     nF = len(bilgi)
     tavan = TAVAN.get(ad) or int(np.clip(round((1 - M.mean()) / 0.065), 1, 5))   # örnek görselde karede ~5 bulut kurdelesi var
     gunluk = [f'{ad}: {nF} kare, engel oranı %{M.mean() * 100:.1f}, karede en çok {tavan} bulut']
@@ -134,7 +138,8 @@ def yerlestir(ad):
                 okx = (ix >= 0) & (ix < kor.shape[1]); oky = (iy >= 0) & (iy < kor.shape[0])
                 ixc = np.clip(ix, 0, kor.shape[1] - 1); iyc = np.clip(iy, 0, kor.shape[0] - 1)
                 k = kor[iyc[:, None], ixc[None, :]] * (oky[:, None] & okx[None, :])
-                cak += k
+                gizli = cv2.matchTemplate(np.pad(ORT[f].astype(np.float32), P), tp, cv2.TM_CCORR)[iyc[:, None], ixc[None, :]] * (oky[:, None] & okx[None, :]) > 0.985 * tp.sum()
+                cak += np.where(gizli, 0, k)
                 if K[f].any():                   # kuş kurdelenin önünden en çok KUS_PAY kare geçebilir
                     kk = cv2.matchTemplate(np.pad(K[f].astype(np.float32), P), tp, cv2.TM_CCORR)
                     kus += (kk[iyc[:, None], ixc[None, :]] * (oky[:, None] & okx[None, :])) > 0.5
@@ -142,7 +147,7 @@ def yerlestir(ad):
                 kism = (np.minimum(sx + tw, MW) - np.maximum(sx, 0)) / tw
                 vx = kism > 0.6
                 vy = (sy >= 0) & (sy + th <= MH)
-                g = vy[:, None] & vx[None, :]
+                g = vy[:, None] & vx[None, :] & ~gizli
                 gor += g
                 # öbür bulutlara uzaklık (tam boy px)
                 cxs = (sx + tw / 2) / SC; cys = (sy + th / 2) / SC
@@ -157,13 +162,14 @@ def yerlestir(ad):
                         # tam üst üste asılı durmasın: merkezler en az yarım kurdele boyu kaymış olsun
                         ust_ |= (dy < 360) & (dx < 0.5 * max(bw * s, mw))
                     yay = np.where(sira_, -1.0, np.clip(d / 420, 0, 1)) * np.where(bicim, 0.75, 1.0)
-                    if len(merkezler[f]) >= 2: puan -= 1.1 * g * merdiven(cxs, cys, merkezler[f])
+                    if len(merkezler[f]) >= 2: puan -= MERDIVEN * g * merdiven(cxs, cys, merkezler[f])
                 else:
                     yay = 1.0; ust_ = np.zeros((len(ys), len(xs)), bool)
                 ag = agirlik(int(say[f]), tavan)
                 puan += g * np.where(ust_, -0.8, (ag * (0.3 + 0.7 * yay) if ag > 0 else ag))
                 # kenarda yarım kalan kurdele (yalnız kıvrımı görünen) hafif cezalı
-                puan -= 0.45 * (vy[:, None] & ((kism > 0.02) & (kism <= 0.6))[None, :])
+                puan -= 0.45 * (vy[:, None] & ((kism > 0.02) & (kism <= 0.6))[None, :] & ~gizli)
+                if f == 0: puan -= 0.12 * nF * (((sy + th > 0) & (sy + th * 0.5 < 0))[:, None] | ((sy < 0) & (sy + th > 0))[:, None] | ((kism > 0.02) & (kism < 0.98))[None, :])      # sahnenin ilk karesinde kesik kurdele olmasın
             gecerli = (cak < 0.5) & (kus <= KUS_PAY) & (gor > 0) & (puan > 0.05 * nF)
             if not gecerli.any(): continue
             p = np.where(gecerli, puan * (1 - 0.15 * (ys < 215))[:, None], -1)

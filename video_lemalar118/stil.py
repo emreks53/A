@@ -84,6 +84,12 @@ def serit(pts, w0, uc=0.15, w_fn=None):
     poly = list(map(tuple, L)) + list(map(tuple, R[::-1]))
     return yumusak_yol(poly, True, 0.4)
 
+KUT_UC = lambda t: np.clip(np.minimum(t, 1 - t) / 0.11, 0.0, 1.0) ** 0.6 + 0.02      # küt, yuvarlak uçlu vuruş kalınlığı
+
+def isik_tonu(u, kars=0.46):
+    """silindir/kubbe ışığı, u=-1..1 (sol..sağ): solda koyu, sağ omuzda en açık, kenarda yine hafif koyu"""
+    return -0.60 * kars + kars * float(np.interp(u, [-1, -0.55, 0.0, 0.42, 0.78, 1], [0.0, 0.30, 0.62, 1.0, 0.80, 0.52]))
+
 # ---------------------------------------------------------------- katman (tuval)
 class Katman:
     """Bir öğe çizim tuvali. res: authored piksel başına görüntü pikseli.
@@ -163,27 +169,51 @@ class Katman:
             self.c.drawPath(sp, p)
         self.c.restore()
 
-    # --- beyazlar: dört sıcak-soğuk beyazla vuruş
-    def beyaz_boya(self, path, yon='yatay', vurus_w=7, golge=None):
-        whites = [C('#F7F5EE'), C('#F3EFE6'), C('#F4F6F7'), C('#EEEBE3')]
-        self.doldur(path, whites[0])
-        b = path.computeTightBounds(); x0, y0, x1, y1 = b.left(), b.top(), b.right(), b.bottom()
-        A = (x1 - x0) * (y1 - y0); r = self.rng
-        n = int(A / (vurus_w * vurus_w * 5) * 2.0) + 3
+    # --- beyazlar: uzun, yarı saydam, yakın tonlu krem ve gri vuruşlar (çizik çizik durmaz); golge: soldan sağa hacim
+    def beyaz_boya(self, path, yon='yatay', vurus_w=7, golge=None, guc=1.0):
+        self.doldur(path, '#F6F4ED')
+        b = path.computeTightBounds(); x0, y0, x1, y1 = b.left(), b.top(), b.right(), b.bottom(); r = self.rng
+        w = max(0.9, vurus_w * 1.35); boyut = (x1 - x0) if yon == 'yatay' else (y1 - y0)
+        L = min(14 * w, 1.1 * boyut)
+        n = int((x1 - x0) * (y1 - y0) / max(1e-6, w * L) * 1.5) + 3
+        a0 = 0 if yon == 'yatay' else math.pi / 2
         self.c.save(); self.c.clipPath(path, skia.ClipOp.kIntersect, True)
-        for k in range(n):
-            cx, cy = r.uniform(x0, x1), r.uniform(y0, y1)
-            a = (0 if yon == 'yatay' else math.pi / 2) + r.normal(0, 0.05)
-            Lh = r.uniform(3, 8) * vurus_w
-            pts = [(cx + math.cos(a) * Lh * (i / 5 - 0.5), cy + math.sin(a) * Lh * (i / 5 - 0.5)) for i in range(6)]
-            wc = whites[r.integers(0, 4)]
-            if golge is not None:
-                u = np.clip((cx - golge[0]) / max(1, golge[1] - golge[0]), 0, 1)
-                wc = ton(wc, -0.07 * (1 - u))
-            p = skia.Paint(AntiAlias=True, Color=col(ton(wc, r.normal(0, 0.012))[:3] + (int(255 * r.uniform(0.5, 0.9)),)))
-            sp = serit(pts, vurus_w * r.uniform(0.7, 1.2), uc=0.3)
-            if sp is not None: self.c.drawPath(sp, p)
+        for _ in range(n):
+            cx, cy = r.uniform(x0 - 0.2 * w, x1 + 0.2 * w), r.uniform(y0, y1); Lh = L * r.uniform(0.5, 1.2); a = a0 + r.normal(0, 0.018)
+            c = [(235, 231, 220), (228, 230, 230), (250, 249, 245), (240, 235, 226)][int(r.integers(4))]
+            pts = [(cx + math.cos(a) * Lh * q, cy + math.sin(a) * Lh * q) for q in np.linspace(-0.5, 0.5, 6)]
+            sp = serit(pts, w * r.uniform(0.7, 1.3), w_fn=KUT_UC)
+            if sp is not None: self.c.drawPath(sp, skia.Paint(AntiAlias=True, Color=col(c + (int(255 * guc * r.uniform(0.25, 0.55)),))))
+        if golge is not None:
+            sh = skia.GradientShader.MakeLinear([skia.Point(golge[0], 0), skia.Point(golge[1], 0)],
+                [col((120, 124, 140, 62)), col((120, 124, 140, 14)), col((255, 255, 255, 0)), col((120, 124, 140, 26))], [0, 0.35, 0.72, 1])
+            self.c.drawPath(path, skia.Paint(AntiAlias=True, Shader=sh))
         self.c.restore()
+
+    # --- guaş: geniş, küt uçlu, yakın tonlu vuruşlar (örnek görseldeki kubbe ve kasnak)
+    def guas(self, path, renk, yon='dikey', w=8, isik=None, sapma=0.05, koyu=None, acik=None, yog=1.0, boy=(5, 12), alfa=(0.40, 0.80), aci=None, kars=0.46):
+        """isik=(x0, x1): silindir ışığı; solda koyu, sağ omuzda açık, sağ kenarda yine hafif koyu"""
+        base = C(renk) if isinstance(renk, str) else renk
+        self.doldur(path, base)
+        b = path.computeTightBounds(); x0, y0, x1, y1 = b.left(), b.top(), b.right(), b.bottom(); r = self.rng
+        n = int((x1 - x0) * (y1 - y0) / (w * w * sum(boy) / 2) * 3.2 * yog) + 4
+        a0 = aci if aci is not None else (math.pi / 2 if yon == 'dikey' else 0)
+        self.c.save(); self.c.clipPath(path, skia.ClipOp.kIntersect, True)
+        for _ in range(n):
+            cx, cy = r.uniform(x0 - w * 0.3, x1 + w * 0.3), r.uniform(y0 - w, y1 + w); Lh = w * r.uniform(*boy); a = a0 + r.normal(0, 0.03)
+            f = r.normal(0, sapma) + (isik_tonu(2 * (cx - isik[0]) / max(1, isik[1] - isik[0]) - 1, kars) if isik is not None else 0)
+            c = ton(base, f)
+            if koyu is not None and r.random() < 0.07: c = karis(c, C(koyu), 0.6)
+            if acik is not None and r.random() < 0.07: c = karis(c, C(acik), 0.5)
+            pts = [(cx + math.cos(a) * Lh * q, cy + math.sin(a) * Lh * q) for q in np.linspace(-0.5, 0.5, 6)]
+            sp = serit(pts, w * r.uniform(0.6, 1.2), w_fn=KUT_UC)
+            if sp is not None: self.c.drawPath(sp, skia.Paint(AntiAlias=True, Color=col(c[:3] + (int(255 * r.uniform(*alfa)),))))
+        self.c.restore()
+
+    # --- yumuşak gölge: yolun içine, verilen noktalar arasında doğrusal ton (renkler RGBA)
+    def golgele(self, path, p0, p1, renkler, konum=None):
+        sh = skia.GradientShader.MakeLinear([skia.Point(*p0), skia.Point(*p1)], [col(c) for c in renkler], konum)
+        self.c.drawPath(path, skia.Paint(AntiAlias=True, Shader=sh))
 
     # --- altın çizgi: hem ana tuvale hem altın maskeye
     def altin(self, path, w=1.6, dolgu=False, degisken=True):
