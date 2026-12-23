@@ -19,12 +19,12 @@ src/assets/icons/          Düğüm (kullanıcının logosu; videolardaki soluk 
 src/assets/fonts/          EB Garamond 500/600/500 italik (başlıklar, kitap sırtları), Tinos kalın italik (okuyucu başlıkları),
                            Crimson Pro italik 400/600 ve PT Serif 700 (Güneş'teki söz ve levha) ve Encode Sans 500/600/700
                            (arayüz) — kendi sunucumuzdan
-src/kenz/                  Kenz ekranı: arama (ara.ts) ve kitap kitap video kütüphanesi (kutuphane.ts, kenz.ts)
+src/kenz/                  Kenz ekranı: arama (ara.ts; kelime bilgisi kelime.ts) ve kitap kitap video kütüphanesi (kutuphane.ts, kenz.ts)
 src/gunes/                 Güneş: Risale-i Nur kütüphanesi (gunes.ts), PDF okuyucu (okuyucu.ts, pdf.ts: pdf.js) ve
                            levhanın açtığı "Hakikatin Kaynağı" sayfası (kaynak.ts; kesitler kaynak-kesitleri.ts)
 src/assets/gunes/          Güneş'in Kur'an'ı ve Külliyat rafı: kullanıcının görselinden kesilmiş saydam WebP'ler (sırt yazıları silinmiş)
-src/oku/                   Oku: dikey video akışı (akis.ts), sağa kaydırıp çıkma (kaydir-cik.ts), Neşret, üç noktanın
-                           ayarları (hiz.ts: hız ve çözünürlük), Menba (menba.ts; resmi Güneş'tekinin aynısı)
+src/oku/                   Oku: dikey video akışı (akis.ts), sağa kaydırıp çıkma (kaydir-cik.ts, firlatma.ts), Neşret, üç
+                           noktanın ayarları (hiz.ts: hız ve çözünürlük), Menba (menba.ts; resmi Güneş'tekinin aynısı)
 content/oku/videolar.json  Oku akışındaki videolar (akış her açılışta karışık sırada); "Oku: video ekleme" bölümüne bakın
 content/oku/metinler.json  Videoların okunan metni, satır satır ve saniyesiyle (Kenz araması ve kesitleri)
 public/videolar/           Videolar (720×1280 H.264), kapak, paylaşım önizlemesi ve Kenz kartı (-kart.webp) görselleri;
@@ -32,7 +32,8 @@ public/videolar/           Videolar (720×1280 H.264), kapak, paylaşım önizle
 content/kitaplar/kitaplar.json  Güneş'te okunabilen kitaplar (PDF, sayfa farkı, içindekiler); "Güneş: kitap ekleme"
 public/kitaplar/           Kitapların PDF'leri (<kimlik>.pdf)
 vite/kitaplar.ts           Kitap listesini denetleyen, pdf.js yazı tipi/cmap dosyalarını derlemeye koyan eklenti
-vite/oku-videolar.ts       Video listesini denetleyen ve her video için paylaşım sayfasını (v/<id>/) üreten eklenti
+vite/oku-videolar.ts       Video listesini denetleyen, her video için paylaşım sayfasını (v/<id>/) ve bulunamayan adresin sayfasını
+                           (404.html) üreten eklenti
 public/icons/              Favicon, PWA ve Apple simgeleri (sarı logo)
 resources/                 Android/iOS simge ve açılış ekranı kaynakları (sarı logo)
 android/, ios/             Capacitor yerel projeleri
@@ -50,6 +51,7 @@ kitaba dokununca dijital okuyucuda açılır.
 
 Açık sekmeye yeniden dokunmak, telefonun geri tuşu ya da tarayıcının geri düğmesi ana ekrana döndürür. Kenz ile
 Güneş arasında geçmek geçmişe kayıt eklemez (geri hep ana ekrana gider); ana ekranda geri tuşu uygulamadan çıkar.
+Menüye ya da karta çift dokunmak tek dokunmak gibidir: ikinci dokunuş yeni açılan ekranda bir şeye basmaz.
 
 ## Kenz
 
@@ -60,9 +62,12 @@ kitapta da **bölümüne** göre gruplanır.
   derlenir (kütüphane o sırada gizlenir; çarpı ya da Escape aramayı temizler). Arama videoların konularında (#),
   adında, geçtiği yerde ve okunan metninde (`content/oku/metinler.json`) yapılır, cihazda çalışır. Türkçe harfsiz
   ve ekli yazılan da bulunur (*sukur* → *şükür*, *şükrünü*; *namazın* → *namaz*; *kalp* → *kalbin*; *tanımak* →
-  *tanıttırıyorlar*); en çok soru kelimesini karşılayan, konusunda geçen önce gelir. Her sonuç kütüphanedeki gibi
-  bir karttır (görsel, süre, ad, geçtiği yer, konular); altında videonun metninden soruyla en alakalı kısa kesit
-  (yaklaşık 24 kelime, cümle yarım kalabilir; eşleşen kelimeler vurgulu) yazar.
+  *tanıttırıyorlar*), günlük kelimeyle ya da tek harfi yanlış yazılan da (*hapishane* → *hapis*, *hastalk* →
+  *hastalık*); en çok soru kelimesini karşılayan, konusunda geçen önce gelir. Hatırlanan bir söz yazılınca o sözün
+  aynen geçtiği video başta, kesiti o sözden başlar. Her sonuç kütüphanedeki gibi bir karttır (görsel, süre, ad,
+  geçtiği yer, konular); altında videonun metninden soruyla en alakalı kısa kesit (yaklaşık 24 kelime, cümle yarım
+  kalabilir; eşleşen kelimeler vurgulu) yazar. İlgili video yoksa bunu söyler ve videosu olan konuları düğme
+  olarak gösterir.
 - Kitaplar RNK Neşriyat kütüphanesindeki sırayla gelir (Sözler, Mektubat, Lem’alar, Şuâlar, …); her kitabın başında
   küçük, yatık bir cilt sırtı (#D7787B, kalınlığı fotoğraftaki orandan), adı ve video sayısı vardır. Altında bölümler (ör. **ON YEDİNCİ
   LEM’A**), bölümlerde videolar; ikisi de kitaptaki sayfa sırasıyla (ör. Onuncu Söz, sonra Yirmi Birinci Söz'ün
@@ -91,7 +96,7 @@ Ne? / Risale-i Nur’un Ayna Tuttuğu Güneş?*
   Kur'an olduğunu, Risale-i Nur'un Kur'an'ın tefsiri, manası, tereşşuhatı olduğunu anlatan 11 kısa kesit, üç konu
   altında (*Hakikatlerin güneşi ve kaynağı Kur’an’dır*; *Risale-i Nur Kur’an’ın tefsiridir, manasıdır,
   tereşşuhatıdır*; *Risale-i Nur Kur’an’ın malıdır*). Metinler kelimesi kelimesine alınmıştır (atlanan yer "…");
-  altlarında eser ve bölüm, eserin RNK Neşriyat'ın okuma sitesindeki (`rnk.tr`) adresine bağlanır. rnk.tr'nin
+  altlarında eser ve bölüm; eserin adı RNK Neşriyat'ın okuma sitesindeki (`rnk.tr`) adresine bağlanır. rnk.tr'nin
   metni tarayıcıda JavaScript ile yüklendiği için kesitler Risale-i Nur Enstitüsü'nün külliyat sitesinde (Yeni
   Asya metni) tek tek doğrulandı; sayfa numaraları baskıdan baskıya değiştiğinden yazılmadı. Kesitler
   `src/gunes/kaynak-kesitleri.ts` içindedir.
@@ -288,6 +293,8 @@ vardır; yalnız klavyeyle odaklanınca belirir, dokunmatik ekranda hiç görün
      `kitap` ya da listede olmayan konu derlemeyi anlaşılır bir hatayla durdurur. Süre video dosyasından
      okunur. `kapak` video yüklenirken görünen ilk kare, `onizleme` paylaşılan bağlantının önizleme görselidir;
      Kenz kartı onun küçüğünü (`<video adı>-kart.webp`, ≈ 20 kB) kullanır, o dosya yoksa önizlemenin kendisini.
+   - `yaziKenarda` (isteğe bağlı, `true`): yazısı karenin iki kenarına kadar uzanan video; çok uzun ekranda yanları
+     kırpılmasın diye üstte ve altta ince siyah pay bırakılır.
 
 3. Videonun okunan metnini `content/oku/metinler.json` dosyasına ekleyin (Kenz araması ve sonuçtaki kesit
    buradan): video kimliğinden satır listesine; her satırın başladığı saniye (`t`, artan sırayla), metni ve Arapça
@@ -300,7 +307,10 @@ vardır; yalnız klavyeyle odaklanınca belirir, dokunmatik ekranda hiç görün
    ]
    ```
 
-   Metni olmayan video da aramada konusu, adı ve geçtiği yerle bulunur (kesitsiz).
+   Metni olmayan video da aramada konusu, adı ve geçtiği yerle bulunur (kesitsiz). Metinde başka türlü geçen günlük
+   bir kelimeyle de bulunsun isteniyorsa `src/kenz/kelime.ts` içindeki `KARSILIK` tablosuna bir satır eklenir
+   (solda yazılan, sağda metinde geçen). Aramanın gerçek sorularla denendiği testler ilk 26 videoyla çalışır: yeni
+   video onları bozmaz.
 
 4. 480p ve 360p sürümleri sitenin derlemesinde kendiliğinden üretilir. Yerelde denemek için:
    `node scripts/cozunurluk.mjs` (ffmpeg gerekir; yalnız yeni ya da değişen videolar kodlanır, adı değişen video
@@ -345,13 +355,15 @@ npm install
 npm run dev          # http://localhost:5173
 npm run build        # dist/ klasörüne üretim derlemesi
 npm run test:visual  # derlemenin ana ekranını 854 × 1842 ekran görüntüsü olarak alır (ilk maketle yan yana)
-npm test             # birim testleri (video ve kitap listesi, paylaşım sayfası, yönlendirme)
+npm run typecheck    # türler; tsconfig.tarayici.json ayrıca eski telefonlarda (iOS 15) olmayan işlevleri yakalar
+npm test             # birim testleri (video ve kitap listesi, Kenz araması, paylaşım sayfası, yönlendirme)
 npm run test:oku     # deneme derlemesi yapıp gerçek tarayıcıda dener: ana ekran, Oku, Neşret, Menba, Ayarlar (hız,
                      # çözünürlük), Kenz ve araması, Güneş, Hakikatin Kaynağı, okuyucu (örnek PDF ve sabit kitap/video
                      # listeleri: scripts/fixtures/; Risale metni değildir), geri dönüşler; gerçek video listesinin
-                     # Oku ve Kenz'de doğru dizildiğini, yeni sürümün gelişini, internetsiz açılışı ve kopan
-                     # bağlantıyı da dener (Playwright + Chromium ve ffmpeg gerekir). Beş bağımsız bölüm, üçü aynı
-                     # anda; tek bölüm: node scripts/oku-test.mjs --bolum oku|kenz|gunes|cihazlar|yayin
+                     # Oku ve Kenz'de doğru dizildiğini, yeni sürümün gelişini, internetsiz açılışı, kopan
+                     # bağlantıyı ve gerçek parmak hareketlerini de dener (Playwright + Chromium ve ffmpeg gerekir).
+                     # Altı bağımsız bölüm, üçü aynı anda; tek bölüm:
+                     # node scripts/oku-test.mjs --bolum oku|kenz|gunes|cihazlar|yayin|parmak
 node scripts/cozunurluk.mjs  # videoların 480p ve 360p sürümleri (public/videolar/480, 360; depoya konmaz)
 ```
 
@@ -367,8 +379,14 @@ kullanıcı dokunmaya başladıysa uygulama arka plana geçince yeniler (video, 
 arama yazılmış, aşağı kaydırılmışken hiç yenilemez; `src/surum.ts`).
 Derlemeden önce `scripts/cozunurluk.mjs` videoların 480p ve 360p sürümlerini üretir (ffmpeg; kodlanan dosyalar
 yalnız kaynak videonun içeriğine göre adlanıp Actions önbelleğinde durur, yalnız yeni ya da değişen video yeniden
-kodlanır, silinen videonunkiler önbellekten çıkar; ffmpeg yalnız kodlanacak sürüm varsa kurulur);
-derleme 1 GB'ı aşarsa yayın durur.
+kodlanır, silinen videonunkiler önbellekten çıkar; ffmpeg yalnız kodlanacak sürüm varsa kurulur). GitHub bir hafta
+kullanılmayan önbelleği siler: uzun aradan sonraki ilk yayın bütün videoları yeniden kodlar, yaklaşık 16 dakika sürer.
+
+Site en çok 1 GB olabilir (26 videoyla ≈ 800 MB; bir video, küçük çözünürlükleriyle ortalama 30 MB): 850 MB'ı
+geçince yayının özetinde kaç video daha sığacağı uyarı olarak yazar, 1 GB'ı aşarsa yayın durur.
+
+Yayından kalkmış bir videonun paylaşılmış bağlantısı ve yanlış yazılmış adresler `404.html`'i açar (Türkçe, uygulamaya
+götüren bir düğmeyle).
 
 ## Android (APK)
 
@@ -383,7 +401,9 @@ Uygulama videoların küçük çözünürlüklerini kullanmaz (videolar paketin 
 `OKU_SURUMSUZ=1` ile derler, `scripts/yerel-paket.mjs` sürümleri paketten çıkarır; üç nokta doğrudan hızı açar.
 
 `.github/workflows/android.yml` her gönderimde hata ayıklama APK'sını derleyip **Actions → Artifacts**
-altına koyar; `v1.0.0` gibi bir etiket gönderildiğinde APK'yı GitHub Release'e ekler.
+altına koyar; `v1.0.0` gibi bir etiket gönderildiğinde APK'yı GitHub Release'e ekler. Uygulamanın sürüm numarası
+GitHub'daki çalışma numarasıdır (`SURUM_NO`; 1.0.<numara>). Her derleme kendi deneme anahtarıyla imzalandığından yeni
+APK eskisinin üzerine kurulamaz, önce eskisi silinir.
 Play Store için imzalı sürüm (`assembleRelease` / `bundleRelease`) kendi anahtar deponuzla oluşturulmalıdır.
 
 ## iOS
