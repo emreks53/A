@@ -323,6 +323,34 @@ def _sky():
     return rgba_img(np.dstack([out, np.ones((h, w), np.float32)]))
 
 # ------------------------------------------------------------------ uzak tepeler (C'ye özgü taneli sürümler; sol yamaç gölge, sağ sırt ışık)
+def _cloud(w, h, seed, lobes=5):
+    """yassı kümülüs (A–B–C ortak). Taban hafif dalgalı, uçlara doğru yukarı yuvarlanır ve göğe taneyle erir; cetvel çizgisi yok.
+    Loblar tuvalin İÇİNDE (her kenarda ≥8 px pay). Alt yüz şafakla şeftali, sol yanı serin."""
+    rng = np.random.default_rng(seed)
+    pad = 10
+    base_y = h * 0.80
+    xs = np.linspace(w * 0.2, w * 0.8, lobes)
+    fs = []
+    for i, x in enumerate(xs):
+        rr = h * (0.24 + 0.2 * math.sin(math.pi * (i + 0.5) / lobes)) * (0.85 + 0.3 * rng.random())
+        rr = min(rr, (base_y - pad) / 1.55)
+        fs.append(ellipse(x, base_y - rr * 0.55, rr * 1.05, rr))
+    fs.append(ellipse(w * 0.5, base_y - h * 0.08, w * 0.41, h * 0.17))
+    fs.append(ellipse(w * 0.15, base_y - h * 0.11, h * 0.15, h * 0.11)); fs.append(ellipse(w * 0.85, base_y - h * 0.10, h * 0.16, h * 0.10))
+    A = mask_from(many(*fs), int(h), int(w))
+    hh, ww = A.shape
+    yy, xx = np.mgrid[0:hh, 0:ww].astype(np.float32)
+    p = rng.random(3) * 6.28; k = h / 128.0
+    u = np.clip(np.abs(xx / ww - 0.5) / 0.42, 0, 1.04)
+    yb = base_y + k * (2.6 * np.sin(xx / (34 * k) + p[0]) + 1.5 * np.sin(xx / (15 * k) + p[1])) - h * (0.04 * u ** 3 + 0.17 * (1 - np.sqrt(1 - np.clip((u - 0.80) / 0.24, 0, 1) ** 2)))
+    A *= cv2.GaussianBlur((noise_raw(hh, ww, 2, seed + 9) < smooth(-1.0, 13.0 * k, yb + 3 * k - yy)).astype(np.float32), (0, 0), 0.45)
+    t = np.clip(1 - (yy - hh * 0.3) / (base_y - hh * 0.3), 0, 1) * 0.8 + 0.2 * (xx / ww)
+    lay = grain_paint(A, 'cream', t=np.clip(t, 0, 1), sh='peach', sh2=mix('peach', 'coral', 0.35), hi='ivory',
+                      sh_rng=(0.42, 1.0), sh2_rng=(0.85, 1.0), hi_rng=(0.85, 1.0), hi_amt=0.5, seed=seed + 30)
+    cool = (noise(hh, ww, seed + 3) < smooth(0.35, 0.0, xx / ww) * 0.35) & (A > 0.5)
+    lay[cool, :3] = mix('cream', 'lav', 0.5)
+    return rgba_img(lay)
+
 def _hills(w, h, top, base, shades, lights, seed, slope_k=7.0, fall=150.0, mist=0.0, tbase=0.62, tdepth=0.28):
     """top: her sütunun sırt y'si. Işık sağ üstten: sağa inen yamaçlar (eğim>0) aydınlık, sola inenler gölgede."""
     yy = np.arange(h, dtype=np.float32)[:, None]
@@ -1037,15 +1065,16 @@ FL_R = (-200, 1080, 1500, 2160)
 def _flecks_grass(seed):
     """gölgeli çimende yaprak arası ışık lekeleri (zümrüt/çimen ışığı); bant bölgesinde yok"""
     x0, y0, x1, y1 = FL_R
-    dens = _spots(FL_R, seed, n_cent=22, n=260, ry_k=0.3, rmin=8, rmax=30)
+    dens = _spots(FL_R, seed, n_cent=20, n=80, ry_k=0.42, rmin=30, rmax=84)
     h, w = dens.shape
-    yy = np.arange(h, dtype=np.float32)[:, None] + y0
-    dens = dens * smooth(1430, 1520, yy)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); yy += y0
+    # kenarlar erir; alçak frekanslı dalga elipsleri düzensiz ışık alanlarına böler (nilüfer yaprağı gibi okunmasın)
+    dens = cv2.GaussianBlur(dens, (0, 0), 13)
+    wob = 0.5 + 0.5 * np.sin(xx / 47 + 1.7 * np.sin(yy / 31 + seed) + seed) * np.sin(yy / 23 + 1.3 * np.sin(xx / 83 + seed))
+    dens = dens * (0.45 + 0.55 * wob) * smooth(1430, 1540, yy)
     out = np.zeros((h, w, 4), np.float32)
-    m1 = noise_raw(h, w, 3, seed) < smooth(0.0, 0.7, dens) * 0.55
+    m1 = noise_raw(h, w, 3, seed) < smooth(0.0, 1.0, dens) * 0.34
     out[m1, :3] = mix('leaf2', 'emerald', 0.75); out[m1, 3] = 1.0
-    m2 = noise_raw(h, w, 0, seed + 5) < smooth(0.55, 1.0, dens) * 0.45
-    out[m2, :3] = SUNLEAF; out[m2, 3] = 1.0
     out[..., 3] = cv2.GaussianBlur(out[..., 3], (0, 0), 0.45)
     return rgba_img(out)
 
@@ -1309,8 +1338,9 @@ def build():
     L.append(Node(cached('c_sky2', _sky), pos=SKY_O, depth=0.15))
     # bulutlar adamın başının arkasına hiç gelmez (baş ekranda x 260-600 arasında gezer): yalnız sağda
     for i, (x, y, sp, sc) in enumerate([(1030, 480, 9, 0.8), (1470, 360, 7, 0.7)]):
-        c = cached(f'c_cloud{i}', lambda i=i: cloud_img(360, 140, seed=10 + i))
-        L.append(Node(c, pos=(lambda t, x=x, y=y, sp=sp: (x + sp * (t - T0), y)), scale=sc, depth=0.2))
+        cw, ch = int(360 * sc), int(138 * sc)          # A–B ile aynı bulut (yerel kopya), tanesi 1:1
+        c = cached(f'c_cloudb{i}', lambda i=i, cw=cw, ch=ch: _cloud(cw, ch, 331 + i))
+        L.append(Node(c, pos=(lambda t, x=x, y=y, sp=sp: (x + sp * (t - T0), y)), depth=0.2))
     L.append(Node(cached('c_far', _far), pos=(-160, 612), depth=0.32))
     for i, (x, sc, sd) in enumerate([(120, 0.9, 371), (330, 0.7, 372), (1180, 0.8, 373), (1390, 0.95, 374), (1520, 0.7, 375)]):
         img = cached(f'c_dtree{i}', lambda sd=sd: _dtree(sd))
@@ -1368,7 +1398,7 @@ def build():
         L.append(Node(d, pos=dpos, alpha=(lambda t, i=i: 0.85 + 0.15 * math.sin(2 * math.pi * t / (2.2 + i * 0.8) + i * 1.7)),
                       depth=1.0, blend='add'))
     for i in range(2):
-        f = cached(f'c_flk{i}', lambda i=i: _flecks_grass(21 + i))
+        f = cached(f'c_flkb{i}', lambda i=i: _flecks_grass(21 + i))
         def fpos(t, i=i):
             return (FL_R[0] + 26 * math.sin(2 * math.pi * t / (4.4 + i * 1.1) + i * 2.3) + 9 * math.sin(2 * math.pi * t / 1.7 + i),
                     FL_R[1] + 6 * math.sin(2 * math.pi * t / (3.1 + i * 0.9) + i))

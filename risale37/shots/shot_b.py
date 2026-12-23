@@ -25,7 +25,7 @@ SFX = [(TF1 + 0.1 + TFALL, 'pop_soft', 0.3), (TF2 + 0.1 + TFALL, 'pop_soft', 0.2
 
 # ------------------------------------------------------------------ dünya (A ile aynı)
 G = 1030.0; S = 1.08
-BAS = (252, 1013)
+BAS = (252, 1044)                 # sepet adamın ÖNÜNDE durur: A ve B'de aynı yer, figürden sonra çizilir
 K = 1.5                          # yakın plan varlıklarının çözünürlük çarpanı (kamera 1.5 -> 1.08)
 
 # ------------------------------------------------------------------ kamera: tek yönde geri çekiliş + sağa kayış (kübik Hermite)
@@ -211,7 +211,8 @@ def _sky():
     return rgba_img(np.dstack([out, np.ones((h, w), np.float32)]))
 
 def _cloud(w, h, seed, lobes=5):
-    """yassı tabanlı kümülüs; loblar tuvalin İÇİNDE (her kenarda ≥8 px pay). Alt yüz şafakla şeftali, sol yanı serin."""
+    """yassı kümülüs (A–B–C ortak). Taban hafif dalgalı, uçlara doğru yukarı yuvarlanır ve göğe taneyle erir; cetvel çizgisi yok.
+    Loblar tuvalin İÇİNDE (her kenarda ≥8 px pay). Alt yüz şafakla şeftali, sol yanı serin."""
     rng = np.random.default_rng(seed)
     pad = 10
     base_y = h * 0.80
@@ -221,12 +222,15 @@ def _cloud(w, h, seed, lobes=5):
         rr = h * (0.24 + 0.2 * math.sin(math.pi * (i + 0.5) / lobes)) * (0.85 + 0.3 * rng.random())
         rr = min(rr, (base_y - pad) / 1.55)
         fs.append(ellipse(x, base_y - rr * 0.55, rr * 1.05, rr))
-    fs.append(poly([(w * 0.1, base_y), (w * 0.9, base_y), (w * 0.9, base_y - h * 0.12), (w * 0.1, base_y - h * 0.12)]))
-    fs.append(ellipse(w * 0.11, base_y - h * 0.07, h * 0.09, h * 0.07)); fs.append(ellipse(w * 0.89, base_y - h * 0.07, h * 0.09, h * 0.07))
+    fs.append(ellipse(w * 0.5, base_y - h * 0.08, w * 0.41, h * 0.17))
+    fs.append(ellipse(w * 0.15, base_y - h * 0.11, h * 0.15, h * 0.11)); fs.append(ellipse(w * 0.85, base_y - h * 0.10, h * 0.16, h * 0.10))
     A = mask_from(many(*fs), int(h), int(w))
-    A[int(base_y) + 1:] = 0
     hh, ww = A.shape
     yy, xx = np.mgrid[0:hh, 0:ww].astype(np.float32)
+    p = rng.random(3) * 6.28; k = h / 128.0
+    u = np.clip(np.abs(xx / ww - 0.5) / 0.42, 0, 1.04)
+    yb = base_y + k * (2.6 * np.sin(xx / (34 * k) + p[0]) + 1.5 * np.sin(xx / (15 * k) + p[1])) - h * (0.04 * u ** 3 + 0.17 * (1 - np.sqrt(1 - np.clip((u - 0.80) / 0.24, 0, 1) ** 2)))
+    A *= cv2.GaussianBlur((noise_raw(hh, ww, 2, seed + 9) < smooth(-1.0, 13.0 * k, yb + 3 * k - yy)).astype(np.float32), (0, 0), 0.45)
     t = np.clip(1 - (yy - hh * 0.3) / (base_y - hh * 0.3), 0, 1) * 0.8 + 0.2 * (xx / ww)
     lay = grain_paint(A, 'cream', t=np.clip(t, 0, 1), sh='peach', sh2=mix('peach', 'coral', 0.35), hi='ivory',
                       sh_rng=(0.42, 1.0), sh2_rng=(0.85, 1.0), hi_rng=(0.85, 1.0), hi_amt=0.5, seed=seed + 30)
@@ -805,7 +809,7 @@ def _fg_flower(kind, r, stem_h, seed, shade=0.12, n=1):
     W_, H_ = int(R * 3.6 + n * R * 2.4 + 16), int(Hs + R * 2.8 + 12)
     s = Sheet(W_, H_)
     if kind == 'daisy': pc, ps, cc, cs = 'cream', 'sand', 'mustard', 'bread'
-    elif kind == 'poppy': pc, ps, cc, cs = 'coral', mix('coral', 'plum', 0.45), 'night', 'deep'
+    elif kind == 'poppy': pc, ps, cc, cs = mix('coral', 'plum', 0.13), mix('coral', 'plum', 0.45), 'night', 'deep'
     else: pc, ps, cc, cs = 'mustard', 'bread', 'gold', 'bread'
     heads = []
     for q in range(n):
@@ -822,15 +826,29 @@ def _fg_flower(kind, r, stem_h, seed, shade=0.12, n=1):
     stems_a = s.a.copy(); s.a[:] = 0
     for q, (tx, ty) in enumerate(heads):
         if kind == 'poppy':
-            inner = path([((tx - R * 0.92, ty - R * 0.62), (tx - R * 0.4, ty - R * 0.86), (tx + R * 0.4, ty - R * 0.86), (tx + R * 0.92, ty - R * 0.62)),
-                          ((tx + R * 0.92, ty - R * 0.62), (tx + R * 0.4, ty - R * 0.36), (tx - R * 0.4, ty - R * 0.36), (tx - R * 0.92, ty - R * 0.62))])
-            s.shape(poly(inner), mix('coral', 'plum', 0.55), tone=None, sh='plum', sh_rng=(-0.5, 1.0), seed=seed + 19 + q)
-            s.shape(ellipse(tx, ty - R * 0.6, R * 0.2, R * 0.13), 'night', tone=None)
-            cup = path([((tx - R, ty - R * 0.62), (tx - R * 1.02, ty + R * 0.1), (tx - R * 0.5, ty + R * 0.62), (tx, ty + R * 0.64)),
-                        ((tx, ty + R * 0.64), (tx + R * 0.5, ty + R * 0.62), (tx + R * 1.02, ty + R * 0.1), (tx + R, ty - R * 0.62)),
-                        ((tx + R, ty - R * 0.62), (tx + R * 0.62, ty - R * 0.48), (tx + R * 0.3, ty - R * 0.4), (tx, ty - R * 0.44)),
-                        ((tx, ty - R * 0.44), (tx - R * 0.3, ty - R * 0.4), (tx - R * 0.62, ty - R * 0.48), (tx - R, ty - R * 0.62))])
-            s.shape(poly(cup), pc, sh=ps, sh2='plum', hi='peach', sh_rng=(0.3, 0.9), hi_rng=(0.8, 1), hi_amt=0.5, seed=seed + 20 + q, tk=dict(r=R * 0.5))
+            # gelincik: dört geniş, üst üste binen, kenarı dalgalı taç yaprağı (arkada 2, önde 2); göbek yalnız öndekilerin arasından görünür
+            tilt = [-13.0, 9.0, -4.0, 14.0, -9.0][(q * 2 + seed // 60) % 5]
+            c_, s_ = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+            tr = lambda P: [(tx + x * c_ - y * s_, ty + x * s_ + y * c_) for x, y in P]
+            mir = 1 if (q + seed // 60) % 2 else -1
+            def petal(ang, L_, hw, ph, y0=0.60):
+                v = np.linspace(-1, 1, 49); aa = np.radians(mir * (ang + hw * v))
+                rr = L_ * np.sqrt(np.maximum(0, 1 - np.abs(v) ** 3.4)) * (1 + (0.045 * np.sin(7.5 * v + ph) + 0.030 * np.sin(14.0 * v + 2 * ph)) * smooth(1.0, 0.75, np.abs(v)))
+                return tr([(R * r_ * math.sin(a_), R * y0 - R * r_ * math.cos(a_) * 0.95) for a_, r_ in zip(aa, rr)])
+            j0 = float(rng.random() * 6.28)
+            dk = mix(pc, 'plum', 0.30)
+            for ang, L_, hw, e in ((36, 1.52, 50, 0), (-24, 1.66, 54, 1)):
+                s.shape(poly(petal(ang, L_, hw, j0 + e)), dk, sh=mix('coral', 'plum', 0.62), sh2='plum', hi=mix(pc, 'peach', 0.25), sh_rng=(0.4, 1.1), sh2_rng=(0.9, 1.1), hi_rng=(0.65, 1), hi_amt=0.5,
+                        seed=seed + 19 + q + 7 * e, tk=dict(r=R * 0.25))
+            gx, gy = tr([(mir * 0.16 * R, -0.24 * R)])[0]
+            s.shape(ellipse(gx, gy, R * 0.34, R * 0.25), 'plum', tone=None)
+            for i in range(9):
+                a_ = i / 9 * 2 * math.pi + j0
+                s.shape(ellipse(gx + R * 0.27 * math.cos(a_), gy - R * 0.04 + R * 0.20 * math.sin(a_), R * 0.045, R * 0.045), 'mustard', tone=None)
+            s.shape(ellipse(gx, gy - R * 0.03, R * 0.15, R * 0.13), mix('leaf2', 'night', 0.6), tone=None)
+            for ang, L_, hw, e in ((68, 1.10, 46, 2), (-46, 1.12, 62, 3)):
+                s.shape(poly(petal(ang, L_, hw, j0 + e)), pc, sh=ps, sh2=mix('coral', 'plum', 0.7), hi='peach', sh_rng=(0.45, 1.1), sh2_rng=(0.92, 1.1), hi_rng=(0.8, 1), hi_amt=0.3,
+                        seed=seed + 20 + q + 7 * e, tk=dict(r=R * 0.25))
         else:
             npet = 8 if kind == 'daisy' else 5
             for i in range(npet):
@@ -1179,7 +1197,7 @@ def leaf_nodes():
     lf = [cached('b2_leaf0', lambda: _leaf(26, 11, 690, mix('emerald', 'gold', 0.4), 'leaf2')), cached('b2_leaf1', lambda: _leaf(24, 10, 691, 'mustard', 'coral'))]
     fall, rest = [], []
     # A'nın rüzgârıyla inmiş yapraklar (8.0'da yerdeki yerleri)
-    for x, y, r, q in [(210, 1022, 8, 1), (330, 1010, 8, 0), (250, 1040, 8, 1), (62, 1003, -12, 0)]:
+    for x, y, r, q in [(210, 1022, 8, 1), (330, 1010, 8, 0), (366, 1040, 8, 1), (62, 1003, -12, 0)]:
         rest.append(Node(lf[q], anchor=ka(lf[q]), pos=(x, y), rot=r, scale=1 / K, depth=1.0))
     # süzülen yapraklar: tacın ARKASINDAN çıkar (çizim sırası), sağa süzülür, çimene iner (seccadeye değil)
     for q, (x0, y0, x1, y1, ta, dur) in enumerate([(300, 600, 470, 1003, 7.1, 3.3), (560, 560, 930, 1008, 8.4, 3.6), (60, 580, 130, 1012, 9.7, 3.2),
@@ -1231,7 +1249,7 @@ def build():
     # --- gök, bulutlar, uzak araziler: son kadrajın ekran yerleriyle kurulur
     L.append(at_end(cached('b2_sky', _sky), SKY_D, -150, -70))
     for i, (sx, sy, w, h, sp, sc) in enumerate([(905, 640, 250, 96, 9.0, 0.9), (1010, 210, 380, 146, 10.0, 1.0), (60, 60, 330, 128, 8.0, 0.9), (1180, 430, 260, 100, 10.0, 1.0)]):
-        c = cached(f'b2_cloud{i}', lambda w=w, h=h, i=i: _cloud(w, h, 330 + i))
+        c = cached(f'b2_cloudb{i}', lambda w=w, h=h, i=i: _cloud(w, h, 330 + i))
         wx, wy = wpt(T1, CLOUD_D, sx, sy)
         L.append(at_end(c, CLOUD_D, 0, 0, sc, anchor=(w / 2, h * 0.8), pos=(lambda t, x=wx, y=wy, sp=sp: (x + sp * (t - T1), y))))
     L.append(at_end(cached('b2_far', _far), FAR_D, -520, 600))
@@ -1275,13 +1293,13 @@ def build():
     L.append(Node(ss, anchor=ka(ss), pos=(708, 1050), scale=1 / K, depth=1.0))
     L.append(Node(simg, pos=tuple(sm['o']), scale=1 / K, depth=1.0))
     L.append(Node(None, depth=1.0, hook=RugShadow(simg, tuple(sm['o']))))
-    # --- dolu sepet; düşen iki elma
+    L.append(man_node(1.0))
+    # --- dolu sepet; düşen iki elma (adamın önünde: A ile aynı sıra)
     bs = cached('b2_bassh', lambda: soft_shadow(88, 10, dens=0.62, seed=62, skew=0.2))
     L.append(Node(bs, anchor=ka(bs), pos=(BAS[0] - 10, BAS[1] + 1), scale=1 / K, depth=1.0))
     L.append(Node(cached('b2_basket', _basket), anchor=(135 * K, 213 * K), pos=BAS, sx=lambda t: (1 + 0.5 * settle(t)) / K, sy=lambda t: (1 - settle(t)) / K, depth=1.0))
     fa = [cached(f'b2_fapple{j}', lambda j=j: _apple(13.0, 650 + j)) for j in range(2)]
     for q, (j, ta, land, dr) in enumerate(FALL): L.append(faller(j, ta, land, dr, fa[q]))
-    L.append(man_node(1.0))
     # --- polen (bandın üstünde, seyrek)
     mote = cached('b2_mote', _mote); rng = np.random.default_rng(31)
     for q in range(16):
@@ -1313,7 +1331,7 @@ def foreground():
             im = tf[(q * 5 + r) % 6]; q += 1
             items.append((d, Node(im, anchor=(im.width / 2, im.height), pos=(wx, wy), scale=sc * (0.75 + 0.5 * rng.random()) / z1 ** d / Q, rot=rot(3.4, 2.3 + (i % 4) * 0.35, wx, i), depth=d)))
     kinds = [('daisy', 22, 112, 3), ('poppy', 22, 120, 2), ('butter', 17, 98, 3), ('daisy', 25, 132, 2), ('poppy', 20, 104, 3), ('butter', 18, 112, 2)]
-    fl = [cached(f'b2_ffl{i}', lambda i=i, k=k: _fg_flower(k[0], k[1] * Q, k[2] * Q, 500 + 60 * i, n=k[3], shade=0.03)) for i, k in enumerate(kinds)]
+    fl = [cached(f'b2_fflb{i}', lambda i=i, k=k: _fg_flower(k[0], k[1] * Q, k[2] * Q, 500 + 60 * i, n=k[3], shade=0.03)) for i, k in enumerate(kinds)]
     for i, (sx, sy, sc, kd) in enumerate(FLOWERS):
         wx, wy, d = place(sx, sy); im = fl[kd]
         items.append((d + 0.004, Node(im, anchor=(im.width / 2, im.height), pos=(wx, wy), scale=sc / z1 ** d / Q, rot=rot(4.4, 2.0 + (i % 3) * 0.35, wx, i * 1.3, lean=0.3), depth=d)))
