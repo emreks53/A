@@ -668,7 +668,10 @@ def _horizon():
             ly = base - (base - py) * np.clip((lx - (px - wd)) / wd, 0, 1) ** (0.9 + 0.4 * rng.random())
             ry = py + (base - py) * np.clip((rx - px) / (rx[-1] - px), 0, 1) ** (1.1 + 0.3 * rng.random())
             ly = ly + 3 * np.sin(lx / 13 + j) * np.sin(np.linspace(0, np.pi, n)); ry = ry + 3 * np.sin(rx / 11 + j) * np.sin(np.linspace(0, np.pi, n))
-            pts = [(X(x), Y(y)) for x, y in zip(lx, ly)] + [(X(x), Y(y)) for x, y in zip(rx[1:], ry[1:])] + [(X(rx[-1]), Y(base + 40)), (X(lx[0]), Y(base + 40))]
+            pts = [(X(x), Y(y)) for x, y in zip(lx, ly)] + [(X(x), Y(y)) for x, y in zip(rx[1:], ry[1:])] 
+            # yamaç taban çizgisinde dikey kesilmez, aynı eğimle denize/ovaya iner (ufuk kavislenince taban açığa çıkar)
+            er, el = 1.0 * 44 * (rx[-1] - px) / (base - py), 1.0 * 44 * wd / (base - py)
+            pts += [(X(rx[-1] + er * 0.45), Y(base + 18)), (X(rx[-1] + er), Y(base + 44)), (X(lx[0] - el), Y(base + 44)), (X(lx[0] - el * 0.45), Y(base + 18))]
             A = mask_from(poly(pts), h, w)
             yy = np.broadcast_to(ysA, (h, w)); xx = np.broadcast_to(xsA[None, :], (h, w))
             slant = 0.35 + 0.2 * rng.random()
@@ -686,10 +689,9 @@ def _horizon():
             lay[..., :3] = lay[..., :3] * (1 - hz[..., None]) + C[cn('haze')] * hz[..., None]
             over(s.a, lay, 0, 0)
     range_([(-300, HY - 97, 250), (-40, HY - 121, 300), (240, HY - 85, 230), (470, HY - 63, 190), (650, HY - 39, 140)], HY + 4, cn('mtn1'), 'indigo', 'peach', 31, 0.42)
-    range_([(-380, HY - 57, 190), (-150, HY - 75, 210), (100, HY - 51, 180), (330, HY - 31, 150)], HY + 6, cn('mtn2'), 'night', 'rose', 33, 0.22)
     # deniz: ince şerit; ufuk çizgisi keskin, parıltının altında altın ışıltı yolu
     yy = np.broadcast_to(ysA, (h, w)); xx = np.broadcast_to(xsA[None, :], (h, w))
-    A = ((yy >= HY) & (xx > 300)).astype(np.float32) * smooth(300, 420, xx)
+    A = (yy >= HY).astype(np.float32)          # uzak sıranın önünde boydan boya; yakın dağ (aşağıda) denizin ÖNÜNDE keskin durur
     dd = np.maximum(yy - HY, 0)
     pth = np.exp(-((xx - 1085 + dd * 0.5) / (55 + dd * 2.5)) ** 2)
     streak = (0.5 + 0.5 * np.sin(dd * 2.1 + np.sin(xx / 11) * 1.6)) ** 4
@@ -697,6 +699,7 @@ def _horizon():
          ('gold', smooth(0.25, 0.7, pth) * (0.55 + 0.45 * streak), 42), ('cream', smooth(0.45, 0.95, pth) * streak, 43)]
     sea = layers_paint(h, w, cn('dusk'), L, soft=0)
     over(s.a, np.dstack([sea, A]), 0, 0)
+    range_([(-380, HY - 57, 190), (-150, HY - 75, 210), (100, HY - 51, 180), (330, HY - 31, 150)], HY + 6, cn('mtn2'), 'night', 'rose', 33, 0.22)
     return s.img()
 
 # ------------------------------------------------------------------ arazi
@@ -1976,7 +1979,7 @@ def build():
         L.append(Node(c, pos=(lambda t, x=x, y=y, sp=sp: (k2pos(D_CLOUD, x, y)[0] + sp * (t - T0) / ez2(D_CLOUD), k2pos(D_CLOUD, x, y)[1])),
                       scale=1.0 / ez2(D_CLOUD), depth=D_CLOUD, name='cloud'))
     # ufuk: dağlar ve deniz
-    L.append(k2node(cached('d_horizon', _horizon), D_HOR, HOR_BOX[0], HOR_BOX[1]))
+    L.append(k2node(cached('d_horizon2', _horizon), D_HOR, HOR_BOX[0], HOR_BOX[1]))
     # deniz ışıltısı (döngü): parıltı yolunda yavaşça beliren/sönen kısa çizgiler
     gl = Node(None, pos=k2pos(D_HOR, 0, 0), scale=1.0 / ez2(D_HOR), depth=D_HOR)
     dash = cached('d_dash', lambda: _dash(10, 2))

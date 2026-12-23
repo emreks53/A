@@ -32,13 +32,13 @@ T_WIDE, T_MED = 51.0, 57.6    # kamera yolculuklarının bitişi
 T_BLOOM = (57.7, 58.05, 58.4)
 
 EVENTS = [
-    (44.9, 'cut', 'gece, aynı tepe: adam diz çökmüş, elinde kapalı kitap (kapak #D68661), yanında sönük pirinç fener; üstte yıldızlar'),
+    (44.9, 'cut', 'gece, aynı tepe: adam diz çökmüş, elinde kapalı kitap (kapak #D68661), önünde sofra bezi, üstünde sönük pirinç fener; üstte yıldızlar'),
     (45.7, 'main', 'fener yanar: sıcak ışıma yalnız fenerin çevresinde, yerde küçük bir daire'),
     (46.8, 'main', 'adam kitabı açar (kapak elle çevrilir)'),
     (47.9, 'camera', 'kamera geri çekilip hafifçe yükselir: adam küçülür ama tepede kalır; önünde yıldızlı âlem ve vadi serilir (47.9-51.0)'),
     (54.6, 'camera', '"önüne": kamera adama ve fenere geri yaklaşır (54.6-57.6)'),
     (55.7, 'main', 'aklın eli yetişecek nisbette: fenerin ışık dairesi tepede genişler ve bir sınırda durur (55.7-57.0)'),
-    (57.7, 'group', 'dairenin içinde çiçek ve meyveler görünür (57.7 çiçekler, 58.05 nar, 58.4 kayısı ve çiçekler)'),
+    (57.7, 'group', 'bezin üstünde meyveler, çevresinde çiçekler görünür (57.7 nar ve çiçekler, 58.05 kayısı ve fidanda nar, 58.4 üzüm ve çiçekler)'),
     (58.9, 'main', 'adam sayfa çevirir'),
 ]
 SFX = [(45.7, 'glow', 0.32), (46.8, 'paper', 0.34), (47.9, 'whoosh_soft', 0.46),
@@ -750,32 +750,27 @@ import hashlib
 CAMKEY = hashlib.md5(repr([tuple(round(v, 3) for v in cam(T0 + i * 0.1)) for i in range(151)] + [TS]).encode()).hexdigest()[:6]
 def ck(name): return f'{name}_{CAMKEY}'
 SKY_BOX = vis_box(D_SKY, pad=40, sy1=1000)
-# samanyolu: üst gökte sönük bir yay (TS ekranında). Uçları ufkun ~400 px üstünde söner, tepe noktası kadrajın üst kenarından
-# uzak kalır; yakın planlarda kadrajın üstünde (görünmez) kalır. Gökten yere inen şerit DEĞİL; fener ve kitaptan sönük.
+# samanyolu: göğü çapraz, boydan boya geçen sönük, ince bant (TS ekranında soldan yukarı sağa). İki ucu da kadraj DIŞINDA biter;
+# sol uçta ufkun ~260 px üstünde kalır (gökten yere inen şerit DEĞİL), bulutların üstünden ve ayın uzağından geçer; fener ve kitaptan sönük.
 MOON_S = (960.0, 300.0)                                              # ay (TS ekranında), küçük; yakın planlarda kadraj dışında
 MOON_R = 18
-MW_P = ((10.0, 270.0), (470.0, -90.0), (930.0, 230.0))              # yayın ikinci derece Bezier merkez çizgisi (x(u) doğrusal)
+MW_P = ((-120.0, 505.0), (430.0, 215.0), (1200.0, -20.0))           # bandın ikinci derece Bezier merkez çizgisi (x(u) yaklaşık doğrusal)
 
 def _mw_fields(SX, SY):
     (x0_, y0_), (x1_, y1_), (x2_, y2_) = MW_P
-    u = np.clip((SX - x0_) / (x2_ - x0_), -0.2, 1.2)
+    u = np.clip((SX - x0_) / (x2_ - x0_), -0.15, 1.3)
     yc = (1 - u) ** 2 * y0_ + 2 * u * (1 - u) * y1_ + u * u * y2_
     dy = (2 * (1 - u) * (y1_ - y0_) + 2 * u * (y2_ - y1_)) / (x2_ - x0_)
     h, w = SX.shape
-    f1 = fbm(h, w, 110, 11); f2 = fbm(h, w, 46, 12); f3 = fbm(h, w, 26, 13)
-    across = (SY - yc) / np.sqrt(1 + dy * dy) + 22 * (f1 - 0.5)
-    core = np.exp(-((u - 0.5) / 0.24) ** 2)
-    wd = (50 + 22 * core) * (0.72 + 0.56 * f2)                       # düzensiz genişlik
-    ends = smooth(0.03, 0.22, u) * smooth(0.9, 0.7, u)               # iki uç da gökte söner
-    band = np.exp(-(across / wd) ** 2 * 1.3)
-    D = band * ends * (0.45 + 0.7 * f1)
-    # 2-3 koyu toz şeridi (bandın içinde, düzensiz kalınlık ve kesintili)
-    lane = np.zeros_like(D)
-    for off, th, sd, ua, ub in ((-0.18, 0.16, 21, 0.18, 0.72), (0.32, 0.11, 22, 0.35, 0.86), (-0.02, 0.09, 23, 0.48, 0.66)):
-        g = fbm(h, w, 60, sd)
-        lane = np.maximum(lane, np.exp(-((across / wd - off - 0.25 * (g - 0.5)) / th) ** 2) * smooth(ua, ua + 0.08, u) * smooth(ub, ub - 0.08, u)
-                          * smooth(0.35, 0.6, g))
-    lane *= ends
+    f1 = fbm(h, w, 150, 11); f2 = fbm(h, w, 70, 12); f3 = fbm(h, w, 26, 13)
+    across = (SY - yc) / np.sqrt(1 + dy * dy) + 40 * (fbm(h, w, 330, 14) - 0.5) + 18 * (f1 - 0.5)
+    wd = 40 * (0.8 + 0.4 * f2)                                       # yarı genişlik: ince, hafif düzensiz
+    ends = smooth(-0.14, 0.0, u)                                     # sol uç kadrajın solunda söner; sağ uç kadrajdan çıkar
+    core = np.exp(-(across / wd) ** 2 * 1.4)
+    D = (0.72 * core + 0.28 * np.exp(-(across / (wd * 2.0)) ** 2 * 1.4)) * ends * (0.62 + 0.5 * f1)
+    # tek, yumuşak ve sönük toz yarığı: bandın içinde onunla birlikte akar (leke değil, hafif seyrelme)
+    g = fbm(h, w, 120, 21)
+    lane = np.exp(-((across / wd - 0.12 - 0.5 * (g - 0.5)) / 0.2) ** 2) * smooth(0.32, 0.62, g) * ends
     return D, core, lane, f3
 
 def _sky_grid():
@@ -794,10 +789,10 @@ def _sky():
          (cn('skyh'), smooth(70, 20, moon_d) ** 1.6 * 0.14, 25)]
     out = layers_paint(h, w, cn('sky1'), L, ox=x0, oy=y0)
     D, core, lane, f3 = _mw_fields(SX, SY)
-    nl = np.clip(1 - lane * 1.4, 0, 1)
-    for c_, dens, sd in ((cn('skyh'), np.clip(D * 0.55, 0, 1), 30), ('lav', np.clip(D ** 1.5 * 0.3 * nl, 0, 1), 31),
-                         (mixc('lav', 'cream', 0.5), np.clip(D ** 2.4 * 0.11 * (0.4 + 0.6 * core) * (0.35 + 1.1 * f3) * nl, 0, 1), 32),
-                         (cn('sky1'), np.clip(lane * 0.62, 0, 1), 35), ('night', np.clip(lane ** 1.6 * 0.36, 0, 1), 36)):
+    nl = 1 - 0.6 * lane
+    for c_, dens, sd in ((cn('skyh'), np.clip(D * 0.50, 0, 1), 30), ('lav', np.clip(D ** 1.5 * 0.22 * nl, 0, 1), 31),
+                         (mixc('lav', 'cream', 0.5), np.clip(D ** 2.4 * 0.10 * (0.4 + 0.6 * core) * (0.35 + 1.1 * f3) * nl, 0, 1), 32),
+                         (cn('sky1'), np.clip(lane * 0.32, 0, 1), 35)):
         m = noise(h, w, sd, x0, y0) < dens
         out[m] = col(c_)
     out = cv2.GaussianBlur(out, (0, 0), 0.4)
@@ -814,6 +809,14 @@ def _sky():
         if kk > 0.85 and x + 1 < w and y + 1 < h:
             for dy, dx in ((0, 1), (1, 0), (1, 1)):
                 out[y + dy, x + dx] = out[y + dy, x + dx] * (1 - b * 0.5) + c_ * b * 0.5
+    # bandın içinde sık, çok küçük yıldızlar (bandı leke değil yıldız kalabalığı olarak okutur)
+    n = int(w * h / 260)
+    xi, yi = (rng.random(n) * w).astype(int), (rng.random(n) * h).astype(int)
+    keep = rng.random(n) < 0.75 * np.clip(D[yi, xi], 0, 1) ** 1.3 * (1 - 0.5 * lane[yi, xi])
+    for x, y, kk in zip(xi[keep], yi[keep], rng.random(int(keep.sum()))):
+        b = 0.28 + 0.42 * kk ** 2
+        out[y, x] = out[y, x] * (1 - b) + cols[int(kk * 11) % 5] * b
+        if kk > 0.9 and x + 1 < w: out[y, x + 1] = out[y, x + 1] * (1 - b * 0.5) + cols[0] * b * 0.5
     return rgba_img(np.dstack([out, np.ones((h, w), np.float32)]))
 
 def _star(r, seed):
@@ -911,11 +914,32 @@ def _mtn(d, ridge_fn, colr, sh, lit, seed, haze=None):
     lay[m, :3] = C['lav']
     return rgba_img(lay)
 
-def _ridge_far(sx):
-    y = np.full_like(sx, 790.0)
-    for px, py, wd in ((-160, 700, 200), (70, 672, 230), (300, 640, 220), (540, 688, 190), (780, 650, 230), (1030, 676, 220), (1260, 690, 200)):
-        y = np.minimum(y, py + (790 - py) * np.clip(np.abs(sx - px) / wd, 0, 1) ** 1.3)
-    return (y + 2.5 * np.sin(sx / 21) + 1.6 * np.sin(sx / 8.3)).astype(np.float32)
+PEAKS_FAR = [(-160, 700, 250), (70, 672, 285), (300, 640, 275), (540, 688, 240), (780, 650, 285), (1030, 676, 275), (1260, 690, 250)]   # (x, tepe y, yarı genişlik)
+def _mtn_far():
+    """uzak sıradağ: her tepe ayrı katman, yüksek (uzak) önce, alçak (yakın) onun önüne çapraz biner; ışık sınırı (omurga) eğik iner"""
+    x0, y0, x1, y1 = MTN_BOX[D_MF]; w, h = x1 - x0, y1 - y0
+    sx, sy, zd = ref_map(D_MF, TS, x0, y0, 1.0, w, h)
+    SY = sy[:, None] * np.ones((1, w), np.float32); SX = sx[None, :] * np.ones((h, 1), np.float32)
+    out = np.zeros((h, w, 4), np.float32); rng = np.random.default_rng(566)
+    wob = 2.5 * np.sin(sx / 21) + 1.6 * np.sin(sx / 8.3)
+    for j, (px, py, wd) in enumerate(sorted(PEAKS_FAR, key=lambda p: p[1])):
+        q = np.abs(sx - px) / wd
+        ridge = py + (790 - py) * q ** 1.3 + wob * (0.5 + 0.5 * np.minimum(1, q * 5)) + 1.2 * np.sin(sx / 13 + 1.9 * j)     # taban çizgisinde kesilmez, aşağı inmeyi sürdürür
+        dep = SY - ridge[None, :]
+        A = smooth(-0.6 / zd, 0.6 / zd, dep)
+        sl = 0.30 + 0.25 * rng.random()
+        spine = px + (SY - py) * sl + 5 * np.sin(SY / 11 + j) * smooth(py + 6, py + 40, SY)
+        side = np.tanh((SX - spine) / 9.0)                    # omurganın sağı ay ışığında, solu gölgede
+        spur = np.zeros_like(SY)
+        for off, k_ in ((-0.30, -0.5), (0.34, 0.6)):            # yamaçta eğik inen iki ince yan sırt
+            spx = px + off * 0.45 * wd + (SY - py) * (sl + 0.45 * np.sign(off))
+            spur += k_ * np.exp(-((SX - spx) / 5.0) ** 2) * smooth(6, 26, dep)
+        t = np.clip(0.50 + 0.36 * side * (1 - 0.55 * smooth(0, 90, dep)) + 0.12 * spur + 0.10 * np.clip(1 - dep / 40, 0, 1) - 0.22 * smooth(10, 150, SY - py), 0, 1)
+        lay = grain_paint(A, cn('mtnf'), t=t, sh='night', hi=cn('moon'), sh_rng=(0.4, 0.95), hi_rng=(0.62, 1.0), hi_amt=0.75, seed=560 + j, ox=x0, oy=y0)
+        rimd = np.exp(-np.clip(dep, 0, None) / 2.4) * (A > 0.3) * np.clip(0.3 + side, 0, 1)
+        lay[noise(h, w, 566 + j, x0, y0) < rimd * 0.7, :3] = C['lav']
+        over(out, lay, 0, 0)
+    return rgba_img(out)
 
 def _ridge_near(sx):
     return (752 + 10 * np.sin(sx / 150 + 0.7) + 6 * np.sin(sx / 57 + 2.0) + 2.2 * np.sin(sx / 19) - 20 * np.exp(-((sx - 640) / 170) ** 2)).astype(np.float32)
@@ -1226,6 +1250,70 @@ class PoolHook:
         self.node.img = im; self.node._mip = None
         blit(canvas, self.node, M @ mT(self.x0, self.y0) @ mS(1 / self.k), a)
 
+# ------------------------------------------------------------------ sofra bezi (C/D'deki yuvarlak bezin gece kopyası): plan başından beri yerde
+CLOTH_C, CLOTH_RX, CLOTH_RY = (704.0, 999.0), 188.0, 34.0         # ön kenar ~1036: en yakın planda bile mana bandının üstünde
+CLOTH_K = 2.0
+_LOC2 = dict(ccream=mixc('cream', 'sand', 0.25), ccoral=mixc('coral', 'e_madder', 0.12))
+for _k, _v in _LOC2.items(): C['e_' + _k] = _v
+def _cloth_day():
+    """D'deki _cscloth ile aynı tasarım: krem kenar + mercan testere dişi, mercan zemin, ince hardal şerit"""
+    k = CLOTH_K; rx, ry = CLOTH_RX * k, CLOTH_RY * k
+    w, h = int(2 * rx + 16 * k), int(2 * ry + 14 * k); cx, cy = w / 2, 6 * k + ry
+    s = Sheet(w, h)
+    def E(sc, dy=0, wav=0.008, n=180):
+        return [(cx + rx * sc * (1 + wav * math.sin(11 * a + 0.7)) * math.cos(a), cy + dy + ry * sc * (1 + wav * math.sin(11 * a + 0.7)) * math.sin(a))
+                for a in np.linspace(0, 2 * math.pi, n, endpoint=False)]
+    def tone(A, xa, ya):
+        xx = np.arange(A.shape[1], dtype=np.float32)[None, :] + xa; yy = np.arange(A.shape[0], dtype=np.float32)[:, None] + ya
+        return np.clip(0.80 - 0.10 * np.abs(xx - cx) / rx - 0.10 * (yy - cy) / ry, 0, 1) * np.ones_like(A)
+    kw = dict(tone=tone, sh_rng=(0.3, 0.95), sh2_rng=(0.78, 1.0))
+    s.shape(poly(E(1.0, 2.6 * k)), 'wood2', tone=None, sh='deep', sh_rng=(0, 1), gamma=2, seed=970)
+    s.shape(poly(E(1.0)), cn('ccream'), sh='sand', sh2='peach', seed=971, **kw)
+    s.shape(poly(E(0.86, 0, 0.004)), cn('ccoral'), sh=cn('madder'), sh2='wood2', seed=972, **kw)
+    s.shape(poly(E(0.83, 0, 0.003)), 'mustard', sh='wood', seed=973, **kw)
+    s.shape(poly(E(0.80, 0, 0.002)), cn('ccoral'), sh=cn('madder'), sh2='wood2', seed=974, **kw)
+    n = 40
+    for i in range(n):
+        a0 = 2 * math.pi * i / n; a1 = 2 * math.pi * (i + 0.5) / n; am = (a0 + a1) / 2
+        p = lambda a, sc: (cx + rx * sc * math.cos(a), cy + ry * sc * math.sin(a))
+        s.shape(poly([p(a0, 0.875), p(a1, 0.875), p(am, 0.965)]), cn('ccoral'), sh=cn('madder'), seed=975, **kw)
+    return s.a.copy()
+def _cloth_night():
+    n = night_grade(_cloth_day(), 0.82); n[..., :3] = n[..., :3] * 0.72 + C['deep'] * 0.26       # fener sönükken koyu durur
+    return rgba_img(n)
+def _cloth_lit():
+    a = _cloth_day(); a[..., :3] = np.clip(a[..., :3] * np.array([1.08, 1.0, 0.80], np.float32), 0, 1)
+    return rgba_img(a)
+
+class ClothHook:
+    """bezin fener ışığındaki yüzü: ışık dairesiyle birlikte büyür; dairenin içinde yumuşak + taneli geçişle ısınır"""
+    def __init__(self, lit):
+        self.a = np.asarray(lit, np.float32) / 255.0; h, w = self.a.shape[:2]
+        self.x0, self.y0 = CLOTH_C[0] - w / 2 / CLOTH_K, CLOTH_C[1] - CLOTH_RY - 6
+        xs = self.x0 + np.arange(w, dtype=np.float32) / CLOTH_K; ys = self.y0 + np.arange(h, dtype=np.float32)[:, None] / CLOTH_K
+        self.rn = np.sqrt(((xs[None, :] - POOL_C[0]) / POOL_RX) ** 2 + ((ys - POOL_C[1]) / POOL_RY) ** 2)
+        self.sh = 0.6 * np.exp(-(((xs[None, :] - (LAMP[0] - 4)) / 30) ** 2 + ((ys - (LAMP[1] + 1)) / 5) ** 2))
+        self.n = noise(h, w, 976); self.node = Node(None)
+    def __call__(self, canvas, M, t, a):
+        I = lamp(t) / max(1e-3, flick(t)) * pool_flick(t); R = pool_r(t)
+        if I <= 0.002 or R <= 0.01: return
+        q = self.rn / R
+        d = np.clip(1.12 * np.clip(1 - q, 0, 1) ** 0.55, 0, 1) * smooth(1.0, 0.94, q) * (1 - self.sh)
+        o = self.a.copy(); o[..., 3] *= np.clip((d - self.n) / 0.30 + 0.5, 0, 1) * smooth(0, 0.12, d) * min(1.0, I)
+        self.node.img = rgba_img(o); self.node._mip = None
+        blit(canvas, self.node, M @ mT(self.x0, self.y0) @ mS(1 / CLOTH_K), a)
+
+def _grapes(k=2, seed=983):
+    """üzüm salkımı (yan yatmış): mor taneler + kısa sap + yaprak"""
+    s = Sheet(46 * k, 28 * k)
+    s.shape(poly([(8 * k, 9 * k), (2 * k, 4 * k), (3.5 * k, 3 * k), (10 * k, 7.5 * k)]), 'wood2', tone=None)
+    s.shape(poly(path([((5 * k, 8 * k), (9 * k, 0), (17 * k, 1 * k), (19 * k, 7 * k)), ((19 * k, 7 * k), (15 * k, 11 * k), (9 * k, 12 * k), (5 * k, 8 * k))])), 'emerald', sh='petrol', hi='mustard', seed=seed)
+    P_ = [(12, 13), (18, 11), (24, 12), (30, 14), (15, 18), (21, 17), (27, 18.5), (33, 18), (18, 22.5), (24, 23), (30, 22.8), (37, 20.5)]
+    for i, (x, y) in enumerate(P_):
+        s.shape(ellipse(x * k, y * k, 4.4 * k, 4.2 * k), 'plum', sh='night', hi='rose', seed=seed + 1 + i, tk=dict(r=2.6 * k), hi_amt=0.8, sh_rng=(0.45, 1.0))
+    a = s.a.copy(); a[..., :3] = np.clip(a[..., :3] * np.array([1.12, 0.98, 0.88], np.float32), 0, 1)
+    return rgba_img(rim(a, cn('ember'), width=1.4 * k / 2, dens=0.4, seed=seed, dirx=-0.8, diry=-0.2))
+
 def reach(t, x, y):
     """ışık dairesinin (x,y) noktasına ulaşma oranı 0..1"""
     q = math.hypot((x - POOL_C[0]) / POOL_RX, (y - POOL_C[1]) / POOL_RY)
@@ -1352,6 +1440,20 @@ def _fruit(base, sh, hi, r=8, seed=0, leaf=True):
     a = to_arr(fruit_img(r, base=base, sh=sh, hi=hi, seed=seed, leaf=leaf))
     a[..., :3] = np.clip(a[..., :3] * np.array([1.06, 0.98, 0.85], np.float32), 0, 1)
     return rgba_img(rim(a, cn('ember'), width=1.4, dens=0.5, seed=seed, dirx=0.8, diry=0.3))
+
+def _soft_shadow(rx, ry, a=0.5):
+    """bez üstündeki temas gölgesi: yumuşak, benek yok (kumaş temiz görünür)"""
+    w, h = int(rx * 2 + 8), int(ry * 2 + 8)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    A = np.clip(1 - (((xx - w / 2 + 0.5) / rx) ** 2 + ((yy - h / 2 + 0.5) / ry) ** 2), 0, 1) * a
+    out = np.zeros((h, w, 4), np.float32); out[..., :3] = C['deep'] * 0.7 + C['wood2'] * 0.3; out[..., 3] = A
+    return rgba_img(out)
+
+def _cfruit(base, sh, hi, r, seed, dirx=-0.8):
+    """bez üstündeki meyve: 2x çözünürlük; ışık fenerden (sol) gelir"""
+    a = to_arr(fruit_img(r * 2, base=base, sh=sh, hi=hi, seed=seed, leaf=True))
+    a[..., :3] = np.clip(a[..., :3] * np.array([1.06, 0.98, 0.85], np.float32), 0, 1)
+    return rgba_img(rim(a, cn('ember'), width=2.2, dens=0.5, seed=seed, dirx=dirx, diry=-0.2))
 
 def _shadow_blob(rx, ry, dens=0.6, seed=61):
     w, h = int(rx * 2 + 12), int(ry * 2 + 12)
@@ -1494,8 +1596,8 @@ def build():
     global FGM
     FGM = FGMap()
     L = []
-    # gök + samanyolu (sönük yay)
-    L.append(k_node(cached(ck('e_sky2'), _sky), D_SKY, SKY_BOX, SKY_K))
+    # gök + samanyolu (sönük, çapraz bant)
+    L.append(k_node(cached(ck('e_sky3'), _sky), D_SKY, SKY_BOX, SKY_K))
     # parlak yıldızlar (üç derinlikte: kamera yürürken hafif paralaks; yavaş, flaşsız pırıltı)
     rng = np.random.default_rng(404)
     sizes = [1.2, 1.5, 1.8, 2.2, 2.6]
@@ -1522,7 +1624,7 @@ def build():
         nd.pos = (lambda t, b=nd.pos(0), sp=sp: (b[0] + sp * (t - TS), b[1]))
         L.append(nd)
     # dağlar
-    L.append(k_node(cached(ck('e_mtnf2'), lambda: _mtn(D_MF, _ridge_far, cn('mtnf'), 'night', cn('moon'), 560)), D_MF, MTN_BOX[D_MF]))
+    L.append(k_node(cached(ck('e_mtnf3'), _mtn_far), D_MF, MTN_BOX[D_MF]))
     L.append(k_node(cached(ck('e_mtnn2'), lambda: _mtn(D_MN, _ridge_near, cn('mtnn'), 'deep', mixc('indigo', 'lav', 0.3), 570, haze=0.5)), D_MN, MTN_BOX[D_MN]))
     # vadi: tarlalar, ırmak, ağaçlar, köy; pencere ışıkları ve ırmak parıltısı (döngü)
     vimg, vm = cached(ck('e_valley2'), _valley, meta=True)
@@ -1552,6 +1654,13 @@ def build():
     for j, (box, k) in reversed(list(enumerate(PLT_BOXES))):
         L.append(k_node(cached(ck(f'e_plateau{j}'), lambda box=box, k=k: _plateau(box, k)), 1.0, box, k))
     L.append(Node(None, hook=PoolHook(), depth=1.0))
+    L.append(Node(cached('e_mansh', lambda: _shadow_blob(150, 12, 0.6)), anchor=(156, 18), pos=(MAN[0] + 30, MAN[1] + 2), depth=1.0))   # çimdeki temas gölgesi (bezin altında)
+    # sofra bezi: adamın önünde, fenerin altında; plan başından beri serili (gece tonu), ışıklı yüzü ışık dairesini izler
+    cln = cached('e_cloth_n', _cloth_night)
+    L.append(Node(cln, anchor=(cln.width / 2, (CLOTH_RY + 6) * CLOTH_K), pos=CLOTH_C, scale=1 / CLOTH_K, depth=1.0))
+    L.append(Node(None, hook=ClothHook(cached('e_cloth_l', _cloth_lit)), depth=1.0))
+    ks = cached('e_kneesh', lambda: _soft_shadow(78, 11, 0.7))            # dizin bez üstündeki yumuşak gölgesi
+    L.append(Node(ks, anchor=(ks.width / 2, ks.height / 2), pos=(MAN[0] + 118, MAN[1] + 1), depth=1.0))
     # düzlüğün uzak kenarında ot öbekleri: 3-5'li düzensiz kümeler, boylar ±%40, dipte blok yok; rüzgârla eğilir
     tuf = [cached(f'e_tf{i}', lambda i=i: _clump_pair(900 + i, w=62, h=86, n=7)[0]) for i in range(4)]
     tft = [cached(f'e_tf{i}t', lambda i=i: _clump_pair(900 + i, w=62, h=86, n=7)[1]) for i in range(4)]
@@ -1575,7 +1684,7 @@ def build():
         L.append(Node(pc[i % 3], anchor=(43, 78), pos=(gx, gy), scale=sc_, rot=sway_rot(1.8, 2.6 + (i % 3) * 0.4, i * 1.3, gf, 6.5), depth=1.0,
                       children=[Node(pct[i % 3], alpha=(lambda t, gf=gf: 0.85 * gf(t)))]))
     # meyve fidanları (karanlıkta durur; ışık ulaşınca ısınır, meyveleri belirir) — son karede güvenli alanın içinde
-    SHRUBS = [(826.0, 1004.0, 1.0, 950), (912.0, 1026.0, 0.85, 960)]
+    SHRUBS = [(852.0, 966.0, 1.0, 950), (944.0, 1006.0, 0.85, 960)]      # bezin arkasında ve sağında (bezin üstünde bitmez)
     fr_n = [cached('e_pom', lambda: _fruit('coral', 'e_madder', 'peach', 8, 951)), cached('e_apr', lambda: _fruit('mustard', 'coral', 'cream', 7, 952))]
     fr_spots = [[(42, 40), (78, 30), (108, 48), (60, 62)], [(38, 44), (70, 32), (98, 52), (62, 60), (114, 34)]]
     for si, (sx_, sy_, sc_, sd) in enumerate(SHRUBS):
@@ -1588,11 +1697,11 @@ def build():
                              scale=(lambda t, t0=t0s + 0.06 * j: pop(t, t0, 0.15))))
         gf = (lambda t, x=sx_, y=sy_: WIND(t, x, y))
         L.append(Node(n_, anchor=SHRUB_ANC, pos=(sx_, sy_), scale=sc_, rot=sway_rot(0.8, 3.3, si, gf, 1.8), depth=1.0, children=kids))
-    # çiçekler (açar): dairenin fenere yakın, aydınlık ön kısmında; eteğin en az 40 px önünde
+    # çiçekler (açar): bezin ön kenarının çevresinde, dairenin içinde; eteğin en az 40 px önünde
     blooms = [cached('e_bloom0', lambda: _bloom(961)), cached('e_bloom1', lambda: _bloom(962, base='rose', sh='coral', center='cream')),
               cached('e_bloom2', lambda: _bloom(963, base='cream', sh='lav', center='mustard', r=11, stem=28))]
-    FLOWERS = [(T_BLOOM[0], 660, 1058, 0), (T_BLOOM[0] + 0.07, 676, 1070, 2), (T_BLOOM[0] + 0.14, 770, 1066, 1), (T_BLOOM[0] + 0.1, 790, 1052, 2),
-               (T_BLOOM[2] + 0.06, 728, 1066, 1), (T_BLOOM[2] + 0.12, 870, 1056, 0)]
+    FLOWERS = [(T_BLOOM[0], 576, 1056, 1), (T_BLOOM[0] + 0.07, 618, 1071, 2), (T_BLOOM[0] + 0.14, 850, 1067, 2), (T_BLOOM[0] + 0.1, 891, 1050, 1),
+               (T_BLOOM[2] + 0.06, 597, 1065, 0), (T_BLOOM[2] + 0.12, 871, 1059, 0)]
     for i, (t0, fx, fy, bi) in enumerate(FLOWERS):
         b = blooms[bi]
         gf = (lambda t, fx=fx, fy=fy: WIND(t, fx, fy))
@@ -1602,7 +1711,7 @@ def build():
     LS = 0.95; lk = 2.5
     lam_n = cached('e_lantern_n', lambda: _lantern(False)); lam_l = cached('e_lantern_l', lambda: _lantern(True))
     lanc = (lam_n.width / 2, lam_n.height - 4 * lk)
-    L.append(Node(cached('e_lampsh', lambda: _shadow_blob(34, 6, 0.65)), anchor=(40, 12), pos=(LAMP[0] - 6, LAMP[1] + 1), depth=1.0))
+    L.append(Node(cached('e_lampsh2', lambda: _soft_shadow(36, 6.5, 0.75)), anchor=(40, 10), pos=(LAMP[0] - 6, LAMP[1] + 1), depth=1.0))
     hl = cached('e_halo2', lambda: _halo(64))           # ışıma fenerin ARKASINDA: fener gövdesi net kalır
     L.append(Node(hl, anchor=(hl.width / 2, hl.height / 2), pos=(LAMP[0], LAMP[1] - 38 * LS), depth=1.0,
                   alpha=lambda t: 0.85 * min(1.0, lamp(t)), scale=lambda t: 0.92 + 0.08 * ease_out((t - T_LAMP) / 0.6)))
@@ -1612,8 +1721,17 @@ def build():
     L.append(Node(fl, anchor=(fl.width / 2, fl.height - 2 * 3), pos=(LAMP[0], LAMP[1] - 33 * LS), depth=1.0,
                   scale=lambda t: LS / 3 * 0.75 * pop(t, T_LAMP, 0.18), sy=lambda t: 1 + 0.07 * math.sin(t * 13.1) + 0.05 * math.sin(t * 7.7 + 1),
                   rot=lambda t: 3.0 * math.sin(t * 5.3) + 2.0 * math.sin(t * 9.1 + 0.5)))
-    # adam (ay ışığında hafif temas gölgesi)
-    L.append(Node(cached('e_mansh', lambda: _shadow_blob(150, 12, 0.6)), anchor=(156, 18), pos=(MAN[0] + 30, MAN[1] + 2), depth=1.0))
+    # meyveler bezin ÜSTÜNDE belirir (57.7 ayva, 58.05 yeşil elma, 58.4 üzüm): fenerin iki yanında iki küçük öbek; ışık fenerden gelir
+    qui = cached('e_cqui', lambda: _cfruit('mustard', 'bread', 'cream', 11, 981)); appl = cached('e_cappl', lambda: _cfruit('emerald', 'leaf2', 'cream', 8.5, 982, dirx=0.8))
+    grp_ = cached('e_cgrape', _grapes); shd = cached('e_cfsh2', lambda: _soft_shadow(14, 4.0, 0.62))
+    CFRUIT = [(T_BLOOM[0] + 0.04, 770, 1000, qui, 12), (T_BLOOM[0] + 0.12, 795, 999, qui, 12), (T_BLOOM[0] + 0.2, 783, 1010, qui, 12),
+              (T_BLOOM[1] + 0.05, 645, 1016, appl, 9), (T_BLOOM[1] + 0.12, 664, 1014, appl, 9), (T_BLOOM[1] + 0.18, 655, 1023, appl, 9),
+              (T_BLOOM[2] + 0.02, 822, 1014, grp_, 20)]
+    for t0, fx, fy, im_, hw in sorted(CFRUIT, key=lambda f: f[2]):
+        sc_ = lambda t, t0=t0: pop(t, t0, 0.16)
+        L.append(Node(shd, anchor=(shd.width / 2, shd.height / 2), pos=(fx + 2, fy - 0.5), scale=(lambda t, hw=hw, f=sc_: f(t) * hw / 11), depth=1.0))
+        L.append(Node(im_, anchor=(im_.width / 2, im_.height - 4), pos=(fx, fy), scale=(lambda t, f=sc_: 0.5 * f(t)), depth=1.0))
+    # adam
     L.append(kneel_figure(pose, MAN))
     # tepenin yakın yamacı (d=1, geniş planın alt bölümü): sık ot öbekleri; bandın altında kalır (her an kontrol edilir)
     slope = [cached(f'e_sl{i}b', lambda i=i: _leaf_clump(1300 + i, w=250, h=220, n=6 + i % 2, wmin=20, wmax=34, dark=0.22)[0]) for i in range(4)]
