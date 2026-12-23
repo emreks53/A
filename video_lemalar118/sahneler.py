@@ -512,6 +512,13 @@ def sahne7():
     zm = zemin_sp('cimen7b', -1700, 2800, 958, 3300, None, res=1.0)
     ana.ekle(Dugum(zm))
     ot_serpme(sh, 1000, -900, 2000, 1052, 1560, s=19, seed=9)
+    # Ravza'nın dibinde iki tarh (önünde budanmış alçak çit, arkada sümbül, önde lale); ortası gül yoluna açık
+    th = sh.katman(1000); q = np.random.default_rng(23)
+    for x0, x1 in ((288, 494), (582, 788)):
+        for tur, y, s, ara, kay in (('sumbul', 976, 12, 17.5, 0.0), ('lale', 984, 12, 17.5, 0.5)):
+            for i in range(int((x1 - x0 - 14) / ara + 1 - kay)):
+                x = x0 + 9 + (i + kay) * ara + q.normal(0, 0.7); th.ekle(egilen(sp_cicek(tur, s, int(q.integers(0, 3))), x, y + q.normal(0, 0.6), ruzgar(x, q, 2.7), sc=q.uniform(0.92, 1.06)))
+        th.ekle(Dugum(sp_cit(x1 - x0, 15, 41 + x0 % 3, res=2.0), x=x0, y=993))
     # ümmet: Ravza'nın etrafında at nalı biçiminde büyük bir halka; hepsinin yüzü Ravza'ya dönük (x<540 sağa, x>540 sola bakar).
     # Arkadaki sıralar Ravza'nın iki yanından başlar, mana bandının iki yanından iner (bandın ortası boş kalır), önde bütün genişliğe yayılır.
     # Ölçüler sahnenin son kadrajında verilir: (ekranda dip y, D, ekrandaki boy, adım, kayma, sol iç sınır, sağ iç sınır)
