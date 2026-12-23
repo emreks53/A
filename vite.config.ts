@@ -48,7 +48,7 @@ export default defineConfig({
         // Arka plan görsellerinin yalnızca tarayıcının seçtiği sürümü indirilir; onlar çalışma anında önbelleğe alınır.
         // Videolar (videolar/*.mp4) büyük olduğu için önbelleğe alınmaz, akarak oynar. Kenz kartlarının küçük
         // görselleri (videolar/*-kart.webp) baştan iner: Kenz internetsiz de eksiksiz açılır.
-        globPatterns: ['**/*.{html,js,css,woff2,svg,ico,png,webp}', '**/assets/metinler-*.json'],
+        globPatterns: ['**/*.{html,js,css,woff2,svg,ico,png,webp}', 'metinler.json'],
         // Kitap PDF'leri, okuyucunun (pdf.js) dosyaları ve yalnız okuyucunun yazı tipi bir kitap açılınca indirilir.
         globIgnores: [
           '**/bg-*',
@@ -95,12 +95,21 @@ export default defineConfig({
             },
           },
           {
-            // Saklanan kapak hemen görünür, yenisi arkadan alınır: aynı adla değiştirilen videonun kapağı eski kalmaz
+            // Saklanan kapak hemen görünür, yenisi arkadan alınır: aynı adla değiştirilen videonun kapağı eski kalmaz.
+            // (Birkaç saniye sonra: yavaş ağda videonun başlamasını geciktirmesin)
             urlPattern: ({ url }) => /\/videolar\/[\w-]+\.jpg$/.test(url.pathname),
             handler: 'StaleWhileRevalidate',
             options: {
               cacheName: 'nuruhakikat-kapaklar',
               expiration: { maxEntries: 120 },
+              plugins: [
+                {
+                  requestWillFetch: async ({ request }) => {
+                    if (await caches.match(request)) await new Promise((r) => setTimeout(r, 4000));
+                    return request;
+                  },
+                },
+              ],
             },
           },
         ],

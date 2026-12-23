@@ -85,6 +85,14 @@ const sonYenileme: SurumOrtami['sonYenileme'] = {
   },
 };
 
+/** Sayfa, sitenin (service worker varsa onun sakladığı) son sürümünden mi: o sürümün index.html'i de bu sayfanın
+ *  betiğini ve stilini mi açıyor */
+async function sayfaGuncel(): Promise<boolean> {
+  const sunulan = await (await fetch('./', { cache: 'no-cache' })).text();
+  const dosyalar = document.querySelectorAll('script[type="module"][src], link[rel="stylesheet"][href]');
+  return Array.from(dosyalar).every((d) => sunulan.includes((d.getAttribute('src') ?? d.getAttribute('href'))!));
+}
+
 /** Yeni sürüm bu kadar sürede inmezse beklenmez */
 const BEKLEME_SINIRI = 20_000;
 
@@ -102,10 +110,7 @@ export async function yeniSurumuBekle(): Promise<boolean> {
       inen.addEventListener('statechange', () => (inen.state === 'activated' || inen.state === 'redundant') && bitti());
     });
   }
-  // (sayfanın kendi betiği, sunulan index.html'de yoksa sürüm değişmiştir)
-  const betik = document.querySelector('script[type="module"][src]')?.getAttribute('src');
-  const sayfa = await (await fetch('./', { cache: 'no-cache' })).text();
-  if (!betik || sayfa.includes(betik)) return false;
+  if (await sayfaGuncel()) return false;
   sonYenileme.yaz(Date.now());
   return true;
 }
@@ -125,6 +130,13 @@ export async function surumIzle(mesgul: () => boolean): Promise<void> {
     window.addEventListener(olay, () => izleyici.dokunuldu(), { capture: true, passive: true });
   }
   document.addEventListener('visibilitychange', () => izleyici.gorunurlukDegisti());
+  // Yeni sürüm inerken açılan (ya da yenilenen) sayfa kurulumun başını kaçırır, kütüphane ona haber vermez: etkinleşen
+  // sürümün sayfayı devralması da haberdir. Sayfa daha açılırken devraldıysa o haber de gelmez, sürüme bir kez bakılır.
+  // (İlk ziyarette sayfanın sürümü zaten yenidir.)
+  if (navigator.serviceWorker.controller) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => izleyici.hazir());
+    void sayfaGuncel().then((guncel) => guncel || izleyici.hazir(), () => undefined);
+  }
   const { registerSW } = await import('virtual:pwa-register');
   registerSW({
     immediate: true,

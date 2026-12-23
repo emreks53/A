@@ -31,6 +31,20 @@
          görünür, ana ekran bir an görünüp sönmez (styles.css :root[data-acilis]); videonun kapağı da baştan istenir.
          Renkler: main.ts TEMA. -->
     <script>
+      // Uygulamanın betiği inemezse (bağlantı koptu) ekran boş kalmaz, ana ekran gelir; bağlantı dönünce ya da menüye
+      // dokununca sayfa yeniden açılır.
+      addEventListener('error', function (e) {
+        if (e.target.tagName !== 'SCRIPT') return;
+        document.documentElement.removeAttribute('data-acilis');
+        document.querySelector('meta[name="theme-color"]').content = '#5AA2EC';
+        var sablon = document.getElementById('bg-sablon');
+        if (sablon) sablon.replaceWith(document.importNode(sablon.content, true));
+        var uygulama = document.getElementById('app');
+        if (uygulama) uygulama.setAttribute('data-zemin', 'ana');
+        ['online', 'hashchange'].forEach(function (olay) {
+          addEventListener(olay, function () { if (navigator.onLine) location.reload(); });
+        });
+      }, true);
       (function () {
         var m = /^#\/(oku|kenz|gunes)(?:\/([\w-]+))?/.exec(location.hash);
         if (!m) return;

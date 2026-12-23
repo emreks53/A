@@ -138,16 +138,19 @@ const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 // (Range) desteğiyle sunar.
 const kokler = { '/A/': root, '/G/': rootGercek };
 /** Yayın bölümünün denemeleri: surum artınca site yeni bir sürümle yayınlanmış gibi olur (index.html'e data-surum yazılır,
- *  service worker'daki sürümü değişir); kopuk(yol) doğruysa bağlantı kesilir; yarim: { yol, bayt, hata } dosyanın yalnız
+ *  stilinin adresi ve service worker'daki sürümü değişir); kopuk(yol) doğruysa bağlantı kesilir; yarim: { yol, bayt, hata } dosyanın yalnız
  *  o kadar baytını verir, gerisi istenince bağlantıyı keser (tarayıcı yarım dakika yeniden dener, video bekler) ya da
- *  hata verir (video hata alır); onceki: sitenin önceki sürümünün klasörü (orada olmayan dosyalar dist-test'ten) */
-const yayin = { surum: 0, kopuk: () => false, yarim: null, onceki: null };
+ *  hata verir (video hata alır); onceki: sitenin önceki sürümünün klasörü (orada olmayan dosyalar dist-test'ten);
+ *  kurulum: yeni sürüm bu söz tutulana dek kurulmayı bitirmez (index.html'i bekler); stil: stil dosyası da bunu bekler */
+const yayin = { surum: 0, kopuk: () => false, yarim: null, onceki: null, kurulum: null, stil: null };
 const server = createServer(async (req, res) => {
   const tam = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   const kok = kokler[tam.slice(0, 3)];
   if (!kok) return res.writeHead(404).end();
   const path = tam.slice(2);
   if (yayin.kopuk(path)) return req.socket.destroy();
+  if (path === '/index.html' && req.headers.referer?.endsWith('/sw.js')) await yayin.kurulum;
+  if (path.endsWith('.css')) await yayin.stil;
   const yol = path.endsWith('/') ? path + 'index.html' : path;
   const oncekiDosya = kok === root && yayin.onceki ? join(yayin.onceki, yol) : null;
   const file = oncekiDosya && existsSync(oncekiDosya) ? oncekiDosya : join(kok, yol);
@@ -166,7 +169,8 @@ const server = createServer(async (req, res) => {
       if (sinir) akan.on('end', () => setTimeout(() => req.socket.destroy(), 100));
     } else {
       let govde = req.method === 'HEAD' ? null : await readFile(file);
-      if (govde && yayin.surum && /^\/(index\.html)?$/.test(path)) govde = Buffer.from(govde.toString().replace('<html ', `<html data-surum="${yayin.surum}" `));
+      if (govde && yayin.surum && /^\/(index\.html)?$/.test(path))
+        govde = Buffer.from(govde.toString().replace('<html ', `<html data-surum="${yayin.surum}" `).replace(/(\/index-[\w-]+\.css)"/, `$1?surum=${yayin.surum}"`));
       if (govde && yayin.surum && path === '/sw.js') govde = Buffer.from(govde.toString().replace(/(url:"index\.html",revision:")\w{4}/, `$1${String(yayin.surum).padStart(4, '0')}`));
       res.writeHead(200, { 'content-type': type, 'accept-ranges': 'bytes', 'content-length': govde ? govde.length : size });
       res.end(govde);
@@ -1448,7 +1452,7 @@ await adim('videoların metni inmezse arama bunu söyler ("bulunamadı" demez), 
   let kesik = true;
   let istek = 0;
   let birak = () => {};
-  await p.route(/\/assets\/metinler-[^/]*\.json/, async (r) => {
+  await p.route(/\/metinler\.json$/, async (r) => {
     istek++;
     if (kesik) await r.abort();
     else {
@@ -2632,11 +2636,20 @@ await adim('paylaşılan bağlantı: ilk karede Oku zemini (ana ekran görünmez
     const digerleri = istekler.filter((y) => /bg-|raf-|kuran-|-kart\.webp$/.test(y) && y !== 'videolar/ihlas-kart.webp');
     assert.deepEqual(digerleri, [], 'video birikmeden başka ekranların görseli istenmez');
     assert.equal(istekler.filter((y) => y.endsWith('.mp4')).length > 0 && istekler.some((y) => y.includes(F) && y.endsWith('.mp4')), false, 'sıradaki video izlenenin önüne geçmez');
-    // sağa çekince altındaki ana ekran görselleriyle gelir
+    // sağa çekince altındaki ana ekran görselleriyle gelir; öbür ekranların dosyaları o indikten sonra istenir
+    const cikis = istekler.length;
+    let gorselIndi = 0;
+    await p2.route('**/assets/bg-*', async (r) => {
+      await new Promise((t) => setTimeout(t, 500));
+      gorselIndi = istekler.length;
+      await r.continue();
+    });
     const s = await surukle(p2, 40, 320, 420);
     await p2.waitForFunction(() => document.querySelector('.bg__img')?.naturalWidth > 0);
     await s.birak();
     await p2.waitForFunction(() => document.getElementById('app').dataset.sekme === 'ana');
+    await p2.waitForFunction(() => document.querySelector('#view-gunes .gunes__mushaf')?.naturalWidth > 0);
+    assert.deepEqual(istekler.slice(cikis, gorselIndi).filter((y) => /raf-|kuran-|-kart\.webp$|woff2/.test(y)), []);
   } finally {
     yayin.yarim = null;
     await c2.close();
@@ -2712,6 +2725,70 @@ await adim('yeni sürüm yayınlanınca bir yenilemeyle gelir (sayfa kendini bir
     assert.equal(yukleme, 4);
   } finally {
     yayin.surum = 0;
+    await c2.close();
+  }
+});
+
+await adim('yeni sürüm inerken yenilenen sayfa da, kurulumun başını kaçırdığı hâlde, inince yeni sürüme geçer', async () => {
+  const c2 = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  /** Service worker'ın yeni sürümü bu duruma gelene dek bekler */
+  const kurulumda = (p, durum) =>
+    p.evaluate(async (durum) => {
+      const kayit = await navigator.serviceWorker.getRegistration();
+      const oldu = { iniyor: () => kayit.installing, devraldi: () => !kayit.installing && !kayit.waiting && kayit.active.state === 'activated' && navigator.serviceWorker.controller === kayit.active }[durum];
+      for (let i = 0; !oldu(); i++) await new Promise((r, hata) => (i < 500 ? setTimeout(r, 40) : hata(new Error(`yeni sürüm: "${durum}" olmadı`))));
+    }, durum);
+  try {
+    const p2 = await c2.newPage();
+    p2.on('pageerror', (e) => hatalar.push(String(e)));
+    await p2.goto(base);
+    await internetsizHazir(p2);
+    // acilirken: yeni sürüm, sayfanın betiği daha çalışmadan (stili bekler) sayfayı devralır; haberini kimse duymaz
+    for (const [surum, acilirken] of [[1, false], [2, true]]) {
+      let indi, stilIndi;
+      yayin.kurulum = new Promise((r) => (indi = r));
+      yayin.surum = surum;
+      await p2.evaluate(() => sessionStorage.clear());
+      await p2.reload();
+      await kurulumda(p2, 'iniyor');
+      if (acilirken) yayin.stil = new Promise((r) => (stilIndi = r));
+      await p2.reload({ waitUntil: 'commit' });
+      if (!acilirken) await p2.waitForTimeout(700);
+      assert.equal(await surumu(p2), surum - 1);
+      indi();
+      if (acilirken) await kurulumda(p2, 'devraldi').then(stilIndi);
+      await p2.waitForFunction((s) => document.documentElement.dataset.surum === s, String(surum));
+    }
+  } finally {
+    Object.assign(yayin, { surum: 0, kurulum: null, stil: null });
+    await c2.close();
+  }
+});
+
+await adim('uygulamanın betiği inemezse paylaşılan bağlantı ve ekran adresleri boş kalmaz: ana ekran ve menü görünür; internet dönünce ya da menüye dokununca istenen ekran açılır', async () => {
+  const c2 = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  try {
+    for (const [adres, tekrar, sekme] of [
+      [`v/${I}/`, (p) => p.evaluate(() => dispatchEvent(new Event('online'))), 'oku'],
+      ['#/kenz', (p) => p.locator('.tab--gunes').tap(), 'gunes'],
+    ]) {
+      const p2 = await c2.newPage();
+      p2.on('pageerror', (e) => hatalar.push(String(e)));
+      await p2.route('**/assets/index-*.js', (r) => r.abort());
+      await p2.goto(base + adres);
+      await p2.waitForFunction(() => document.querySelector('.bg__img')?.naturalWidth > 0);
+      const hal = await p2.evaluate(() => ({
+        gorsel: getComputedStyle(document.querySelector('.bg__img')).visibility,
+        menu: getComputedStyle(document.querySelector('.tabbar')).visibility,
+        zemin: document.getElementById('app').dataset.zemin,
+        tema: document.querySelector('meta[name="theme-color"]').content,
+      }));
+      assert.deepEqual(hal, { gorsel: 'visible', menu: 'visible', zemin: 'ana', tema: '#5AA2EC' }, adres);
+      await p2.unroute('**/assets/index-*.js');
+      await tekrar(p2);
+      await p2.waitForFunction((s) => document.getElementById('app')?.dataset.sekme === s, sekme);
+    }
+  } finally {
     await c2.close();
   }
 });

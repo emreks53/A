@@ -12,6 +12,9 @@ export type { Video };
 const SANAL = 'virtual:oku-videolar';
 const COZULMUS = '\0' + SANAL;
 const METIN_SANAL = 'virtual:oku-metinler';
+/** Yayınlanan metin dosyası. Adı her sürümde aynıdır (içerik özeti taşımaz): yeni sürüm yayınlanınca eski dosyalar
+    silinir, o sırada açık olan sayfa metinleri yine bulsun. Değiştiğini service worker içeriğinden bilir. */
+const METIN_DOSYASI = 'metinler.json';
 const METIN_COZULMUS = '\0' + METIN_SANAL;
 const KIMLIK = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -307,6 +310,7 @@ export function eksikler(videolar: readonly Video[], metinler: Metinler): string
 export function okuVideolar(dosya = 'content/oku/videolar.json', metinDosyasi = 'content/oku/metinler.json'): Plugin {
   let kok = process.cwd();
   let publicDizini = resolve(kok, 'public');
+  let derleme = false;
   // Uçtan uca denemeler kendi listesiyle derler (VIDEOLAR_JSON); öbür durumlarda content/ altındaki liste.
   const yol = () => resolve(kok, process.env.VIDEOLAR_JSON || dosya);
   const metinYolu = () => resolve(kok, metinDosyasi);
@@ -315,6 +319,7 @@ export function okuVideolar(dosya = 'content/oku/videolar.json', metinDosyasi = 
     configResolved(config) {
       kok = config.root;
       publicDizini = config.publicDir || resolve(kok, 'public');
+      derleme = config.command === 'build';
     },
     resolveId(id) {
       return id === SANAL ? COZULMUS : id === METIN_SANAL ? METIN_COZULMUS : undefined;
@@ -323,9 +328,10 @@ export function okuVideolar(dosya = 'content/oku/videolar.json', metinDosyasi = 
       if (id === METIN_COZULMUS) {
         this.addWatchFile(yol());
         this.addWatchFile(metinYolu());
-        // (yalnız denetim; dosyanın kendisi ayrı bir varlık olarak yayınlanır)
+        // (yalnız denetim; dosyanın kendisi ayrı yayınlanır)
         metinlerOku(metinYolu(), new Set(akisOku(yol(), publicDizini).videolar.map((v) => v.id)));
         if (!existsSync(metinYolu())) return "export const adres = 'data:application/json,{}';\n";
+        if (derleme) return `export const adres = '${METIN_DOSYASI}';\n`;
         return `export { default as adres } from ${JSON.stringify(`${metinYolu()}?url`)};\n`;
       }
       if (id !== COZULMUS) return undefined;
@@ -350,8 +356,10 @@ export function okuVideolar(dosya = 'content/oku/videolar.json', metinDosyasi = 
         this.emitFile({ type: 'asset', fileName: `v/${v.id}/index.html`, source: paylasimSayfasi(akis.site, v) });
       }
       this.emitFile({ type: 'asset', fileName: '404.html', source: bulunamadiSayfasi(akis.site) });
+      const metinler = metinlerOku(metinYolu(), new Set(akis.videolar.map((v) => v.id)));
+      this.emitFile({ type: 'asset', fileName: METIN_DOSYASI, source: JSON.stringify(metinler) });
       // (GitHub'da çalışmanın sayfasında sarı uyarı olarak görünür)
-      for (const eksik of eksikler(akis.videolar, metinlerOku(metinYolu(), new Set(akis.videolar.map((v) => v.id))))) {
+      for (const eksik of eksikler(akis.videolar, metinler)) {
         if (process.env.GITHUB_ACTIONS) console.log(`::warning::${eksik}`);
         else this.warn(eksik);
       }

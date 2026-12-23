@@ -189,10 +189,9 @@ const acilis = new Promise<void>((r) => (acilisBitti = r));
 
 /** Açılan ekranın dosyaları önce iner; o hazır olunca (ya da ekran değişince) bir kez: ana ekranın görseli yerine
     konur (başka ekranla açıldıysa bekliyordu, index.html), öbür ekranlar yerleşime girer, yazı tipleri ve görselleri
-    iner. */
+    iner. Dönülecek ekran ana ekransa onlar görselini bekler: yavaş ağda videodan çıkınca görsel geç gelmesin. */
 function oburEkranlariHazirla(): void {
   if (!app.hasAttribute('data-yalniz')) return;
-  app.removeAttribute('data-yalniz');
   const sablon = document.getElementById('bg-sablon') as HTMLTemplateElement | null;
   if (sablon) {
     const gorsel = document.importNode(sablon.content, true);
@@ -200,7 +199,13 @@ function oburEkranlariHazirla(): void {
     if (aktif !== 'ana') gorsel.querySelector('img')?.setAttribute('fetchpriority', 'low');
     sablon.replaceWith(gorsel);
   }
-  acilisBitti();
+  const hazir = () => {
+    app.removeAttribute('data-yalniz');
+    acilisBitti();
+  };
+  const ana = (aktif === 'oku' ? okuOncesi : aktif) === 'ana' ? document.querySelector<HTMLImageElement>('.bg__img') : null;
+  if (ana && !ana.complete) for (const olay of ['load', 'error']) ana.addEventListener(olay, hazir, { once: true });
+  else hazir();
 }
 
 function show(r: Rota, icerden = false, yerine = false): void {
