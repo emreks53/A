@@ -133,8 +133,14 @@ export async function surumIzle(mesgul: () => boolean): Promise<void> {
   // Yeni sürüm inerken açılan (ya da yenilenen) sayfa kurulumun başını kaçırır, kütüphane ona haber vermez: etkinleşen
   // sürümün sayfayı devralması da haberdir. Sayfa daha açılırken devraldıysa o haber de gelmez, sürüme bir kez bakılır.
   // (İlk ziyarette sayfanın sürümü zaten yenidir.)
-  if (navigator.serviceWorker.controller) {
-    navigator.serviceWorker.addEventListener('controllerchange', () => izleyici.hazir());
+  const sw = navigator.serviceWorker;
+  if (sw.controller) {
+    sw.addEventListener('controllerchange', () => {
+      // Etkinleşmesi bitmeden (Chrome'da bir saniye) istenen yenileme bekletilir; o arada bir ekran açan geri atılırdı
+      const yeni = sw.controller;
+      if (yeni?.state === 'activating') yeni.addEventListener('statechange', () => izleyici.hazir(), { once: true });
+      else izleyici.hazir();
+    });
     void sayfaGuncel().then((guncel) => guncel || izleyici.hazir(), () => undefined);
   }
   const { registerSW } = await import('virtual:pwa-register');

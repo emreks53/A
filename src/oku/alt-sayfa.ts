@@ -4,6 +4,7 @@
 // modal: arkası yarı saydam perdeyle kapanır; odak ve ekran okuyucu sayfada kalır.
 // modal değil: arkadaki ekran dokunulabilir kalır.
 import { Capacitor } from '@capacitor/core';
+import { buyutulmus } from '../yakinlasma';
 
 export interface AltSayfaSecenek {
   baslik: string;
@@ -193,7 +194,6 @@ export function altSayfaAc(s: AltSayfaSecenek): AltSayfa {
   const cekmeBasla = (y: number, t: number) => {
     baslangic = { y, t };
     fark = 0;
-    suruklendi = false;
     sayfa.style.transition = 'none';
   };
   const cek = (y: number) => {
@@ -217,6 +217,8 @@ export function altSayfaAc(s: AltSayfaSecenek): AltSayfa {
   // Üst şerit: tutamak ve başlık
   for (const tut of [tutamak, ust] as HTMLElement[]) {
     tut.addEventListener('pointerdown', (e) => {
+      suruklendi = false;
+      if (buyutulmus()) return;
       cekmeBasla(e.clientY, e.timeStamp);
       tut.setPointerCapture(e.pointerId);
     });
@@ -238,7 +240,7 @@ export function altSayfaAc(s: AltSayfaSecenek): AltSayfa {
     (e) => {
       if (e.touches.length > 1) return parmakBit(e);
       const { clientX: x, clientY: y } = e.touches[0];
-      parmak = govde.scrollTop <= 0 && (window.visualViewport?.scale ?? 1) < 1.01 ? { x, y } : null;
+      parmak = govde.scrollTop <= 0 && !buyutulmus() ? { x, y } : null;
     },
     { passive: true },
   );

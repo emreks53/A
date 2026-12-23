@@ -2832,6 +2832,36 @@ await adim('yeni sürüm inerken yenilenen sayfa da, kurulumun başını kaçır
   }
 });
 
+await adim('yeni sürüm sayfayı devralırken bir ekran açan orada kalır (yenileme onu ana ekrana atmaz); yeni sürüm uygulama arka plana geçince gelir', async () => {
+  const c2 = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const p2 = await c2.newPage();
+    p2.on('pageerror', (e) => hatalar.push(String(e)));
+    await p2.goto(base);
+    await internetsizHazir(p2);
+    const el = await parmak(p2);
+    const k = await p2.locator('.tab--kenz').boundingBox();
+    yayin.surum = 1;
+    await p2.reload();
+    // (Chrome yeni sürümün etkinleşmesini devralmadan bir saniye sonra bitirir)
+    await p2.evaluate(
+      () =>
+        new Promise((r, hata) => {
+          navigator.serviceWorker.addEventListener('controllerchange', () => r(), { once: true });
+          setTimeout(() => hata(new Error('yeni sürüm sayfayı devralmadı')), 15000);
+        }),
+    );
+    await el.dokun(k.x + k.width / 2, k.y + k.height / 2);
+    await p2.waitForTimeout(2500);
+    assert.deepEqual([await p2.evaluate(() => document.getElementById('app').dataset.sekme), await surumu(p2)], ['kenz', 0]);
+    await gorunurluk(p2, 'hidden').catch(() => {});
+    await p2.waitForFunction(() => document.documentElement.dataset.surum === '1' && document.getElementById('app').dataset.sekme === 'kenz');
+  } finally {
+    yayin.surum = 0;
+    await c2.close();
+  }
+});
+
 await adim('uygulamanın betiği inemezse paylaşılan bağlantı ve ekran adresleri boş kalmaz: ana ekran ve menü görünür; internet dönünce ya da menüye dokununca istenen ekran açılır', async () => {
   const c2 = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
   try {
@@ -3460,6 +3490,14 @@ await adim('sağa çekip çıkarken alttaki karta erken dokunmak eski videoyu ge
       await p2.waitForFunction(() => document.getElementById('app').dataset.sekme === 'kenz');
       await p2.waitForTimeout(450);
     }
+    // ekran kayıp giderken alttaki listeyi kaydırmaya başlayan parmak ise listeyi kaydırır
+    await el.dokun(ilk.x, ilk.y);
+    await p2.waitForFunction((id) => location.hash === `#/oku/${id}` && document.querySelector('.reel[data-aktif] video').currentTime > 0.2, ilk.id);
+    await p2.waitForTimeout(400);
+    await el.firlat(60, 330, 350, 334);
+    await p2.waitForTimeout(40);
+    await el.cek(200, 500, 204, 200);
+    await p2.waitForFunction(() => document.querySelector('.kenz').scrollTop > 150);
   } finally {
     await c2.close();
   }
@@ -3483,6 +3521,63 @@ await adim('Menba iki parmakla büyütülüp kapatılınca (tutamak, perde) ekra
       await el.firlat(150, 540, 153, 230);
     }
     await oynasin(p2, 2);
+  } finally {
+    await c2.close();
+  }
+});
+
+await adim('iki parmakla büyütülmüş Kenz ve Menba tek parmakla her yöne gezdirilir; büyütülmüşken üst şeridi çekmek Menba’yı kapatmaz', async () => {
+  const { c2, p2, el } = await parmakSayfasi();
+  try {
+    /** Ortasından iki parmakla büyütür; gezdir: parmağı ekranda (dx, dy) piksel sürer, görünen yerin değişimini verir */
+    const buyut = async (y) => {
+      const iki = (d) => [{ x: 195 - d, y, id: 0 }, { x: 195 + d, y, id: 1 }];
+      await el.gonder('touchStart', iki(28));
+      for (let d = 31; d <= 76; d += 3) {
+        await el.gonder('touchMove', iki(d));
+        await p2.waitForTimeout(16);
+      }
+      await el.gonder('touchEnd', []);
+      await p2.waitForFunction(() => visualViewport.scale > 1.5);
+      await p2.waitForTimeout(300);
+    };
+    const yer = () => p2.evaluate(() => [visualViewport.offsetLeft, visualViewport.offsetTop, visualViewport.scale]);
+    const gezdir = async (x, y, dx, dy) => {
+      const [sol, ust, olcek] = await yer();
+      await el.cek(x / olcek, y / olcek, (x + dx) / olcek, (y + dy) / olcek);
+      await p2.waitForTimeout(500);
+      const [sol2, ust2] = await yer();
+      return [sol2 - sol, ust2 - ust].map(Math.round);
+    };
+    /** Yana ve aşağı yukarı: hangi kenarda olursa olsun iki yönden biri ekranı oynatır */
+    const gezilir = async (ad, x, y) => {
+      const yana = [(await gezdir(x, y, -120, 0))[0], (await gezdir(x, y, 120, 0))[0]];
+      const dikey = [(await gezdir(x, y, 0, -120))[1], (await gezdir(x, y, 0, 120))[1]];
+      assert.ok(Math.max(...yana) > 20 && Math.min(...yana) < -20, `${ad} yana: ${yana}`);
+      return dikey;
+    };
+    await p2.goto(baseGercek + '#/kenz');
+    await p2.waitForSelector('a.kart');
+    await buyut(330);
+    await gezilir('Kenz', 190, 330);
+    await p2.goto(baseGercek + '#/oku');
+    await p2.waitForFunction(() => visualViewport.scale < 1.01);
+    await oynasin(p2, 0);
+    await p2.locator('.reel[data-aktif] .reel__dugme--menba').tap();
+    await p2.waitForSelector('.alt-sayfa.acik');
+    await p2.waitForTimeout(500);
+    await buyut(330);
+    const dikey = await gezilir('Menba', 190, 330);
+    assert.ok(Math.max(...dikey) > 20 && Math.min(...dikey) < -20, `Menba dikey: ${dikey}`);
+    // üst şerit: görünen yer yukarıdayken oradan aşağı çekmek sayfayı kapatmaz
+    for (let i = 0; i < 4; i++) await gezdir(190, 330, 0, 300);
+    const serit = await p2.evaluate(() => {
+      const k = document.querySelector('.alt-sayfa__tutamak').getBoundingClientRect();
+      const v = visualViewport;
+      return [(k.x + k.width / 2 - v.offsetLeft) * v.scale, (k.y + k.height / 2 - v.offsetTop) * v.scale];
+    });
+    await gezdir(...serit, 0, 300);
+    assert.equal(await p2.locator('.alt-sayfa.acik').count(), 1);
   } finally {
     await c2.close();
   }

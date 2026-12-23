@@ -27,12 +27,15 @@ const kilitliIcerik = `${ilkIcerik.replace(/\s*,?\s*maximum-scale\s*=[^,]*/gi, '
 let istendi = false;
 let sifirlama = 0;
 
-gorunum?.addEventListener('resize', () => kok.toggleAttribute('data-buyumus', gorunum.scale > 1.01));
+/** Sayfa iki parmakla büyütülmüş mü (yuvarlama payıyla); o zaman tek parmak ekranı gezdirir, bir şeyi çekmez */
+export const buyutulmus = (): boolean => (gorunum?.scale ?? 1) > 1.01;
+
+gorunum?.addEventListener('resize', () => kok.toggleAttribute('data-buyumus', buyutulmus()));
 
 /** Büyütülmüş sayfayı 1'e indirir (viewport sınırına uyan tarayıcılarda). Chrome sınırı ancak sayfa yeniden
  *  yerleşince uygular: kapanan alt sayfa en geç 400 ms'de kalkar, sınır ondan sonra kaldırılır. */
 export function olcegiSifirla(): void {
-  if (!meta || !gorunum || istendi || gorunum.scale < 1.01) return;
+  if (!meta || istendi || !buyutulmus()) return;
   meta.content = kilitliIcerik;
   window.clearTimeout(sifirlama);
   sifirlama = window.setTimeout(() => {
@@ -41,8 +44,7 @@ export function olcegiSifirla(): void {
 }
 
 function guncelle(): void {
-  // (yuvarlama payı: ölçek iki parmakla 1'e dönerken tam 1 olmayabilir)
-  kok.toggleAttribute('data-yakinlasmaz', istendi && (!gorunum || gorunum.scale < 1.01));
+  kok.toggleAttribute('data-yakinlasmaz', istendi && !buyutulmus());
 }
 
 /** WebKit'in iki parmak olayları: kilit kuruluyken varsayılan davranış (sayfa yakınlaşması) engellenir */

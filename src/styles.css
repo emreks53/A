@@ -277,6 +277,18 @@ body {
   overscroll-behavior: none;
 }
 
+/* Büyütülmüş sayfa tek parmakla her yöne gezdirilir (yakinlasma.ts): kaydırılan kutular hareketi kendinde tutmaz,
+   alt sayfanın üst şeridi çekilmez */
+:root[data-buyumus] .kenz,
+:root[data-buyumus] .gunes,
+:root[data-buyumus] .alt-sayfa__govde {
+  overscroll-behavior: auto;
+}
+:root[data-buyumus] .alt-sayfa__tutamak,
+:root[data-buyumus] .alt-sayfa__ust {
+  touch-action: auto;
+}
+
 /* yalnız programla odaklanan başlıklar (Oku'dan dönüşte) çerçeve çizmez */
 h1[tabindex='-1']:focus,
 h2[tabindex='-1']:focus {

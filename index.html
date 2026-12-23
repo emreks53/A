@@ -38,7 +38,7 @@
         document.documentElement.removeAttribute('data-acilis');
         document.querySelector('meta[name="theme-color"]').content = '#5AA2EC';
         var sablon = document.getElementById('bg-sablon');
-        if (sablon) sablon.replaceWith(document.importNode(sablon.content, true));
+        if (sablon) sablon.outerHTML = sablon.innerHTML;
         var uygulama = document.getElementById('app');
         if (uygulama) uygulama.setAttribute('data-zemin', 'ana');
         ['online', 'hashchange'].forEach(function (olay) {
@@ -122,11 +122,12 @@
       </template>
       <script>
         // Görsel, ana ekranla açılınca hemen yerine konur. Başka ekranla açılınca o ekranın dosyaları önce insin diye
-        // bekler (main.ts oburEkranlariHazirla).
+        // bekler (main.ts oburEkranlariHazirla). Metinden kurulur: importNode ile kopyalanan <picture>'da Safari yedek
+        // JPG'yi de indirir.
         (function () {
           var acilis = document.documentElement.getAttribute('data-acilis');
           var sablon = document.getElementById('bg-sablon');
-          if (!acilis) sablon.parentNode.replaceChild(document.importNode(sablon.content, true), sablon);
+          if (!acilis) sablon.outerHTML = sablon.innerHTML;
           else if (acilis !== 'oku') document.getElementById('app').setAttribute('data-zemin', acilis);
         })();
       </script>

@@ -63,13 +63,11 @@
   opacity: 1;
   transition: visibility 0s linear 0.36s;
 }
-/* Sürüklerken altından dönülecek ekran görünür (yalnız Oku açıkken). Oku kapanana dek dokunulmaz: dokunulan kart,
-   sürmekte olan çıkışla geri alınırdı. */
+/* Sürüklerken altından dönülecek ekran görünür (yalnız Oku açıkken) */
 .app[data-sekme='oku'] .view[hidden][data-alttan] {
   visibility: visible;
   opacity: 1;
   transition: none;
-  pointer-events: none;
 }
 
 /* ---------- akış ---------- */
@@ -872,7 +870,7 @@
 /* Güneş'teki resmin aynısı (gunes.ts kuranKur, rafKur; kurallar gunes.css): Kur'an altına oturur, gölgesi rafın
    başlıklarına biner; nur sayfanın kenarlarında kesilir, raf ve alttaki yazılar konumludur (nurun önünde).
    Ölçek --g (görselin bir pikseli): sayfanın eninden (iki yanda 22 px) ya da ekranın yarısından (resim 1106 görsel
-   pikseli: sahne 600 + raf 506) küçük olanı; 390 x 844'te 0,381 px. En alttaki uyarının tamamı kaydırmadan görünsün
+   pikseli: sahne 600 + raf 506) küçük olanı; 390 x 844'te 0,363 px. En alttaki uyarının tamamı kaydırmadan görünsün
    diye resim, sığmayan kadar (--eksik: menba.ts), en çok beşte bir küçülür. */
 .menba__resim {
   --tam: min((min(100vw, 560px) - 44px) * 1.218, 50vh - 20px);

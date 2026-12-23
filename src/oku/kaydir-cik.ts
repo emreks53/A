@@ -2,6 +2,7 @@
 // video ekranı parmağı izler, altından dönülecek ekran görünür; yeterince çekilince (ya da hızlı fırlatınca) Oku
 // kapanır. Dikey kaydırma (video değiştirme) olduğu gibi tarayıcıya kalır (.akis { touch-action: pan-y }). İki parmak
 // ve büyütülmüş sayfayı gezdirmek çıkış sayılmaz.
+import { buyutulmus } from '../yakinlasma';
 import { acikSayfa } from './alt-sayfa';
 import { firlatmayiOnle } from './firlatma';
 
@@ -16,6 +17,8 @@ export interface KaydirCikSecenek {
 export interface KaydirCik {
   /** İpucu: ekranı bir an 12 px sağa itip altındaki sekmeyi gösterir, sonra yerine döner */
   durt(): void;
+  /** Oku kapandı ya da adresle başka videoya geçildi: süren çekiş, çıkış ve ipucu bırakılır, ekran yerine döner */
+  birak(): void;
 }
 
 const ESIK = 12;
@@ -47,7 +50,7 @@ export function sagaKaydirCik(kok: HTMLElement, s: KaydirCikSecenek): KaydirCik 
 
   kok.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' || !e.isPrimary || acikSayfa()) return;
-    if ((window.visualViewport?.scale ?? 1) > 1.01) return;
+    if (buyutulmus()) return;
     if ((e.target as Element).closest('button, .reel__ilerleme, .alt-sayfa')) return;
     bas = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId };
     yatay = false;
@@ -104,8 +107,8 @@ export function sagaKaydirCik(kok: HTMLElement, s: KaydirCikSecenek): KaydirCik 
     setTimeout(
       () => {
         s.cik();
-        // Görünüm gizlendikten sonra yerine döner (gizliyken görünmez).
-        setTimeout(temizle, 50);
+        // (Oku kapanınca birak çağrılır; geçmişte dönülecek yer yoksa ekran yerine döner)
+        geriAlma = window.setTimeout(temizle, 1000);
       },
       azaltilmis() ? 0 : 220,
     );
@@ -137,16 +140,24 @@ export function sagaKaydirCik(kok: HTMLElement, s: KaydirCikSecenek): KaydirCik 
     }, 1000);
   }
 
-  // Sürükleme biterken parmağın kalktığı yerdeki "tıklama" videoyu durdurmasın.
-  kok.addEventListener(
+  function birak(): void {
+    bas = null;
+    yatay = false;
+    durtmeyiBirak();
+    temizle();
+  }
+
+  // Sürükleme biterken parmağın kalktığı yerdeki "tıklama" videoyu durdurmasın. Ekran kayıp giderken altından görünen
+  // karta dokunuş da sayılmaz: açtığı videoyu süren çıkış geri alırdı. (Alttaki listeyi kaydırmak serbesttir.)
+  document.addEventListener(
     'click',
     (e) => {
-      if (!tiklamayiYut) return;
+      if (!kok.classList.contains('cikiyor') && !(tiklamayiYut && kok.contains(e.target as Node))) return;
       e.stopPropagation();
       e.preventDefault();
     },
     true,
   );
 
-  return { durt };
+  return { durt, birak };
 }

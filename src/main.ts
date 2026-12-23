@@ -194,10 +194,9 @@ function oburEkranlariHazirla(): void {
   if (!app.hasAttribute('data-yalniz')) return;
   const sablon = document.getElementById('bg-sablon') as HTMLTemplateElement | null;
   if (sablon) {
-    const gorsel = document.importNode(sablon.content, true);
     // (ana ekran görünmüyorken izlenen videonun önüne geçmesin)
-    if (aktif !== 'ana') gorsel.querySelector('img')?.setAttribute('fetchpriority', 'low');
-    sablon.replaceWith(gorsel);
+    if (aktif !== 'ana') sablon.content.querySelector('img')?.setAttribute('fetchpriority', 'low');
+    sablon.outerHTML = sablon.innerHTML;
   }
   const hazir = () => {
     app.removeAttribute('data-yalniz');
@@ -273,6 +272,7 @@ function show(r: Rota, icerden = false, yerine = false): void {
     else link.removeAttribute('aria-current');
   }
   for (const view of views) view.hidden = view.dataset.view !== sekme;
+  kaydir.birak();
   // (Oku'da ve okuyucuda ad videoya ve sayfaya göredir: adresDegisti)
   baslikYaz(sekme === 'kitap' ? acilacakKitap?.kitap : { ana: undefined, oku: 'Oku', kenz: 'Kenz', gunes: 'Güneş' }[sekme]);
   if (sekme === 'oku') videoyuAc(r.video);
