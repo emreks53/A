@@ -155,6 +155,8 @@ for o in Z['olaylar']:
         s = (t - 0.02, kabarma(0.45, 900, 4000), -14.0, 0.1)
     elif tur == 'kol':
         s = (76.12, tahta_tik(), -11.0, 0.12)        # anahtar kilide oturur
+    elif tur == 'donus':
+        s = (78.68, tahta_tik(360, 820), -13.0, 0.12)     # anahtar kilitte döner: yumuşak ahşap ses
     elif tur == 'kapi':
         s = (t, kapi_acilis(), -3.0, 0.1)
     if s:

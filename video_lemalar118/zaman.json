@@ -232,7 +232,7 @@
   {
    "t": 55.8,
    "tur": "gul",
-   "ack": "şehirlerde güller 6 adım",
+   "ack": "evlerin önündeki bütün çayırda güller, 6 adım",
    "ana": true
   },
   {
@@ -244,7 +244,7 @@
   {
    "t": 61.5,
    "tur": "gul",
-   "ack": "güller yakın kıyıya yayılır, 5 adım",
+   "ack": "güller göl kıyısına ve yakın kıyıya yayılır, 5 adım",
    "ana": true
   },
   {
@@ -287,6 +287,12 @@
    "t": 75.45,
    "tur": "kol",
    "ack": "anahtar kilide uzanır",
+   "ana": false
+  },
+  {
+   "t": 78.33,
+   "tur": "donus",
+   "ack": "Besmele bitince anahtar kilitte döner",
    "ana": false
   },
   {

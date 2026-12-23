@@ -135,6 +135,7 @@ def kol_bukuk(k, renk, ten='ten'):
     _kontur(k, p, ton(C(renk), -0.3), w=CIZ, a=230)
 
 # ---------------------------------------------------------------- ayakkabı (pivot taban ortası)
+DUR_ON, DUR_ARKA = 29.0, -13.0      # duruşta iki ayak: öndekinin kalkık burnu eteğin önünde görünür, arkadaki yarım ayak geride (tek çubuk gibi okunmaz)
 def ayakkabi(k, renk='ayakkabi'):
     p = yumusak_yol([(-17, -1), (-18, -10), (-12, -14.5), (8, -14), (22, -9), (30, -9.5), (33, -11.5), (29, -3), (20, 0)], True, 0.35)
     k.boya(p, renk, mod='yatay', vurus_w=1.8, sapma=0.07, yogunluk=1.5, uzunluk=(3, 5), isik=(-18, 30))
@@ -270,7 +271,7 @@ class Figur:
                 u = (p - 0.6) / 0.4
                 x = -0.3 * S + smooth(u) * 0.6 * S; yk = -11 * math.sin(math.pi * u)
             b = smooth(oran(t) * 1.6)  # durunca ayaklar birleşir
-            dur_x = 9.0 if kayma == 0 else -7.0
+            dur_x = DUR_ON if kayma == 0 else DUR_ARKA
             return lerp(dur_x, x, b), yk * b
         def govde_y(t):
             return -2.4 * oran(t) * (0.5 + 0.5 * math.cos(4 * math.pi * faz(t)))
@@ -303,8 +304,8 @@ class Figur:
         g = Dugum(x=x, y=y, sc=sc, flip=flip, t0=t0, t1=t1)
         nef = lambda t: 1 + 0.006 * math.sin(2 * math.pi * (t / 3.6 + nefes_faz))
         g.ekle(Dugum(self.kol_arka, x=-8, y=-318, rot=4))
-        g.ekle(Dugum(self.ayak_arka, x=-7, y=0))
-        g.ekle(Dugum(self.ayak, x=9, y=0))
+        g.ekle(Dugum(self.ayak_arka, x=DUR_ARKA, y=0))
+        g.ekle(Dugum(self.ayak, x=DUR_ON, y=0))
         g.ekle(Dugum(self.govde, sy=nef))
         kol = Dugum(self.kol_bukuk, x=6, y=lambda t: -318 * nef(t))
         ax, ay = TESBIH_BUKUK
