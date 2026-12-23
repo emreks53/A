@@ -18,7 +18,7 @@ def shot_for(t):
     return None, None
 
 _rng = np.random.default_rng(7)
-FILM = (_rng.standard_normal((H, W)).astype(np.float32) * 3.2)
+FILM = (_rng.standard_normal((H, W)).astype(np.float32) * 1.0)   # yalnız bantlanmayı önleyen ince titrek (dither); stilin tanesi zaten resimde
 def finish(rgb):
     f = rgb.astype(np.float32) + FILM[..., None]
     return np.clip(f, 0, 255).astype(np.uint8)
@@ -60,9 +60,10 @@ if __name__ == '__main__':
         sc = float(sys.argv[5]) if len(sys.argv) > 5 else 1.0
         ow, oh = int(W * sc) // 2 * 2, int(H * sc) // 2 * 2
         f0, f1 = frame_of(t0), frame_of(t1)
-        p = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{ow}x{oh}', '-r', str(FPS),
-                              '-i', '-', '-c:v', 'libx264', '-preset', 'slow' if sc == 1 else 'veryfast', '-crf', '17' if sc == 1 else '22', '-pix_fmt', 'yuv420p', out],
-                             stdin=subprocess.PIPE)
+        q = ['-preset', 'slow', '-crf', '18', '-maxrate', '20M', '-bufsize', '40M'] if sc == 1 else ['-preset', 'veryfast', '-crf', '22']
+        p = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{ow}x{oh}', '-r', str(FPS), '-i', '-',
+                              '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-c:v', 'libx264', *q, '-pix_fmt', 'yuv420p', '-colorspace', 'bt709',
+                              '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-video_track_timescale', '15360', out], stdin=subprocess.PIPE)
         for i in range(f0, f1):
             rgb = frame(frame_t(i))
             if sc != 1: rgb = np.asarray(Image.fromarray(rgb).resize((ow, oh), Image.BILINEAR))

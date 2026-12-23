@@ -50,7 +50,7 @@ def _kunye_layers():
     _K = L; return L
 
 _rng = np.random.default_rng(11)
-GR = _rng.standard_normal((H, W)).astype(np.float32) * 2.6
+GRS = [_rng.standard_normal((H, W)).astype(np.float32) * 1.9 for _ in range(6)]     # kamera çekimi gibi ince, akan film greni (yalnız fotoğrafta)
 
 def frame(t):
     global _P
@@ -61,7 +61,8 @@ def frame(t):
     s = (W * 1.12 / pw) * 0 + 1 / 1.12 * z  # foto 1.12 kat büyük; z ile yakınlaş
     M = np.float32([[s, 0, W / 2 - s * pw / 2], [0, s, H / 2 - s * ph / 2]])
     rgb = cv2.warpAffine(_P, M, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
-    rgb = rgb + GR[..., None]
+    i = int(round(t * 30)); g_ = np.roll(GRS[i % 6], (int(i * 37) % H, int(i * 61) % W), (0, 1))
+    rgb = rgb + g_[..., None]
     if t < CLOSE_T0 + XFADE:
         import render
         code, sh = render.shot_for(CLOSE_T0 - 1e-3)
