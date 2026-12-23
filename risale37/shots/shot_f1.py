@@ -12,6 +12,7 @@ from PIL import Image
 from lib import *
 import lib
 from engine import Node, Camera, Shot, mT, mS
+import figure as FIG
 from scenery import *
 
 # ------------------------------------------------------------------ yerel çizim: yumuşak mip geçişi (trilinear)
@@ -146,8 +147,8 @@ SFX = [(59.9, 'wind', 0.22), (60.6, 'pop_soft', 0.3), (60.95, 'pop_soft', 0.27),
 # Tepe kayma ~%20 W/sn, zoom ≤%6/sn; adam hiç kadrajdan çıkmaz (sol kenarda dallara bakar). Plan sonunda yalnız itme sürer.
 CAM_OPEN = (640.0, 948.0, 0.92)
 PUSH, DRIFT_V, DRIFT_E, DRIFT_F = 0.032, 30.0, -10.0, 1.1
-D1, Z1, Z2 = 200.0, 0.03, 0.04
-X_END = 365.0                   # plan sonunda adamın kökünün ekran x'i
+D1, Z1, Z2 = 200.0, 0.03, 0.06
+X_END = 535.0                   # plan sonunda adamın kökünün ekran x'i: iman anında kuşlar bütünüyle kadraj dışında
 
 def _drift_x(t):
     """sürekli kayma: başta sağa DRIFT_V; dönüşte hız smoothstep ile DRIFT_E'ye (sola, dönüşle aynı yön) iner — plan sonunda yön değişmez"""
@@ -460,6 +461,14 @@ MASSES = [
 FARSIDE = [(140, 580, 260, 160), (450, 640, 280, 165), (760, 646, 240, 148), (-140, 590, 200, 150),
            (600, 548, 340, 118),      # arka kütle ile uzak yüz arasındaki gök aralığını kapatır (adamın başının üstü)
            (700, 742, 262, 150)]      # göğüs ışığının arkası: alt kenar ~890'a iner, ışık tamamen koyu yaprağın önünde
+# arka taçın alt ve yan kenarındaki ışıklı yaprak öbekleri (cx, cy, rx, ry, tümsek, ton) ve onları ağaca bağlayan sönük dallar
+SKIRT = [(560, 846, 74, 34, 8, -0.2), (900, 770, 100, 66, 10, -0.06), (806, 838, 88, 54, 9, -0.1), (958, 706, 74, 52, 8, 0.0),
+         (462, 790, 108, 62, 10, -0.1), (366, 738, 84, 52, 8, -0.04)]
+HANGS = [((752, 500), (800, 610), (836, 720), (900, 792), 17, 6), ((828, 690), (834, 760), (824, 806), (806, 846), 8, 4),
+         ((864, 748), (900, 742), (930, 730), (960, 716), 7, 4), ((300, 640), (384, 650), (440, 716), (468, 792), 19, 6),
+         ((404, 668), (396, 700), (384, 728), (374, 750), 8, 4), ((452, 744), (492, 786), (520, 820), (556, 846), 7, 3)]
+LOBES = [(880, 590, 120, 70), (790, 700, 130, 74), (930, 690, 90, 56), (440, 600, 130, 72), (520, 720, 110, 62), (340, 660, 110, 64), (700, 806, 120, 56),
+         (160, 620, 130, 70), (0, 590, 120, 66), (850, 780, 100, 50)]          # arka taçın içindeki düşük kontrastlı yaprak kütleleri
 LIMBS = [  # (p0, p1, p2, p3, w0, w1) dünya
     ((262, 1004), (268, 880), (276, 740), (290, 616), 100, 66),         # gövde
     ((286, 650), (236, 540), (140, 440), (10, 370), 48, 18),            # sol dal
@@ -472,9 +481,10 @@ LIMBS = [  # (p0, p1, p2, p3, w0, w1) dünya
 ]
 R1 = LIMBS[3:6]
 # meyve ağırlığıyla sarkan alçak dal (R1'den çıkar; kuşlar yatay kısmına konar). Ekranda y≈650–700, adamın sağında.
-BOUGH = [((925, 518), (952, 588), (972, 648), (1018, 668), 26, 16),
-         ((1018, 668), (1100, 690), (1212, 692), (1306, 664), 16, 6)]
-BOUGH_PIV = (930.0, 522.0)
+# Ana dalın içinden teğet ayrılır, yumuşak bir S ile iner ve kuşların konduğu yatay kısma teğet bağlanır (dirsek yok).
+BOUGH = [((768, 528), (884, 515), (918, 641), (1018, 668), 27, 16),
+         ((1018, 668), (1100, 690), (1212, 692), (1306, 664), 16, 5)]
+BOUGH_PIV = (790.0, 527.0)
 
 def _curve_at(segs, x):
     for seg in segs:
@@ -498,7 +508,7 @@ def bough_at(x):
 
 def _bough():
     """sarkık dal: R1'den çıkan, meyve ağırlığıyla aşağı eğilmiş dal; iki kısa yan dalcık (asılı meyveler için). TK çözünürlükte."""
-    k = TK; ox, oy = 870, 470
+    k = TK; ox, oy = 740, 470
     w, h = int((1340 - ox) * k), int((740 - oy) * k)
     def M(pts): return mask(pts, w, h, ox, oy, k)
     segs = list(BOUGH)
@@ -511,6 +521,7 @@ def _bough():
     t = np.clip(t + 0.05 * np.sin(xx / 3.3 + np.sin(yy / 23.0) * 2.0) * (A > 0.5), 0, 1)
     lay = paint(A, 'wood', t, 0, 0, 2340, [('wood2', 0.28, 0.78), ('deep', 0.82, 1.0)], [('bread', 0.72, 1.0, 0.5), ('peach', 0.9, 1.0, 0.3)])
     lay = rim_light(lay, mix('peach', 'bread', 0.5), width=2.2 * k, dens=0.5, seed=2341, dirx=1.0, diry=-0.5)
+    lay[..., 3] *= noise(h, w, 2342, 0, 0) < smooth(772, 838, xx + ox) * 1.05       # kökü ana dalın içinde taneyle erir (ek yeri görünmez)
     img, (cx0, cy0) = crop(lay)
     return img, dict(o=(cx0 / k + ox, cy0 / k + oy))
 
@@ -518,6 +529,8 @@ def _shift(A, dx, dy):
     M = np.float32([[1, 0, dx], [0, 1, dy]])
     return cv2.warpAffine(A, M, (A.shape[1], A.shape[0]))
 
+ROOTS = path([((166, 1021), (196, 1012), (214, 990), (221, 930)), ((221, 930), (250, 930), (290, 930), (311, 930)), ((311, 930), (314, 990), (336, 1012), (372, 1021)),
+              ((372, 1021), (330, 1025), (210, 1025), (166, 1021))])
 def _tree_build():
     """taç kütleleri (her biri ayrı katman, alt yüzünde düşen gölge), arka kütle, uzak yüz, gövde ve dallar. TK çözünürlükte."""
     k = TK
@@ -533,10 +546,29 @@ def _tree_build():
     fs = np.max(np.stack([M(scallop(cx, cy, rx, ry, bumps=12, depth=0.06, seed=1740 + i)) for i, (cx, cy, rx, ry) in enumerate(FARSIDE)]), 0)
     yy_ = (np.arange(h, dtype=np.float32)[:, None] / k + oy) * np.ones((1, w), np.float32)
     tf = np.clip(0.42 - 0.3 * smooth(480, 800, yy_), 0.05, 1) * np.ones_like(fs)
+    xx_ = (np.arange(w, dtype=np.float32)[None, :] / k + ox) * np.ones((h, 1), np.float32)
+    calm = 1 - np.exp(-(((xx_ - 640) / 135.0) ** 2 + ((yy_ - 690) / 130.0) ** 2) ** 2)      # başın ve göğsün arkası düz koyu kalır
+    for i, (cx, cy, rx, ry) in enumerate(LOBES):
+        m_ = M(scallop(cx, cy, rx, ry, bumps=9, depth=0.07, seed=1748 + i))
+        crest = cv2.GaussianBlur(np.clip(m_ - _shift(m_, -9 * k, 15 * k), 0, 1), (0, 0), 3 * k) * m_
+        under = cv2.GaussianBlur(np.clip(_shift(m_, -6 * k, 12 * k) - m_, 0, 1), (0, 0), 5 * k)
+        tf = np.clip(tf * (1 - 0.25 * m_ * calm) + (0.30 * crest - 0.16 * under) * calm, 0.03, 1)
     lay = paint(fs, mix('leaf2', 'petrol', 0.45), tf, 0, 0, 1745, [('petrol', 0.4, 0.8), (mix('deep', 'petrol', 0.3), 0.8, 1.0)],
                 [(mix('leaf2', 'lav', 0.2), 0.5, 0.75, 0.35)])
+    hb = np.max(np.stack([M(limb(*sg)) for sg in HANGS]), 0)
+    over(lay, paint(hb, mix('wood2', 'petrol', 0.35), tone_auto(hb, r=4 * k, k=1.4, vert=0.0, amb=0.2), 0, 0, 1746, [(mix('deep', 'petrol', 0.3), 0.35, 0.9)],
+                    [(mix('wood', 'wood2', 0.3), 0.6, 1.0, 0.55)]))
     img, (cx0, cy0) = crop(lay)
     res['f1_farside'] = (img, dict(o=(cx0 / k + ox, cy0 / k + oy)))
+    # ---- arka taçın eteğindeki ışıklı öbekler (ön taçla aynı dil, bir kademe sönük)
+    for i, (cx, cy, rx, ry, b, bias) in enumerate(SKIRT):
+        m_ = np.max(np.stack([M(scallop(cx + ax * rx, cy + ay * ry, rx * q, ry * q, bumps=b, depth=0.09, seed=1760 + i * 3 + jj))      # düzensiz öbek
+                              for jj, (ax, ay, q) in enumerate(((0, 0, 0.82), (-0.52, 0.34, 0.6), (0.5, 0.42, 0.55)))]), 0)
+        t = np.clip(0.22 + 0.6 * tone_auto(m_, r=rx * 0.4 * k, vert=0.35, amb=0.1) + bias, 0.1, 0.9)
+        l2 = paint(m_, mix(LEAF, 'leaf2', 0.35), t, 0, 0, 1770 + i, [('leaf2', 0.2, 0.55), ('petrol', 0.5, 0.92)], [(mix(SUNLEAF, 'leaf2', 0.25), 0.6, 1.0, 0.5)])
+        l2 = rim_light(l2, mix(RIMLEAF, 'leaf2', 0.25), width=3.0 * k, dens=0.45 if bias > -0.15 else 0.2, seed=1780 + i, dirx=1.0, diry=-0.45)
+        img, (cx0, cy0) = crop(l2)
+        res[f'f1_skirt{i}'] = (img, dict(o=(cx0 / k + ox, cy0 / k + oy), c=(cx, cy)))
     # ---- arka kütle (taç hacmi): biraz aşağı kaymış, koyu ----
     back = np.max(np.stack([M(scallop(cx - 8, cy + 18, rx * 1.02, ry * 1.02, bumps=b + 2, depth=0.06, seed=1770 + i))
                             for i, (cx, cy, rx, ry, b, _) in enumerate(MASSES)]), 0)
@@ -550,18 +582,13 @@ def _tree_build():
     xx = np.arange(w, dtype=np.float32)[None, :] / k; yy = np.arange(h, dtype=np.float32)[:, None] / k
     groups = [[LIMBS[0]], [LIMBS[1]], [LIMBS[2]], LIMBS[3:6], LIMBS[6:8]]
     for i, grp in enumerate(groups):
-        A = np.max(np.stack([M(limb(*sg)) for sg in grp]), 0)
+        A = np.max(np.stack([M(limb(*sg)) for sg in grp] + ([M(ROOTS)] if i == 0 else [])), 0)      # kökler gövdeyle tek biçim (ek yeri yok)
         w0 = grp[0][4]
         t = tone_auto(A, r=max(5, w0 * 0.3) * k, k=1.4, vert=0.0, amb=0.16)
         fib = 0.07 * np.sin(xx / 3.7 + np.sin(yy / 41.0) * 2.4) + 0.04 * np.sin(xx / 9.0 + yy / 70.0)
         t = np.clip(t + fib * (i == 0), 0, 1)
         over(tr, paint(A, 'wood', t, 0, 0, 1800 + i, [('wood2', 0.28, 0.78), ('deep', 0.82, 1.0)],
                        [('bread', 0.72, 1.0, 0.5), ('peach', 0.9, 1.0, 0.3)]))
-    # kökler
-    roots = [(168, 1020), (196, 1008), (212, 988), (222, 950), (304, 950), (314, 988), (334, 1006), (370, 1020), (330, 1024), (210, 1024)]
-    Ar = M(roots)
-    over(tr, paint(Ar, 'wood', np.clip(tone_auto(Ar, r=10 * k) * 0.85, 0, 1), 0, 0, 1820, [('wood2', 0.28, 0.78), ('deep', 0.82, 1.0)],
-                   [('bread', 0.8, 1.0, 0.4)]))
     # küçük yan dallar (yatay daldan kütlelere çıkan)
     rng = np.random.default_rng(1830)
     for j in range(18):
@@ -900,97 +927,48 @@ def _bird_parts():
         P_['wing_' + nm] = s.img()
     return P_
 
-# ============================ FİGÜR (figure.py ile aynı biçim, KF çözünürlükte) ============================
-def _fig_parts(k=KF):
-    P_ = {}
-    def sheet(w, h): return Sheet(int(w * k), int(h * k))
-    def done(s, rim='peach', wd=2.0, dens=0.45, seed=3):
-        return rgba_img(rim_light(s.a, rim, width=wd * k, dens=dens, seed=seed, diry=-0.5))
-    s = sheet(120, 132)
-    s.shape(K(ellipse(60, 66, 34, 38), k), 'skin', sh='skin2', hi='peach', seed=3, tk=dict(r=14 * k))
-    s.shape(K(poly([(90, 60), (99, 74), (91, 78)]), k), 'skin', tone=None, sh='skin2', seed=4)
-    s.shape(K(poly(path([((52, 78), (62, 80), (80, 82), (92, 80)), ((92, 80), (95, 92), (90, 106), (74, 110)),
-                         ((74, 110), (60, 112), (46, 104), (40, 88)), ((40, 88), (38, 78), (44, 76), (52, 78))])), k),
-            'hair', tone=None, sh='deep', sh_rng=(0, 1), seed=5)
-    s.shape(K(poly(path([((74, 80), (80, 78), (88, 78), (93, 81)), ((93, 81), (88, 84), (80, 84), (74, 82))])), k), 'hair', tone=None)
-    s.shape(K(ellipse(52, 64, 6, 9), k), 'skin2', tone=None)
-    s.shape(K(poly(path([((24, 52), (24, 24), (50, 18), (64, 19)), ((64, 19), (84, 20), (98, 30), (97, 54)),
-                         ((97, 54), (72, 47), (46, 47), (24, 52))])), k), 'cream', sh='peach', hi='ivory', seed=6, tk=dict(r=10 * k))
-    s.shape(K(ellipse(82, 62, 2.6, 3.0), k), 'deep', tone=None)
-    P_['head'] = (done(s, 'peach', 1.8, 0.4, 21), (58 * k, 116 * k))
-    s = sheet(180, 372)
-    robe = path([((60, 18), (84, 10), (104, 12), (116, 24)), ((116, 24), (128, 60), (126, 110), (122, 160)),
-                 ((122, 160), (124, 240), (136, 310), (142, 352)), ((142, 352), (110, 362), (60, 362), (34, 352)),
-                 ((34, 352), (40, 290), (46, 200), (44, 120)), ((44, 120), (42, 70), (46, 34), (60, 18))])
-    A = s.shape(K(poly(robe), k), 'robe', sh='robe2', sh2='deep', hi='lav', seed=7, tk=dict(r=26 * k), sh_rng=(0.3, 0.9))
-    s.shape(K(poly(path([((112, 24), (118, 60), (116, 120), (114, 170)), ((114, 170), (111, 170), (113, 120), (109, 26))])), k), 'robe2', tone=None)
-    s.shape(K(poly([(44, 176), (124, 172), (124, 184), (44, 188)]), k), 'teal',
-            tone=lambda A, x, y: tone_lin(A.shape[0], A.shape[1], (A.shape[1], 0), (0, 0)) * 0.8 + 0.2, sh='petrol', seed=8, clip=A)
-    P_['body'] = (done(s, mix('lav', 'peach', 0.5), 2.4, 0.5, 22), (85 * k, 30 * k))
-    for nm, base, sh in (('near', 'robe', 'robe2'), ('far', 'robe2', 'deep')):
-        s = sheet(64, 128)
-        s.shape(K(poly(path([((14, 14), (14, 2), (46, 2), (46, 14)), ((46, 14), (48, 60), (46, 100), (44, 116)),
-                             ((44, 116), (36, 124), (24, 124), (16, 116)), ((16, 116), (12, 90), (12, 50), (14, 14))])), k),
-                base, sh=sh, hi='lav' if nm == 'near' else None, seed=11, tk=dict(r=12 * k))
-        P_['uarm_' + nm] = (done(s, mix('lav', 'peach', 0.5), 2.0, 0.45 if nm == 'near' else 0.15, 23), (30 * k, 14 * k))
-        s = sheet(64, 140)
-        s.shape(K(poly(path([((14, 12), (14, 2), (46, 2), (46, 12)), ((46, 12), (47, 50), (46, 86), (44, 96)),
-                             ((44, 96), (30, 100), (20, 100), (16, 96)), ((16, 96), (13, 60), (13, 30), (14, 12))])), k),
-                base, sh=sh, hi='lav' if nm == 'near' else None, seed=12, tk=dict(r=12 * k))
-        P_['farm_' + nm] = (done(s, mix('lav', 'peach', 0.5), 2.0, 0.4 if nm == 'near' else 0.12, 24), (30 * k, 10 * k))
-        s = sheet(40, 44)
-        s.shape(K(ellipse(20, 22, 13, 17), k), 'skin' if nm == 'near' else 'skin2', sh='skin2' if nm == 'near' else 'wood', seed=13, tk=dict(r=6 * k))
-        P_['hand_' + nm] = (done(s, 'peach', 1.4, 0.4 if nm == 'near' else 0.0, 25), (20 * k, 22 * k))
-    s = sheet(72, 30)
-    s.shape(K(poly(path([((6, 22), (4, 8), (20, 4), (34, 6)), ((34, 6), (52, 8), (66, 14), (66, 22)), ((66, 22), (40, 26), (20, 26), (6, 22))])), k),
-            'skin', sh='skin2', sh_rng=(0.4, 1), seed=14, tk=dict(r=6 * k))
-    P_['foot'] = (s.img(), (20 * k, 14 * k))
-    s = sheet(16, 14); c = (8 * k, 7 * k)
-    s.shape(ellipse(c[0], c[1], 4.6 * k, 5.2 * k), 'skin', tone=lambda A, xa, ya: np.full_like(A, 0.62), sh='skin2', hi='peach', seed=3)
-    s.shape(poly([(c[0] - 3.2 * k, c[1] + 0.2 * k), (c[0] + 3.0 * k, c[1] - 0.2 * k), (c[0] + 3.0 * k, c[1] + 0.9 * k), (c[0] - 3.2 * k, c[1] + 1.1 * k)]),
-            'deep', tone=None)
-    P_['lid'] = (s.img(), (8 * k, 7 * k))
-    return P_
-
-FIG_NAMES = ['head', 'body', 'uarm_near', 'farm_near', 'hand_near', 'uarm_far', 'farm_far', 'hand_far', 'foot', 'lid']
+# ============================ FİGÜR: KANONİK (figure.build_parts; BRIEF 3. tur A) + şafak kenar ışığı ============================
+FIG_NAMES = ['head', 'body', 'uarm_near', 'farm_near', 'hand_near', 'uarm_far', 'farm_far', 'hand_far', 'foot', 'foot_far', 'lid']
 _FP = None
 def fig_parts():
     global _FP
     if _FP is None:
-        p = os.path.join(lib.ASSET_DIR, 'f1_fig_meta.json')
-        if os.path.exists(p) and all(os.path.exists(os.path.join(lib.ASSET_DIR, f'f1_fig_{n}.png')) for n in FIG_NAMES):
-            meta = json.load(open(p))
-            _FP = {n: (Image.open(os.path.join(lib.ASSET_DIR, f'f1_fig_{n}.png')).copy(), tuple(meta[n])) for n in FIG_NAMES}
+        def pth(n): return os.path.join(lib.ASSET_DIR, f'f1_cfig_{n}')
+        p = pth('meta.json')
+        ok = os.path.exists(p) and all(os.path.exists(pth(n + '.png')) for n in FIG_NAMES)
+        if ok:
+            meta = json.load(open(p)); ok = all(n in meta for n in FIG_NAMES)
+        if ok:
+            _FP = {n: (Image.open(pth(n + '.png')).copy(), tuple(meta[n])) for n in FIG_NAMES}
         else:
-            P_ = _fig_parts()
-            for n in FIG_NAMES: P_[n][0].save(os.path.join(lib.ASSET_DIR, f'f1_fig_{n}.png'))
+            P_ = FIG.build_parts(k=KF, rim=(col('peach'), mix('lav', 'peach', 0.5)))
+            for n in FIG_NAMES: P_[n][0].save(pth(n + '.png'))
             json.dump({n: list(P_[n][1]) for n in FIG_NAMES}, open(p, 'w'))
-            _FP = P_
+            _FP = {n: P_[n] for n in FIG_NAMES}
     return _FP
 
 BLINKS = [61.0, 64.2, 66.3, 68.55]
-HEART = (108.0, 106.0)                # göğüs ışığının merkezi (gövde parçası pikseli, figure.py birimi)
-FIG_H = 438.0                         # figür boyu (figure.py birimi)
-
+# göğüs ışığı: ORTAK KANONİK TANIM (shot_f2._heart_glow'un birebir kopyası; BRIEF 4. tur C)
+HEART = (111.0, 84.0)                 # gövde birimi: kalp hizası, göğsün önü (yakın omzun hemen önü)
+HEART_FIG_H = 438.0
 def _heart_glow(k=KF):
-    """iman ışığı (ortak tanım): kalp hizasında yumuşak radyal ışıma; merkez krem #F5EAD6, kenara doğru sıfıra iner;
-    tane dokulu (yoğunluk ışığı taşır), ışınsız, parıltısız. Sprite yarıçapı R = figür boyunun %11'i (ölçek 1'de)."""
-    R = 0.11 * FIG_H * k
+    R = 0.11 * HEART_FIG_H * k
     n = int(R * 2.4 + 8)
     yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
     d = np.hypot(xx - n / 2, yy - n / 2) / R
-    dens = np.exp(-(d / 0.6) ** 2) * 0.82 * smooth(1.0, 0.7, d)        # yumuşak çan: merkezde sık, kenarda sıfır
+    dens = np.exp(-(d / 0.5) ** 2) * 0.45 * smooth(1.0, 0.72, d)
     g = (noise_raw(n, n, 1, 2500) < dens).astype(np.float32)
+    pe = noise_raw(n, n, 2, 2600) < 0.5
     out = np.zeros((n, n, 4), np.float32)
-    out[..., :3] = C['cream']
-    out[..., 3] = cv2.GaussianBlur(g, (0, 0), 0.7)
-    soft = np.zeros((n, n, 4), np.float32)
-    soft[..., :3] = mix('cream', 'peach', 0.35)
-    soft[..., 3] = np.exp(-(d / 0.62) ** 2) * smooth(1.05, 0.8, d)
+    out[..., :3] = np.where(pe[..., None], mix('cream', 'peach', 0.55), mix('cream', 'peach', 0.15))
+    out[..., 3] = cv2.GaussianBlur(g, (0, 0), 0.8) * 0.7
+    soft = np.zeros((n, n, 4), np.float32); soft[..., :3] = mix('cream', 'peach', 0.32)
+    soft[..., 3] = (0.6 * np.exp(-(d / 0.36) ** 2) + 0.26 * np.exp(-(d / 0.68) ** 2)) * smooth(1.02, 0.7, d)
     return rgba_img(out), rgba_img(soft)
 
 def stand_figure(pose_fn, pos, scale=S, depth=1.0, k=KF):
-    """figure.py'deki ayakta adamın aynısı (profil, sağa bakar), yüksek çözünürlüklü parçalarla. kök = ayak tabanı."""
+    """kanonik adam, ayakta (profil, sağa bakar), yüksek çözünürlüklü parçalarla. kök = ayak tabanı.
+    El yenin ARKASINDA (yarıya kadar yenin içinde). Çizim sırası: uzak kol, gövde, ayaklar, göğüs ışığı, yakın kol."""
     P_ = fig_parts()
     root = Node(None, pos=pos, scale=scale / k, depth=depth, name='man')
     def g(key, d=0.0): return lambda t: pose_fn(t).get(key, d)
@@ -998,45 +976,49 @@ def stand_figure(pose_fn, pos, scale=S, depth=1.0, k=KF):
     bimg, banc = P_['body']
     def bpos(t):
         p = pose_fn(t); return (p.get('dx', 0) * k, body_y + p.get('bob', 0) * k)
-    shoulder = (84 * k, 52 * k)
+    shoulder = (FIG.SHOULDER[0] * k, FIG.SHOULDER[1] * k)
     def arm(nm, ks, ke):
         u_img, u_anc = P_['uarm_' + nm]; f_img, f_anc = P_['farm_' + nm]; h_img, h_anc = P_['hand_' + nm]
-        hand = Node(h_img, anchor=h_anc, pos=(31 * k, 112 * k))
-        fa = Node(f_img, anchor=f_anc, pos=(30 * k, 112 * k), rot=g(ke), children=[hand])
+        hand = Node(h_img, anchor=h_anc, pos=(FIG.WRIST[0] * k, FIG.WRIST[1] * k), name='hand_' + nm)
+        sleeve = Node(f_img, pos=(0, 0))
+        fa = Node(None, anchor=f_anc, pos=(FIG.ELBOW[0] * k, FIG.ELBOW[1] * k), rot=g(ke), children=[hand, sleeve])
         return Node(u_img, anchor=u_anc, pos=shoulder, rot=g(ks), children=[fa])
     himg, hanc = P_['head']; limg, lanc = P_['lid']
     head = Node(himg, anchor=hanc, pos=(86 * k, 22 * k), rot=g('head'), name='head',
                 children=[Node(limg, anchor=lanc, pos=(82 * k, 62 * k), visible=lambda t: any(b <= t < b + 0.13 for b in BLINKS))])
-    body = Node(bimg, anchor=banc, pos=bpos, rot=g('lean'), sy=lambda t: pose_fn(t).get('breath', 1.0), children=[head])
+    body = Node(bimg, anchor=banc, pos=bpos, rot=g('lean'), sy=lambda t: pose_fn(t).get('breath', 1.0), shear=g('hem'), children=[head])
     bfar = Node(None, anchor=banc, pos=bpos, rot=g('lean'), children=[arm('far', 'sh_f', 'el_f')])
     bnear = Node(None, anchor=banc, pos=bpos, rot=g('lean'), children=[arm('near', 'sh_n', 'el_n')])
-    fimg, fanc = P_['foot']
-    feet = [Node(fimg, anchor=fanc, pos=(-12 * k, -10 * k)), Node(fimg, anchor=fanc, pos=(2 * k, -10 * k))]
-    # göğüs ışığı: gövdeyle birlikte (nefes, eğilme) — yakın kolun önünde
+    fimg, fanc = P_['foot']; ffimg, ffanc = P_['foot_far']
+    foot_far = Node(ffimg, anchor=ffanc, pos=(12 * k, -12 * k))       # duruş: ayaklar hafif ayrık; uzak ayak koyu tonda
+    foot_near = Node(fimg, anchor=fanc, pos=(1 * k, -10 * k))
+    # göğüs ışığı: gövdeyle birlikte (nefes, eğilme); plan sonunda F2'nin ilk karesiyle aynı boy ve alfa
     gimg, simg = _GLOW
-    gw = gimg.width
     def gscale(t):
         if t < T_IMAN: return 0.0
         a = ease_out((t - T_IMAN) / 0.55)
         grow = 0.84 + 0.16 * ease((t - T_IMAN - 0.3) / 0.75)                 # 68.9'a doğru hafifçe büyür
-        pulse = 1.0 + 0.035 * math.sin(2 * math.pi * (t - T_IMAN) / 3.6)     # nefesle yavaş nabız (≤%5)
+        pulse = 1.0 + 0.035 * math.sin(2 * math.pi * (t - T1) / 3.6)         # nefesle yavaş nabız (≤%5); T1'de 1.0
         return (0.55 + 0.45 * a) * grow * pulse
-    def galpha(t):
-        return smooth(T_IMAN, T_IMAN + 0.6, t)
+    def galpha(t): return smooth(T_IMAN, T_IMAN + 0.6, t)
+    hp = (HEART[0] * k, HEART[1] * k)
     glow = Node(None, anchor=banc, pos=bpos, rot=g('lean'), children=[
-        Node(simg, anchor=(simg.width / 2, simg.height / 2), pos=(HEART[0] * k, HEART[1] * k), scale=gscale,
-             alpha=lambda t: galpha(t) * 0.26, blend='add'),
-        Node(gimg, anchor=(gw / 2, gw / 2), pos=(HEART[0] * k, HEART[1] * k), scale=gscale, alpha=galpha)])
-    root.children = [feet[0], bfar, body, feet[1], bnear, glow]
+        Node(simg, anchor=(simg.width / 2, simg.height / 2), pos=hp, scale=gscale, alpha=galpha),
+        Node(gimg, anchor=(gimg.width / 2, gimg.height / 2), pos=hp, scale=gscale, alpha=galpha)])
+    root.children = [bfar, body, foot_far, foot_near, glow, bnear]
     return root
 
 def pose(t):
-    """ayakta, kollar yanda; başı hafifçe kalkık dallara bakar; iman anında bakışını yumuşakça indirir. Nefes, hafif salınım."""
+    """ayakta, kollar gevşek, dirsekler hafif bükük; başı hafifçe kalkık dallara bakar. İman anında bakışını yumuşakça indirir ve
+    yakın eli göğsünün altına doğru hafifçe kalkar (ışığın altında kalır, onu örtmez). Nefes, hafif ağırlık ve etek salınımı."""
     br = math.sin(2 * math.pi * (t - T0) / 3.6)
     down = ease((t - T_IMAN) / 0.9)
-    head = lerp(-5.0, 2.5, down) + 0.6 * math.sin(2 * math.pi * t / 5.3)
-    return dict(sh_n=-2.0 + 1.2 * br, el_n=-8.0, sh_f=4.0 + 0.8 * br, el_f=-8.0, head=head,
-                lean=0.6 + 0.3 * math.sin(2 * math.pi * t / 7.1), bob=-1.0 * br, breath=1 + 0.004 * br)
+    lift = ease((t - T_IMAN - 0.1) / 1.2)
+    head = lerp(-5.0, 4.0, down) + 0.6 * math.sin(2 * math.pi * t / 5.3)
+    return dict(sh_n=lerp(-1.0, EL_UP[0], lift) + 1.2 * br, el_n=lerp(-15.0, EL_UP[1], lift) + 1.0 * br, sh_f=5.0 + 0.8 * br, el_f=-13.0, head=head,
+                lean=0.9 + 0.35 * math.sin(2 * math.pi * t / 7.1), bob=-0.9 * br, breath=1 + 0.004 * br,
+                hem=-0.006 * (0.5 * math.sin(2 * math.pi * t / 3.1) + gust(t, MAN[0])))
+EL_UP = (3.0, -44.0)
 
 _GLOW = None
 
@@ -1125,6 +1107,8 @@ def _shade_flower(i, stem_h=130, r=26, dark=0.0, k=FLK):
     a = np.asarray(im, np.float32) / 255.0
     a = a.copy(); a[..., :3] = a[..., :3] * (0.86 - dark) + C['lav'] * 0.06 + C['petrol'] * dark * 0.6
     a = rim_light(a, 'peach', width=2.0 * k * r / 26, dens=0.5 - dark, seed=15 + i)
+    hh, ww = a.shape[:2]
+    a[..., 3] *= noise_raw(hh, ww, 1, 2670 + i) < np.clip((hh - np.arange(hh, dtype=np.float32)[:, None]) / (0.24 * hh), 0, 1) * 1.05    # sap otun içinde erir
     return rgba_img(a)
 
 BFK = 1.5
@@ -1174,7 +1158,7 @@ def fg_y(Ys, d):
 
 def build():
     global _GLOW
-    _GLOW = (cached('f1_glow', lambda: _heart_glow()[0]), cached('f1_glowsoft', lambda: _heart_glow()[1]))
+    _GLOW = (cached('f1_cglow', lambda: _heart_glow()[0]), cached('f1_cglowsoft', lambda: _heart_glow()[1]))
     L = []
     # --- gök ve şafak bulutları
     L.append(Node(cached('f1_sky', _sky), pos=(SKY_BOX[0], SKY_BOX[1]), depth=0.12))
@@ -1205,7 +1189,8 @@ def build():
             return math.sin(math.pi * u) ** 1.5 * 0.9
         L.append(Node(streaks[j % 3], anchor=(0, 23 * LK), pos=spos, alpha=salpha, scale=1.0 / LK, depth=0.8))
     # --- ağaç
-    names = ['f1_farside', 'f1_canback', 'f1_trunk'] + [f'f1_mass{i}' for i in range(len(MASSES))] + [f'f1_massl{i}' for i in range(len(MASSES))]
+    sprig_imgs = [cached(f'f1_sprig{j}', lambda j=j: _sprig(2200 + j * 11)) for j in range(4)]
+    names = ['f1_farside', 'f1_canback', 'f1_trunk'] + [f'f1_skirt{i}' for i in range(len(SKIRT))] + [f'f1_mass{i}' for i in range(len(MASSES))] + [f'f1_massl{i}' for i in range(len(MASSES))]
     TA = asset_group(names, _tree_build)
     def put(nm, **kw):
         img, m = TA[nm]
@@ -1213,6 +1198,15 @@ def build():
     # uzak yüz (adamın arkası): ayrı derinlik, çok yavaş nefes
     fimg, fm = TA['f1_farside']
     L.append(Node(fimg, pos=tuple(fm['o']), scale=1.0 / TK, depth=0.965))
+    # eteğindeki ışıklı yaprak öbekleri: kendi dalının ucundan hafifçe salınır, kenarlarında birkaç sarkan yaprak
+    for i, (cx, cy, rx, ry, b, bias) in enumerate(SKIRT):
+        img, m = TA[f'f1_skirt{i}']; o_ = m['o']
+        sk = Node(img, anchor=((cx - o_[0]) * TK, (cy - ry - o_[1]) * TK), pos=(cx, cy - ry), scale=1.0 / TK, rot=wind(1.8, 2.6 + 0.37 * (i % 4), i * 1.4, cx, g=1.0), depth=0.965)
+        for q, (dx_, dy_, a_) in enumerate(((-0.55, 0.62, 60), (0.42, 0.7, 25), (0.86, 0.12, -10))):
+            if bias < -0.15 and q != 1: continue
+            sk.children.append(Node(sprig_imgs[(i + q) % 4], anchor=(6 * 1.3, 8 * 1.3), pos=((cx + dx_ * rx - o_[0]) * TK, (cy + dy_ * ry - o_[1]) * TK),
+                                    scale=0.62 * TK / 1.3, rot=sway(4.5, 1.8 + 0.29 * q, i + q * 2.0, base=a_)))
+        L.append(sk)
     PIV = (300.0, 900.0)
     tree = Node(None, anchor=PIV, pos=PIV, rot=sway(0.1, 5.3, 0.4), depth=1.0)
     tree.children.append(put('f1_canback'))
@@ -1220,7 +1214,6 @@ def build():
     fa = fruit_assets()
     spots = fruit_spots()
     leafs = [cached(f'f1_fleaf{j}', lambda j=j: _leaf(34, 14, 2300 + j, ('emerald', 'leaf2', SUNLEAF)[j % 3], 'petrol', k=TK)) for j in range(3)]
-    sprig_imgs = [cached(f'f1_sprig{j}', lambda j=j: _sprig(2200 + j * 11)) for j in range(4)]
     mass_nodes = []
     for i in range(len(MASSES)):
         img, m = TA[f'f1_mass{i}']
@@ -1235,7 +1228,8 @@ def build():
         tree.children.append(mn)
     # sarkan yaprak demetleri (kütle kenarları)
     for j, (mi, sx_, sy_, a_) in enumerate([(8, -350, 480, 70), (9, 0, 500, 50), (16, 1960, 600, -20), (17, 2090, 630, -40),
-                                           (15, 1800, 560, 10), (14, 1610, 540, 20), (13, 1420, 515, 30), (12, 1180, 500, 25)]):
+                                           (15, 1800, 560, 10), (14, 1610, 540, 20), (13, 1420, 515, 30), (12, 1180, 500, 25),
+                                           (8, 916, 508, 48), (8, 958, 516, 30), (8, 1010, 520, 62), (7, 846, 500, 72), (9, 1096, 520, 50)]):
         img, m = TA[f'f1_mass{mi}']
         mn = mass_nodes[mi]; ox_, oy_ = m['o']
         mn.children.append(Node(sprig_imgs[j % 4], anchor=(6 * 1.3, 8 * 1.3), pos=((sx_ - ox_) * TK, (sy_ - oy_) * TK), scale=TK / 1.3,
@@ -1260,15 +1254,18 @@ def build():
                     rot=wind(2.6, per, ph, fx, g=1.1))
         mass_nodes[mi].children.append(node)
     # --- sarkık yüklü dal: meyveler, yapraklar, dik incirler ve kuşlar (dalın çocuğu: dal kuş konunca hafifçe esner)
-    bimg_, bm_ = cached('f1_bough', _bough, meta=True)
+    bimg_, bm_ = cached('f1_bough2', _bough, meta=True)
     def bough_rot(t):
-        r = 0.45 * math.sin(2 * math.pi * t / 3.3 + 0.7) + 0.35 * gust(t, 1100.0)
-        for tl, amp in ((BIRDS[0][2], 0.55), (BIRDS[1][2], 0.45)):
+        r = 0.32 * math.sin(2 * math.pi * t / 3.3 + 0.7) + 0.26 * gust(t, 1100.0)
+        for tl, amp in ((BIRDS[0][2], 0.4), (BIRDS[1][2], 0.33)):
             if t > tl: r += amp * math.exp(-(t - tl) / 0.38) * math.sin(2 * math.pi * (t - tl) / 0.55)
         return r
     bough = Node(None, anchor=BOUGH_PIV, pos=BOUGH_PIV, rot=bough_rot, name='bough')
     bough.children.append(Node(bimg_, pos=tuple(bm_['o']), scale=1.0 / TK))
-    for j, (x_, la) in enumerate(((952, 200), (1010, 160), (1070, 30), (1100, 205), (1170, 150), (1232, 20), (1288, 190), (1300, -10))):
+    for j, (x_, a_, sc_) in enumerate(((868, 62, 0.8), (930, 78, 0.72), (962, 20, 0.6), (1304, -20, 0.62))):         # yaprak demetleri
+        y_, wd_ = bough_at(x_)
+        bough.children.append(Node(sprig_imgs[(j + 1) % 4], anchor=(6 * 1.3, 8 * 1.3), pos=(x_, y_), scale=sc_ / 1.3, rot=wind(3.5, 1.9 + 0.31 * j, j * 2.0, x_, base=a_)))
+    for j, (x_, la) in enumerate(((884, -55), (905, 150), (948, -48), (975, 172), (1010, 160), (1070, 30), (1100, 205), (1170, 150), (1232, 20), (1288, 190), (1300, -10))):
         y_, wd_ = bough_at(x_)
         lf = leafs[j % 3]
         bough.children.append(Node(lf, anchor=(4 * TK, lf.height / 2), pos=(x_, y_ - wd_ * 0.2), scale=0.95 / TK,
@@ -1335,8 +1332,8 @@ def build():
         gx = -300 + i * 105 + rng_s.random() * 60; ys = 1405 + rng_s.random() * 85
         L.append(Node(lowt[i % 3], anchor=(27 * 1.5, 34 * 1.5), pos=(lambda t, gx=gx, ys=ys: (gx, fg_y(ys, 1.1)(t))),
                       scale=fg_scale(1.1, (0.8 + 0.5 * rng_s.random()) / 1.5), rot=wind(4.0, 2.4 + (i % 4) * 0.3, i * 1.1, gx), depth=1.1))
-    mo = cached('f1_mounds', lambda: _mounds(3600, 520, 2500))
-    for mx_, sy_ in ((1000.0, 1880), (3350.0, 1890)):                   # iki parça: yatay paralakste kenar hiç açılmaz
+    mo = cached('f1_mounds2', lambda: _mounds(3600, 660, 2500))
+    for mx_, sy_ in ((1000.0, 1992), (3350.0, 2002)):                   # iki parça: yatay paralakste kenar hiç açılmaz
         L.append(Node(mo, anchor=(mo.size[0] / 2, mo.size[1]), pos=(lambda t, mx_=mx_, sy_=sy_: (mx_, fg_y(sy_, D_FG)(t))),
                       scale=fg_scale(D_FG, 0.8), depth=D_FG))
     # çiçekler: 2–3'lü öbekler; sap boyu, eğim (5–12°) ve boy (0.7–1.2) değişken; bir kısmı uzun otların arkasında yarı gizli
@@ -1369,7 +1366,7 @@ def build():
     for i in range(44):
         gx = -900 + i * 95 + rng.random() * 40; ys = 2010 + rng.random() * 50
         L.append(Node(fr_[i % 4], anchor=(120 * 1.4, 470 * 1.4), pos=(lambda t, gx=gx, ys=ys: (gx, fg_y(ys, D_FR)(t))),
-                      scale=fg_scale(D_FR, (0.75 + 0.35 * ((i * 7) % 5) / 4) / 1.4), rot=wind(6.0, 2.7 + (i % 3) * 0.4, i * 1.3, gx, g=1.15), depth=D_FR))
+                      scale=fg_scale(D_FR, (0.52 + 0.25 * ((i * 7) % 5) / 4) / 1.4), rot=wind(6.0, 2.7 + (i % 3) * 0.4, i * 1.3, gx, g=1.15), depth=D_FR))
     # kelebek (alt bölümde, çiçeklerin üstünde)
     wing = cached('f1_bwing', _bfly_wing); bbody = cached('f1_bbody', _bfly_body)
     def bfpos(t):

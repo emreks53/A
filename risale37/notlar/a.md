@@ -1,0 +1,1 @@
+A 4.tur (23 Dec): build() yazildi, modul calisiyor (katmanlar, LitWave/FieldLight ruzgar isigi, kuslar, yapraklar, on plan sirali cayir). Kaldi: gozle inceleme, dinamiklik kapisi, delik testi, A|B kesmesi. Yedek: scratchpad/a_bitir/shot_a_start.py

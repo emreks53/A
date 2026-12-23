@@ -27,39 +27,66 @@ def env(n, att, rel, shape=2.0):
 
 def noise(n): return rng.standard_normal(n).astype(np.float64)
 
-def s_whoosh(g):
-    n = int(1.1 * SR); x = bp(noise(n), 250, 2200) * env(n, 0.55, 0.5)
-    return x * 0.5 * g
-def s_pop(g):
-    n = int(0.16 * SR); t = np.arange(n) / SR
-    f = 560 - 220 * np.minimum(1, t / 0.08)
-    ph = 2 * np.pi * np.cumsum(f) / SR
-    x = np.sin(ph) * np.exp(-t / 0.035) * env(n, 0.004, 0.05, 1.0)
-    x += lp(noise(n), 1800) * np.exp(-t / 0.01) * 0.15
-    return lp(x, 3000) * 0.35 * g
-def s_wing(g):
-    n = int(0.6 * SR); t = np.arange(n) / SR
-    am = 0.5 + 0.5 * np.sin(2 * np.pi * 11 * t) ** 2
-    return bp(noise(n), 400, 3000) * am * env(n, 0.05, 0.35) * 0.35 * g
-def s_wind(g):
-    n = int(2.2 * SR); return bp(noise(n), 120, 900) * env(n, 1.0, 1.0) * 0.55 * g
+# ---- efektler: doğal dokular (hava, kumaş, kâğıt, ahşap, yaprak); yumuşak giriş/çıkış, 8 kHz üstü kısık, tiz çınlama/bip yok
+def _hann(n, peak=0.45):
+    """tepe noktası peak'te olan yumuşak çan (giriş ve çıkış sıfır eğimli)"""
+    t = np.arange(n) / max(1, n - 1)
+    u = np.where(t < peak, t / peak, (1 - t) / (1 - peak))
+    return 0.5 - 0.5 * np.cos(np.pi * np.clip(u, 0, 1))
+def _sweep(n, cents, q=0.55):
+    """zamanla merkez frekansı kayan yumuşak bant gürültüsü: komşu bantlar gauss ağırlıkla harmanlanır"""
+    bands = np.geomspace(140, 3200, 9); x = noise(n); out = np.zeros(n)
+    c = np.interp(np.arange(n) / max(1, n - 1), np.linspace(0, 1, len(cents)), np.log2(cents))
+    c = lp(np.concatenate([np.full(2000, c[0]), c, np.full(2000, c[-1])]), 12)[2000:2000 + n]
+    for f0 in bands:
+        w = np.exp(-0.5 * ((np.log2(f0) - c) / q) ** 2)
+        out += bp(x, f0 / 1.35, f0 * 1.35) * w
+    return out
+def _am(n, rate, depth):
+    """düzensiz genlik dalgalanması (rastgele, düşük frekanslı)"""
+    m = lp(rng.standard_normal(n + 2 * SR), rate)[SR:SR + n]
+    m = m / (np.std(m) + 1e-9)
+    return np.clip(1 + depth * m, 0.05, 2.5)
+def _norm(x, r=0.12):
+    return x * r / (np.sqrt(np.mean(x ** 2)) + 1e-9)
+def _tail(x): return lp(x, 7500)
+
+def s_whoosh(g):                                  # kamera yolculuğu: hafif hava geçişi
+    n = int(1.7 * SR); return _tail(_norm(_sweep(n, [220, 420, 760, 460, 240]) * _hann(n, 0.42))) * 0.95 * g
+def s_pop(g):                                     # küçük bir şeyin yumuşakça konması (ahşap/meyve): tok, kısa, tonu belirsiz
+    n = int(0.26 * SR); t = np.arange(n) / SR
+    f = rng.uniform(132, 168)
+    body = np.sin(2 * np.pi * (f * t - 60 * t ** 2)) * np.exp(-t / 0.045)
+    tap = bp(noise(n), 350, 1500) * np.exp(-t / 0.014)
+    x = body * 0.55 + tap / (np.std(tap[:1200]) + 1e-9) * 0.16
+    return _tail(x * env(n, 0.014, 0.09, 1.5)) * 0.42 * g
+def s_wing(g):                                    # kanat: seyrekleşen yumuşak hava püfleri
+    n = int(1.0 * SR); x = bp(noise(n), 420, 2400); t = np.arange(n) / SR; e = np.zeros(n); tt = 0.03; k = 0
+    while tt < 0.86:
+        e += np.exp(-0.5 * ((t - tt) / 0.017) ** 2) * (0.96 ** k) * rng.uniform(0.75, 1.0) * np.exp(-tt / 0.6)
+        tt += 0.074 + 0.004 * k; k += 1
+    return _tail(_norm(x * e, 0.1)) * 0.8 * g
+def s_wind(g):                                    # rüzgâr + yaprak hışırtısı
+    n = int(3.0 * SR); air = _sweep(n, [180, 320, 480, 300, 190])
+    lv = bp(noise(n), 1400, 5200) * _am(n, 9, 0.75) * 0.16
+    return _tail(_norm((air / np.std(air) + lv / np.std(lv) * 0.35) * _hann(n, 0.4))) * 1.0 * g
 def s_water(g):
-    n = int(1.6 * SR); x = bp(noise(n), 600, 3500)
-    t = np.arange(n) / SR; am = 0.6 + 0.4 * np.sin(2 * np.pi * 3.3 * t + rng.random() * 6) * np.sin(2 * np.pi * 1.7 * t)
-    return x * am * env(n, 0.4, 0.6) * 0.3 * g
-def s_paper(g):
-    n = int(0.45 * SR); x = bp(noise(n), 1500, 6500)
-    t = np.arange(n) / SR; am = (rng.random(n) < 0.004).astype(float); am = lp(am, 60) * 40
-    return x * np.clip(0.3 + am, 0, 1) * env(n, 0.02, 0.2) * 0.3 * g
-def s_cloth(g):
-    n = int(0.5 * SR); return bp(noise(n), 200, 2500) * env(n, 0.12, 0.3) * 0.35 * g
+    n = int(1.6 * SR); x = bp(noise(n), 500, 2800) * _am(n, 6, 0.5)
+    return _tail(_norm(x * _hann(n, 0.4), 0.09)) * 0.8 * g
+def s_paper(g):                                   # sayfa: kalkış + yerine oturuş, ince kâğıt kıtırtısı
+    n = int(0.85 * SR); t = np.arange(n) / SR
+    e = np.exp(-0.5 * ((t - 0.2) / 0.085) ** 2) + 0.7 * np.exp(-0.5 * ((t - 0.55) / 0.07) ** 2)
+    x = bp(noise(n), 900, 4800) * _am(n, 28, 0.7) * e
+    return _tail(_norm(x, 0.09)) * 0.75 * g
+def s_cloth(g):                                   # kumaş: düzensiz sürtünme
+    n = int(0.9 * SR); x = bp(noise(n), 260, 2300) * _am(n, 14, 0.55) * _hann(n, 0.35)
+    return _tail(_norm(x, 0.1)) * 0.85 * g
 def s_wood(g):
-    n = int(0.25 * SR); t = np.arange(n) / SR
-    x = np.sin(2 * np.pi * 190 * t) * np.exp(-t / 0.05) + lp(noise(n), 1200) * np.exp(-t / 0.008) * 0.4
-    return lp(x, 2500) * 0.3 * g
-def s_glow(g):
-    n = int(1.4 * SR); x = bp(noise(n), 2500, 7000) * env(n, 0.7, 0.6) * 0.18
-    return x * g
+    n = int(0.34 * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * 118 * t) * np.exp(-t / 0.07) + bp(noise(n), 250, 1100) * np.exp(-t / 0.02) * 0.5
+    return _tail(x * env(n, 0.014, 0.11, 1.5)) * 0.3 * g
+def s_glow(g):                                    # ışık/fener/iman ışığı: sıcak, alçak bir nefes (çınlama ve parıltı yok)
+    n = int(1.6 * SR); return _tail(_norm(_sweep(n, [170, 260, 380, 330, 240], 0.7) * _hann(n, 0.5), 0.1)) * 0.85 * g
 KIND = dict(whoosh_soft=s_whoosh, pop_soft=s_pop, wing=s_wing, wind=s_wind, water=s_water, paper=s_paper,
             cloth=s_cloth, wood=s_wood, glow=s_glow, chime_soft=s_glow)
 
@@ -81,9 +108,19 @@ def build():
         pan = rng.uniform(-0.25, 0.25)
         j = min(N, i + len(x))
         L[i:j] += x[:j - i] * (1 - pan); R[i:j] += x[:j - i] * (1 + pan)
-    # çok hafif hava yatağı (gece biraz daha koyu)
-    bed = lp(noise(N), 500) * 0.06
-    L += bed; R += lp(noise(N), 500) * 0.06
+    # çok hafif hava yatağı: her planda biraz başka renk (gündüz bahçesi, açık tepe, gece, şafak, alaca); kesmelerde 0,8 sn'de geçer
+    BED = {'A': (900, 1.0), 'B': (900, 0.95), 'C': (700, 0.8), 'D': (1100, 1.15), 'E': (420, 0.8), 'F1': (850, 0.95), 'F2': (1000, 1.0), 'G': (480, 0.85)}
+    tt = np.arange(N) / SR
+    for ch in (L, R):
+        nz = noise(N); slow = _am(N, 0.25, 0.22)
+        for code, t0, t1, _ in SHOTS:
+            fc, lv = BED[code]; r = 0.8
+            w = np.clip((tt - t0 + r / 2) / r, 0, 1) * np.clip(((t1 if code != 'G' else CLOSE_T0 + 1.2) + r / 2 - tt) / r, 0, 1)
+            w = w * w * (3 - 2 * w); i0, i1 = int(max(0, t0 - r) * SR), min(N, int((t1 + r + 2) * SR))
+            ch[i0:i1] += (hp(lp(nz[i0:i1], fc), 90) * w[i0:i1] * slow[i0:i1]) * 0.05 * lv
+        i0 = int((CLOSE_T0 - 0.2) * SR)                 # kapanış: iç mekân, camda yağmur (çok kısık)
+        w = np.clip((tt[i0:] - CLOSE_T0) / 1.2, 0, 1) * np.clip((TOTAL - tt[i0:]) / 1.0, 0, 1)
+        ch[i0:] += bp(noise(N - i0), 700, 4200) * _am(N - i0, 5, 0.3) * w * 0.022
     json.dump([(t, k, g, c) for t, k, g, c in events], open(os.path.join(D, 'audio', 'sfx_events.json'), 'w'), ensure_ascii=False, indent=0)
     return L, R, events
 

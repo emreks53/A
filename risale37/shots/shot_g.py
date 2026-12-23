@@ -89,14 +89,14 @@ SOFRA_LINES = [XS, XA - 5.2, XA + 5.2, XA - 10.4, XA + 10.4]
 # ------------------------------------------------------------------ kamera: adamın tabanından geçen doğru boyunca geri ve yukarı
 F = 720.0
 VPX, VPY = 540.0, 330.0         # kaçış noktası: ufuk ekranda SABİT (kamera dönmez), üst üçte birde
-KH0, KH1 = 0.70, 0.89           # kamera yüksekliği / adama uzaklık: yakında ~35°, sonda ~42° (vinç yükselir)
+KH0, KH1 = 0.70, 0.855          # kamera yüksekliği / adama uzaklık: yakında ~35°, sonda ~42° (vinç yükselir)
 
 # Profil (denetim sonrası): kesmede F2 ile uyumlu sakin itme (%2.5/sn'den başlar, %3'e çıkar, 83.45'te yumuşakça sıfır);
 # yanal kayma 0'dan 0.6 sn'de hızlanır, çekilişin başında İŞARET DEĞİŞTİRMEDEN söner (adamın ekran x'i tek yönde akar, sonra sabit);
 # çekiliş 83.6'da sıfırdan hızlanır, tepe ~%25/sn (84.8-85.0), 85.0'ten sonra yavaşlar ("sonsuz" 85.47'de yavaşlamakta),
 # 87.5'te %6/sn, son saniyede %1.3/sn (kapanış geçişi 92.6'ya kadar aynı hızla sürer).
 D0 = 1.86
-XM0, XM_V = 402.0, -14.0                 # adamın ekran x'i ve yakın plandaki kayma hızı (px/sn)
+XM0, XM_V = 384.0, -14.0                 # adamın ekran x'i ve yakın plandaki kayma hızı (px/sn)
 def _sm(a, b, x):
     x = np.clip((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x)
 _CT = np.arange(81.0, 93.5, 0.002)
@@ -133,13 +133,6 @@ def proj(X, Y, Z, c):
 ZF0, LF = 5.0, 30.0
 def trans(Zr): return math.exp(-max(0.0, Zr - ZF0) / LF)
 def trans_light(Zr): return math.exp(-max(0.0, Zr - ZF0) / 80.0)
-
-def cam_rig(t):
-    """yakın plan ön planının kamerası: 83.6'ya kadar asıl kamera; sonra uzaklık donar, yükseklik artar (öbekler aşağıdan çıkar).
-    Hız 83.6'da süreklidir (itme 83.45'te sıfır, çekiliş ve yükseliş sıfır hızla başlar)."""
-    if t <= T_PULL: return cam3(t)
-    D = cam_D(T_PULL)
-    return ((540.0 - man_x(t)) * D / F, cam_K(T_PULL) * D + 0.95 * float(_sm(T_PULL, T_PULL + 1.5, t)), -D)
 
 def cam_report(t):
     """check_events için: ana düzlemin (adam) eşdeğer kamerası"""
@@ -308,30 +301,23 @@ def arm_angles(lean, br, wrist):
     a1, a2 = ik2(shoulder_pt(lean, br), wrist)
     return a1 - lean, a2 - a1
 
-# göğüsteki iman/muhabbet ışığı (F1, F2, G ortak tanım): kalp hizası, göğsün önü (yakın omzun hemen önü); yarıçap figür boyunun
-# ~%11'i (ayakta boy 438 birim); merkez krem #F5EAD6 -> G'de sıcak gül #E9A38F; kenarda sıfır; taneli, ışınsız, parıltısız;
-# başa ulaşmaz; nefesle en çok %5 yavaş nabız. Krem ve gül aynı tane deseniyle: renk geçişi desen değişmeden olur.
-# Kanonik gövdede kalp hizası: omuz (y 52) ile kuşak (y 122) arasının üçte biri; göğüs önü x~131 -> (121, 88) (baştan uzak: görünür üst sınır boynun ~20 birim altında).
-HEART = (121.0, 88.0)
+# göğüsteki iman/muhabbet ışığı: F1, F2, G ORTAK tanım (shot_f2._heart_glow ile birebir): dolu, yumuşak krem çekirdek + seyrek, düşük
+# kontrastlı krem/şeftali tane; ışınsız, parıltısız, başa ulaşmaz. "muhabbet"te aynı biçim ve desen sıcak güle döner (yalnız renk).
+HEART = (111.0, 84.0)
 HEART_FIG_H = 438.0
-def _heart_glow(center, grow=1.0, k=KF):
-    """tane çekirdeği gövde siluetine (yumuşak saçakla) sınırlanır: ışık göğüste kalır, havaya taşmaz. grow: düğümün ölçeği
-    (gül hâli 1.26 büyür) — maske o ölçekte gövde koordinatından örneklenir. soft: maskesiz, çok düşük yoğunluklu tül."""
+def _heart_glow(c0='cream', c1='peach', k=KF):
     R = 0.11 * HEART_FIG_H * k
     n = int(R * 2.4 + 8)
     yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
     d = np.hypot(xx - n / 2, yy - n / 2) / R
-    dens = np.exp(-(d / 0.55) ** 2) * 0.68 * smooth(1.0, 0.7, d)
-    tor = np.asarray(parts_hi()['torso'][0], np.float32)[..., 3] / 255.0
-    inside = (tor > 0.5).astype(np.uint8)
-    dist = cv2.distanceTransform(1 - inside, cv2.DIST_L2, 5) / k           # gövde dışında siluete uzaklık (birim)
-    tx = (HEART[0] * k + (xx - n / 2) * grow).astype(np.float32); ty = (HEART[1] * k + (yy - n / 2) * grow).astype(np.float32)
-    dd = cv2.remap(dist.astype(np.float32), tx, ty, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=99.0)
-    dens = dens * (1 - 0.55 * smooth(0.0, 8.0, dd)) * smooth(20.0, 9.0, dd)
+    dens = np.exp(-(d / 0.5) ** 2) * 0.45 * smooth(1.0, 0.72, d)
     g = (noise_raw(n, n, 1, 2500) < dens).astype(np.float32)
-    out = np.zeros((n, n, 4), np.float32); out[..., :3] = col(center); out[..., 3] = cv2.GaussianBlur(g, (0, 0), 1.1)
-    soft = np.zeros((n, n, 4), np.float32); soft[..., :3] = mix(center, 'peach', 0.3)
-    soft[..., 3] = np.exp(-(d / 0.62) ** 2) * smooth(1.05, 0.8, d) * (1 - 0.5 * smooth(0.0, 14.0, dd))
+    pe = noise_raw(n, n, 2, 2600) < 0.5
+    out = np.zeros((n, n, 4), np.float32)
+    out[..., :3] = np.where(pe[..., None], mix(c0, c1, 0.55), mix(c0, c1, 0.15))
+    out[..., 3] = cv2.GaussianBlur(g, (0, 0), 0.8) * 0.7
+    soft = np.zeros((n, n, 4), np.float32); soft[..., :3] = mix(c0, c1, 0.32)
+    soft[..., 3] = (0.6 * np.exp(-(d / 0.36) ** 2) + 0.26 * np.exp(-(d / 0.68) ** 2)) * smooth(1.02, 0.7, d)
     return rgba_img(out), rgba_img(soft)
 
 BLINKS = [82.05, 85.35, 88.05, 90.95]
@@ -362,18 +348,18 @@ def kneel_figure(pose_fn, k=KF):
     far = tnode(None, [arm('far', 'sh_f', 'el_f', 'wr_f')])
     torso = tnode(timg, [head])
     near = tnode(None, [arm('near', 'sh_n', 'el_n', 'wr_n')])
-    gc = cached('g_glow2_c', lambda: _heart_glow('cream')[0]); sc_ = cached('g_glowsoft2_c', lambda: _heart_glow('cream')[1])
-    gr = cached('g_glow2_r', lambda: _heart_glow('g_rosel', 1.26)[0]); sr = cached('g_glowsoft2_r', lambda: _heart_glow('g_rosel', 1.26)[1])
+    gc = cached('g_glow3_c', lambda: _heart_glow()[0]); sc_ = cached('g_glowsoft3_c', lambda: _heart_glow()[1])
+    ROSE = ('g_rosel', mix('g_rosel', 'rose', 0.6))
+    gr = cached('g_glow3_r', lambda: _heart_glow(*ROSE)[0]); sr = cached('g_glowsoft3_r', lambda: _heart_glow(*ROSE)[1])
     def gscale(t):
         grow = 1.0 + 0.26 * love_w(t)
         return grow * (1.0 + 0.035 * math.sin(2 * math.pi * (t - T0) / 3.6))       # nefesle yavaş nabız (<=%5)
     hp = (HEART[0] * k, HEART[1] * k)
     def gn(img, alpha, blend=None):
         return Node(img, anchor=(img.width / 2, img.height / 2), pos=hp, scale=gscale, alpha=alpha, blend=blend)
-    light = tnode(None, [gn(sc_, lambda t: 0.22 * (1 - love_w(t)), 'add'), gn(sr, lambda t: 0.24 * love_w(t), 'add'),
-                         gn(gc, 1.0), gn(gr, love_w)])
+    light = tnode(None, [gn(sc_, 1.0), gn(gc, 1.0), gn(sr, love_w), gn(gr, love_w)])
     # kolun üstüne düşen ışık: yalnız yumuşak, düşük (yen ışığı alır; tane yok)
-    spill = tnode(None, [gn(sc_, lambda t: 0.16 * (1 - love_w(t)), 'add'), gn(sr, lambda t: 0.17 * love_w(t), 'add')])
+    spill = tnode(None, [gn(sc_, lambda t: 0.2 * (1 - love_w(t))), gn(sr, lambda t: 0.2 * love_w(t))])
     return Node(None, children=[far, torso, lap, light, near, spill], name='man')
 
 # dinlenme: eller uyluk üstünde (kanonik kısa kollarla uyluğun kalçaya yakın üçte birinde), gövde sofraya doğru çok hafif eğik
@@ -912,7 +898,7 @@ def _paint_cloth(s, px, r, cx, cz, sd):
     x0, y0 = px(cx - R - 0.05, cz + R + 0.05); x1, y1 = px(cx + R + 0.05, cz - R - 0.05)
     bb = (x0, y0, x1, y1)
     ph = 0.7 + sd * 1.3
-    def E(sc, dx=0.0, dz=0.0, wav=0.008, n=160):
+    def E(sc, dx=0.0, dz=0.0, wav=0.002, n=200):
         return [px(cx + dx + R * sc * (1 + wav * math.sin(11 * a + ph)) * math.cos(a), cz + dz + R * sc * (1 + wav * math.sin(11 * a + ph)) * math.sin(a))
                 for a in np.linspace(0, 2 * math.pi, n, endpoint=False)]
     def tone(A, xa_, ya_):
@@ -924,9 +910,9 @@ def _paint_cloth(s, px, r, cx, cz, sd):
     kw = dict(tone=tone, sh_rng=(0.3, 0.95), sh2_rng=(0.78, 1.0), bbox=bb)
     sub.shape(poly(E(1.0, -0.012, -0.014)), 'wood2', bbox=bb, tone=None, sh='deep', sh_rng=(0, 1), gamma=2, seed=90)
     sub.shape(poly(E(1.0)), 'g_cream_s', sh='sand', sh2='peach', seed=91, **kw)
-    sub.shape(poly(E(0.86, wav=0.004)), 'g_coral_s', sh='g_madder', sh2='wood2', seed=92, **kw)
-    sub.shape(poly(E(0.83, wav=0.003)), 'g_mustard_s', sh='wood', seed=93, **kw)
-    sub.shape(poly(E(0.80, wav=0.002)), 'g_coral_s', sh='g_madder', sh2='wood2', seed=94, **kw)
+    sub.shape(poly(E(0.86, wav=0.0015)), 'g_coral_s', sh='g_madder', sh2='wood2', seed=92, **kw)
+    sub.shape(poly(E(0.83, wav=0.0015)), 'g_mustard_s', sh='wood', seed=93, **kw)
+    sub.shape(poly(E(0.80, wav=0.0015)), 'g_coral_s', sh='g_madder', sh2='wood2', seed=94, **kw)
     n = 44
     if (x1 - x0) > 60:
         for i in range(n):
@@ -1061,8 +1047,7 @@ def _sky():
     out = np.where((noise(h, w, 21) < wx)[..., None], gw, gc)
     # batı yanı (sağ): ufka yakın şeftali tanesi, gül zeminin üstünde
     glow = np.exp(-(((xx - 1080) / 270) ** 2 + ((yy - y0) / 42) ** 2)) * smooth(y0 - 70, y0 - 20, yy)
-    m = noise(h, w, 24) < glow * 0.8; out[m] = col('peach')
-    m = noise(h, w, 25) < glow ** 2 * 0.45; out[m] = col('g_warm')
+    m = noise(h, w, 24) < glow * 0.34; out[m] = mix('peach', 'rose', 0.45)
     out = cv2.GaussianBlur(out, (0, 0), 0.45)
     return rgba_img(np.dstack([out, np.ones((h, w), np.float32)]))
 
@@ -1335,49 +1320,131 @@ def _dot(r_px):
     return rgba_img(out)
 
 def _pool(seed=480):
-    """yerde fener ışığı (üstten, daire): çimen tonunun ısınması — ılık açık çimen rengi, merkezde az sayıda krem/hardal tane,
-    yumuşak düşüş (toz lekesi değil)"""
-    R = 0.95; r = 110.0
+    """yerde fener ışığı (üstten, daire): çimen tonunun ısınması. Sürekli yumuşak düşüş, S-033 dokusu için yalnız çok hafif tane;
+    tek başına sarı nokta yok (toz/parıltı gibi okunmaz)."""
+    R = 1.05; r = 110.0
     n = int(2 * R * r + 6)
     yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
     d = np.hypot(xx - n / 2, yy - n / 2) / (R * r)
     out = np.zeros((n, n, 4), np.float32)
-    soft = np.exp(-(d / 0.5) ** 2) * smooth(1.0, 0.7, d)
-    out[..., :3] = mix(mix('g_grass_l', 'g_ember', 0.32), 'g_grass', 0.25); out[..., 3] = soft * 0.42
-    for c_, dens, sd in (('g_ember', np.exp(-(d / 0.3) ** 2) * 0.10, seed), ('cream', np.exp(-(d / 0.18) ** 2) * 0.07, seed + 1)):
-        m = noise_raw(n, n, sd % 4, sd) < dens
-        out[m, :3] = mix(c_, 'g_grass_l', 0.3); out[m, 3] = np.maximum(out[m, 3], 0.5 * soft[m] + 0.2)
-    out[..., 3] = cv2.GaussianBlur(out[..., 3], (0, 0), 0.7)
+    soft = (0.62 * np.exp(-(d / 0.28) ** 2) + 0.38 * np.exp(-(d / 0.58) ** 2)) * smooth(1.0, 0.7, d)
+    k = np.exp(-(d / 0.3) ** 2)[..., None]
+    out[..., :3] = mix('g_grass_l', 'g_ember', 0.30) * (1 - k) + mix('g_grass_l', 'g_ember', 0.5) * k
+    gr = cv2.GaussianBlur((noise_raw(n, n, seed % 4, seed) < soft).astype(np.float32), (0, 0), 0.6)
+    out[..., 3] = soft * (0.46 + 0.10 * gr)
     return rgba_img(out), r
 
-# ------------------------------------------------------------------ ön plan: koyu ot öbekleri ve çiçekler (alaca)
-def _tuft(w, h, n, seed, base='g_grass', sh='g_grass_dd', hi='g_grass_l', rim_d=0.25):
-    """ot öbeği (S-033): kavisli, sivrilen yapraklar; arkadakiler koyu petrol, öndekiler çimen yeşili; ton tabanda koyu (yoğun tane),
-    uçta açık (seyrek açık tane); taban zemine karışır (alfa düşüşü: düz kesik taban görünmez); sağ kenarda seyrek gül kenar ışığı"""
-    rng = np.random.default_rng(seed)
+# ------------------------------------------------------------------ ön plan: gece çayırı (alaca). Tabanlar kesik değildir: her yaprak farklı
+# yükseklikte, incelen bir uçla başlar ve alt ucu taneli geçişle zemine erir.
+MW, MH = 300, 260
+def _blade(bx, by, bh, wd, lean, curl, n=20):
+    """kavisli, iki ucu incelen yaprak: (bx, by) dip, bh boy, wd en geniş yer, lean uç kayması, curl kıvrım"""
+    u = np.linspace(0, 1, n)
+    cx = bx + lean * (0.35 * u + 0.65 * u ** 2) + curl * np.sin(np.pi * u) * 0.5
+    cy = by - bh * u * (1 - 0.10 * abs(lean) / max(bh, 1) * u)
+    hw = wd * 0.5 * (0.30 + 0.70 * np.sin(np.pi * np.clip(u * 0.62 + 0.16, 0, 1))) * (1 - u ** 3.2)
+    return [(float(x - h_), float(y)) for x, y, h_ in zip(cx, cy, hw)] + [(float(x + h_), float(y)) for x, y, h_ in zip(cx[::-1], cy[::-1], hw[::-1])]
+
+def _blade_on(a, pts, by, bh, base, sh, hi, hi_amt, seed, melt=0.26):
+    h, w = a.shape[:2]
     s = Sheet(w, h)
-    blades = []
+    def tf(A, x0, y0):
+        yy = np.arange(A.shape[0], dtype=np.float32)[:, None] + y0
+        return np.clip(0.12 + 0.88 * (by - yy) / bh, 0, 1) * np.ones_like(A)
+    s.shape(poly(pts), base, tone=tf, sh=sh, sh2='g_grass_dd', hi=hi, seed=seed, sh_rng=(0.25, 0.85), sh2_rng=(0.62, 0.98), hi_rng=(0.72, 1.0), hi_amt=hi_amt)
+    yy = np.arange(h, dtype=np.float32)[:, None] * np.ones((1, w), np.float32)
+    v = (by - yy) / bh
+    keep = (noise_raw(h, w, seed % 4, seed * 7 + 3) < smooth(0.0, melt, v)).astype(np.float32)
+    s.a[..., 3] *= np.where(v < melt, cv2.GaussianBlur(keep, (0, 0), 0.6), 1.0)
+    over(a, s.a, 0, 0)
+
+def _ground_dark(a, cx, by, rx, ry, dens, seed):
+    """öbeğin dibinde yumuşak, taneli koyuluk (zemine oturma)"""
+    h, w = a.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    d = ((xx - cx) / rx) ** 2 + ((yy - by) / ry) ** 2
+    m = (noise_raw(h, w, seed % 4, seed) < np.clip(1 - d, 0, 1) * dens).astype(np.float32)
+    l = np.zeros((h, w, 4), np.float32); l[..., :3] = col('g_grass_dd'); l[..., 3] = cv2.GaussianBlur(m, (0, 0), 0.7) * 0.8
+    over(a, l, 0, 0)
+
+def _mtuft(seed, n=13, wide=1.0):
+    """çayır ot öbeği: arkada koyu petrol, önde çimen yeşili yapraklar; uçta seyrek açık tane"""
+    rng = np.random.default_rng(seed)
+    w, h = MW, MH; a = np.zeros((h, w, 4), np.float32)
+    _ground_dark(a, w / 2, h * 0.86, w * 0.36 * wide, h * 0.11, 0.7, seed)
+    bl = []
     for i in range(n):
-        bx = w / 2 + (rng.random() - 0.5) * w * 0.42
-        lean = (rng.random() - 0.5) * w * 0.8
-        bh = h * (0.5 + 0.48 * rng.random()); bw = w * (0.035 + 0.035 * rng.random())
-        blades.append((rng.random(), bx, lean, bh, bw))
-    blades.sort(key=lambda b_: b_[0])                       # arkadan öne
-    for j, (dep, bx, lean, bh, bw) in enumerate(blades):
-        tip = (bx + lean, h - bh)
-        bend = lean * (0.25 + 0.2 * rng.random())
-        pts = path([((bx - bw, h + 2), (bx - bw * 0.8, h - bh * 0.45), (tip[0] - bend, tip[1] + bh * 0.25), tip),
-                    (tip, (tip[0] - bend * 0.8, tip[1] + bh * 0.32), (bx + bw * 0.7, h - bh * 0.42), (bx + bw, h + 2))])
-        front = dep > 0.45
-        def tf(A, x0, y0, bh=bh):
-            yy = (np.arange(A.shape[0], dtype=np.float32)[:, None] + y0)
-            return np.clip(0.22 + 0.7 * (h - yy) / bh, 0, 1) * np.ones_like(A)
-        s.shape(poly(pts), (base if front else 'g_grass_d'), tone=tf, sh=('g_grass_d' if front else sh), sh2=sh, hi=hi if front else None,
-                seed=seed + j, sh_rng=(0.3, 0.9), sh2_rng=(0.7, 1.0), hi_rng=(0.8, 1.0), hi_amt=0.35)
-    a = rim_light(s.a, 'g_rim', width=2.0 * w / 220.0, dens=rim_d, seed=seed + 40, dirx=1.0, diry=-0.4)
-    yy = np.arange(h, dtype=np.float32)[:, None]
-    a[..., 3] *= smooth(h - 1, h - 0.14 * h, yy) * np.ones((1, w), np.float32)
+        f = (i + 0.5) / n * 2 - 1 + (rng.random() - 0.5) * 0.25            # -1..1 yelpaze
+        back = rng.random() < 0.42
+        by = h * (0.80 + 0.17 * rng.random()) - (h * 0.05 if back else 0)
+        bh = h * (0.36 + 0.42 * rng.random()) * (1 - 0.35 * abs(f))
+        bl.append((not back, by, w / 2 + f * w * 0.27 * wide, bh, w * (0.030 + 0.020 * rng.random()), f * w * 0.13 + (rng.random() - 0.5) * w * 0.12,
+                   (rng.random() - 0.5) * w * 0.08))
+    bl.sort(key=lambda b_: (b_[0], b_[1]))
+    for j, (front, by, bx, bh, wd, ln, cu) in enumerate(bl):
+        _blade_on(a, _blade(bx, by, bh, wd, ln, cu), by, bh, 'g_mgrass' if front else 'g_grass_d', 'g_grass_d' if front else 'g_grass_dd',
+                  'g_mtip' if front else 'g_grass', 0.55 if front else 0.35, seed * 10 + j)
     return rgba_img(a)
+
+def _mleaf(seed, n=7):
+    """geniş yapraklı bitki (ref s33'teki yapraklar gibi): ortası damarlı, bir yanı ışıklı"""
+    rng = np.random.default_rng(seed)
+    w, h = MW, MH; a = np.zeros((h, w, 4), np.float32)
+    _ground_dark(a, w / 2, h * 0.88, w * 0.33, h * 0.1, 0.8, seed)
+    order = np.argsort([-abs((i + 0.5) / n * 2 - 1) for i in range(n)])
+    for j, i in enumerate(order):
+        f = (i + 0.5) / n * 2 - 1
+        by = h * (0.86 + 0.09 * rng.random()); bh = h * (0.50 + 0.24 * rng.random()) * (1 - 0.32 * abs(f))
+        wd = w * (0.085 + 0.025 * rng.random()); bx = w / 2 + f * w * 0.10; ln = f * w * 0.30; cu = f * w * 0.05
+        pts = _blade(bx, by, bh, wd, ln, cu)
+        _blade_on(a, pts, by, bh, 'g_grass', 'g_grass_d', 'g_mgrass', 0.35, seed * 10 + j, 0.2)
+        nn = len(pts) // 2                                          # ışık alan sağ yarı + damar
+        mid = [((pts[q][0] + pts[-1 - q][0]) / 2, pts[q][1]) for q in range(nn)]
+        right = pts[nn:]
+        _blade_on(a, mid + right, by, bh, 'g_mgrass', 'g_grass_d', 'g_mtip', 0.4, seed * 10 + j + 50, 0.24)
+    return rgba_img(a)
+
+def _msprig(seed, kind):
+    """çiçekli bitki: 3-5 ince sap, küçük yapraklar, boy boy çiçekler (0: krem-gül beş yaprak, 1: gül lale başı, 2: küçük papatyalar)"""
+    rng = np.random.default_rng(seed)
+    w, h = MW, MH; a = np.zeros((h, w, 4), np.float32)
+    _ground_dark(a, w / 2, h * 0.9, w * 0.24, h * 0.08, 0.7, seed)
+    n = 3 if kind != 2 else 5
+    for i in range(n):
+        f = (i + 0.5) / n * 2 - 1 + (rng.random() - 0.5) * 0.2
+        by = h * (0.90 + 0.06 * rng.random()); bh = h * (0.50 + 0.22 * rng.random()) * (1 - 0.12 * abs(f))
+        bx = w / 2 + f * w * 0.08; ln = f * w * 0.24
+        pts = _blade(bx, by, bh, w * 0.017, ln, 0)
+        tip = (bx + ln, by - bh * (1 - 0.10 * abs(ln) / bh))
+        pts = [(x if y > tip[1] + 6 else tip[0] + (x - tip[0]), y) for x, y in pts]
+        _blade_on(a, pts, by, bh, 'g_grass', 'g_grass_d', None, 0, seed * 10 + i, 0.18)
+        for sd in (-1, 1):                                              # sap yaprakları
+            u = 0.30 + 0.22 * rng.random(); lx = bx + ln * (0.35 * u + 0.65 * u * u); ly = by - bh * u
+            _blade_on(a, _blade(lx, ly, h * 0.13, w * 0.032, sd * w * 0.10, 0), ly, h * 0.13, 'g_mgrass', 'g_grass_d', 'g_mtip', 0.3, seed * 10 + i * 3 + sd + 20, 0.05)
+        ss = Sheet(w, h); cx, cy = tip
+        if kind == 0:
+            r = w * 0.062 * (0.85 + 0.3 * rng.random()); a0 = rng.random() * 6.28
+            for q in range(5):
+                an = a0 + q / 5 * 2 * math.pi
+                ss.shape(ellipse(cx + math.cos(an) * r * 0.58, cy + math.sin(an) * r * 0.5, r * 0.50, r * 0.44), 'g_fl', sh='plum', seed=seed + q, tk=dict(r=r * 0.35), sh_rng=(0.35, 1.0))
+            ss.shape(ellipse(cx, cy, r * 0.26, r * 0.23), 'mustard', sh='wood', seed=seed + 9, tk=dict(r=r * 0.2), sh_rng=(0.2, 0.8))
+        elif kind == 1:
+            r = w * 0.050 * (0.9 + 0.25 * rng.random())
+            for (dx, sc_, c_) in ((-0.42, 0.9, 'g_fl2s'), (0.42, 0.9, 'g_fl2s'), (0.0, 1.0, 'g_fl2')):
+                p_ = path([((cx + dx * r, cy + r * 0.95), (cx + dx * r - r * 0.85 * sc_, cy + r * 0.4), (cx + dx * r - r * 0.55, cy - r * 0.7), (cx + dx * r * 1.25, cy - r * 1.25 * sc_)),
+                           ((cx + dx * r * 1.25, cy - r * 1.25 * sc_), (cx + dx * r + r * 0.55, cy - r * 0.7), (cx + dx * r + r * 0.85 * sc_, cy + r * 0.4), (cx + dx * r, cy + r * 0.95))])
+                ss.shape(poly(p_), c_, sh='g_madder', sh2='plum', seed=seed + 30, tk=dict(r=r * 0.5), sh_rng=(0.3, 0.95))
+        else:
+            r = w * 0.030 * (0.9 + 0.3 * rng.random())
+            for q in range(8):
+                an = q / 8 * 2 * math.pi + rng.random() * 0.2
+                ss.shape(ellipse(cx + math.cos(an) * r * 0.75, cy + math.sin(an) * r * 0.62, r * 0.36, r * 0.32), 'g_fl', sh='lav', seed=seed + q, tk=dict(r=r * 0.3), sh_rng=(0.4, 1.0))
+            ss.shape(ellipse(cx, cy, r * 0.38, r * 0.33), 'mustard', tone=None)
+        over(a, dusk(ss.a, 1.0) * np.array([0.86, 0.86, 0.86, 1.0], np.float32), 0, 0)
+    return rgba_img(a)
+_reg('mgrass', mix('g_grass', 'emerald', 0.34) * 0.98)
+_reg('mtip', mix(mix('emerald', 'leaf2', 0.4), 'lav', 0.28))
+_reg('fl2s', mix(mix('rose', 'peach', 0.3), 'g_madder', 0.35))
 
 def _flower(r, seed, base='g_fl', sh='plum', center='mustard', stem_h=0.0):
     w = int(r * 2.6 + 8); h = int(r * 2.6 + 8 + stem_h)
@@ -1579,28 +1646,9 @@ class GShot(Shot):
         for k in range(26):
             for sgn in (-1, 1):
                 z = 1.3 + k * 1.5 + rng.random() * 0.6
+                if sgn < 0 and z < 4.2: continue          # ekranda adamın başının üstüne binerdi
                 objs.append(('flower', z, dict(x=XS + sgn * (0.86 + 0.12 * rng.random()), z=z, v=int(rng.integers(0, 2)), tb=bloom_t(z, rng.random()),
                                                 ph=rng.random() * 6.28)))
-        # ön plan: kapanış karesinin alt bölümünde (Z -2.35..-1.55) iki yanda yoğun, ortada seyrek otlar ve çiçekli bitkiler.
-        # Kapanış geçişinin sonundaki kamerada (92.6) uçları y>=1375'te kalır: mana bandına girmez. Çekilişte alttan girip yükselirler.
-        ce = cam3(T1 + 0.9); XE, HE, DE = ce[0], ce[1], -ce[2]
-        def hmax(z): return HE - 1.47 * (z + DE)
-        for i in range(60):
-            z = -1.55 - rng.random() * 0.8
-            zr = z + DE
-            side = -1 if i % 2 else 1
-            fx = (0.45 + rng.random() * 0.6) if i % 6 else rng.random() * 0.4       # ekran yarı genişliği oranı
-            x = XE + side * fx * 0.75 * zr
-            hh = min((0.3 + 0.3 * rng.random()) * (0.6 + 0.6 * fx), hmax(z))
-            if hh < 0.1: continue
-            objs.append(('tuft', z, dict(x=x, z=z, v=i % 4, ph=rng.random() * 6.28, h=hh)))
-        for i in range(8):
-            z = -1.75 - rng.random() * 0.6; side = -1 if i % 2 else 1
-            x = XE + side * (0.45 + rng.random() * 0.5) * 0.75 * (z + DE)
-            hh = min(0.26 + 0.12 * rng.random(), hmax(z) - 0.03)
-            if hh < 0.12: continue
-            objs.append(('fgflower', z, dict(x=x, z=z, v=i % 2, ph=rng.random() * 6.28, h=hh)))
-
         # yere yakın sis şeritleri: sıraların arasında ağır ağır kayar
         for i in range(10):
             z = 5.0 + i * 3.6 + rng.random() * 2.0
@@ -1613,31 +1661,7 @@ class GShot(Shot):
                                           sw=0.18 + 0.2 * rng.random(), fl=1.6 + rng.random() * 1.5)))
         objs.sort(key=lambda o: -o[1])
         self.objs = objs
-        self.tufts = [Spr(cached(f'g_tuft{i}', lambda i=i: _tuft(220, 300, 9, 300 + i))) for i in range(4)]
-        # yakın plan ön planı (kamera önündeki alçak ot öbekleri ve çiçekler; alt köşelerde): çekiliş başlarken kamera yükselir
-        # gibi aşağıdan çıkar (cam_rig). Uçlar açılışta y>=1380: mana bandına girmez.
-        self.fgt = [Spr(cached(f'g_fgtuft{i}', lambda i=i: _tuft(420, 560, 18, 330 + i, base='g_grass', sh='g_grass_dd', hi='g_grass_l')))
-                    for i in range(3)]
-        self.fgf = [Spr(cached(f'g_fgflw{i}', lambda i=i: _flower(24, 95 + i, base='g_fl' if i == 0 else 'g_fl2', stem_h=150))) for i in range(2)]
-        c0 = cam3(T0); rr = np.random.default_rng(31)
-        rig = []
-        for i in range(16):
-            side = -1 if i % 2 else 1
-            zr0 = 0.52 + 0.26 * rr.random()
-            fx = (0.5 + 0.55 * rr.random()) if i % 5 else (0.1 + 0.3 * rr.random())
-            hm = c0[1] - 1.45 * zr0 - 0.02
-            hh = min(0.16 + 0.2 * rr.random(), hm)
-            if hh < 0.08: continue
-            rig.append(dict(kind='t', x=c0[0] + side * fx * 0.75 * zr0, z=c0[2] + zr0, h=hh, v=i % 3, ph=rr.random() * 6.28))
-        for i in range(5):
-            side = 1 if i % 2 else -1
-            zr0 = 0.58 + 0.16 * rr.random(); fx = 0.45 + 0.45 * rr.random()
-            hh = min(0.17 + 0.07 * rr.random(), c0[1] - 1.45 * zr0 - 0.04)
-            if hh < 0.08: continue
-            rig.append(dict(kind='f', x=c0[0] + side * fx * 0.75 * zr0, z=c0[2] + zr0, h=hh, v=i % 2, ph=rr.random() * 6.28))
-        rig.sort(key=lambda d: -d['z'])
-        self.rig = rig
-
+        self.build_meadow()
         self.bush = []
         for i in range(3):
             bi, bm = bush_assets(i); anc = tuple(bm['anc'])
@@ -1675,7 +1699,7 @@ class GShot(Shot):
                 self.draw_bird(canvas, birds[bi]); bi += 1
             getattr(self, 'd_' + kind)(canvas, t, c, d)
         for b_ in birds[bi:]: self.draw_bird(canvas, b_)
-        self.d_rig(canvas, t)
+        self.d_meadow(canvas, t, c)
         return canvas
 
     def d_tree(self, canvas, t, c, d):
@@ -1710,6 +1734,10 @@ class GShot(Shot):
                     self.fruits[d['sd']].draw(canvas, M @ mT(fx - rx, fy - ry + 0.07 * TREE_RES) @ mS(p), 1.0)
             else:
                 sp['fruit'].draw(canvas, M, clamp((t - tb) / 0.15))
+        if Zr < 13:                                    # gövdenin dibinde ot: taban zemine karışır
+            for j_, (ox_, hh_) in enumerate(((-0.10, 0.15), (0.09, 0.19), (0.0, 0.12))):
+                mt_ = self.mt[(d['sd'] + j_ * 2) % len(self.mt)]
+                mt_.draw(canvas, mT(sx + ox_ * s, sy + 0.035 * s) @ mR(-5 * gust(d['x'], d['z'], t)) @ mS(s * hh_ / mt_.img.height), 1.0)
         if T < 0.985: sp['sil'].draw(canvas, M, 1 - T)
         if d['lamp']:
             lx = d['x'] + d['lamp'] * 1.12 * d['sc']
@@ -1801,25 +1829,6 @@ class GShot(Shot):
         sc = s * 0.2 / self.flw[d['v']].img.height * p
         self.flw[d['v']].draw(canvas, mT(sx, sy) @ mR(rot) @ mS(sc), T)
 
-    def d_tuft(self, canvas, t, c, d):
-        Zr = d['z'] - c[2]
-        if Zr < 0.3: return
-        sx, sy, s, _ = proj(d['x'], 0.0, d['z'], c)
-        if sy - s * d['h'] > H or sx < -s or sx > W + s: return
-        rot = 4.0 * math.sin(2 * math.pi * t / 2.6 - d['x'] * 0.8 + d['ph'] * 0.3) + 1.2 * math.sin(2 * math.pi * t / 1.3 + d['ph']) \
-            - 7.0 * gust(d['x'], d['z'], t)
-        sp = self.tufts[d['v']]
-        self.tufts[d['v']].draw(canvas, mT(sx, sy) @ mR(rot) @ mS(s * d['h'] / sp.img.height), 1.0)
-
-    def d_fgflower(self, canvas, t, c, d):
-        Zr = d['z'] - c[2]
-        if Zr < 0.3: return
-        sx, sy, s, _ = proj(d['x'], 0.0, d['z'], c)
-        if sy - s * 0.5 > H or sx < -80 or sx > W + 80: return
-        rot = 5 * math.sin(2 * math.pi * t / 2.2 - d['x'] * 0.8 + d['ph']) - 8.0 * gust(d['x'], d['z'], t)
-        sp = self.flw[d['v']]
-        sp.draw(canvas, mT(sx, sy) @ mR(rot) @ mS(s * d['h'] / sp.img.height), 1.0)
-
     def d_bush(self, canvas, t, c, d):
         Zr = d['z'] - c[2]
         if Zr < 0.5: return
@@ -1886,19 +1895,53 @@ class GShot(Shot):
         Z, sx, sy, s, a, flap = b_
         self.birds[flap].draw(canvas, mT(sx, sy) @ mS(s * 0.42 / 110.0), a)
 
-    def d_rig(self, canvas, t):
-        """yakın plan ön planı (kamera önü): çekiliş başlarken kamera yükselir gibi aşağıdan çıkar"""
-        if t > T_PULL + 1.6: return
-        c = cam_rig(t)
-        for d in self.rig:
-            Zr = d['z'] - c[2]
-            if Zr < 0.2: continue
-            sx, sy, s, _ = proj(d['x'], 0.0, d['z'], c)
-            if sy - s * d['h'] > H + 4: continue
-            sp = self.fgt[d['v']] if d['kind'] == 't' else self.fgf[d['v']]
-            rot = 3.2 * math.sin(2 * math.pi * t / 2.7 - d['x'] * 0.8 + d['ph']) + 1.0 * math.sin(2 * math.pi * t / 1.4 + d['ph']) \
-                - 6.0 * gust(d['x'], d['z'], t)
-            sp.draw(canvas, mT(sx, sy) @ mR(rot) @ mS(s * d['h'] / sp.img.height), 1.0)
+    def build_meadow(self):
+        """alt bölümün gece çayırı: dünyaya bağlı öbekler (kamera çekilirken gerçek paralaksla yukarı akar). Yukarı doğru seyrek ve alçak,
+        aşağı doğru sık; kenarlarda geniş yaprak ve birkaç çiçek. Ucu mana bandına (y<1372) yaklaşan öbek karanlığa karışır."""
+        self.mt = [Spr(cached(f'g_mt{i}', lambda i=i: _mtuft(810 + i, 11 + i % 3 * 2, 0.8 + 0.12 * (i % 3))), anchor=(MW / 2, MH * 0.93)) for i in range(7)]
+        self.ml = [Spr(cached(f'g_ml{i}', lambda i=i: _mleaf(840 + i, 5 + 2 * i)), anchor=(MW / 2, MH * 0.93)) for i in range(2)]
+        self.ms = [Spr(cached(f'g_ms{i}', lambda i=i: _msprig(860 + i, i % 3)), anchor=(MW / 2, MH * 0.95)) for i in range(4)]
+        rng = np.random.default_rng(23)
+        X0, X1, Z0, Z1 = -1.75, 3.05, -2.75, -0.50
+        obs = []
+        def far_enough(x, z, L, r): return all((x - o[0]) ** 2 + ((z - o[1]) * 1.2) ** 2 > r * r for o in L)
+        def edge(x, z):                                    # görünen yarı genişliğe göre yan uzaklık (0 orta, 1 kenar): kaba, dünyaya bağlı
+            d_ = -z / 0.62; zr = d_ + z; cx_ = (540 - 372) * d_ / F
+            return abs(x - cx_) / (0.75 * max(zr, 0.4))
+        pl = []; fl = []
+        for i in range(700):                               # geniş yapraklı bitki: yalnız yanlarda, seyrek
+            x = X0 + rng.random() * (X1 - X0); z = Z0 + rng.random() * (Z1 - Z0)
+            if 0.62 < edge(x, z) < 1.3 and far_enough(x, z, pl, 0.62): pl.append((x, z)); obs.append(('l', x, z, 0.24 + 0.08 * rng.random(), int(rng.integers(0, 2))))
+        for i in range(900):                               # çiçek: seyrek, çoğu yanlarda
+            x = X0 + rng.random() * (X1 - X0); z = Z0 + rng.random() * (Z1 - Z0)
+            if 0.34 < edge(x, z) < 1.3 and far_enough(x, z, fl, 0.46) and far_enough(x, z, pl, 0.16):
+                fl.append((x, z)); obs.append(('s', x, z, 0.22 + 0.07 * rng.random(), int(rng.integers(0, 4))))
+        gr = []
+        for i in range(5200):                              # ot öbekleri: kümeli dağılım (sakin açıklıklar kalır)
+            x = X0 + rng.random() * (X1 - X0); z = Z0 + rng.random() * (Z1 - Z0)
+            clus = 0.5 + 0.5 * math.sin(x * 3.1 + 1.3 * math.sin(z * 2.7)) * math.sin(z * 4.3 + x * 1.1 + 0.6)
+            sp_ = 0.075 + 0.085 * (1 - clus)
+            if not far_enough(x, z, gr[-900:], sp_): continue
+            gr.append((x, z)); obs.append(('t', x, z, (0.11 + 0.08 * rng.random()) * (0.85 + 0.35 * min(1.2, edge(x, z))), int(rng.integers(0, 7))))
+        obs.sort(key=lambda o: -o[2])
+        self.meadow = [(k, x, z, h, v, rng.random() * 6.28, 1 if rng.random() < 0.5 else -1) for (k, x, z, h, v) in obs]
+
+    def d_meadow(self, canvas, t, c):
+        for k, x, z, h, v, ph, fl in self.meadow:
+            Zr = z - c[2]
+            if Zr < 0.42: break
+            sx, sy, s, _ = proj(x, 0.0, z, c)
+            if sy < 1378 or sx < -0.6 * h * s - 20 or sx > W + 0.6 * h * s + 20: continue
+            hp = s * h * (0.55 + 0.45 * float(_sm(1400, 1700, sy)))
+            top = sy - hp * 0.80
+            if top > H: continue
+            a = float(_sm(1368, 1440, top)) if k == 't' else float(_sm(1372, 1470, top))
+            if a < 0.02: continue
+            sp = (self.mt if k == 't' else self.ml if k == 'l' else self.ms)[v]
+            gu = gust(x, z, t)
+            rot = 2.6 * math.sin(2 * math.pi * t / 2.7 - x * 1.1 + ph * 0.35) + 0.9 * math.sin(2 * math.pi * t / 1.4 + ph) - (8.0 if k != 'l' else 4.5) * gu
+            sc = hp / sp.img.height
+            sp.draw(canvas, mT(sx, sy) @ mR(rot) @ np.diag([sc * fl, sc, 1.0]), a)
 
 def build():
     return GShot()

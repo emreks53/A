@@ -11,7 +11,9 @@ XFADE = 0.7
 ZOOM = (1.0, 1.045)
 
 def _photo():
-    fs = sorted(glob.glob(os.path.join(D, 'kapanis', 'kapanis.*')))
+    # KAPANIS_FILE yalnız yerleşim denemesi içindir (final.py bunu reddeder); asıl görsel kapanis/kapanis.* dosyasıdır
+    ov = os.environ.get('KAPANIS_FILE')
+    fs = [ov] if ov else sorted(glob.glob(os.path.join(D, 'kapanis', 'kapanis.*')))
     if not fs: raise FileNotFoundError('kapanis/kapanis.(jpg|png|webp) yok — Shutterstock görseli bekleniyor')
     im = Image.open(fs[0]).convert('RGB')
     w, h = im.size

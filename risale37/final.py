@@ -2,6 +2,7 @@
 import os, sys, subprocess, time
 from timeline import TOTAL, FPS
 D = os.path.dirname(os.path.abspath(__file__))
+if os.environ.get('KAPANIS_FILE'): sys.exit('KAPANIS_FILE deneme değişkeni açık: tam render yalnız kapanis/kapanis.* ile yapılır')
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(D, 'out', 'Sozler_386_9x16.mp4')
 os.makedirs(os.path.join(D, 'out'), exist_ok=True); os.makedirs(os.path.join(D, 'segs'), exist_ok=True)
 N = int(round(TOTAL * FPS)); P = 4
