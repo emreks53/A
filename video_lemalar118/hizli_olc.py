@@ -24,7 +24,7 @@ def is_(i):
         S.sp_gok_ust = lambda ad, x0, y0, x1, y1, seed=1, res=1.0: onbellek('gokdu_' + ad + '_'.join(map(str, q[:4] + q[6:])), lambda: parca(lambda k: ogeler.gok_ust(k, x0, y0, x1, y1, w=(q[0], q[1]), L=(q[2], q[3]), yog=q[6], alfa=(q[7], q[8])), x0, y0, x1, y1, res, (0, 0), seed))
     if A.v: S.GOK_V = A.v
     sh = S.SAHNELER[i](); man = Manalar(); surf = skia.Surface(W_, H_); cv = surf.getCanvas(); once, R = None, []
-    for n in range(int(np.ceil(sh.t0 * F)), int(min(sh.t1, 82.7) * F - 1e-6) + 1):
+    for n in range(int(np.ceil(sh.t0 * F)), int(min(sh.t1, 82.9) * F - 1e-6) + 1):
         t = n / F; cv.clear(skia.Color(0, 0, 0)); cv.save(); cv.scale(1 / 3, 1 / 3); sh.ciz(cv, t); man.ciz(cv, t); cv.restore()
         g = cv2.cvtColor(surf.makeImageSnapshot().toarray(colorType=skia.kRGBA_8888_ColorType)[..., :3], cv2.COLOR_RGB2GRAY)
         if once is not None: R.append([t] + olc(once, g))

@@ -4,6 +4,7 @@
 # müzik, ezgi, ritim yok. Son miks −14 LUFS, tepe ≤ −1 dBTP, 48 kHz stereo → ses_miks.wav
 import json, subprocess as sp, numpy as np, re, sys
 from scipy.signal import butter, sosfilt, sosfiltfilt, stft, istft, lfilter, fftconvolve
+from cizim_kapi import kapi_aci          # kapının sesi çizilen dönüşün kendisini izler
 
 SR = 48000
 Z = json.load(open('zaman.json', encoding='utf-8'))
@@ -130,11 +131,12 @@ def avlu(x, db=-12, t60=0.28, f=2600):
 def kilide_oturma(): return dizi((0, tahta(300), 0.38), (0.036, tahta(185), 1.0), (0.036, govde(), 0.35))
 def kilitte_donme(): return dizi((0, tahta(260), 0.30), (0.045, tahta(170, 2000), 0.9), (0.045, govde(600, 0.026), 0.35))
 def kapi_acilis():
-    """ahşap kapı: dil kurtulur (0,02) → kanatlar çizilen hızla eşiği sıyırır (0–0,85) → iki kanat yumuşakça dayanır (0,83 sol, 0,865 sağ)"""
-    n = int(1.15 * SR); t = np.arange(n) / SR; h = np.minimum(np.sin(np.pi / 2 * np.clip(t / 0.35, 0, 1)) ** 2, np.sin(np.pi / 2 * np.clip((0.85 - t) / 0.5, 0, 1)) ** 2)
+    """ahşap kapı, çizilen dönüşün kendisiyle: dil kurtulur (0,02) → kanatlar açısal hızları kadar eşiği sıyırır → yavaşlayıp yerlerine yumuşakça dayanır (sol kanat 2 kare geriden)"""
+    n = int(1.65 * SR); t = np.arange(n) / SR; q = np.arange(0, 1.65, 1 / 240); aci = np.array([kapi_aci(x, 0.0) for x in q]); dur = float(q[aci.argmax()])
+    hz = np.clip(np.gradient(aci, 1 / 240), 0, None) * (q < dur); h = np.interp(t, q, hz / hz.max())
     s = tepe(n, 170 + 430 * h, h ** 1.2 * (0.45 + 0.55 * titrek(n, 26)), 1.5, 1.6, 0.6, 1024); y = 0.14 * s / np.abs(s).max()
-    for a, m, g, p in ((0.02, tahta(190, 1500), 0.7, 0.0), (0.02, govde(480, 0.03), 0.30, 0.0), (0.83, tahta(170, 1300), 0.40, -0.25), (0.865, tahta(182, 1300), 0.40, 0.25)):
-        i = int(a * SR); y[i:i + len(m)] += panla(m * g, p)
+    for a, m, g, p in ((0.02, tahta(190, 1400, 0.4), 0.42, 0.0), (0.02, govde(480, 0.03), 0.22, 0.0), (dur, tahta(182, 1300, 0.4), 0.20, 0.25), (dur + 0.067, tahta(170, 1300, 0.4), 0.20, -0.25)):
+        i = int(a * SR); y[i:i + len(m)] += panla(m * g * (1 - np.exp(-np.arange(len(m)) / SR / 0.004)), p)            # 4 ms'lik yumuşak giriş: vuruş değil, dayanma
     return y
 
 # ---------------------------------------------------------------- yerleşim
@@ -175,7 +177,7 @@ an = {o['tur']: o['t'] for o in OLAY}
 ekle(an['kol'] + 0.02, hisirti(0.75, 900, 10, 0.6, 0.12, -0.15), 23.5, 'kol')                       # kol kalkarken kumaş hışırtısı
 ekle(an['kol'] + 0.70, avlu(kilide_oturma() * panla(np.ones(1), 0.1)), 21, 'anahtar')               # anahtar kilide oturur
 ekle(an['donus'] + 0.38, avlu(kilitte_donme() * panla(np.ones(1), 0.1)), 21, 'donus')               # dönüş biter
-ekle(an['kapi'] + 0.10, avlu(kapi_acilis(), -14), 20, 'kapi')
+ekle(an['kapi'], avlu(kapi_acilis(), -14), 20, 'kapi')
 
 # ---------------------------------------------------------------- ortam: her yerin kendi sesi; esinti okuyuşun nefes aralarında kabarır
 DURAK = []; son_ = 0.0            # ≥0,5 sn'lik duraksamalar

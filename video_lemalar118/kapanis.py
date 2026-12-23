@@ -5,13 +5,14 @@ from motor import W, H, smooth, smoother, klamp
 FPS = 30
 # sahne sınırları (sahneler.py ile aynı; işçide doğrulanır)
 SINIRLAR = [(0.0, 8.2), (8.2, 14.85), (14.85, 18.6), (18.6, 22.9), (22.9, 39.6), (39.6, 45.2),
-            (45.2, 54.1), (54.1, 65.9), (65.9, 74.4), (74.4, 78.9), (78.9, 83.5)]
+            (45.2, 54.1), (54.1, 65.9), (65.9, 74.4), (74.4, 78.9), (78.9, 83.7)]
 ANLATIM_SON = 81.59                  # okuyuşun bittiği an
 FOTO_YOL = os.environ.get('KAPANIS_FOTO', 'kapanis_foto.png')   # kırpılmış, renk denetimi yapılmış 9:16 fotoğraf (≥1215×2160)
-GECIS_BAS, GECIS_SURE = 82.70, 0.70  # sahne 11'den fotoğrafa çapraz geçiş (zaman atlaması)
+GECIS_BAS, GECIS_SURE = 82.90, 0.70  # sahne 11'den fotoğrafa çapraz geçiş (zaman atlaması)
 KUNYE = [("Risale-i Nur", 84), ("Lem'alar", 66), ("On Dördüncü Lem'a", 58), ("118. Sayfa", 58)]
-KUNYE_BAS, KUNYE_ARA, KUNYE_SURE = 83.80, 0.62, 0.65
-SON = 87.40 if os.path.exists(FOTO_YOL) else SINIRLAR[-1][1]
+KUNYE_BAS, KUNYE_ARA, KUNYE_SURE = 84.00, 0.60, 0.65
+SON_TAM = 87.50                      # videonun süresi: okuyuştan sonra 5,9 sn; künyenin son satırı oturduktan sonra 1,05 sn durur
+SON = SON_TAM if os.path.exists(FOTO_YOL) else SINIRLAR[-1][1]
 KUNYE_Y = 420                        # ilk satırın taban çizgisi (fotoğrafın sakin üst bölümüne göre ayarlanır; güvenli alan 290–1250)
 KUNYE_DY = [0, 100, 176, 250]        # satır tabanları arası
 assert 290 + 60 <= KUNYE_Y and KUNYE_Y + KUNYE_DY[-1] <= 1250, 'künye YouTube arayüzünün kapattığı alana taşıyor'

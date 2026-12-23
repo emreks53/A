@@ -9,7 +9,7 @@ p = argparse.ArgumentParser()
 p.add_argument('--cikti', default="Lem'alar_118_9x16.mp4")
 p.add_argument('--klasor', default='parcalar')
 A = p.parse_args()
-FPS, GB, SON = 30, K.GECIS_BAS, 87.40
+FPS, GB, SON = 30, K.GECIS_BAS, K.SON_TAM
 N1, N2 = round(GB * FPS), round((SON - GB) * FPS)
 
 def calistir(*a, **k): return sp.run(list(map(str, a)), check=True, capture_output=True, text=True, **k)
