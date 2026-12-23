@@ -252,7 +252,8 @@
       "etiketler": ["Allah sevgisi, muhabbetullah", "Allah'ın isimleri ve Allah'ı tanıma", "Ahirete iman"],
       "video": "videolar/hususi-dunyamiz.mp4",
       "kapak": "videolar/hususi-dunyamiz-kapak.jpg",
-      "onizleme": "videolar/hususi-dunyamiz-onizleme.jpg"
+      "onizleme": "videolar/hususi-dunyamiz-onizleme.jpg",
+      "yaziKenarda": true
     },
     {
       "id": "kisa-omur-cok-vazife",

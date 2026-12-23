@@ -30,9 +30,9 @@ const ekranIndex = process.argv.indexOf('--ekran');
 const ekranKlasoru = ekranIndex > 0 ? resolve(process.argv[ekranIndex + 1]) : null;
 if (ekranKlasoru) await mkdir(ekranKlasoru, { recursive: true });
 
-/** Bölümler, uzun sürenler başta: ana ekran ve Oku, Kenz, Güneş ve okuyucu, öbür ekran boyları, yayın (yeni sürüm,
- *  internetsiz açılış, kopan bağlantı) */
-const BOLUMLER = ['oku', 'gunes', 'cihazlar', 'kenz', 'yayin'];
+/** Bölümler, uzun sürenler başta: ana ekran ve Oku, Güneş ve okuyucu, öbür ekran boyları, yayın (açılış sırası, yeni
+ *  sürüm, internetsiz açılış, kopan bağlantı), parmak hareketleri ve iPhone'un oynatma izni, Kenz */
+const BOLUMLER = ['oku', 'gunes', 'cihazlar', 'yayin', 'parmak', 'kenz'];
 const bolumIndex = process.argv.indexOf('--bolum');
 const secilenBolum = bolumIndex > 0 ? process.argv[bolumIndex + 1] : null;
 if (secilenBolum && !BOLUMLER.includes(secilenBolum)) throw new Error(`--bolum şunlardan biri olmalı: ${BOLUMLER.join(', ')}`);
@@ -230,6 +230,13 @@ async function surukle(p, x1, x2, y, adimSayisi = 8) {
     birak: () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
   };
 }
+
+/** Sekmeyi arka plana almış ya da geri getirmiş gibi (Playwright'ta sekme hep görünürdür) */
+const gorunurluk = (p, hal) =>
+  p.evaluate((hal) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => hal });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hal);
 
 const F = 'fenler-haliki-tanittirir';
 const I = 'ihlas';
@@ -1049,16 +1056,28 @@ await adim('ilerleme çizgisi odaklıyken boşluk durdurur (video değiştirmez)
   await oynuyor(I);
 });
 
-await adim('medya tuşuyla durdurma kullanıcının durdurması sayılır; medya tuşuyla oynatınca çizgi yürür', async () => {
-  await page.locator('.reel[data-aktif] video').evaluate((v) => v.pause());
-  await page.waitForFunction(() => document.querySelector('.reel[data-aktif]').dataset.durum === 'durdu');
-  // Oku'dan çıkıp dönünce kendiliğinden başlamamalı
+await adim('medya tuşuyla durdurma kullanıcının durdurması sayılır: arka plandan dönünce başlamaz, Oku yeniden açılınca kaldığı yerden oynar; medya tuşuyla oynatınca çizgi yürür', async () => {
+  const video = page.locator('.reel[data-aktif] video');
+  const durdur = async () => {
+    await video.evaluate((v) => v.pause());
+    await page.waitForFunction(() => document.querySelector('.reel[data-aktif]').dataset.durum === 'durdu');
+  };
+  await durdur();
+  await gorunurluk(page, 'hidden');
+  await gorunurluk(page, 'visible');
+  await page.waitForTimeout(400);
+  assert.equal(await duruyor(I), true, 'arka plandan dönünce kendiliğinden başlamaz');
+  const kalan = await video.evaluate((v) => v.currentTime);
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.getElementById('app').dataset.sekme === 'ana');
   await page.locator('.tab--oku').click();
-  await page.waitForTimeout(500);
-  assert.equal(await duruyor(I), true);
-  await page.locator('.reel[data-aktif] video').evaluate((v) => v.play());
+  await page.waitForFunction((k) => {
+    const v = document.querySelector('.reel[data-aktif] video');
+    return !v.paused && v.currentTime > k;
+  }, kalan);
+  assert.ok((await video.evaluate((v) => v.currentTime)) < kalan + 3, 'kaldığı yerden');
+  await durdur();
+  await video.evaluate((v) => v.play());
   const olc = () => page.locator('.reel[data-aktif] .reel__ilerleme-dolu').evaluate((e) => e.style.transform);
   const a = await olc();
   await page.waitForTimeout(1200);
@@ -1181,6 +1200,9 @@ await adim('alçak, yatay telefon ekranında da üç düğme ekranın içinde, s
 await adim('bilinmeyen video adresi ilk videoyu açar, çökmez', async () => {
   await page.goto(base + '#/oku/boyle-bir-video-yok');
   await page.waitForFunction(() => document.querySelector('.reel[data-aktif]'));
+  // (index.html adresteki videonun kapağını baştan ister: olmayan videonunki 404 olur, beklenir)
+  const kapak = hatalar.indexOf('404 /A/videolar/boyle-bir-video-yok-kapak.jpg');
+  if (kapak >= 0) hatalar.splice(kapak, 1);
 });
 
 bolum('kenz', 'Kenz');
@@ -1245,7 +1267,7 @@ await adim('Kenz ayrı ekran: açık ten rengi zeminde sade kütüphane; videola
           buyuk: 'uppercase',
           dil: 'tr',
           kartlar: [['#/oku/ihlas', 'On Yedinci Lem’a’dan, 1:59. Lem’alar, 154. sayfa. #İhlas · #Şefkat']],
-          yer: ['154. sayfa'],
+          yer: ['154.\u00a0sayfa'],
           sure: ['1:59'],
           etiket: [[['#İhlas', '#Şefkat'], true, true]],
         },
@@ -1261,7 +1283,7 @@ await adim('Kenz ayrı ekran: açık ten rengi zeminde sade kütüphane; videola
           buyuk: 'uppercase',
           dil: 'tr',
           kartlar: [[`#/oku/${F}`, 'On Birinci Şuâ’dan, 2:05. Şuâlar, Altıncı Mesele, 203. sayfa. #Allah’ın isimleri ve Allah’ı tanıma · #Tefekkür mesleği · #Allah’a ve birliğine iman']],
-          yer: ['Altıncı Mesele · 203. sayfa'],
+          yer: ['Altıncı Mesele · 203.\u00a0sayfa'],
           sure: ['2:05'],
           etiket: [[['#Allah’ın isimleri ve Allah’ı tanıma', '#Tefekkür mesleği', '#Allah’a ve birliğine iman'], true, true]],
         },
@@ -2448,7 +2470,7 @@ await adim('gerçek video listesiyle: Oku akışı her açılışta karışık s
   }
 });
 
-bolum('yayin', 'Yayın: yeni sürüm, internetsiz açılış, kopan bağlantı');
+bolum('yayin', 'Yayın: açılış sırası, yeni sürüm, internetsiz açılış, kopan bağlantı');
 
 /** Service worker sayfayı devraldı ve görsel, yazı, betik önbelleği doldu */
 const internetsizHazir = (p) =>
@@ -2457,12 +2479,66 @@ const internetsizHazir = (p) =>
     while (!(await dolu())) await new Promise((r) => setTimeout(r, 50));
   });
 const surumu = (p) => p.evaluate(() => Number(document.documentElement.dataset.surum ?? 0));
-/** Sekmeyi arka plana almış ya da geri getirmiş gibi (Playwright'ta sekme hep görünürdür) */
-const gorunurluk = (p, hal) =>
-  p.evaluate((hal) => {
-    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => hal });
-    document.dispatchEvent(new Event('visibilitychange'));
-  }, hal);
+
+await adim('paylaşılan bağlantı: ilk karede Oku zemini (ana ekran görünmez), kapak baştan istenir; ana ekranın görseli ve öbür ekranlar video birikmeden inmez, sağa çekince iner', async () => {
+  const c2 = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  try {
+    const p2 = await c2.newPage();
+    p2.on('pageerror', (e) => hatalar.push(String(e)));
+    const istekler = [];
+    p2.on('request', (r) => istekler.push(new URL(r.url()).pathname.replace('/A/', '')));
+    // betik geciksin: index.html'in kendi başına çizdiği kare görülsün
+    await p2.route('**/assets/index-*.js', async (r) => (await new Promise((t) => setTimeout(t, 700)), r.continue()));
+    // video ağır ağır insin: önünde birikmesin
+    yayin.yarim = { yol: '/videolar/ihlas.mp4', bayt: 400_000 };
+    await p2.goto(base + `#/oku/${I}`, { waitUntil: 'commit' });
+    await p2.waitForFunction(() => document.styleSheets.length && document.querySelector('.tabbar'));
+    const ilk = await p2.evaluate(() => ({
+      zemin: getComputedStyle(document.querySelector('.app')).backgroundColor,
+      menu: getComputedStyle(document.querySelector('.tabbar')).visibility,
+      tema: document.querySelector('meta[name="theme-color"]').content,
+      gorsel: document.querySelectorAll('.bg__img').length,
+    }));
+    assert.deepEqual(ilk, { zemin: 'rgb(5, 7, 13)', menu: 'hidden', tema: '#000000', gorsel: 0 });
+    await p2.waitForFunction(() => document.querySelector('.reel[data-aktif] video')?.currentTime > 0.3);
+    await p2.waitForTimeout(500);
+    const kapak = istekler.indexOf('videolar/ihlas-kapak.jpg');
+    assert.ok(kapak >= 0 && kapak <= 4, `kapak ${kapak}. istek: ${istekler.slice(0, 6)}`);
+    const digerleri = istekler.filter((y) => /bg-|raf-|kuran-|-kart\.webp$/.test(y) && y !== 'videolar/ihlas-kart.webp');
+    assert.deepEqual(digerleri, [], 'video birikmeden başka ekranların görseli istenmez');
+    assert.equal(istekler.filter((y) => y.endsWith('.mp4')).length > 0 && istekler.some((y) => y.includes(F) && y.endsWith('.mp4')), false, 'sıradaki video izlenenin önüne geçmez');
+    // sağa çekince altındaki ana ekran görselleriyle gelir
+    const s = await surukle(p2, 40, 320, 420);
+    await p2.waitForFunction(() => document.querySelector('.bg__img')?.naturalWidth > 0);
+    await s.birak();
+    await p2.waitForFunction(() => document.getElementById('app').dataset.sekme === 'ana');
+  } finally {
+    yayin.yarim = null;
+    await c2.close();
+  }
+});
+
+await adim('ana ekranla açılınca önce onun görseli iner; öbür ekranların görselleri, yazı tipleri ve internetsiz açılışın dosyaları ondan sonra', async () => {
+  const c2 = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const p2 = await c2.newPage();
+    p2.on('pageerror', (e) => hatalar.push(String(e)));
+    const istekler = [];
+    c2.on('request', (r) => istekler.push(new URL(r.url()).pathname.replace('/A/', '')));
+    let gorselIndi = 0;
+    await p2.route('**/assets/bg-*', async (r) => {
+      await new Promise((t) => setTimeout(t, 800));
+      gorselIndi = istekler.length;
+      await r.continue();
+    });
+    await p2.goto(base, { waitUntil: 'load' });
+    await p2.waitForFunction(() => document.querySelector('#view-gunes .gunes__mushaf')?.naturalWidth > 0);
+    await p2.waitForFunction(() => navigator.serviceWorker.controller);
+    assert.deepEqual(istekler.slice(0, gorselIndi).filter((y) => /raf-|kuran-|kapak|kart|woff2|sw\.js/.test(y)), []);
+  } finally {
+    await c2.close();
+  }
+});
 
 await adim('yeni sürüm yayınlanınca bir yenilemeyle gelir (sayfa kendini bir kez yeniler); video izlenirken gelmez, uygulama arka plana geçince gelir', async () => {
   const c2 = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -2727,6 +2803,225 @@ await adim('geniş ekranda Kenz: kitap düğmeleri ve kartlar sütunun kenarınd
     } finally {
       await c2.close();
     }
+  }
+});
+
+bolum('parmak', "Parmak hareketleri, iPhone'un oynatma izni");
+
+/** Gerçek dokunuşlar (CDP). firlat: hızlı çekip bırakma; olaylar telefondaki gibi zaman damgalı ve yanıt beklenmeden
+ *  gider (tarayıcı bırakınca kaydırmayı sürdürür) */
+async function parmak(p) {
+  const cdp = await p.context().newCDPSession(p);
+  const gonder = (type, noktalar, timestamp) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: noktalar, ...(timestamp ? { timestamp } : {}) });
+  return {
+    gonder,
+    async dokun(x, y) {
+      await gonder('touchStart', [{ x, y }]);
+      await p.waitForTimeout(30);
+      await gonder('touchEnd', []);
+    },
+    async cek(x1, y1, x2, y2, { birak = true, adim = 10 } = {}) {
+      await gonder('touchStart', [{ x: x1, y: y1 }]);
+      for (let i = 1; i <= adim; i++) {
+        await gonder('touchMove', [{ x: x1 + ((x2 - x1) * i) / adim, y: y1 + ((y2 - y1) * i) / adim }]);
+        await p.waitForTimeout(16);
+      }
+      if (birak) await gonder('touchEnd', []);
+    },
+    async firlat(x1, y1, x2, y2, sure = 90) {
+      const t0 = Date.now() / 1000;
+      const isler = [gonder('touchStart', [{ x: x1, y: y1 }], t0)];
+      for (let i = 1; i <= 6; i++) {
+        await p.waitForTimeout(sure / 6);
+        isler.push(gonder('touchMove', [{ x: x1 + ((x2 - x1) * i) / 6, y: y1 + ((y2 - y1) * i) / 6 }], t0 + (sure * i) / 6000));
+      }
+      isler.push(gonder('touchEnd', [], t0 + (sure + 4) / 1000));
+      await Promise.all(isler);
+    },
+  };
+}
+/** Bölümün sayfası: 390 x 664 (telefon tarayıcısı), çıkış ipucu görülmüş */
+const parmakSayfasi = async (secenek = {}, hazirlik) => {
+  const c2 = await browser.newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true, serviceWorkers: 'block', ...secenek });
+  const p2 = await c2.newPage();
+  p2.on('pageerror', (e) => hatalar.push(String(e)));
+  await p2.addInitScript(() => localStorage.setItem('nuruhakikat.oku.kaydirIpucu', '1'));
+  if (hazirlik) await p2.addInitScript(hazirlik);
+  return { c2, p2, el: await parmak(p2) };
+};
+const izlenen = (p) =>
+  p.evaluate(() => {
+    const l = Array.from(document.querySelectorAll('.reel'));
+    const r = document.querySelector('.reel[data-aktif]');
+    const v = r?.querySelector('video');
+    return { sira: l.indexOf(r), saniye: v?.currentTime, sure: v?.duration, durdu: v?.paused, sekme: document.getElementById('app').dataset.sekme };
+  });
+const oynasin = (p, sira) =>
+  p.waitForFunction((i) => {
+    const r = document.querySelectorAll('.reel')[i];
+    const v = r?.querySelector('video');
+    return r?.hasAttribute('data-aktif') && !v.paused && v.currentTime > 0.2;
+  }, sira);
+
+await adim('iPhone kuralıyla (ses izni her video öğesine ayrı, dokunuş sırasında verilir) menüden girince kaydırılan her video kendiliğinden, sesli oynar', async () => {
+  const { c2, p2, el } = await parmakSayfasi({}, () => {
+    // WebKit: izin, dokunuş sırasında çağrılan play() ya da load() ile o öğeye verilir; izinsiz play() reddedilir
+    const { play, load } = HTMLMediaElement.prototype;
+    const izinli = new WeakSet();
+    let dokunuyor = false;
+    addEventListener('click', () => ((dokunuyor = true), setTimeout(() => (dokunuyor = false))), true);
+    HTMLMediaElement.prototype.load = function () {
+      if (dokunuyor) izinli.add(this);
+      return load.call(this);
+    };
+    HTMLMediaElement.prototype.play = function () {
+      if (dokunuyor) izinli.add(this);
+      return izinli.has(this) ? play.call(this) : Promise.reject(new DOMException('izin yok', 'NotAllowedError'));
+    };
+  });
+  try {
+    await p2.goto(baseGercek);
+    await p2.locator('.tab--oku').tap();
+    await oynasin(p2, 0);
+    for (let i = 1; i <= 4; i++) {
+      await el.firlat(200, 520, 205, 260);
+      await oynasin(p2, i);
+    }
+  } finally {
+    await c2.close();
+  }
+});
+
+await adim('ekranın en altından yukarı kaydırınca video değişir (sarılmaz); çizgi yana sürüklenince sarar, sona çekilince başa dönmez, bırakınca sürer', async () => {
+  const { c2, p2, el } = await parmakSayfasi();
+  try {
+    await p2.goto(baseGercek + '#/oku');
+    await oynasin(p2, 0);
+    await el.firlat(270, 656, 275, 400);
+    await oynasin(p2, 1);
+    assert.ok((await p2.locator('.reel video').first().evaluate((v) => v.currentTime)) < 5, 'geçilen video sarılmadı');
+    // çizgiye dokunma: ortası
+    await el.dokun(195, 656);
+    await p2.waitForTimeout(200);
+    let d = await izlenen(p2);
+    assert.ok(Math.abs(d.saniye / d.sure - 0.5) < 0.05, JSON.stringify(d));
+    // sağ kenara sürükleyip tutunca sonda bekler
+    await el.cek(150, 656, 388, 654, { birak: false });
+    await p2.waitForTimeout(600);
+    d = await izlenen(p2);
+    assert.ok(d.durdu && d.sure - d.saniye < d.sure * 0.01, `parmak sondayken: ${JSON.stringify(d)}`);
+    await el.gonder('touchEnd', []);
+    await p2.waitForFunction(() => !document.querySelector('.reel[data-aktif] video').paused);
+    assert.equal((await izlenen(p2)).sira, 1);
+  } finally {
+    await c2.close();
+  }
+});
+
+await adim('sağa çekip çıktıktan hemen sonraki ilk dokunuş işlenir; dokunup durdurulan video, kartı yeniden açılınca oynar', async () => {
+  const { c2, p2, el } = await parmakSayfasi();
+  try {
+    await p2.goto(base);
+    const sekme = await p2.locator('.tab--kenz').boundingBox();
+    await p2.locator('.tab--oku').tap();
+    await oynasin(p2, 0);
+    await el.firlat(60, 300, 210, 306);
+    await p2.waitForFunction(() => document.getElementById('app').dataset.sekme === 'ana');
+    await p2.waitForTimeout(150);
+    await el.dokun(sekme.x + sekme.width / 2, sekme.y + sekme.height / 2);
+    await p2.waitForFunction(() => document.getElementById('app').dataset.sekme === 'kenz', null, { timeout: 3000 });
+    const kart = p2.locator('a.kart[data-video="ihlas"]');
+    await kart.click();
+    await p2.waitForFunction(() => document.querySelector('.reel[data-aktif] video')?.currentTime > 0.3);
+    await p2.waitForTimeout(400);
+    await el.dokun(120, 300);
+    await p2.waitForFunction(() => document.querySelector('.reel[data-aktif]').dataset.durum === 'durdu');
+    const { saniye } = await izlenen(p2);
+    await el.cek(60, 300, 330, 306);
+    await p2.waitForFunction(() => document.getElementById('app').dataset.sekme === 'kenz');
+    await kart.click();
+    await p2.waitForFunction((s) => document.querySelector('.reel[data-aktif] video').currentTime > s + 0.2, saniye);
+    assert.equal((await izlenen(p2)).durdu, false);
+  } finally {
+    await c2.close();
+  }
+});
+
+await adim('Menba üst şeridin her yerinden, kaydırılmamışken içeriğinden de aşağı çekince kapanır; az çekince yerine döner, kaydırılmışken çekince yalnız kayar', async () => {
+  const { c2, p2, el } = await parmakSayfasi();
+  try {
+    await p2.goto(base + `#/oku/${I}`);
+    await oynasin(p2, 1);
+    const ac = async () => {
+      await p2.locator('.reel[data-aktif] .reel__dugme--menba').tap();
+      await p2.waitForFunction(() => {
+        const s = document.querySelector('.alt-sayfa.acik');
+        return s && getComputedStyle(s).transform === 'none';
+      });
+      return p2.locator('.alt-sayfa').boundingBox();
+    };
+    const kapandi = () => p2.waitForFunction(() => !document.querySelector('.alt-sayfa'), null, { timeout: 3000 });
+    // [yer, sayfanın solundan, tepesinden]: tutamağın yanı, köşe, resim
+    for (const [yer, x, y] of [['tutamağın yanı', 120, 13], ['köşe', 40, 24], ['resim', 195, 200]]) {
+      const s = await ac();
+      await el.cek(s.x + x, s.y + y, s.x + x + 4, s.y + y + 200);
+      await kapandi().catch(() => assert.fail(`${yer}: kapanmadı`));
+    }
+    const s = await ac();
+    await el.cek(s.x + 195, s.y + 200, s.x + 197, s.y + 250, { adim: 30 });
+    await p2.waitForTimeout(400);
+    assert.equal(await p2.locator('.alt-sayfa.acik').evaluate((e) => getComputedStyle(e).transform), 'none', 'az çekince yerine döner');
+    await p2.locator('.alt-sayfa__govde').evaluate((g) => (g.scrollTop = 200));
+    await el.cek(s.x + 195, s.y + 250, s.x + 197, s.y + 400);
+    await p2.waitForTimeout(400);
+    const { kayma, acik } = await p2.evaluate(() => ({ kayma: document.querySelector('.alt-sayfa__govde').scrollTop, acik: !!document.querySelector('.alt-sayfa.acik') }));
+    assert.ok(acik && kayma < 200, `${kayma}`);
+  } finally {
+    await c2.close();
+  }
+});
+
+await adim('kaydırma otururken telefon döndürülünce başka videoya atlamaz', async () => {
+  const { c2, p2, el } = await parmakSayfasi({ viewport: { width: 390, height: 844 } });
+  try {
+    await p2.goto(baseGercek + '#/oku');
+    await oynasin(p2, 0);
+    for (const [i, bekle] of [[1, 200], [2, 350]]) {
+      await p2.setViewportSize({ width: 390, height: 844 });
+      await p2.waitForTimeout(1100);
+      await el.firlat(200, 600, 204, 330);
+      await p2.waitForTimeout(bekle);
+      await p2.setViewportSize({ width: 844, height: 390 });
+      await p2.waitForTimeout(1300);
+      assert.equal((await izlenen(p2)).sira, i, `${bekle} ms sonra döndürünce`);
+      assert.equal(await p2.locator('.akis').evaluate((a) => Math.round(a.scrollTop / a.clientHeight)), i);
+    }
+  } finally {
+    await c2.close();
+  }
+});
+
+await adim("Kenz'de büyütülmüş sayfa Oku'ya büyük gelmez; yazısı kenara uzanan videoda uzun ekranda yazı kesilmez", async () => {
+  const { c2, p2 } = await parmakSayfasi({ viewport: { width: 360, height: 800 } });
+  try {
+    await p2.goto(baseGercek + '#/kenz');
+    await p2.waitForSelector('a.kart');
+    const cdp = await c2.newCDPSession(p2);
+    await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 1.4 });
+    await p2.waitForFunction(() => visualViewport.scale > 1.3);
+    await p2.locator('a.kart[data-video="hususi-dunyamiz"]').evaluate((a) => a.click());
+    await p2.waitForFunction(() => document.getElementById('app').dataset.sekme === 'oku' && visualViewport.scale < 1.01);
+    // karenin %6,7'sinden başlayan ayet görünür: her yandan kırpılan bundan az
+    const kirpilan = (id) =>
+      p2.locator(`.reel[data-id="${id}"] video`).evaluate((v) => {
+        const r = v.getBoundingClientRect();
+        const en = Math.max(r.width, (r.height * 9) / 16);
+        return (en - r.width) / 2 / en;
+      });
+    assert.ok((await kirpilan('hususi-dunyamiz')) < 0.06, `${await kirpilan('hususi-dunyamiz')}`);
+    assert.ok((await kirpilan('ihlas')) > 0.09, 'öbür videolar ekranı doldurur');
+  } finally {
+    await c2.close();
   }
 });
 

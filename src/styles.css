@@ -394,6 +394,40 @@ img[data-yok] {
     opacity 0.35s ease,
     visibility 0s linear 0.35s;
 }
+/* Açılan ekran hazır olana dek öbürleri yerleşime girmez: yazı tipleri ve görselleri onunkilerin önüne geçmesin
+   (main.ts oburEkranlariHazirla) */
+.app[data-yalniz] .view[hidden] {
+  display: none;
+}
+
+/* ---------- ilk kare ----------
+   İlk gösterim geçişsizdir: açılan ekran solarak gelmez, simgeler ana ekran renginden dönmez. main.ts ilk gösterimden
+   sonra data-ilk'i kaldırır. */
+.app[data-ilk] .view,
+.app[data-ilk] .tab,
+.app[data-ilk] .tab * {
+  transition: none !important;
+}
+/* Adres başka bir ekrana gidiyorsa (index.html; main.ts ilk gösterimden sonra kaldırır) betik gelene dek o ekranın
+   zemini görünür */
+:root[data-acilis],
+:root[data-acilis] body,
+:root[data-acilis] .app {
+  background: var(--sabah-ust);
+}
+:root[data-acilis='gunes'],
+:root[data-acilis='gunes'] body,
+:root[data-acilis='gunes'] .app {
+  background: #f7ebec;
+}
+:root[data-acilis='oku'],
+:root[data-acilis='oku'] body,
+:root[data-acilis='oku'] .app {
+  background: #05070d;
+}
+:root[data-acilis='oku'] .tabbar {
+  visibility: hidden;
+}
 
 /* JavaScript kapalıyken (index.html <noscript>): denizin üstünde, menünün hemen üstünde */
 .betiksiz {
@@ -450,12 +484,6 @@ img[data-yok] {
   --cizgi-gunes: 1.4;
   --cizgi-dugum: 26;
   color: var(--lacivert); /* 12,7–14:1 */
-}
-/* ilk açılışta (ör. #/kenz bağlantısı) simgeler ana ekran renginden geçişle gelmesin: main.ts ilk gösterimden
-   sonra data-ilk'i kaldırır */
-.app[data-ilk] .tab,
-.app[data-ilk] .tab * {
-  transition: none !important;
 }
 /* klavye odağı: yalnız odaklanınca görünen yumuşak köşeli halka (kalıcı çerçeve yok); dışta ince beyaz kıl */
 .tab:focus-visible::after {

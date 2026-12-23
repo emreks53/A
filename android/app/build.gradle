@@ -7,8 +7,10 @@ android {
         applicationId "com.nuruhakikat.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // Her yayında artar (SURUM_NO: .github/workflows/android.yml; GitHub'daki çalışma numarası)
+        def surumNo = (System.getenv('SURUM_NO') ?: '1').toInteger()
+        versionCode surumNo
+        versionName "1.0.${surumNo}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

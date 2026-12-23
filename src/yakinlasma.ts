@@ -13,6 +13,10 @@
  *  4. Ekrana yakınlaşmış gelinirse (visualViewport.scale > 1: başka ekranda büyütülmüş; Safari ve iOS Chrome'da sayfa
  *     programla uzaklaştırılamaz) kilit, kullanıcı parmaklarıyla 1'e inene dek kurulmaz; yoksa sayfa büyük kalır ve
  *     uzaklaştırılamazdı.
+ *
+ * Oku'da yakınlaşma yoktur (kaydırma ve sürükleme tek parmakla); başka ekranda ya da Menba'da büyütülmüş sayfa Oku'ya
+ * büyük gelmesin diye ölçek 1'e döner (olcegiSifirla). Safari'de dönmez: orada html[data-buyumus] iki parmakla
+ * küçültmeye izin verir (oku.css).
  */
 const kok = document.documentElement;
 const gorunum = window.visualViewport;
@@ -20,6 +24,17 @@ const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
 const ilkIcerik = meta?.content ?? '';
 const kilitliIcerik = `${ilkIcerik.replace(/\s*,?\s*maximum-scale\s*=[^,]*/gi, '')}, maximum-scale=1`;
 let istendi = false;
+
+gorunum?.addEventListener('resize', () => kok.toggleAttribute('data-buyumus', gorunum.scale > 1.01));
+
+/** Büyütülmüş sayfayı 1'e indirir (viewport sınırına uyan tarayıcılarda) */
+export function olcegiSifirla(): void {
+  if (!meta || !gorunum || istendi || gorunum.scale < 1.01) return;
+  meta.content = kilitliIcerik;
+  setTimeout(() => {
+    if (!istendi) meta.content = ilkIcerik;
+  }, 150);
+}
 
 function guncelle(): void {
   // (yuvarlama payı: ölçek iki parmakla 1'e dönerken tam 1 olmayabilir)

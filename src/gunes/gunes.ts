@@ -139,10 +139,11 @@ function ciltKur(ad: (typeof KULLIYAT)[number], i: number, kitap: Kitap | undefi
 }
 
 /** Kur'an-ı Kerim ve nuru (süs): kitabın çevresinde beyaz hâle ve dışa yayılan aydınlık. Güneş'te ve Menba'da
-    aynısı (gunes.css; ölçek --g kapsayandan) */
-export function kuranKur(): HTMLElement {
+    aynısı (gunes.css; ölçek --g kapsayandan). sonra: ekranı yerleşime girince iner (Güneş açılışta gizlidir) */
+export function kuranKur(sonra = false): HTMLElement {
   const kuran = el('div', 'gunes__kuran');
   const mushaf = el('img', 'gunes__mushaf');
+  if (sonra) mushaf.loading = 'lazy';
   mushaf.src = kuranAdresi;
   mushaf.alt = '';
   mushaf.width = 415;
@@ -185,7 +186,7 @@ export function gunesBaslat(gorunum: HTMLElement, s: GunesSecenek = {}): Gunes {
   // Kur'an-ı Kerim ve nuru (süs: dokunulmaz, odaklanmaz)
   const sahne = el('div', 'gunes__sahne');
   sahne.setAttribute('aria-hidden', 'true');
-  sahne.append(kuranKur());
+  sahne.append(kuranKur(true));
 
   // Külliyat: rafta yan yana 14 cilt
   const kulliyat = el('div', 'gunes__kulliyat');

@@ -111,6 +111,8 @@ export function sagaKaydirCik(kok: HTMLElement, s: KaydirCikSecenek): KaydirCik 
   };
   kok.addEventListener('pointerup', bitir);
   kok.addEventListener('pointercancel', bitir);
+  // Hızlı çekip bırakınca tarayıcı bunu görünmeyen bir kaydırma sayıp bir saniye içindeki ilk dokunuşu yutmasın
+  kok.addEventListener('touchmove', (e) => yatay && e.cancelable && e.preventDefault(), { passive: false });
 
   function durt(): void {
     if (azaltilmis() || bas || kok.classList.contains('cikiyor')) return;

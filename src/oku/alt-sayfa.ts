@@ -1,6 +1,6 @@
 // Ekranın altından açılan sayfa (Menba, Ayarlar, Hakikatin Kaynağı; okuyucunun İçindekiler'i ve Sayfa görünümü).
-// Üstteki tutamak kapatma düğmesidir: dokununca ya da aşağı sürükleyince kapanır (Escape, perde ve Android'in geri
-// hareketi de kapatır).
+// Üstteki tutamak kapatma düğmesidir. Sayfa aşağı çekilince de kapanır: üst şeridin her yerinden, kaydırılmamışken
+// içeriğinden de (Escape, perde ve Android'in geri hareketi de kapatır).
 // modal: arkası yarı saydam perdeyle kapanır; odak ve ekran okuyucu sayfada kalır.
 // modal değil: arkadaki ekran dokunulabilir kalır.
 import { Capacitor } from '@capacitor/core';
@@ -186,36 +186,84 @@ export function altSayfaAc(s: AltSayfaSecenek): AltSayfa {
     kapat({ dokunusuTut: true });
   });
 
-  // Tutamaktan ya da başlıktan aşağı sürükleyince kapanır.
-  let baslangic: number | null = null;
+  // Aşağı çekince sayfa parmağı izler; yeterince çekilince (ya da hızlı bir çekişle) kapanır, yoksa yerine döner.
+  let baslangic: { y: number; t: number } | null = null;
   let fark = 0;
   let suruklendi = false;
-  const surukBasla = (e: PointerEvent) => {
-    baslangic = e.clientY;
+  const cekmeBasla = (y: number, t: number) => {
+    baslangic = { y, t };
     fark = 0;
     suruklendi = false;
     sayfa.style.transition = 'none';
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
-  const suruk = (e: PointerEvent) => {
-    if (baslangic === null) return;
-    fark = Math.max(0, e.clientY - baslangic);
+  const cek = (y: number) => {
+    if (!baslangic) return;
+    fark = Math.max(0, y - baslangic.y);
     if (fark > 6) suruklendi = true;
     sayfa.style.transform = `translateY(${fark}px)`;
   };
-  const surukBit = () => {
-    if (baslangic === null) return;
+  const cekmeBit = (e: Event) => {
+    if (!baslangic) return;
+    const hizli = fark > 40 && fark / Math.max(1, e.timeStamp - baslangic.t) > 0.55;
     baslangic = null;
     sayfa.style.transition = '';
     sayfa.style.transform = '';
-    if (fark > Math.min(120, sayfa.offsetHeight / 3)) kapat();
+    if (!e.type.endsWith('cancel') && (hizli || fark > Math.min(120, sayfa.offsetHeight / 3))) kapat();
   };
+  // (touchmove engellenmezse Android Chrome hızlı çekişi görünmeyen bir kaydırma sayar, bir saniye içindeki ilk
+  // dokunuşu yutar)
+  const kaydirmaBaslamasin = (e: TouchEvent) => baslangic && e.cancelable && e.preventDefault();
+
+  // Üst şerit: tutamak ve başlık
   for (const tut of [tutamak, ust] as HTMLElement[]) {
-    tut.addEventListener('pointerdown', surukBasla);
-    tut.addEventListener('pointermove', suruk);
-    tut.addEventListener('pointerup', surukBit);
-    tut.addEventListener('pointercancel', surukBit);
+    tut.addEventListener('pointerdown', (e) => {
+      cekmeBasla(e.clientY, e.timeStamp);
+      tut.setPointerCapture(e.pointerId);
+    });
+    tut.addEventListener('pointermove', (e) => cek(e.clientY));
+    tut.addEventListener('pointerup', cekmeBit);
+    tut.addEventListener('pointercancel', cekmeBit);
+    tut.addEventListener('touchmove', kaydirmaBaslamasin, { passive: false });
   }
+
+  // İçerik: en üstteyken aşağı çekiş kaydırma olamaz, sayfayı çeker. Yukarı ve yana hareket, büyütülmüş sayfayı
+  // gezdirmek ve iki parmak tarayıcıda kalır.
+  let parmak: { x: number; y: number } | null = null;
+  const parmakBit = (e: TouchEvent) => {
+    if (parmak) cekmeBit(e);
+    parmak = null;
+  };
+  govde.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length > 1) return parmakBit(e);
+      const { clientX: x, clientY: y } = e.touches[0];
+      parmak = govde.scrollTop <= 0 && (window.visualViewport?.scale ?? 1) < 1.01 ? { x, y } : null;
+    },
+    { passive: true },
+  );
+  govde.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!parmak) return;
+      const { clientX, clientY } = e.touches[0];
+      if (!baslangic) {
+        const dx = Math.abs(clientX - parmak.x);
+        const dy = clientY - parmak.y;
+        if (Math.max(dx, Math.abs(dy)) < 4) return;
+        if (dy <= dx || !e.cancelable) {
+          parmak = null;
+          return;
+        }
+        cekmeBasla(clientY, e.timeStamp);
+      }
+      kaydirmaBaslamasin(e);
+      cek(clientY);
+    },
+    { passive: false },
+  );
+  govde.addEventListener('touchend', parmakBit);
+  govde.addEventListener('touchcancel', parmakBit);
 
   const nesne: AltSayfa & { sinif?: string } = {
     eleman: sayfa,

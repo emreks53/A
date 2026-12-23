@@ -1,7 +1,8 @@
 /*
  * Oku sekmesi: tam ekran dikey video akışı (Reels gibi). Videolar yukarı/aşağı kaydırılır, her biri ekrana
- * oturur. Alt menü yoktur, ekranın üstünde yazı yoktur; yalnız iki düğme (Neşret, Menba), altta çok küçük
- * geçtiği yer, sağ altta soluk Nur-u Hakikat imi ve Instagram'daki gibi ince ilerleme çizgisi. Çıkış sağa kaydırarak.
+ * oturur. Alt menü yoktur, ekranın üstünde yazı yoktur; sağda yalnız Menba, Neşret ve üç nokta (ayarlar), altta çok
+ * küçük geçtiği yer, sağ altta soluk Nur-u Hakikat imi ve Instagram'daki gibi ince ilerleme çizgisi. Çıkış sağa
+ * kaydırarak.
  */
 
 :root {
@@ -13,7 +14,7 @@
   --altin: #8e540a;
   --cizgi: rgba(14, 31, 77, 0.1);
   --yazi-arayuz: 'Encode Sans', 'Segoe UI', 'Open Sans', Roboto, sans-serif;
-  --video-golge: 0 1px 2px rgba(0, 0, 0, 0.45), 0 0 12px rgba(0, 0, 0, 0.35);
+  --video-golge: 0 0 2px rgba(0, 0, 0, 0.9), 0 0 5px rgba(0, 0, 0, 0.6);
 }
 
 .view--oku {
@@ -82,6 +83,10 @@
   /* dikey kaydırma tarayıcıda; yatay sürükleme Oku'dan çıkış için bizde */
   touch-action: pan-y;
 }
+/* başka ekranda büyütülmüş sayfa Oku'da iki parmakla küçültülebilsin (yakinlasma.ts) */
+:root[data-buyumus] .akis {
+  touch-action: pan-y pinch-zoom;
+}
 .akis::-webkit-scrollbar {
   display: none;
 }
@@ -117,6 +122,17 @@
   object-fit: cover;
   background: #05070d;
   outline: none;
+}
+/* Uzun ekranda video yanlardan kırpılır (360 x 800'de her yandan %10). İçindeki yazı kenara kadar uzanan videoda
+   (videolar.json yaziKenarda) kırpma %5,5'te kalır, kalan yükseklik altta ve üstte zemin olur */
+.reel[data-yazi-kenarda] .reel__video {
+  height: min(100%, 200vw);
+  margin-block: auto;
+}
+@media (min-aspect-ratio: 3/4) {
+  .reel[data-yazi-kenarda] .reel__video {
+    height: 100%;
+  }
 }
 /* odak çerçevesi videonun üstünde ve yalnız klavyeyle gezilirken (Oku açılınca video programla odaklanır) */
 .reel__video:focus-visible {
@@ -283,7 +299,8 @@
   position: relative;
   height: 24px;
   cursor: pointer;
-  touch-action: none;
+  /* yana sürükleme sarar (akis.ts); alttan yukarı kaydırma tarayıcıda, video değiştirir */
+  touch-action: pan-y;
   outline: none;
 }
 .reel__ilerleme::before,
@@ -388,7 +405,8 @@
   align-items: center;
   gap: 16px;
 }
-/* parlak karelerde de beyaz simgeler seçilsin: arkalarında hafif, yumuşak bir gölge */
+/* parlak karelerde de beyaz simgeler ve adları seçilsin: arkalarında hafif, yumuşak bir gölge; kendi kenarlarında
+   da ince, koyu bir gölge */
 .reel__dugmeler::before {
   content: '';
   position: absolute;
@@ -425,7 +443,7 @@
 .reel__dugme svg {
   width: 26px;
   height: 26px;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 10px rgba(0, 0, 0, 0.3));
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 2px rgba(0, 0, 0, 0.7));
 }
 /* üç nokta: yazısız ve öbür ikisinden kısa; hız Normal değilse altında küçük hız yazısı ("1,5×") */
 .reel__dugme--diger {
@@ -443,8 +461,8 @@
   line-height: 1;
   letter-spacing: 0.02em;
   text-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.6),
-    0 0 8px rgba(0, 0, 0, 0.3);
+    0 0 2px rgba(0, 0, 0, 0.9),
+    0 0 4px rgba(0, 0, 0, 0.6);
 }
 
 /* bildirim (ör. "Bağlantı kopyalandı"): ekranın üstünde yazı olmasın diye altta, çıkış ipucunun üstünde */
@@ -681,14 +699,16 @@
 .alt-perde.kapaniyor {
   pointer-events: auto;
 }
-/* tutamak: kapatma düğmesi (görünen çizgi 40 x 5, dokunma alanı 44 px) */
+/* tutamak: kapatma düğmesi (görünen çizgi 40 x 5, dokunma alanı 44 px). Başlık şeridinin üstüne biner: şerit sayfanın
+   tepesinden başlar, her yerinden aşağı çekilince sayfa kapanır */
 .alt-sayfa__tutamak {
-  position: relative;
-  flex: none;
-  align-self: center;
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 50%;
   width: 88px;
   height: 28px;
-  margin: 0;
+  margin: 0 0 0 -44px;
   padding: 0;
   border: 0;
   border-radius: 14px;
@@ -719,7 +739,7 @@
 }
 .alt-sayfa__ust {
   flex: none;
-  padding: 6px 22px 0;
+  padding: 34px 22px 0;
   touch-action: none;
 }
 .alt-sayfa__baslik {
@@ -773,7 +793,7 @@
 }
 .alt-sayfa--menba .alt-sayfa__ust,
 .alt-sayfa--hiz .alt-sayfa__ust {
-  padding: 2px 22px 0;
+  padding: 28px 22px 0;
 }
 .alt-sayfa--menba .alt-sayfa__baslik,
 .alt-sayfa--hiz .alt-sayfa__baslik {
@@ -796,21 +816,16 @@
   display: none;
 }
 
-/* Menba'da tutamak ve başlık sayfanın üstüne biner: kaydırılan gövde sayfanın tepesinden başlar, Kur'an'ın nuru
+/* Menba'da başlık da sayfanın üstüne biner: kaydırılan gövde sayfanın tepesinden başlar, Kur'an'ın nuru
    Güneş'te ekranın tepesinde kesildiği gibi sayfanın yuvarlak üst kenarında kesilir (gövdenin içinde çizgi kalmaz) */
-.alt-sayfa--menba .alt-sayfa__tutamak {
-  position: absolute;
-  z-index: 2;
-  top: 0;
-  left: 50%;
-  margin-left: -44px;
-}
 .alt-sayfa--menba .alt-sayfa__ust {
   position: absolute;
   z-index: 2;
-  top: 26px;
+  top: 0;
   left: 0;
   right: 0;
+  height: 44px;
+  box-sizing: border-box;
   transition: opacity 0.2s ease;
 }
 /* gövde kaydırılınca başlık çekilir (resmin ve yazıların üstüne binmesin; alt-sayfa.ts data-kaydi); görünmezken
@@ -858,6 +873,12 @@
 .menba__sahne {
   position: relative;
   height: calc(600 * var(--g));
+}
+/* yatık telefonda resim küçülür, üstündeki "MENBA" yazısına değerdi */
+@media (max-height: 420px) {
+  .menba__resim {
+    padding-top: 40px;
+  }
 }
 .menba__kaynak {
   position: relative;
@@ -917,7 +938,7 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  height: 48px;
+  max-width: 100%;
   min-height: 48px;
   margin: 20px 0 0;
   padding: 0 18px 0 16px;
@@ -1000,7 +1021,7 @@
 .menba__kunye {
   margin: 22px 24px 0;
   border-top: 1px solid var(--yaldiz-ince);
-  color: var(--kalem-3);
+  color: var(--kalem-2);
   font-family: var(--yazi-arayuz);
   font-weight: 500;
   font-size: 13px;
@@ -1110,7 +1131,7 @@
   outline-color: var(--lacivert);
 }
 .alt-sayfa--kaynak .alt-sayfa__ust {
-  padding: 2px 22px 8px;
+  padding: 28px 22px 8px;
 }
 .alt-sayfa--kaynak .alt-sayfa__baslik {
   color: var(--yaldiz);
@@ -1168,11 +1189,17 @@
   line-height: 1.4;
 }
 .kaynak__kunye a {
+  position: relative;
   display: inline-block;
   padding: 4px 0;
   color: #035c88;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
+}
+.kaynak__kunye a::after {
+  content: '';
+  position: absolute;
+  inset: -9px -8px;
 }
 .kaynak__kunye a:active {
   opacity: 0.6;
@@ -1254,8 +1281,9 @@
 .hiz__secenek[aria-pressed='true'] .hiz__isaret {
   opacity: 1;
 }
-/* alçak, yatay ekranda: seçenekler yan yana, seçili olan lacivert dolgulu (sayfa kısa kalır, beşi de görünür) */
-@media (max-height: 380px) {
+/* alçak, yatay ekranda: seçenekler yan yana, seçili olan lacivert dolgulu (sayfa kısa kalır, beşi de görünür);
+   büyütülmüş sayfada olduğu gibi hem dar hem alçaksa alt alta kalır */
+@media (max-height: 380px) and (min-width: 360px) {
   .hiz {
     flex-direction: row;
     gap: 8px;
@@ -1348,7 +1376,7 @@
 .ayar__geri {
   position: absolute;
   z-index: 2;
-  top: 12px;
+  top: 14px;
   left: 8px;
   display: flex;
   align-items: center;
@@ -1370,6 +1398,17 @@
 .ayar__geri svg {
   width: 20px;
   height: 20px;
+}
+.ayar__geri::after {
+  content: '';
+  position: absolute;
+  inset: -6px -4px -4px -6px;
+}
+/* çok dar (büyütülmüş) ekranda yalnız ok kalır, adı ortadaki başlığın üstüne binmez */
+@media (max-width: 280px) {
+  .ayar__geri span {
+    font-size: 0;
+  }
 }
 .ayar__geri:active {
   background: rgba(130, 97, 42, 0.08);
@@ -1396,5 +1435,13 @@
   .reel[data-durum] .reel__durum,
   .reel[data-durum='bekliyor'] .reel__durum::before {
     animation-duration: 0s;
+  }
+}
+
+/* yüksek karşıtlık kipi degradeleri kaldırır: alt sayfanın zemini saydam kalıp arkadaki ekranla karışmasın
+   (!important: sayfa türleri zemini "background" ile verir) */
+@media (forced-colors: active) {
+  .alt-sayfa {
+    background-color: Canvas !important;
   }
 }

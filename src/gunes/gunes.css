@@ -985,7 +985,7 @@
   }
 }
 /* iOS ana ekran uygulamasında (PWA, html.ios-pwa: main.ts) durum çubuğu "black-translucent" kalır, ana ekranın
-   fotoğrafı altından akar; açık zeminde beyaz saat okunsun diye durum çubuğunun altında hafif sıcak gölge
+   fotoğrafı altından akar; açık zeminde beyaz saat ve pil okunsun diye durum çubuğunun altında sıcak gölge, en az 3,4:1
    (Kenz'deki: kenz.css). Telefon uygulamasında (Capacitor) durum çubuğu yazısı koyulaşır, gölge gerekmez. */
 .ios-pwa .view--gunes::before {
   content: '';
@@ -995,7 +995,7 @@
   right: 0;
   top: 0;
   height: var(--safe-top);
-  background: linear-gradient(180deg, rgba(58, 43, 39, 0.42), rgba(58, 43, 39, 0));
+  background: linear-gradient(180deg, rgba(58, 43, 39, 0.56) 72%, rgba(58, 43, 39, 0));
   pointer-events: none;
 }
 /* Güneş'in kendi zemini var: ortak gökyüzü (ana ekranınki) gizlenir */

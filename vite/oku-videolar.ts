@@ -114,6 +114,7 @@ export function akisOku(jsonYolu: string, publicDizini: string): Akis {
       if (!existsSync(resolve(publicDizini, yol))) hata(jsonYolu, `${yer}.${alan}: public/${yol} bulunamadı`);
     }
     if (v.kunye !== undefined && (!Array.isArray(v.kunye) || !v.kunye.every(metin))) hata(jsonYolu, `${yer}.kunye metinlerden oluşan bir liste olmalı`);
+    if (v.yaziKenarda !== undefined && typeof v.yaziKenarda !== 'boolean') hata(jsonYolu, `${yer}.yaziKenarda true ya da false olmalı`);
     const sure = mp4Suresi(resolve(publicDizini, v.video as string));
     if (sure === null) hata(jsonYolu, `${yer}.video: public/${v.video} geçerli bir MP4 değil ya da süresi yazılmamış (ffmpeg -movflags +faststart ile yeniden yazın)`);
     // Küçük çözünürlükler (scripts/cozunurluk.mjs üretir; depoda yoktur): bulunanlar asılla aynı uzunlukta olmalı
@@ -141,6 +142,7 @@ export function akisOku(jsonYolu: string, publicDizini: string): Akis {
       ...(existsSync(resolve(publicDizini, kart)) ? { kart } : {}),
       ...(surumler.length ? { surumler } : {}),
       ...(Array.isArray(v.kunye) && v.kunye.length ? { kunye: v.kunye as string[] } : {}),
+      ...(v.yaziKenarda ? { yaziKenarda: true } : {}),
     };
   });
   return { site: a.site, videolar };
@@ -196,7 +198,13 @@ export function paylasimSayfasi(site: string, v: Video): string {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${kacir(baslik)} · Nur-u Hakikat</title>
     <meta name="description" content="${kacir(aciklama)}" />
-    <meta name="theme-color" content="#5AA2EC" />
+    <meta name="theme-color" content="#000000" />
+    <style>
+      /* yönlendirme sürerken Oku'nun zemini: beyaz parlama olmasın */
+      html { background: #05070d; color: #fff; font: 500 1.05rem/1.5 system-ui, sans-serif; }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; box-sizing: border-box; text-align: center; }
+      a { color: inherit; }
+    </style>
     <link rel="canonical" href="${kacir(adres)}" />
     <link rel="icon" href="../../icons/favicon.ico" sizes="48x48" />
 ${[

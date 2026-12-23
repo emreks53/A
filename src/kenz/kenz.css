@@ -62,14 +62,15 @@
   background: linear-gradient(180deg, var(--sabah-ust) 55%, rgba(251, 246, 242, 0));
 }
 .ios-pwa .kenz__ust-perde::before {
-  /* iOS ana ekran uygulamasında beyaz durum çubuğu yazısının altında hafif sıcak gölge (gunes.css'teki gibi) */
+  /* iOS ana ekran uygulamasında beyaz durum çubuğu yazısının altında sıcak gölge: saat ve pil okunsun (en az 3,4:1;
+     gunes.css'teki gibi) */
   content: '';
   position: absolute;
   left: 0;
   right: 0;
   top: 0;
   height: var(--safe-top);
-  background: linear-gradient(180deg, rgba(58, 43, 39, 0.42), rgba(58, 43, 39, 0));
+  background: linear-gradient(180deg, rgba(58, 43, 39, 0.56) 72%, rgba(58, 43, 39, 0));
 }
 .kenz__alt-perde {
   bottom: 0;
@@ -328,10 +329,12 @@
 .kitap + .kitap {
   margin-top: 44px;
 }
+/* (dar ekranda uzun adın yanına sığmayan video sayısı alt satıra iner) */
 .kitap__ust {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
-  gap: 12px;
+  gap: 4px 12px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--yaldiz-ince);
 }
@@ -369,8 +372,8 @@
   box-shadow: 0 3px 5px -3px rgba(96, 40, 36, 0.5);
 }
 .kitap__ad {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 0;
+  min-width: min-content;
   margin: 0;
   color: var(--lacivert);
   font-family: var(--eb);
@@ -380,6 +383,7 @@
 }
 .kitap__sayi {
   flex: none;
+  margin-left: auto;
   padding-bottom: 3px;
   color: var(--kalem-3);
   font-family: var(--sans);
@@ -599,7 +603,7 @@
 .bolum__videolar--raf > li {
   display: flex;
   flex: 0 0 132px;
-  /* (uzun ad kartı genişletmez; üç noktayla kısalır) */
+  /* (uzun ad kartı genişletmez; ikinci satıra iner) */
   min-width: 0;
 }
 .bolum__videolar--raf > li + li {
@@ -621,11 +625,8 @@
   justify-content: flex-start;
 }
 .bolum__videolar--raf .kart__ad {
-  overflow: hidden;
   font-size: 18px;
   line-height: 1.15;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 .bolum__videolar--raf .kart__yer {
   margin-top: 4px;
@@ -652,7 +653,7 @@
 
 /* tablet, masaüstü, yatay telefon: kütüphane 600 px'lik sütundur; kitap düğmeleri ve raflar sütunun kenarında
    kesilmesin (fareyle yana kaydırmak da zor) diye alt satıra geçer: bir satırda dört kart (552 px: 4 x 126 + 3 x 16) */
-@media (min-width: 648px) {
+@media (min-width: 600px) {
   .fihrist__liste {
     flex-wrap: wrap;
     row-gap: 12px;

@@ -56,9 +56,9 @@ export function kartEtiketi(v: Video): string {
   return tipografik(`${v.baslik}, ${sureYazisi(v.sure)}. ${yer}. ${etiketYazisi(v.etiketler)}`);
 }
 
-/** Kartın alt satırı: "Altıncı Mesele · 203. sayfa" ya da "154. sayfa" */
+/** Kartın alt satırı: "Altıncı Mesele · 203. sayfa" ya da "154. sayfa" ("203." satır sonunda kalmasın: bölünmez boşluk) */
 export function kartYeri(v: Pick<Video, 'kisim' | 'sayfa'>): string {
-  return tipografik([v.kisim, v.sayfa ? `${v.sayfa}. sayfa` : undefined].filter(Boolean).join(' · '));
+  return tipografik([v.kisim, v.sayfa ? `${v.sayfa}.\u00a0sayfa` : undefined].filter(Boolean).join(' · '));
 }
 
 export interface KartSecenek {

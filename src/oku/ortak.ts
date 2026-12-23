@@ -182,6 +182,8 @@ export interface Video {
   surumler?: Surum[];
   /** Görüntü ve ses künyesi (lisansın gerektirdiği ya da teşekkür edilen kaynaklar) */
   kunye?: string[];
+  /** Videonun içindeki yazı karenin yan kenarlarına kadar uzanıyor: uzun ekranda video yanlardan daha az kırpılır */
+  yaziKenarda?: boolean;
 }
 
 /** Videonun okunan metninden bir satır: saniye ve yazı (content/oku/metinler.json; Kenz'deki arama için) */

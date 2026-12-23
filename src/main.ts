@@ -15,7 +15,7 @@ import { sagaKaydirCik } from './oku/kaydir-cik';
 import { tipografik } from './oku/ortak';
 import { paylasimdanVideo, rotaCoz, rotaHash, type Rota, type Sekme } from './rota';
 import { surumIzle } from './surum';
-import { yakinlasmayiKapat } from './yakinlasma';
+import { olcegiSifirla, yakinlasmayiKapat } from './yakinlasma';
 
 const app = document.getElementById('app')!;
 const tabbar = document.querySelector<HTMLElement>('.tabbar')!;
@@ -52,7 +52,7 @@ function yerineGec(hash: string): void {
   history.replaceState(history.state, '', hash);
   show(rotaCoz(location.hash), true, true);
 }
-/** Tarayıcının üst çubuğu ekranın rengini alsın */
+/** Tarayıcının üst çubuğu ekranın rengini alsın (index.html'deki ilk kare de bu renkleri kullanır) */
 const TEMA: Record<Exclude<Sekme, 'kitap'>, string> = { ana: '#5AA2EC', kenz: '#FBF6F2', gunes: '#F7EBEC', oku: '#000000' };
 const temaRengi = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
 /** Oku açılırken odaktaki öğe (ör. dokunulan Kenz kartı): çıkınca odak ona döner */
@@ -152,8 +152,31 @@ okuGorunumu.addEventListener('animationend', (e) => {
 const kaydir = sagaKaydirCik(okuGorunumu, {
   alttaki: () => views.find((v) => v.dataset.view === okuOncesi) ?? null,
   cik: okudanCik,
-  basladi: () => akis.ipucuGizle(),
+  basladi: () => {
+    oburEkranlariHazirla();
+    akis.ipucuGizle();
+  },
 });
+
+let acilisBitti!: () => void;
+/** Açılan ekranın dosyaları indi (ya da ekran değişti) */
+const acilis = new Promise<void>((r) => (acilisBitti = r));
+
+/** Açılan ekranın dosyaları önce iner; o hazır olunca (ya da ekran değişince) bir kez: ana ekranın görseli yerine
+    konur (başka ekranla açıldıysa bekliyordu, index.html), öbür ekranlar yerleşime girer, yazı tipleri ve görselleri
+    iner. */
+function oburEkranlariHazirla(): void {
+  if (!app.hasAttribute('data-yalniz')) return;
+  app.removeAttribute('data-yalniz');
+  const sablon = document.getElementById('bg-sablon') as HTMLTemplateElement | null;
+  if (sablon) {
+    const gorsel = document.importNode(sablon.content, true);
+    // (ana ekran görünmüyorken izlenen videonun önüne geçmesin)
+    if (aktif !== 'ana') gorsel.querySelector('img')?.setAttribute('fetchpriority', 'low');
+    sablon.replaceWith(gorsel);
+  }
+  acilisBitti();
+}
 
 function show(r: Rota, icerden = false, yerine = false): void {
   // Listede (PDF'i eklenmiş) olmayan kitabın adresi Güneş rafını açar
@@ -199,10 +222,13 @@ function show(r: Rota, icerden = false, yerine = false): void {
   if (sekme === 'gunes' && aktif !== 'gunes') gunes.yenile();
   // (açık sayfa kapanınca arkasındaki ekranı ve alt menüyü yeniden dokunulur yapar; menünün yeni hâli bundan sonra)
   acikSayfa()?.kapat();
+  const ilk = aktif === null;
   aktif = sekme;
+  if (!ilk) oburEkranlariHazirla();
   app.dataset.sekme = sekme;
   // Güneş'te sayfa yakınlaşmaz (iki parmak, çift dokunuş); öbür ekranlarda, okuyucuda da, tarayıcınınki kalır
   yakinlasmayiKapat(sekme === 'gunes');
+  if (sekme === 'oku') olcegiSifirla();
   // Görünen ekran: Oku'dayken (sağa kaydırınca altından görünecek olan) dönülecek ekran. Arka plan ve alt menünün
   // seçili sekmesi ona göredir; ana ekranda hiçbir sekme seçili değildir.
   const alttaki = sekme === 'oku' ? okuOncesi : sekme;
@@ -261,8 +287,24 @@ for (const link of links) {
   });
 }
 show(rotaCoz(location.hash));
-// ilk gösterim geçişsiz (styles.css .app[data-ilk]); sonraki ekran değişimlerinde simge renkleri geçişle değişir
+// ilk gösterim geçişsiz (styles.css "ilk kare"); sonraki ekran değişimleri geçişlidir
+delete document.documentElement.dataset.acilis;
 requestAnimationFrame(() => requestAnimationFrame(() => app.removeAttribute('data-ilk')));
+if (app.dataset.sekme === 'oku') {
+  // Oku'yla açıldıysa ilk videonun önünde 6 saniye (ya da sonuna dek) birikince: yavaş ağda izleneni kesmesin
+  const bak = (e: Event) => {
+    const { buffered, currentTime, duration } = e.target as HTMLVideoElement;
+    if (!buffered.length || buffered.end(buffered.length - 1) < Math.min(duration - 0.5, currentTime + 6)) return;
+    okuGorunumu.removeEventListener('timeupdate', bak, true);
+    oburEkranlariHazirla();
+  };
+  okuGorunumu.addEventListener('timeupdate', bak, true);
+} else {
+  // Öbür ekranlarda görünen dosyalar inip çizilince
+  const cizilince = () => requestAnimationFrame(() => setTimeout(oburEkranlariHazirla));
+  if (document.readyState === 'complete') cizilince();
+  else window.addEventListener('load', cizilince, { once: true });
+}
 
 /** Paylaşılan bağlantıyla (…/v/<id>/) uygulama açılınca o videoya git */
 function baglantiylaAc(adres: string | undefined): void {
@@ -299,7 +341,7 @@ async function setupNative(): Promise<void> {
 }
 
 // iOS'ta ana ekrana eklenmiş uygulama (PWA): durum çubuğu yazısı hep beyazdır (black-translucent); açık zeminli
-// ekranlar onun altına hafif gölge koyar (kenz.css, gunes.css)
+// ekranlar onun altına gölge koyar (kenz.css, gunes.css)
 if (!Capacitor.isNativePlatform() && (navigator as Navigator & { standalone?: boolean }).standalone === true) {
   document.documentElement.classList.add('ios-pwa');
 }
@@ -308,6 +350,9 @@ if (Capacitor.isNativePlatform()) {
   void setupNative();
 } else if ('serviceWorker' in navigator && import.meta.env.PROD && window.self === window.top) {
   anaGorseliSakla();
-  // Yeni sürüm video, kitap, açık sayfa ya da Kenz'de kalınan yerin (arama, kaydırma) üstüne gelmez
-  void surumIzle(() => aktif === 'oku' || aktif === 'kitap' || acikSayfa() !== null || (aktif === 'kenz' && kenz.yarimKaldi())).catch(() => undefined);
+  // İlk gelişte internetsiz açılış için saklanan dosyalar açılan ekranınkilerden sonra iner; sonraki gelişlerde yeni
+  // sürüme hemen bakılır. Yeni sürüm video, kitap, açık sayfa ya da Kenz'de kalınan yerin (arama, kaydırma) üstüne gelmez.
+  void (navigator.serviceWorker.controller ? Promise.resolve() : acilis)
+    .then(() => surumIzle(() => aktif === 'oku' || aktif === 'kitap' || acikSayfa() !== null || (aktif === 'kenz' && kenz.yarimKaldi())))
+    .catch(() => undefined);
 }

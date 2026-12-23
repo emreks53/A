@@ -9,6 +9,7 @@ import { type Ayar, ayarIcerik, cozunurlukIcerik, cozunurlukYazisi, HIZLAR, hizI
 import { menbaIcerik } from './menba';
 import { nesret } from './nesret';
 import { ASIL_COZUNURLUK, karisik, KUCUK_COZUNURLUKLER, reelKaynagi, sureYazisi, surumAdresi, tipografik, type Video } from './ortak';
+import { olcegiSifirla } from '../yakinlasma';
 
 function el<K extends keyof HTMLElementTagNameMap>(etiket: K, sinif?: string, metin?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(etiket);
@@ -126,7 +127,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
   const cikis = el('button', 'akis__cik', 'Oku’dan çık');
   cikis.type = 'button';
   cikis.addEventListener('click', () => cik());
-  kok.append(cikis, akis, baslik, bildirim, duyuru, ipucu);
+  kok.append(baslik, cikis, akis, bildirim, duyuru, ipucu);
 
   let etkin = false;
   let aktif = 0;
@@ -147,6 +148,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
   const ogeler: Oge[] = sira.map((v, i) => {
     const art = el('article', 'reel');
     art.dataset.id = v.id;
+    if (v.yaziKenarda) art.dataset.yaziKenarda = '';
     art.setAttribute('aria-posinset', String(i + 1));
     art.setAttribute('aria-setsize', String(sira.length));
     art.setAttribute('aria-label', tipografik(v.baslik));
@@ -264,6 +266,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
         kapaninca: () => {
           delete kok.dataset.sayfa;
           menba.kaldir();
+          olcegiSifirla();
         },
       });
     });
@@ -305,6 +308,9 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
       else durdur(oge);
     });
     video.addEventListener('waiting', () => durumGoster(oge, 'bekliyor'));
+    video.addEventListener('canplaythrough', () => {
+      if (ogeler[aktif] === oge && etkin) siradakiniHazirla();
+    });
     video.addEventListener('loadedmetadata', () => {
       const saniye = oge.bekleyenSaniye;
       if (saniye === null) return;
@@ -324,6 +330,18 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     durumGoster(oge);
     return oge;
   });
+
+  // iPhone (Safari) sesli oynatma iznini her <video> öğesine ayrı verir: izin, dokunuş sırasında çağrılan play() ya da
+  // load() ile o öğeye bir kez verilir. Uygulamadaki ilk dokunuşta (menüdeki simge, Kenz kartı, video) hepsininki
+  // alınır; yoksa kaydırınca gelen her video ayrıca dokunulmasını beklerdi. (Kaynağı verilmemiş videoda load() ağ
+  // kullanmaz. Ekrandaki video baştan yüklenmez: dokunulunca kendi play()'iyle izin alır.)
+  document.addEventListener(
+    'click',
+    () => {
+      for (const o of ogeler) if (!etkin || ogeler[aktif] !== o) o.video.load();
+    },
+    { capture: true, once: true },
+  );
 
   function hizDugmesiGuncelle(o: Oge): void {
     o.digerAd.textContent = hiz === 1 ? '' : hizYazisi(hiz);
@@ -451,7 +469,10 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
       icerik: dogrudan ? secimIcerik('hiz', () => sayfa) : ana(),
       modal: true,
       sinif: 'alt-sayfa--hiz',
-      kapaninca: () => delete kok.dataset.sayfa,
+      kapaninca: () => {
+        delete kok.dataset.sayfa;
+        olcegiSifirla();
+      },
     });
     klavyeOdagi(sayfa, dogrudan ? SECILI : '.ayar__satir');
   }
@@ -559,16 +580,29 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     }
   }
 
-  /** Kaynağı yalnız aktif video ve bir sonraki için yükler (açılışta ve öteki sekmelerde ağ kullanılmaz); ikiden
-      uzakta kalanlarınkini bırakır. */
+  /** Kaynağı yalnız aktif video ve bir sonraki için yükler (açılışta ve öteki sekmelerde ağ kullanılmaz). İkiden
+      uzakta kalanlarınkini, bir de hızlı geçildiği için daha oynayacak kadar inmemiş olanlarınkini bırakır: ağ
+      izlenen videoya kalır. */
   function hazirla(i: number): void {
     afisHazirla(i);
-    for (const [j, o] of ogeler.entries()) {
-      const yakin = j === i || j === i + 1;
-      if (yakin && !o.video.getAttribute('src')) o.video.src = videoAdresi(o.v);
-      o.video.preload = j === i ? 'auto' : yakin ? 'metadata' : 'none';
-      if (Math.abs(j - i) > 2) birak(o);
+    const o = ogeler[i];
+    o.video.preload = 'auto';
+    if (!o.video.getAttribute('src')) o.video.src = videoAdresi(o.v);
+    for (const [j, x] of ogeler.entries()) {
+      if (j === i || j === i + 1) continue;
+      x.video.preload = 'none';
+      if (Math.abs(j - i) > 2 || x.video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) birak(x);
     }
+    if (o.video.readyState === HTMLMediaElement.HAVE_ENOUGH_DATA) siradakiniHazirla();
+  }
+
+  /** Sıradaki videonun başı, izlenen video duraklamadan oynayacak kadar inince iner (canplaythrough): yavaş ağda ilk
+      kareyi geciktirmez */
+  function siradakiniHazirla(): void {
+    const o = ogeler[aktif + 1];
+    if (!o) return;
+    o.video.preload = 'metadata';
+    if (!o.video.getAttribute('src')) o.video.src = videoAdresi(o.v);
   }
 
   /** Geride kalan videonun inen verisi ve çözücüsü telefonun belleğinde kalmasın (uzun akışta iPhone sayfayı
@@ -581,6 +615,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     o.uygulamaDurdurdu = false;
     o.bekleyenSaniye = null;
     cubukGuncelle(o);
+    durumGoster(o);
   }
 
   /** Kaynağı yeniden yükler (ağ kopunca); izlenen video kaldığı saniyeden sürer */
@@ -685,11 +720,14 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     if (!o.elleDurdu) void oynat(o);
   }
 
+  /** Telefon döndürüldü: akış, tarayıcının yarım kalan kaydırması bitene dek aktif videoda tutuluyor */
+  let yerineTutuluyor = false;
+
   // Ekranın en az %60'ını kaplayan video aktif olur.
   const gozcu = new IntersectionObserver(
     (girdiler) => {
       for (const g of girdiler) {
-        if (!g.isIntersecting || g.intersectionRatio < 0.6) continue;
+        if (yerineTutuluyor || !g.isIntersecting || g.intersectionRatio < 0.6) continue;
         const i = ogeler.findIndex((o) => o.kok === g.target);
         if (i >= 0 && (i !== aktif || !ogeler[i].kok.hasAttribute('data-aktif'))) aktifYap(i);
       }
@@ -745,39 +783,81 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     if (takildi || o.video.error) void oynat(o);
   });
 
-  // Ekran döndürülünce ya da boyutu değişince aktif video yerinde kalsın.
-  let boyut = akis.clientHeight;
+  // Ekran döndürülünce ya da boyutu değişince aktif video yerinde kalsın. Kaydırma daha yerine otururken döndürülürse
+  // tarayıcı oturmayı eski yüksekliğe göre sürdürür ve akış birkaç video ileri giderdi: bir saniye yerinde tutulur.
+  let en = akis.clientWidth;
+  let boy = akis.clientHeight;
   new ResizeObserver(() => {
-    if (akis.clientHeight === boyut || !akis.clientHeight) return;
-    boyut = akis.clientHeight;
-    akis.scrollTop = aktif * akis.clientHeight;
+    if (akis.clientHeight === boy || !akis.clientHeight) return;
+    const dondu = boy > 0 && akis.clientWidth !== en;
+    en = akis.clientWidth;
+    boy = akis.clientHeight;
+    const yerineKoy = () => (akis.scrollTop = aktif * akis.clientHeight);
+    yerineKoy();
+    if (!dondu || yerineTutuluyor) return;
+    yerineTutuluyor = true;
+    const bitis = performance.now() + 1000;
+    const tut = () => {
+      yerineKoy();
+      if (performance.now() < bitis) requestAnimationFrame(tut);
+      else yerineTutuluyor = false;
+    };
+    tut();
   }).observe(akis);
 
+  /** İlerleme çizgisi: dokununca o yere gidilir, yana sürükleyince sarılır. Ekranın en altından yukarı kaydırmak da
+      buradan başlar: o, tarayıcıya kalır ve video değiştirir (.reel__ilerleme { touch-action: pan-y }). */
   function ilerlemeSurukle(o: Oge): void {
     const c = o.cubuk;
-    let surukleniyor = false;
+    let bas: { x: number; y: number; id: number } | null = null;
+    let sariliyor = false;
+    /** Sararken video durur (sona varınca döngüyle başa dönmesin), bırakınca sürer */
+    let suruyordu = false;
     const konumla = (x: number) => {
       const r = c.getBoundingClientRect();
       const v = o.video;
       if (!(v.duration > 0)) return;
-      v.currentTime = Math.max(0, Math.min(1, (x - r.left) / r.width)) * v.duration;
+      const oran = Math.max(0, Math.min(1, (x - r.left) / r.width));
+      v.currentTime = Math.min(oran * v.duration, v.duration - 0.1);
       cubukGuncelle(o);
     };
-    c.addEventListener('pointerdown', (e) => {
-      surukleniyor = true;
+    const basla = (e: PointerEvent) => {
+      sariliyor = true;
+      suruyordu = !o.video.paused;
+      durdur(o);
       c.setPointerCapture(e.pointerId);
       c.classList.add('suruklenen');
       o.kok.dataset.sarma = '';
       konumla(e.clientX);
+    };
+    c.addEventListener('pointerdown', (e) => {
+      if (!e.isPrimary || e.button !== 0) return;
+      bas = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      if (e.pointerType === 'mouse') basla(e);
     });
-    c.addEventListener('pointermove', (e) => surukleniyor && konumla(e.clientX));
-    const bitir = () => {
-      surukleniyor = false;
+    c.addEventListener('pointermove', (e) => {
+      if (!bas || e.pointerId !== bas.id) return;
+      if (sariliyor) return konumla(e.clientX);
+      const dx = Math.abs(e.clientX - bas.x);
+      if (dx > 8 && dx > Math.abs(e.clientY - bas.y)) basla(e);
+    });
+    const bitir = (e: PointerEvent) => {
+      if (!bas || e.pointerId !== bas.id) return;
+      bas = null;
+      if (!sariliyor) {
+        // (dokunma; kaydırmaya dönen dokunuşta tarayıcı pointercancel gönderir)
+        if (e.type === 'pointerup') konumla(e.clientX);
+        return;
+      }
+      sariliyor = false;
       c.classList.remove('suruklenen');
       delete o.kok.dataset.sarma;
+      if (suruyordu && etkin && ogeler[aktif] === o) void oynat(o);
     };
     c.addEventListener('pointerup', bitir);
     c.addEventListener('pointercancel', bitir);
+    // Hızlı sarıp bırakınca tarayıcı bunu görünmeyen bir kaydırma sayıp bir saniye içindeki ilk dokunuşu yutmasın
+    c.addEventListener('touchmove', (e) => sariliyor && e.cancelable && e.preventDefault(), { passive: false });
     // Kaydırıcı tuşları (ARIA): →/↑ 5 sn ileri, ←/↓ 5 sn geri, Home/End baş/son. Akışın ↑/↓ tuşlarına geçmez.
     c.addEventListener('keydown', (e) => {
       const v = o.video;
@@ -794,6 +874,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
 
   return {
     goster(videoId) {
+      const yeniAcildi = !etkin;
       etkin = true;
       // Çıkış düğmesi olmadığı için ilk açılışta bir kez nasıl çıkılacağı gösterilir.
       try {
@@ -814,6 +895,8 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
       if (hedef !== aktif || Math.abs(akis.scrollTop - hedef * akis.clientHeight) > 2) {
         akis.scrollTop = hedef * akis.clientHeight;
       }
+      // Durdurulup çıkılan video yeniden açılınca oynar (donmuş kare kalmasın); kaldığı saniyeden sürer
+      if (yeniAcildi || videoId) ogeler[hedef].elleDurdu = false;
       aktifYap(hedef);
       // Odak Oku'nun dışında kaldıysa (gizlenen Kenz kartında ya da sayfada) açılan videoya geçer;
       // yoksa ilk Tab akışın başındaki videoya gider, açılan video durur.
