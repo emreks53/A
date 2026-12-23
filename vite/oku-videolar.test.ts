@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ara, sadelestir, sorguKelimeleri } from '../src/kenz/ara';
-import { etiketYazisi, KONULAR, menbaYazisi, paylasimAdresi, surumAdresi, surumYolu, sureYazisi, tipografik } from '../src/oku/ortak';
+import { etiketYazisi, kartGorseli, KONULAR, menbaYazisi, paylasimAdresi, surumAdresi, surumYolu, sureYazisi, tipografik } from '../src/oku/ortak';
 import { akisOku, metinlerOku, mp4Suresi, paylasimSayfasi } from './oku-videolar';
 
 const kok = resolve(__dirname, '..');
@@ -153,6 +153,22 @@ describe('akisOku', () => {
     // paylaşım sayfasındaki adreslerde ve çevrimdışı önbellekte sorun çıkaracak dosya adları
     expect(dene(liste([ornek({ onizleme: 'v/bir önizleme.jpg' })]))).toThrow(/yalnız küçük harf/);
     expect(dene(liste([ornek({ kapak: 'v/Bir.jpg' })]))).toThrow(/yalnız küçük harf/);
+  });
+});
+
+describe('Kenz kartının küçük görseli', () => {
+  it('videonun yanındaki -kart.webp; dosyası yoksa kart önizlemeyi kullanır', () => {
+    expect(kartGorseli('videolar/ihlas.mp4')).toBe('videolar/ihlas-kart.webp');
+    expect(kartGorseli('v/a.b/bir.mp4')).toBe('v/a.b/bir-kart.webp');
+    const var_ = gecici(liste([ornek()]), [...DOSYALAR, 'v/bir-kart.webp']);
+    expect(akisOku(var_.json, var_.pub).videolar[0].kart).toBe('v/bir-kart.webp');
+    const yok = gecici(liste([ornek()]), DOSYALAR);
+    expect(akisOku(yok.json, yok.pub).videolar[0]).not.toHaveProperty('kart');
+  });
+
+  it('uygulamanın bütün videolarının küçük görseli hazır', () => {
+    const { videolar } = akisOku(resolve(kok, 'content/oku/videolar.json'), resolve(kok, 'public'));
+    expect(videolar.filter((v) => !v.kart).map((v) => v.id)).toEqual([]);
   });
 });
 

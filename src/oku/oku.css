@@ -212,7 +212,8 @@
     reel-don 0.9s linear infinite;
 }
 .reel[data-durum='hata'] .reel__durum {
-  max-width: 260px;
+  width: max-content;
+  max-width: min(260px, calc(100% - 32px));
   padding: 12px 18px;
   border-radius: 18px;
   background: rgba(0, 0, 0, 0.55);
@@ -554,6 +555,22 @@
     0 0 8px 2px rgba(255, 228, 168, 0.85),
     0 0 18px rgba(255, 228, 168, 0.5);
 }
+/* yatay telefon: 9:16 sütun ≈ 200 px kalır; ipucu kenarına dayanmaz, geçtiği yer kesilmeden iki satıra bölünür */
+@media (min-aspect-ratio: 3/4) and (max-height: 460px) {
+  .akis__ipucu {
+    gap: 8px;
+    font-size: 12px;
+  }
+  .akis__ipucu-iz {
+    width: 30px;
+  }
+  .reel__kaynak {
+    left: 12px;
+    right: 42px;
+    font-size: 13px;
+    white-space: normal;
+  }
+}
 .akis__ipucu.gorunur .akis__ipucu-iz {
   animation: ipucu-ak 1.6s cubic-bezier(0.3, 0.6, 0.3, 1) 0.2s 2;
 }
@@ -801,6 +818,24 @@
 .alt-sayfa--menba[data-kaydi] .alt-sayfa__ust {
   opacity: 0;
   pointer-events: none;
+}
+/* kaydırılan yazılar ve düğme tutamağa değmeden sayfanın renginde söner */
+.alt-sayfa--menba::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 44px;
+  border-radius: 26px 26px 0 0;
+  background: linear-gradient(180deg, #f7ebec 55%, rgba(247, 235, 236, 0));
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+.alt-sayfa--menba[data-kaydi]::before {
+  opacity: 1;
 }
 
 /* Güneş'teki resmin aynısı (gunes.ts kuranKur, rafKur; kurallar gunes.css): Kur'an altına oturur, gölgesi rafın

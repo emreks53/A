@@ -5,7 +5,7 @@
 import { closeSync, existsSync, openSync, readFileSync, readSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Plugin, ViteDevServer } from 'vite';
-import { etiketYazisi, KONULAR, KUCUK_COZUNURLUKLER, KULLIYAT, menbaYazisi, paylasimAdresi, surumYolu, tipografik, type Metinler, type Surum, type Video } from '../src/oku/ortak.ts';
+import { etiketYazisi, kartGorseli, KONULAR, KUCUK_COZUNURLUKLER, KULLIYAT, menbaYazisi, paylasimAdresi, surumYolu, tipografik, type Metinler, type Surum, type Video } from '../src/oku/ortak.ts';
 
 export type { Video };
 
@@ -125,6 +125,7 @@ export function akisOku(jsonYolu: string, publicDizini: string): Akis {
       if (s === null || Math.abs(s - sure) > 1) hata(jsonYolu, `${yer}: public/${yolS} bozuk ya da asıl videoyla aynı uzunlukta değil (node scripts/cozunurluk.mjs ile yeniden üretin)`);
       surumler.push({ boy, video: yolS });
     }
+    const kart = kartGorseli(v.video as string);
     return {
       id: v.id,
       baslik: v.baslik.trim(),
@@ -137,6 +138,7 @@ export function akisOku(jsonYolu: string, publicDizini: string): Akis {
       video: v.video as string,
       kapak: v.kapak as string,
       onizleme: v.onizleme as string,
+      ...(existsSync(resolve(publicDizini, kart)) ? { kart } : {}),
       ...(surumler.length ? { surumler } : {}),
       ...(Array.isArray(v.kunye) && v.kunye.length ? { kunye: v.kunye as string[] } : {}),
     };

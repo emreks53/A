@@ -78,13 +78,14 @@ export function kart(v: Video, s: KartSecenek = {}): HTMLAnchorElement {
   const img = el('img', 'kart__img');
   // önizleme Kenz ilk açılınca yüklenir (kenz.ts): gizli ekranlar yerleşimde kaldığı için loading="lazy" açılışta
   // bütün görselleri indirirdi
-  if (s.hemen) img.src = import.meta.env.BASE_URL + v.onizleme;
-  else img.dataset.src = import.meta.env.BASE_URL + v.onizleme;
+  const gorsel = import.meta.env.BASE_URL + (v.kart ?? v.onizleme);
+  if (s.hemen) img.src = gorsel;
+  else img.dataset.src = gorsel;
   img.alt = '';
   img.loading = 'lazy';
   img.decoding = 'async';
-  img.width = 720;
-  img.height = 1280;
+  img.width = 396;
+  img.height = 704;
   const sure = el('span', 'kart__sure');
   sure.innerHTML = OYNAT_SVG;
   sure.append(sureYazisi(v.sure));

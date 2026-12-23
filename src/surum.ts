@@ -1,0 +1,108 @@
+// Yeni sürüm: site güncellenince service worker yeni dosyaları arka planda indirir ve hemen etkinleşir; ekranda
+// görünmesi için sayfanın bir kez yenilenmesi gerekir. Yenileme kimsenin işini bölmez:
+//  - uygulama yeni açıldıysa (ya da arka plandan yeni dönüldüyse) ve daha dokunulmadıysa hemen,
+//  - dokunulduysa uygulama arka plana geçince yapılır.
+// Video, kitap, açık bir sayfa ya da yazılmış bir arama varken (mesgul) beklenir; uygulama bir sonraki açılışta zaten
+// yeni sürümle gelir.
+
+export interface SurumOrtami {
+  /** Yenilemek kullanıcının işini böler mi */
+  mesgul(): boolean;
+  /** Uygulama arka planda mı */
+  gizli(): boolean;
+  yenile(): void;
+  simdi(): number;
+  /** Kendiliğinden son yenilemenin zamanı (ms): yayın sırasında sunucular bir eski bir yeni sürüm verirse sayfa
+      üst üste yenilenmesin diye saklanır */
+  sonYenileme: { oku(): number; yaz(zaman: number): void };
+  /** Sunucuda yeni sürüm var mı bak */
+  denetle(): void;
+}
+
+export interface SurumIzleyici {
+  /** Yeni sürüm etkinleşti */
+  hazir(): void;
+  /** Kullanıcı dokundu, yazdı ya da kaydırdı */
+  dokunuldu(): void;
+  /** Uygulama arka plana geçti ya da geri geldi */
+  gorunurlukDegisti(): void;
+}
+
+/** Kendiliğinden iki yenileme arasında en az bu kadar beklenir */
+export const YENILEME_ARASI = 60_000;
+/** Uzun süre açık kalan uygulama geri gelince yeni sürüme en çok bu sıklıkta bakar (tarayıcı yalnız açılışta bakar) */
+export const DENETIM_ARASI = 30 * 60_000;
+
+export function surumIzleyici(o: SurumOrtami): SurumIzleyici {
+  let yeniVar = false;
+  let elDegdi = false;
+  let sonDenetim = o.simdi();
+
+  const dene = () => {
+    if (!yeniVar || o.mesgul() || (elDegdi && !o.gizli())) return;
+    const simdi = o.simdi();
+    if (simdi - o.sonYenileme.oku() < YENILEME_ARASI) return;
+    o.sonYenileme.yaz(simdi);
+    o.yenile();
+  };
+
+  return {
+    hazir() {
+      yeniVar = true;
+      dene();
+    },
+    dokunuldu() {
+      elDegdi = true;
+    },
+    gorunurlukDegisti() {
+      if (!o.gizli()) {
+        elDegdi = false;
+        if (o.simdi() - sonDenetim >= DENETIM_ARASI) {
+          sonDenetim = o.simdi();
+          o.denetle();
+        }
+      }
+      dene();
+    },
+  };
+}
+
+const YENILEME_ANAHTARI = 'nuruhakikat.yenilendi';
+
+/** Service worker'ı kurar ve yeni sürümü yukarıdaki kurallarla ekrana getirir */
+export async function surumIzle(mesgul: () => boolean): Promise<void> {
+  let kayit: ServiceWorkerRegistration | undefined;
+  const izleyici = surumIzleyici({
+    mesgul,
+    gizli: () => document.visibilityState === 'hidden',
+    yenile: () => location.reload(),
+    simdi: () => Date.now(),
+    sonYenileme: {
+      oku() {
+        try {
+          return Number(sessionStorage.getItem(YENILEME_ANAHTARI)) || 0;
+        } catch {
+          return 0;
+        }
+      },
+      yaz(zaman) {
+        try {
+          sessionStorage.setItem(YENILEME_ANAHTARI, String(zaman));
+        } catch {
+          // (depolama kapalıysa sınır tutulamaz; yenileme yine çalışır)
+        }
+      },
+    },
+    denetle: () => void kayit?.update().catch(() => undefined),
+  });
+  for (const olay of ['pointerdown', 'keydown', 'wheel'] as const) {
+    window.addEventListener(olay, () => izleyici.dokunuldu(), { capture: true, passive: true });
+  }
+  document.addEventListener('visibilitychange', () => izleyici.gorunurlukDegisti());
+  const { registerSW } = await import('virtual:pwa-register');
+  registerSW({
+    immediate: true,
+    onNeedReload: () => izleyici.hazir(),
+    onRegisteredSW: (_adres, k) => (kayit = k),
+  });
+}

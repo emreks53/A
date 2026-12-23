@@ -1,7 +1,7 @@
 // Oku sekmesi: kâinat kitabını "okumak" için dikey kısa video akışı (Reels gibi).
 // Yukarı/aşağı kaydırınca bir sonraki video tam ekran gelir ve kendiliğinden oynar. Videolar her açılışta karışık
 // sıradadır. Sağda üstten alta: Menba (Risale-i Nur'daki kaynak), Neşret (paylaşım bağlantısı) ve üç nokta
-// (oynatma hızı).
+// (Ayarlar: hız ve çözünürlük).
 import { karistir, videolar } from 'virtual:oku-videolar';
 import damgaAdresi from '../assets/icons/dugum-beyaz.svg';
 import { altSayfaAc, acikSayfa, type AltSayfa } from './alt-sayfa';
@@ -22,7 +22,7 @@ const NESRET_SVG =
   '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3.2v4.6M12 16.2v4.6M3.2 12h4.6M16.2 12h4.6M5.78 5.78l3.25 3.25M14.97 14.97l3.25 3.25M5.78 18.22l3.25-3.25M14.97 9.03l3.25-3.25"/></svg>';
 const MENBA_SVG =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.4C10.2 4.9 7.6 4.2 3.5 4.3v13.6c4.1-.1 6.7.6 8.5 2.1 1.8-1.5 4.4-2.2 8.5-2.1V4.3c-4.1-.1-6.7.6-8.5 2.1Zm0 0V20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/></svg>';
-// Üç nokta (yatay): hız sayfasını açar
+// Üç nokta (yatay): ayarları açar
 const DIGER_SVG =
   '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg>';
 const OYNAT_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor"/></svg>';
@@ -87,8 +87,8 @@ export interface Akis {
 }
 
 export interface AkisSecenek {
-  /** Akışta video değişti (adres #/oku/<id> olur) */
-  adresDegisti(id: string): void;
+  /** Akışta video değişti (adres #/oku/<id>, sekmenin adı videonunki olur) */
+  adresDegisti(v: Video): void;
   /** Oku'dan çık (Escape); sağa kaydırma ve telefonun geri tuşu da aynı yere gider */
   cik(): void;
   /** Çıkış ipucu gösterildi (ekran hafifçe sağa itilip altındaki sekme gösterilir) */
@@ -111,6 +111,9 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
   const bildirim = el('div', 'akis__bildirim');
   bildirim.setAttribute('role', 'status');
   bildirim.setAttribute('aria-live', 'polite');
+  // Videonun üstünde yazan hata ekran okuyucuya buradan söylenir
+  const duyuru = el('div', 'visually-hidden');
+  duyuru.setAttribute('role', 'status');
   // Çıkış düğmesi olmadığı için ilk açılışta bir kez: soldan sağa akan bir ışık izi ve kısa yazı.
   const ipucu = el('div', 'akis__ipucu');
   ipucu.setAttribute('role', 'status');
@@ -123,7 +126,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
   const cikis = el('button', 'akis__cik', 'Oku’dan çık');
   cikis.type = 'button';
   cikis.addEventListener('click', () => cik());
-  kok.append(cikis, akis, baslik, bildirim, ipucu);
+  kok.append(cikis, akis, baslik, bildirim, duyuru, ipucu);
 
   let etkin = false;
   let aktif = 0;
@@ -290,8 +293,8 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     });
     video.addEventListener('pause', () => {
       // Uygulamanın kendi durdurmaları dışındaki her durdurma (kulaklık, medya tuşu, bildirim denetimleri)
-      // kullanıcının durdurması sayılır; video kendiliğinden yeniden başlamaz.
-      if (!oge.uygulamaDurdurdu && etkin && ogeler[aktif] === oge && document.visibilityState === 'visible') oge.elleDurdu = true;
+      // kullanıcının durdurması sayılır; video kendiliğinden yeniden başlamaz. (Hata alan videoyu tarayıcı durdurur.)
+      if (!oge.uygulamaDurdurdu && !video.error && etkin && ogeler[aktif] === oge && document.visibilityState === 'visible') oge.elleDurdu = true;
       oge.uygulamaDurdurdu = false;
       durumGoster(oge);
     });
@@ -310,7 +313,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     });
     video.addEventListener('error', () => {
       durumGoster(oge, 'hata');
-      if (ogeler[aktif] === oge && etkin) bildir('Video açılamadı. Yeniden denemek için videoya dokunun.');
+      if (ogeler[aktif] === oge && etkin) duyuru.textContent = hataYazisi();
     });
     video.addEventListener('loadedmetadata', () => cubukGuncelle(oge));
     video.addEventListener('timeupdate', () => {
@@ -462,11 +465,17 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     for (const [j, x] of ogeler.entries()) x.kok.setAttribute('aria-posinset', String(j + 1));
   }
 
-  function bildir(metin: string, sure = 2200): void {
+  function bildir(metin: string): void {
     bildirim.textContent = metin;
     bildirim.classList.add('gorunur');
     window.clearTimeout(Number(bildirim.dataset.zaman));
-    bildirim.dataset.zaman = String(window.setTimeout(() => bildirim.classList.remove('gorunur'), sure));
+    bildirim.dataset.zaman = String(window.setTimeout(() => bildirim.classList.remove('gorunur'), 2200));
+  }
+
+  function hataYazisi(): string {
+    return navigator.onLine === false
+      ? 'İnternet bağlantısı yok. Bağlanınca video kendiliğinden sürer.'
+      : 'Video açılamadı. Yeniden denemek için dokunun.';
   }
 
   function ipucuGoster(): void {
@@ -509,8 +518,10 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     // Durdurulunca ortada kalıcı simge yoktur (yalnız kısa süre beliren işaret); tarayıcı kendiliğinden
     // oynatmaya izin vermediyse soluk oynat simgesi dokununcaya kadar kalır.
     if (hal === 'dokun') o.durum.innerHTML = OYNAT_SVG;
-    else if (hal === 'hata') o.durum.textContent = 'Video açılamadı. Yeniden denemek için dokunun.';
+    else if (hal === 'hata') o.durum.textContent = hataYazisi();
     else o.durum.replaceChildren();
+    // (ilk çizimde ogeler henüz yok, duyuru da boştur)
+    if (hal !== 'hata' && duyuru.textContent && ogeler[aktif] === o) duyuru.textContent = '';
     const ne = hal === 'hata' ? 'yeniden dene' : v.paused ? 'oynat' : 'durdur';
     v.setAttribute('aria-label', `${tipografik(o.v.baslik)}: ${ne}`);
   }
@@ -548,14 +559,46 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     }
   }
 
-  /** Kaynağı yalnız aktif video ve bir sonraki için yükler (açılışta ve öteki sekmelerde ağ kullanılmaz). */
+  /** Kaynağı yalnız aktif video ve bir sonraki için yükler (açılışta ve öteki sekmelerde ağ kullanılmaz); ikiden
+      uzakta kalanlarınkini bırakır. */
   function hazirla(i: number): void {
     afisHazirla(i);
     for (const [j, o] of ogeler.entries()) {
       const yakin = j === i || j === i + 1;
       if (yakin && !o.video.getAttribute('src')) o.video.src = videoAdresi(o.v);
       o.video.preload = j === i ? 'auto' : yakin ? 'metadata' : 'none';
+      if (Math.abs(j - i) > 2) birak(o);
     }
+  }
+
+  /** Geride kalan videonun inen verisi ve çözücüsü telefonun belleğinde kalmasın (uzun akışta iPhone sayfayı
+      kapatabilir); geri gelince yeniden yüklenir, zaten baştan başlar. */
+  function birak(o: Oge): void {
+    if (!o.video.getAttribute('src')) return;
+    o.video.removeAttribute('src');
+    o.video.load();
+    // (load() sıradaki "pause" olayını düşürür; işareti takılı kalmasın)
+    o.uygulamaDurdurdu = false;
+    o.bekleyenSaniye = null;
+    cubukGuncelle(o);
+  }
+
+  /** Kaynağı yeniden yükler (ağ kopunca); izlenen video kaldığı saniyeden sürer */
+  function yenidenYukle(o: Oge): void {
+    if (!o.ayrildi && o.video.currentTime > 0.05) o.bekleyenSaniye ??= o.video.currentTime;
+    o.video.load();
+  }
+
+  /** Kilit ekranında ve kulaklık denetimlerinde videonun adı, geçtiği yer ve görseli */
+  function medyaBilgisi(v: Video): void {
+    if (!('mediaSession' in navigator) || typeof MediaMetadata !== 'function') return;
+    const gorsel = v.kart ? { yol: v.kart, sizes: '396x704', type: 'image/webp' } : { yol: v.onizleme, sizes: '720x1280', type: 'image/jpeg' };
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: tipografik(v.baslik),
+      artist: tipografik([v.kitap, v.sayfa ? `${v.sayfa}. sayfa` : ''].filter(Boolean).join(' · ')),
+      album: 'Nur-u Hakikat',
+      artwork: [{ src: new URL(import.meta.env.BASE_URL + gorsel.yol, document.baseURI).href, sizes: gorsel.sizes, type: gorsel.type }],
+    });
   }
 
   /** Uygulamanın kendi durdurması (sekme değişimi, kaydırma, arka plan); kullanıcının durdurması sayılmaz. */
@@ -568,8 +611,8 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
   async function oynat(o: Oge): Promise<void> {
     const v = o.video;
     if (!v.getAttribute('src')) hazirla(ogeler.indexOf(o));
-    // Önceden yüklenirken (ör. ağ kısa süre gidince) hata almış video yeniden yüklenir.
-    if (v.error) v.load();
+    // Hata almış video (önceden yüklenirken ya da izlenirken ağ gidince) yeniden yüklenir.
+    if (v.error) yenidenYukle(o);
     try {
       await v.play();
       o.engellendi = false;
@@ -632,7 +675,8 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     afisHazirla(i);
     if (!etkin) return;
     hazirla(i);
-    adresDegisti(o.v.id);
+    adresDegisti(o.v);
+    medyaBilgisi(o.v);
     if (o.ayrildi) {
       o.ayrildi = false;
       o.bekleyenSaniye = null;
@@ -690,6 +734,15 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     if (!etkin || !o) return;
     if (document.visibilityState === 'hidden') durdur(o);
     else if (!o.elleDurdu) void oynat(o);
+  });
+
+  // İnternet gelince yarıda kalan video kendiliğinden, kaldığı saniyeden sürer.
+  window.addEventListener('online', () => {
+    const o = ogeler[aktif];
+    if (!etkin || !o || o.elleDurdu || document.visibilityState === 'hidden') return;
+    const takildi = !o.video.paused && o.video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA;
+    if (takildi) yenidenYukle(o);
+    if (takildi || o.video.error) void oynat(o);
   });
 
   // Ekran döndürülünce ya da boyutu değişince aktif video yerinde kalsın.

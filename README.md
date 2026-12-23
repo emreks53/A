@@ -10,6 +10,8 @@ oranı en yakın olanı gösterilir ve söz görselin içinde yazılıdır (`des
 ```
 index.html                 Uygulama iskeleti (arka plan, ekranlar, alt menü)
 src/main.ts                Yönlendirme (#/ ana ekran, #/oku, #/kenz, #/gunes, #/gunes/<kitap>/<sayfa>), geri tuşu, Capacitor ve PWA kurulumu
+src/surum.ts               Yeni sürümün kimsenin işini bölmeden ekrana gelmesi (service worker)
+src/gorseller.ts           Yüklenemeyen görselde kırık resim simgesi yerine zemin; ana görselin internetsiz açılışa saklanması
 src/styles.css             Renkler, yazı tipleri, ana ekran ve alt menü ölçüleri (390 genişliğe göre, --u ile ölçeklenir)
 src/assets/bg/             Ana ekranın arka planı: 12 en-boy oranı × 2 genişlik (AVIF / WebP), bir JPG yedek
 src/assets/icons/          Düğüm (kullanıcının logosu; videolardaki soluk im). Alt menünün simgeleri (karası belli
@@ -25,8 +27,8 @@ src/oku/                   Oku: dikey video akışı (akis.ts), sağa kaydırıp
                            ayarları (hiz.ts: hız ve çözünürlük), Menba (menba.ts; resmi Güneş'tekinin aynısı)
 content/oku/videolar.json  Oku akışındaki videolar (akış her açılışta karışık sırada); "Oku: video ekleme" bölümüne bakın
 content/oku/metinler.json  Videoların okunan metni, satır satır ve saniyesiyle (Kenz araması ve kesitleri)
-public/videolar/           Videolar (720×1280 H.264), kapak ve paylaşım önizleme görselleri; 480/ ve 360/ altındaki
-                           küçük çözünürlükler depoda yoktur, scripts/cozunurluk.mjs üretir
+public/videolar/           Videolar (720×1280 H.264), kapak, paylaşım önizlemesi ve Kenz kartı (-kart.webp) görselleri;
+                           480/ ve 360/ altındaki küçük çözünürlükler depoda yoktur, scripts/cozunurluk.mjs üretir
 content/kitaplar/kitaplar.json  Güneş'te okunabilen kitaplar (PDF, sayfa farkı, içindekiler); "Güneş: kitap ekleme"
 public/kitaplar/           Kitapların PDF'leri (<kimlik>.pdf)
 vite/kitaplar.ts           Kitap listesini denetleyen, pdf.js yazı tipi/cmap dosyalarını derlemeye koyan eklenti
@@ -72,7 +74,8 @@ kitapta da **bölümüne** göre gruplanır.
 - Bir bölümde tek video varsa geniş kart, birden çok video varsa yana kaydırılan bir raf gösterilir. Üç ve
   daha çok kitap olunca başta kitap fihristi çıkar (dokununca o kitaba kayar).
 - Menünün arkası ve altı hep düz zemin rengidir; oradaki görünmeyen kartlara dokunulmaz (saydam kalkanlar),
-  kaydırma oradan da başlar. Geniş ekranda kütüphane ortada 600 px'lik bir sütundur.
+  kaydırma oradan da başlar. Geniş ekranda kütüphane ortada 600 px'lik bir sütundur; kitap düğmeleri ve raflar
+  kenarda kesilmez, alt satıra geçer (bir satırda dört kart).
 
 ## Güneş
 
@@ -213,7 +216,13 @@ vardır; yalnız klavyeyle odaklanınca belirir, dokunmatik ekranda hiç görün
     sınırına sığmalıdır (26 video: 720p ≈ 470 MB, 480p 182 MB, 360p 98 MB). Küçük çözünürlükler yoksa (telefon
     uygulaması, geliştirme) üç nokta doğrudan hız seçeneklerini açar.
 - Başka sekmeye geçince ya da uygulama arka plana alınınca video durur; dönünce kaldığı yerden sürer.
-  Ana ekrandayken hiçbir video indirilmez.
+  Ana ekrandayken hiçbir video indirilmez. Yalnız ekrandaki video ve bir sonraki yüklenir; ikiden uzakta kalan
+  videonun verisi bırakılır.
+- Bağlantı kopunca videonun üstünde yazar; internet gelince video kaldığı saniyeden kendiliğinden sürer
+  (dokununca da yeniden denenir). Kilit ekranında ve kulaklık denetimlerinde videonun adı, geçtiği yer ve görseli
+  görünür.
+- Açık bir sayfayı (Menba, Ayarlar, Hakikatin Kaynağı) Android'in geri tuşu ve geri hareketi de kapatır, ekrandan
+  çıkmaz (tarayıcıda Chrome ve benzerleri; `CloseWatcher`).
 - Ses kapatıp açma yoktur; videolar hep sesli oynar. Tarayıcı kendiliğinden oynatmaya izin vermezse (bazı mobil
   tarayıcılar) video durur ve ortada soluk bir ▶ kalır; dokununca sesli başlar. Telefon uygulamasında videolar
   doğrudan başlar.
@@ -236,6 +245,8 @@ vardır; yalnız klavyeyle odaklanınca belirir, dokunmatik ekranda hiç görün
      public/videolar/yeni-video.mp4
    ffmpeg -ss 0.5 -i public/videolar/yeni-video.mp4 -frames:v 1 -q:v 4 public/videolar/yeni-video-kapak.jpg
    ffmpeg -ss 6 -i public/videolar/yeni-video.mp4 -frames:v 1 -q:v 3 public/videolar/yeni-video-onizleme.jpg
+   ffmpeg -i public/videolar/yeni-video-onizleme.jpg -vf scale=396:704:flags=lanczos -quality 78 \
+     public/videolar/yeni-video-kart.webp
    ```
 
 2. `content/oku/videolar.json` listesine ekleyin (Oku akışı her açılışta karışık sıradadır; listedeki sıra yalnız
@@ -275,8 +286,8 @@ vardır; yalnız klavyeyle odaklanınca belirir, dokunmatik ekranda hiç görün
    - Kesme işaretleri veride düz (`'`) yazılır; ekranda ve paylaşımda tipografik (`’`) görünür.
    - `id` paylaşım bağlantısında görünür (küçük harf, rakam, tire). Eksik dosya, tekrar eden `id`, Külliyat dışı
      `kitap` ya da listede olmayan konu derlemeyi anlaşılır bir hatayla durdurur. Süre video dosyasından
-     okunur. `kapak` video yüklenirken görünen ilk kare, `onizleme` Kenz kartının ve paylaşılan bağlantının
-     önizleme görselidir.
+     okunur. `kapak` video yüklenirken görünen ilk kare, `onizleme` paylaşılan bağlantının önizleme görselidir;
+     Kenz kartı onun küçüğünü (`<video adı>-kart.webp`, ≈ 20 kB) kullanır, o dosya yoksa önizlemenin kendisini.
 
 3. Videonun okunan metnini `content/oku/metinler.json` dosyasına ekleyin (Kenz araması ve sonuçtaki kesit
    buradan): video kimliğinden satır listesine; her satırın başladığı saniye (`t`, artan sırayla), metni ve Arapça
@@ -338,7 +349,9 @@ npm test             # birim testleri (video ve kitap listesi, paylaşım sayfas
 npm run test:oku     # deneme derlemesi yapıp gerçek tarayıcıda dener: ana ekran, Oku, Neşret, Menba, Ayarlar (hız,
                      # çözünürlük), Kenz ve araması, Güneş, Hakikatin Kaynağı, okuyucu (örnek PDF ve sabit kitap/video
                      # listeleri: scripts/fixtures/; Risale metni değildir), geri dönüşler; gerçek video listesinin
-                     # Oku ve Kenz'de doğru dizildiğini de dener (Playwright + Chromium ve ffmpeg gerekir)
+                     # Oku ve Kenz'de doğru dizildiğini, yeni sürümün gelişini, internetsiz açılışı ve kopan
+                     # bağlantıyı da dener (Playwright + Chromium ve ffmpeg gerekir). Beş bağımsız bölüm, üçü aynı
+                     # anda; tek bölüm: node scripts/oku-test.mjs --bolum oku|kenz|gunes|cihazlar|yayin
 node scripts/cozunurluk.mjs  # videoların 480p ve 360p sürümleri (public/videolar/480, 360; depoya konmaz)
 ```
 
@@ -347,7 +360,11 @@ node scripts/cozunurluk.mjs  # videoların 480p ve 360p sürümleri (public/vide
 `.github/workflows/pages.yml`, `main` dalına her gönderimde siteyi derleyip GitHub Pages'e yayınlar.
 İlk seferde depo ayarlarından **Settings → Pages → Build and deployment → Source: GitHub Actions** seçilmelidir.
 Site göreli yollarla derlendiği için `https://<kullanıcı>.github.io/<depo>/` gibi alt yollarda da çalışır.
-Site PWA'dır: telefonda "Ana ekrana ekle" ile uygulama gibi kurulabilir ve çevrimdışı açılır.
+Site PWA'dır: telefonda "Ana ekrana ekle" ile uygulama gibi kurulabilir. Bir kez açıldıktan sonra internetsiz de
+açılır: ana ekran, Kenz (kartlar ve arama) ve Güneş eksiksizdir; videolar ve kitaplar internet ister.
+Yeni bir sürüm yayınlanınca açılan sayfa eski sürümle gelse de yenisini arkadan indirir ve kendini bir kez yeniler;
+kullanıcı dokunmaya başladıysa uygulama arka plana geçince yeniler (video, kitap, açık bir sayfa ya da yazılmış bir
+arama varken hiç yenilemez; `src/surum.ts`).
 Derlemeden önce `scripts/cozunurluk.mjs` videoların 480p ve 360p sürümlerini üretir (ffmpeg; kodlanan dosyalar
 yalnız kaynak videonun içeriğine göre adlanıp Actions önbelleğinde durur, yalnız yeni ya da değişen video yeniden
 kodlanır, silinen videonunkiler önbellekten çıkar; ffmpeg yalnız kodlanacak sürüm varsa kurulur);

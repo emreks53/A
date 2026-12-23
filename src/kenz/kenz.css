@@ -638,6 +638,24 @@
   }
 }
 
+/* tablet, masaüstü, yatay telefon: kütüphane 600 px'lik sütundur; kitap düğmeleri ve raflar sütunun kenarında
+   kesilmesin (fareyle yana kaydırmak da zor) diye alt satıra geçer: bir satırda dört kart (552 px: 4 x 126 + 3 x 16) */
+@media (min-width: 648px) {
+  .fihrist__liste {
+    flex-wrap: wrap;
+    justify-content: center;
+    overflow: visible;
+  }
+  .bolum__videolar--raf {
+    flex-wrap: wrap;
+    row-gap: 24px;
+    overflow: visible;
+  }
+  .bolum__videolar--raf > li {
+    flex-basis: calc((100% - 48px) / 4);
+  }
+}
+
 /* sondaki im */
 .kenz__son {
   display: flex;

@@ -1,6 +1,6 @@
 // Kenz ekranı: Risale-i Nur'dan videolar, geçtiği kitap ve bölüme göre. Başlığın altında arama çubuğu: soru ya da
 // konu yazılınca kütüphanenin yerinde ilgili videolar listelenir (başlık, önizleme, konular ve videonun metninden
-// soruyla en alakalı kısa kesit; ara.ts). Videoların metinleri ilk aramada ayrı parça olarak yüklenir.
+// soruyla en alakalı kısa kesit; ara.ts). Videoların metinleri ayrı parçadır; Kenz ilk açılınca arkadan yüklenir.
 import { videolar } from 'virtual:oku-videolar';
 import type { Metinler } from '../oku/ortak';
 import { ara } from './ara';
@@ -24,7 +24,7 @@ function el<K extends keyof HTMLElementTagNameMap>(etiket: K, sinif?: string, me
 let metinler: Metinler | null = null;
 let yukleniyor: Promise<Metinler> | null = null;
 
-/** Videoların metinleri (ilk aramada bir kez indirilir; inemezse metinsiz aranır, sonra yeniden denenir) */
+/** Videoların metinleri (bir kez indirilir; inemezse metinsiz aranır, sonra yeniden denenir) */
 function metinleriYukle(): Promise<Metinler> {
   yukleniyor ??= import('virtual:oku-metinler').then(
     (m) => (metinler = m.metinler),
@@ -125,7 +125,12 @@ function aramaKur(kutuphane: HTMLElement): { form: HTMLFormElement; sayi: HTMLEl
   return { form, sayi, sonuclar };
 }
 
-export function kenzBaslat(gorunum: HTMLElement): void {
+export interface Kenz {
+  /** Arama çubuğunda yazı var mı */
+  aramaVar(): boolean;
+}
+
+export function kenzBaslat(gorunum: HTMLElement): Kenz {
   const kaydirma = gorunum.querySelector<HTMLElement>('.kenz')!;
   const bas = document.createElement('header');
   bas.className = 'kenz__bas';
@@ -144,7 +149,7 @@ export function kenzBaslat(gorunum: HTMLElement): void {
   son.className = 'kenz__son';
   son.setAttribute('aria-hidden', 'true');
   son.innerHTML = DUGUM_SVG;
-  // Altta menünün arkası ve yanları, üstte durum çubuğunun altı düz gece rengidir; orada görünmeyen kartlar
+  // Altta menünün arkası ve yanları, üstte durum çubuğunun altı düz zemin rengidir; orada görünmeyen kartlar
   // dokunuş ve fare almasın diye o bantlara saydam kalkanlar konur. Kaydırma alanının içinde yapışkan
   // oldukları için kaydırma oradan da başlar; yer kaplamazlar.
   const kalkan = (yer: string) => {
@@ -167,13 +172,19 @@ export function kenzBaslat(gorunum: HTMLElement): void {
       img.removeAttribute('data-src');
     }
   };
-  if (!gorunum.hidden) onizlemeleriYukle();
+  // Aramanın metinleri de o zaman, kartların ardından (açık kalan uygulamada sonradan yeni sürüm yayınlansa da eldedir)
+  const ilkGorunus = () => {
+    onizlemeleriYukle();
+    window.setTimeout(() => void metinleriYukle(), 1200);
+  };
+  if (!gorunum.hidden) ilkGorunus();
   else {
     const izle = new MutationObserver(() => {
       if (gorunum.hidden) return;
       izle.disconnect();
-      onizlemeleriYukle();
+      ilkGorunus();
     });
     izle.observe(gorunum, { attributes: true, attributeFilter: ['hidden'] });
   }
+  return { aramaVar: () => form.querySelector('input')!.value.trim() !== '' };
 }

@@ -1,7 +1,9 @@
-// Ekranın altından açılan sayfa (Menba).
-// Üstteki tutamak kapatma düğmesidir: dokununca ya da aşağı sürükleyince kapanır (Escape ve perde de kapatır).
-// modal: arkası yarı saydam perdeyle kapanır, odak sayfada kalır.
+// Ekranın altından açılan sayfa (Menba, Ayarlar, Hakikatin Kaynağı; okuyucunun İçindekiler'i ve Sayfa görünümü).
+// Üstteki tutamak kapatma düğmesidir: dokununca ya da aşağı sürükleyince kapanır (Escape, perde ve Android'in geri
+// hareketi de kapatır).
+// modal: arkası yarı saydam perdeyle kapanır; odak ve ekran okuyucu sayfada kalır.
 // modal değil: arkadaki ekran dokunulabilir kalır.
+import { Capacitor } from '@capacitor/core';
 
 export interface AltSayfaSecenek {
   baslik: string;
@@ -23,6 +25,24 @@ export interface AltSayfa {
   kapat(secenek?: KapatSecenek): void;
   guncelle(icerik: Node, baslik?: string): void;
   readonly eleman: HTMLElement;
+}
+
+/** Android Chrome'un geri hareketini açık sayfaya verir: geri, ekrandan çıkmadan yalnız sayfayı kapatır (CloseWatcher;
+    bilmeyen tarayıcıda geri hareketi eskisi gibidir). Telefon uygulamasında geri tuşunu main.ts dinler. */
+interface GeriGozcusu {
+  onclose: (() => void) | null;
+  destroy(): void;
+}
+function geriyiDinle(kapat: () => void): GeriGozcusu | null {
+  const Gozcu = (window as Window & { CloseWatcher?: new () => GeriGozcusu }).CloseWatcher;
+  if (!Gozcu || Capacitor.isNativePlatform()) return null;
+  try {
+    const g = new Gozcu();
+    g.onclose = kapat;
+    return g;
+  } catch {
+    return null;
+  }
 }
 
 let acik: (AltSayfa & { sinif?: string }) | null = null;
@@ -71,8 +91,11 @@ export function altSayfaAc(s: AltSayfaSecenek): AltSayfa {
   // gövde kaydırıldı mı (Menba'da başlık gövdenin üstüne biner; kaydırılınca çekilir: oku.css)
   govde.addEventListener('scroll', () => sayfa.toggleAttribute('data-kaydi', govde.scrollTop > 4), { passive: true });
 
+  // Sayfa açıkken arkadaki ekran ve alt menü dokunuş, odak ve ekran okuyucu almaz (zaten kapalı olana dokunulmaz)
+  const arka = s.modal ? Array.from(kok.children).filter((x): x is HTMLElement => x instanceof HTMLElement && !x.inert) : [];
   if (perde) kok.append(perde);
   kok.append(sayfa);
+  for (const x of arka) x.inert = true;
   requestAnimationFrame(() => {
     perde?.classList.add('acik');
     sayfa.classList.add('acik');
@@ -84,6 +107,8 @@ export function altSayfaAc(s: AltSayfaSecenek): AltSayfa {
     if (kapandi) return;
     kapandi = true;
     document.removeEventListener('keydown', tus, true);
+    gozcu?.destroy();
+    for (const x of arka) x.inert = false;
     sayfa.classList.remove('acik');
     sayfa.setAttribute('aria-hidden', 'true');
     sayfa.inert = true;
@@ -111,7 +136,8 @@ export function altSayfaAc(s: AltSayfaSecenek): AltSayfa {
     };
     if (azalt) kaldir();
     else {
-      sayfa.addEventListener('transitionend', kaldir, { once: true });
+      // (içindeki bir düğmenin geçişi de buraya çıkar; yalnız sayfanın kendi kayışı bitince kalkar)
+      sayfa.addEventListener('transitionend', (e) => e.target === sayfa && kaldir());
       setTimeout(kaldir, 400);
     }
     if (acik === nesne) acik = null;
@@ -145,6 +171,7 @@ export function altSayfaAc(s: AltSayfaSecenek): AltSayfa {
     }
   };
   document.addEventListener('keydown', tus, true);
+  const gozcu = geriyiDinle(() => kapat());
   tutamak.addEventListener('click', (e) => {
     // Sürükleyip bırakmanın ardından gelen tıklama sayılmaz (sürükleme kendisi karar verir);
     // klavyeyle (Enter / boşluk, e.detail 0) her zaman kapatır.

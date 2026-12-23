@@ -175,6 +175,8 @@ export interface Video {
   video: string;
   kapak: string;
   onizleme: string;
+  /** Kenz kartının küçük görseli (396 x 704 WebP; önizlemenin küçüğü): derlemede dosyası bulunursa; yoksa önizleme */
+  kart?: string;
   /** Videonun küçük çözünürlükleri (480p, 360p): derlemede public/videolar/<boy>/ altında bulunanlar
       (scripts/cozunurluk.mjs üretir; yoksa yalnız asıl video, 720p) */
   surumler?: Surum[];
@@ -201,6 +203,11 @@ export interface Surum {
   boy: (typeof KUCUK_COZUNURLUKLER)[number];
   /** public/ altına göre yol: "videolar/480/ihlas.mp4" */
   video: string;
+}
+
+/** Kenz kartının küçük görselinin yolu: "videolar/ihlas.mp4" → "videolar/ihlas-kart.webp" */
+export function kartGorseli(video: string): string {
+  return video.replace(/\.[^./]+$/, '-kart.webp');
 }
 
 /** Küçük sürümün yolu: "videolar/ihlas.mp4", 480 → "videolar/480/ihlas.mp4" */

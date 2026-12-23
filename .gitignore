@@ -8,7 +8,7 @@ test-results/
 playwright-report/
 .vscode/*
 !.vscode/extensions.json
-oku-test-hata.png
+oku-test-hata*.png
 dist-test
 dist-test-gercek
 

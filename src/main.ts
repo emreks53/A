@@ -7,12 +7,14 @@ import { kitaplar } from 'virtual:kitaplar';
 import { kitapAcilisi } from './gunes/acilis';
 import { gunesBaslat } from './gunes/gunes';
 import { okuyucuBaslat, tahminiSayfaKutusu, ZEMIN } from './gunes/okuyucu';
+import { anaGorseliSakla, gorselleriKoru } from './gorseller';
 import { kenzBaslat } from './kenz/kenz';
 import { acikSayfa } from './oku/alt-sayfa';
 import { akisBaslat } from './oku/akis';
 import { sagaKaydirCik } from './oku/kaydir-cik';
 import { tipografik } from './oku/ortak';
 import { paylasimdanVideo, rotaCoz, rotaHash, type Rota, type Sekme } from './rota';
+import { surumIzle } from './surum';
 import { yakinlasmayiKapat } from './yakinlasma';
 
 const app = document.getElementById('app')!;
@@ -77,14 +79,22 @@ function anaEkranaDon(): void {
   else yerineGec('#/');
 }
 
-kenzBaslat(document.getElementById('view-kenz')!);
+gorselleriKoru();
+const kenz = kenzBaslat(document.getElementById('view-kenz')!);
+
+/** Sekmenin (tarayıcı geçmişinin, paylaşım menüsünün) adı: "Kenz · Nur-u Hakikat" */
+function baslikYaz(ad?: string): void {
+  document.title = ad ? `${tipografik(ad)} · Nur-u Hakikat` : 'Nur-u Hakikat';
+}
 
 // Güneş'te açılan kitabın okuyucusu: sayfa değişince adres de değişir (#/gunes/<kitap>/<sayfa>), kayıt eklenmez.
 const okuyucu = okuyucuBaslat(kitapGorunumu, {
   kapat: kitaptanCik,
   adresDegisti(k, basili) {
     const hash = rotaHash({ sekme: 'kitap', kitap: k.kimlik, ...(basili ? { sayfa: basili } : {}) });
-    if (aktif === 'kitap' && location.hash !== hash) history.replaceState(history.state, '', hash);
+    if (aktif !== 'kitap') return;
+    if (location.hash !== hash) history.replaceState(history.state, '', hash);
+    baslikYaz(basili ? `${k.kitap}, ${basili}. sayfa` : k.kitap);
   },
   temaDegisti(renk) {
     if (aktif !== 'kitap') return;
@@ -126,9 +136,10 @@ document.addEventListener('pointerdown', () => delete document.documentElement.d
 
 // Akışta video değişince adres de değişir (#/oku/<id>); geçmişe yeni kayıt eklenmez.
 const akis = akisBaslat(okuGorunumu, {
-  adresDegisti(id) {
-    const hash = `#/oku/${id}`;
+  adresDegisti(v) {
+    const hash = `#/oku/${v.id}`;
     if (location.hash !== hash) history.replaceState(history.state, '', hash);
+    baslikYaz(v.baslik);
   },
   cik: okudanCik,
   ipucuGosterildi: () => kaydir.durt(),
@@ -186,6 +197,8 @@ function show(r: Rota, icerden = false, yerine = false): void {
   if (kitaptanDonus) okuyucu.ayril(sekme === 'oku');
   if (sekme === 'kenz' || sekme === 'gunes') anadanGelindi = onceki === 'ana';
   if (sekme === 'gunes' && aktif !== 'gunes') gunes.yenile();
+  // (açık sayfa kapanınca arkasındaki ekranı ve alt menüyü yeniden dokunulur yapar; menünün yeni hâli bundan sonra)
+  acikSayfa()?.kapat();
   aktif = sekme;
   app.dataset.sekme = sekme;
   // Güneş'te sayfa yakınlaşmaz (iki parmak, çift dokunuş); öbür ekranlarda, okuyucuda da, tarayıcınınki kalır
@@ -204,7 +217,8 @@ function show(r: Rota, icerden = false, yerine = false): void {
     else link.removeAttribute('aria-current');
   }
   for (const view of views) view.hidden = view.dataset.view !== sekme;
-  acikSayfa()?.kapat();
+  // (Oku'da ve okuyucuda ad videoya ve sayfaya göredir: adresDegisti)
+  baslikYaz(sekme === 'kitap' ? acilacakKitap?.kitap : { ana: undefined, oku: 'Oku', kenz: 'Kenz', gunes: 'Güneş' }[sekme]);
   if (sekme === 'oku') akis.goster(r.video);
   else if (sekme === 'kitap' && acilacakKitap) okuyucu.ac(acilacakKitap, r.sayfa);
   else if (okudanDonus) odagiGeriVer(sekme);
@@ -284,11 +298,6 @@ async function setupNative(): Promise<void> {
   await SplashScreen.hide().catch(() => undefined);
 }
 
-async function setupPwa(): Promise<void> {
-  const { registerSW } = await import('virtual:pwa-register');
-  registerSW({ immediate: true });
-}
-
 // iOS'ta ana ekrana eklenmiş uygulama (PWA): durum çubuğu yazısı hep beyazdır (black-translucent); açık zeminli
 // ekranlar onun altına hafif gölge koyar (kenz.css, gunes.css)
 if (!Capacitor.isNativePlatform() && (navigator as Navigator & { standalone?: boolean }).standalone === true) {
@@ -298,5 +307,7 @@ if (!Capacitor.isNativePlatform() && (navigator as Navigator & { standalone?: bo
 if (Capacitor.isNativePlatform()) {
   void setupNative();
 } else if ('serviceWorker' in navigator && import.meta.env.PROD && window.self === window.top) {
-  void setupPwa().catch(() => undefined);
+  anaGorseliSakla();
+  // Yeni sürüm video, kitap, açık sayfa ya da yazılmış aramanın üstüne gelmez
+  void surumIzle(() => aktif === 'oku' || aktif === 'kitap' || acikSayfa() !== null || kenz.aramaVar()).catch(() => undefined);
 }

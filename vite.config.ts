@@ -20,7 +20,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false,
-      includeAssets: ['icons/*', 'og-image.png'],
+      // (kurulum simgelerini ve bağlantı önizleme görselini yalnız işletim sistemi ve mesajlaşma uygulamaları ister)
+      includeManifestIcons: false,
       manifest: {
         name: 'Nur-u Hakikat',
         short_name: 'Nur-u Hakikat',
@@ -40,11 +41,27 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Yeni sürüm iner inmez etkinleşir (yoksa sayfa yenilense de site bütün sekmelerde kapanana kadar eski sürüm
+        // gelirdi); ekrana ne zaman geleceğine src/surum.ts karar verir. İlk ziyarette de sayfayı hemen devralır.
+        skipWaiting: true,
+        clientsClaim: true,
         // Arka plan görsellerinin yalnızca tarayıcının seçtiği sürümü indirilir; onlar çalışma anında önbelleğe alınır.
-        // Videolar (videolar/*.mp4) büyük olduğu için önbelleğe alınmaz, akarak oynar.
+        // Videolar (videolar/*.mp4) büyük olduğu için önbelleğe alınmaz, akarak oynar. Kenz kartlarının küçük
+        // görselleri (videolar/*-kart.webp) baştan iner: Kenz internetsiz de eksiksiz açılır.
         globPatterns: ['**/*.{html,js,css,woff2,svg,ico,png,webp}'],
-        // Kitap PDF'leri ve okuyucunun (pdf.js) dosyaları yalnız bir kitap açılınca indirilir.
-        globIgnores: ['**/bg-*', '**/kitaplar/**', '**/pdfjs/**', '**/assets/pdf-*', '**/assets/pdf.worker*', '**/assets/okuyucu-*'],
+        // Kitap PDF'leri, okuyucunun (pdf.js) dosyaları ve yalnız okuyucunun yazı tipi bir kitap açılınca indirilir.
+        globIgnores: [
+          '**/bg-*',
+          '**/kitaplar/**',
+          '**/pdfjs/**',
+          '**/assets/pdf-*',
+          '**/assets/pdf.worker*',
+          '**/assets/okuyucu-*',
+          '**/assets/tinos-*',
+          '**/icons/icon-*',
+          '**/icons/apple-touch-icon.png',
+          '**/og-image.png',
+        ],
         navigateFallback: 'index.html',
         // Paylaşım sayfaları (v/<id>/) kendi önizleme etiketleriyle açılmalı
         navigateFallbackDenylist: [/\/v\//],
@@ -55,10 +72,20 @@ export default defineConfig({
             options: {
               cacheName: 'nuruhakikat-arka-plan',
               expiration: { maxEntries: 8 },
+              // İnternetsizken telefon yan çevrilirse o oranın görseli inmemiş olabilir: eldeki görsel gösterilir
+              plugins: [
+                {
+                  handlerDidError: async () => {
+                    const onbellek = await caches.open('nuruhakikat-arka-plan');
+                    const [ilk] = await onbellek.keys();
+                    return ilk && onbellek.match(ilk);
+                  },
+                },
+              ],
             },
           },
           {
-            urlPattern: ({ url }) => /\/(?:pdfjs\/|assets\/(?:pdf|okuyucu)[\w.-]*\.m?js$)/.test(url.pathname),
+            urlPattern: ({ url }) => /\/(?:pdfjs\/|assets\/(?:pdf|okuyucu)[\w.-]*\.m?js$|assets\/tinos-)/.test(url.pathname),
             handler: 'CacheFirst',
             options: {
               cacheName: 'nuruhakikat-okuyucu',
@@ -70,7 +97,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'nuruhakikat-kapaklar',
-              expiration: { maxEntries: 60 },
+              expiration: { maxEntries: 120 },
             },
           },
         ],
