@@ -39,6 +39,8 @@ jobs:
           restore-keys: |
             cozunurluk-v1-${{ hashFiles('public/videolar/*.mp4', 'scripts/cozunurluk.mjs') }}
             cozunurluk-v1-
+      # GitHub bir hafta kullanılmayan önbelleği siler: değişmeyen videoların sürümleri yayındaki siteden geri alınır
+      - run: node scripts/cozunurluk.mjs --siteden
       - name: ffmpeg (kodlanacak sürüm varsa)
         id: ffmpeg
         run: |

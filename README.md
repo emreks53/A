@@ -380,7 +380,9 @@ arama yazılmış, aşağı kaydırılmışken hiç yenilemez; `src/surum.ts`).
 Derlemeden önce `scripts/cozunurluk.mjs` videoların 480p ve 360p sürümlerini üretir (ffmpeg; kodlanan dosyalar
 yalnız kaynak videonun içeriğine göre adlanıp Actions önbelleğinde durur, yalnız yeni ya da değişen video yeniden
 kodlanır, silinen videonunkiler önbellekten çıkar; ffmpeg yalnız kodlanacak sürüm varsa kurulur). GitHub bir hafta
-kullanılmayan önbelleği siler: uzun aradan sonraki ilk yayın bütün videoları yeniden kodlar, yaklaşık 16 dakika sürer.
+kullanılmayan önbelleği siler: o zaman değişmeyen videoların sürümleri yayındaki siteden geri alınır (`--siteden`;
+hangi dosyanın hangi videodan kodlandığı sitedeki `videolar/surumler.json`'da yazar). Bir video kodlamak yaklaşık yarım
+dakika sürer; hiçbiri alınamazsa bütün videolar 14 dakikada kodlanır.
 
 Site en çok 1 GB olabilir (26 videoyla ≈ 800 MB; bir video, küçük çözünürlükleriyle ortalama 30 MB): 850 MB'ı
 geçince yayının özetinde kaç video daha sığacağı uyarı olarak yazar, 1 GB'ı aşarsa yayın durur.

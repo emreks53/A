@@ -15,4 +15,5 @@ dist-test-gercek
 # videoların küçük çözünürlükleri (scripts/cozunurluk.mjs; sitenin derlemesinde üretilir)
 public/videolar/480/
 public/videolar/360/
+public/videolar/surumler.json
 .cozunurluk-onbellek/

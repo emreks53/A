@@ -17,3 +17,4 @@ for (const boy of ['480', '360']) {
     console.log(`dist/videolar/${boy} pakete konmadı (uygulama asıl videoları oynatır)`);
   }
 }
+rmSync(resolve('dist/videolar/surumler.json'), { force: true });

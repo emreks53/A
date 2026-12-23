@@ -5,13 +5,18 @@
 // Dosyalar depoya konmaz (.gitignore): sitenin derlemesinde (GitHub Actions, pages.yml) üretilir. Kodlananlar
 // yalnız kaynak videonun içeriğine göre adlandırılan bir önbellekte (.cozunurluk-onbellek; Actions'ta actions/cache)
 // tutulur: değişmeyen video, adı değişse de, yeniden kodlanmaz. Hiçbir videonun kullanmadığı kayıtlar önbellekten
-// çıkar (yalnız hepsi işlenince).
+// çıkar (yalnız hepsi işlenince). GitHub bir hafta kullanılmayan önbelleği siler: o zaman değişmeyen videoların
+// sürümleri yayındaki siteden geri alınır (--siteden). Hangi dosyanın hangi videodan kodlandığı sitedeki
+// videolar/surumler.json'da yazar; dosya özetiyle doğrulanır, alınamayan yeniden kodlanır.
 // Kullanım: node scripts/cozunurluk.mjs [--yalniz ad1,ad2]   (ffmpeg gerekir)
+//           node scripts/cozunurluk.mjs --siteden [adres]    (önbellekte olmayanları yayındaki siteden alır)
 //           node scripts/cozunurluk.mjs --denetle            (kodlanması gereken sürüm sayısını yazar; ffmpeg gerekmez)
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 
 /** boy: kısa kenar (dikey videoda en); crf ve tavan: görüntü kalitesi ve bit hızı sınırı; ses: AAC bit hızı */
 export const SURUMLER = [
@@ -21,10 +26,13 @@ export const SURUMLER = [
 
 const kaynakDizini = resolve('public/videolar');
 const onbellek = resolve('.cozunurluk-onbellek');
+/** Siteyle yayınlanır: { "<ayar>/<kaynak videonun özeti>": ["480/ihlas.mp4", "<dosyanın özeti>"] } */
+const listeYolu = join(kaynakDizini, 'surumler.json');
 
 const yalnizIndex = process.argv.indexOf('--yalniz');
 const yalniz = yalnizIndex > 0 ? new Set(process.argv[yalnizIndex + 1].split(',').filter(Boolean)) : null;
 const denetle = process.argv.includes('--denetle');
+const siteden = process.argv.indexOf('--siteden');
 
 /** Dosyanın içeriğinin SHA-256 özetinin ilk 16 hanesi */
 async function ozet(yol) {
@@ -62,7 +70,50 @@ if (yalniz && videolar.length !== yalniz.size) {
 }
 
 /** Önbellekte her sürümün kendi dizini, kodlama ayarlarıyla adlanır: ayar değişince eski kayıtlar kullanılmaz */
-const ayarDizini = (s) => join(onbellek, `${s.boy}-crf${s.crf}-${s.tavan}k-${s.ses}`);
+const ayarAdi = (s) => `${s.boy}-crf${s.crf}-${s.tavan}k-${s.ses}`;
+const ayarDizini = (s) => join(onbellek, ayarAdi(s));
+
+// Önbellekte olmayanları yayındaki siteden al. Alınamazsa hata sayılmaz: kodlanır.
+if (siteden > 0) {
+  const site = process.argv[siteden + 1] ?? JSON.parse(readFileSync('content/oku/videolar.json', 'utf8')).site;
+  const eksikler = [];
+  for (const dosya of videolar) {
+    const anahtar = await ozet(join(kaynakDizini, dosya));
+    for (const s of SURUMLER) if (!existsSync(join(ayarDizini(s), `${anahtar}.mp4`))) eksikler.push({ s, anahtar });
+  }
+  const iste = async (yol) => {
+    const y = await fetch(new URL(`videolar/${yol}`, site), { signal: AbortSignal.timeout(120_000) });
+    if (!y.ok) throw new Error(`${yol}: HTTP ${y.status}`);
+    return y;
+  };
+  let alinan = 0;
+  try {
+    const liste = eksikler.length ? await (await iste('surumler.json')).json() : {};
+    const birini = async () => {
+      for (let e = eksikler.shift(); e; e = eksikler.shift()) {
+        const [yol, beklenen] = liste[`${ayarAdi(e.s)}/${e.anahtar}`] ?? [];
+        if (!yol) continue;
+        const kayit = join(ayarDizini(e.s), `${e.anahtar}.mp4`);
+        const gecici = `${kayit}.iniyor.mp4`;
+        mkdirSync(ayarDizini(e.s), { recursive: true });
+        try {
+          await pipeline(Readable.fromWeb((await iste(yol)).body), createWriteStream(gecici));
+          if ((await ozet(gecici)) !== beklenen) throw new Error(`${yol}: içeriği listedekiyle aynı değil`);
+          renameSync(gecici, kayit);
+          alinan++;
+        } catch (hata) {
+          rmSync(gecici, { force: true });
+          console.log(`alınamadı, kodlanacak: ${hata.message}`);
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: 6 }, birini));
+  } catch (hata) {
+    console.log(`sitedeki liste okunamadı, kodlanacak: ${hata.message}`);
+  }
+  console.log(`${alinan} sürüm yayındaki siteden alındı`);
+  process.exit(0);
+}
 
 // Yalnız denetim: kaç sürüm kodlanacak (Actions'ta ffmpeg yalnız gerekirse kurulur)
 if (denetle) {
@@ -84,6 +135,7 @@ let kodlanan = 0;
 const bas = Date.now();
 /** Bu çalışmada kullanılan önbellek kayıtları (her sürüm dizininde) */
 const kullanilan = new Set();
+const liste = {};
 for (const dosya of videolar) {
   const kaynak = join(kaynakDizini, dosya);
   const anahtar = await ozet(kaynak);
@@ -103,12 +155,14 @@ for (const dosya of videolar) {
     const hedefDizin = join(kaynakDizini, String(s.boy));
     mkdirSync(hedefDizin, { recursive: true });
     copyFileSync(kayit, join(hedefDizin, dosya));
+    liste[`${ayarAdi(s)}/${anahtar}`] = [`${s.boy}/${dosya}`, await ozet(kayit)];
   }
 }
 
 // Yalnız hepsi işlenince: asıl videosu kalmamış küçük sürümler ve hiçbir videonun kullanmadığı önbellek kayıtları
 // (silinen, değişen ya da yeniden adlandırılan videonunkiler; yarım kalmış kodlamalar) kaldırılır
 if (!yalniz) {
+  writeFileSync(listeYolu, `${JSON.stringify(liste, null, 1)}\n`);
   const adlar = new Set(videolar);
   for (const s of SURUMLER) {
     const dizin = join(kaynakDizini, String(s.boy));
