@@ -25,53 +25,67 @@ def _spiral(E, yon_x, yukari, R0, tur=1.15, n=26):
         out.append((cx + R * math.cos(th), cy + R * math.sin(th) * 1.0))
     return out
 
-def bulut(k, x, y, L, t=16, yon=1, seed=0):
-    """uçları kıvrık, ortasından düğüm kıvrımı çıkan beyaz kurdele; altın kontur. (x,y) orta"""
+def bulut(k, x, y, L, t=16, ayna=False, seed=0):
+    """örnek görseldeki kurdele: soldan sağa yükselen dalga; sol uç aşağı, sağ uç yukarı kıvrılır. ayna=True: yatay aynası
+    (örnekte iki biçim birlikte kullanılır). Altın kontur. (x,y) orta"""
     r = np.random.default_rng(seed)
-    n = 40; body = []
-    ph = r.uniform(-0.3, 0.3)
+    n = 48; body = []
+    ph = r.uniform(-0.035, 0.035); A = t * r.uniform(0.95, 1.25)
     for i in range(n):
         u = i / (n - 1)
-        body.append((x + (u - 0.5) * L, y + math.sin(u * math.pi * 2 + ph) * t * 0.45 * yon))
-    R0 = t * 0.95
-    sag = _spiral(body[-1], +1, yon, R0, tur=0.95)
-    sol = _spiral(body[0], -1, yon, R0 * 0.9, tur=0.95)
-    cl = sol[::-1] + body + sag
+        body.append(((u - 0.5) * L, A * math.cos(2 * math.pi * (u - 0.36 - ph) / 0.70) * math.sin(math.pi * u) ** 0.8))
+    R0 = t * r.uniform(0.88, 1.0)
+    sag = _spiral(body[-1], +1, +1, R0, tur=0.92)
+    sol = _spiral(body[0], -1, -1, R0 * 0.95, tur=0.92)
+    cl = [((-px if ayna else px) + x, py + y) for px, py in sol[::-1] + body + sag]
     m = len(cl); ns = len(sol)
     def wfn(tt):
         idx = tt * (m - 1)
-        out = np.ones_like(tt)
         a = np.clip(idx / ns, 0, 1); b = np.clip((m - 1 - idx) / len(sag), 0, 1)
         out = 0.25 + 0.75 * np.minimum(a, b) ** 0.6
         mid = np.sin(np.pi * np.clip((idx - ns) / n, 0, 1)) ** 2
         return out * (0.85 + 0.25 * mid)
     sp = serit(cl, t, w_fn=wfn)
-    # (orta düğüm kıvrımı yok: harf gibi okunabiliyordu)
+    # (örnekteki küçük orta kıvrım bilerek yok: telefonda harf gibi okunabiliyordu)
     if sp is not None:
         k.beyaz_boya(sp, 'yatay', vurus_w=max(2, t * 0.3))
         k.altin(sp, w=max(0.9, t * 0.075))
 
-def bulut_sprite(L=260, t=16, seed=0, res=2.0, yon=1):
-    k = Katman(L + 4 * t, 6 * t, res=res, seed=seed)
-    bulut(k, (L + 4 * t) / 2, 3.6 * t, L, t=t, yon=yon, seed=seed)
-    return k.bitir(), ((L + 4 * t) / 2, 3.6 * t)
 
 # ---------------------------------------------------------------- selvi
+SELVI_BICIM = ([0, .04, .09, .18, .355, .53, .71, .845, .93, 1.0],          # tepeden tabana
+               [0, .10, .24, .47, .72, .89, .95, .86, .75, .64])             # genişlik (en geniş yere oran)
 def selvi(k, x, by, h, w, seed=0):
+    """örnek görseldeki selvi: sivri uçlu iğ, en geniş yeri alt üçte birde, düz kesilmiş taban, altında kısa kahverengi gövde;
+    ince dik kıl vuruşları ve ince altın kontur"""
     r = np.random.default_rng(seed)
-    pts = []
-    n = 24
+    gh = h * 0.034                                   # gövdenin görünen boyu
+    gw = max(1.6, w * 0.15)
+    gov = yol([(x - gw / 2, by - gh * 1.6), (x + gw / 2, by - gh * 1.6), (x + gw * 0.56, by), (x - gw * 0.56, by)])
+    k.doldur(gov, '#7A5433')
+    k.cizgi(yol([(x - gw * 0.2, by - gh), (x - gw * 0.22, by)], False), (98, 66, 40, 200), w=max(0.5, gw * 0.14))
+    H_ = h - gh; n = 22; sag, sol = [], []
     for i in range(n + 1):
-        u = i / n
-        yy = by - u * h
-        ww = w * (0.5 * (1 - u) ** 0.35 * (0.35 + 0.65 * min(1, u * 6)))
-        pts.append((x + ww + r.normal(0, w * 0.015), yy))
-    pts2 = [(x - (p[0] - x) + r.normal(0, w * 0.015), p[1]) for p in pts[::-1]]
-    path = yumusak_yol(pts + pts2[1:], True, 0.35)
-    k.boya(path, 'selvi', mod='alev', vurus_w=max(2.5, w * 0.11), sapma=0.13, yogunluk=3.0, uzunluk=(2, 4),
-           koyu='selvi_koyu', acik='yaprak', seyrek=0.10)
-    gov = yol([(x - w * 0.05, by), (x + w * 0.05, by), (x + w * 0.04, by - h * 0.03), (x - w * 0.04, by - h * 0.03)])
-    k.doldur(gov, '#6B4A2E')
+        v = i / n; yy = by - gh - (1 - v) * H_
+        ww = 0.5 * w * float(np.interp(v, *SELVI_BICIM))
+        sag.append((x + ww + (r.normal(0, w * 0.012) if 0 < i < n else 0), yy))
+        sol.append((x - ww + (r.normal(0, w * 0.012) if 0 < i < n else 0), yy))
+    path = yumusak_yol(sol[::-1] + sag[1:], True, 0.35)
+    k.boya(path, 'selvi', mod='dikey', vurus_w=max(1.8, w * 0.07), sapma=0.09, yogunluk=2.4, uzunluk=(3, 7),
+           koyu='selvi_koyu', acik='yaprak', seyrek=0.05)
+    # ince dik kıl vuruşları (açık ve koyu yeşil)
+    k.c.save(); k.c.clipPath(path, skia.ClipOp.kIntersect, True)
+    kw = max(0.7, w * 0.020)
+    for _ in range(int(h * w / 95) + 6):
+        v = r.uniform(0.02, 0.99); yy = by - gh - (1 - v) * H_
+        ww = 0.5 * w * float(np.interp(v, *SELVI_BICIM)); xx = x + r.uniform(-0.95, 0.95) * ww
+        Lk = r.uniform(0.10, 0.26) * w + 2; e = r.normal(0, 0.05) * Lk
+        c = ton(C('yaprak'), r.uniform(-0.05, 0.16)) if r.random() < 0.58 else ton(C('selvi_koyu'), r.uniform(-0.12, 0.06))
+        k.c.drawPath(yol([(xx - e / 2, yy - Lk / 2), (xx + e / 2, yy + Lk / 2)], False),
+                     skia.Paint(AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=kw * r.uniform(0.7, 1.3),
+                                StrokeCap=skia.Paint.kRound_Cap, Color=col(c[:3] + (int(r.uniform(90, 175)),))))
+    k.c.restore()
+    k.altin(path, w=max(0.7, w * 0.021))
 
 def selvi_sprite(h=520, w=74, seed=0, res=2.0):
     k = Katman(w * 1.3, h + 10, res=res, seed=seed)

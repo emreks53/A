@@ -166,7 +166,7 @@
   {
    "t": 33.7,
    "tur": "yolculuk",
-   "ack": "kamera yol boyunca Ravza'ya; güller 3 adım",
+   "ack": "kamera yol boyunca Ravza'ya; yolda iki gül açar",
    "ana": true
   },
   {
@@ -242,9 +242,9 @@
    "ana": true
   },
   {
-   "t": 61.0,
+   "t": 61.5,
    "tur": "gul",
-   "ack": "kenar şehirlerde güller",
+   "ack": "güller yakın kıyıya yayılır, 5 adım",
    "ana": true
   },
   {

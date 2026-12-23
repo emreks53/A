@@ -21,32 +21,32 @@ def onbellek(ad, fn):
 def sp_gok(ad, x0, y0, x1, y1, seed=1, res=1.0):
     return onbellek('gok_' + ad, lambda: parca(lambda k: gok(k, x0, y0, x1, y1), x0, y0, x1, y1, res, (0, 0), seed))
 
-def sp_bulut(L, t, seed):
-    return onbellek(f'bulut2_{L}_{t}_{seed}', lambda: parca(lambda k: bulut(k, 0, 0, L, t=t, seed=seed),
-                                                           -L / 2 - 2.6 * t, -3.2 * t, L / 2 + 2.6 * t, 3.2 * t, 1.5, (0, 0), seed))
+def sp_bulut(L, t, seed, ayna=0):
+    return onbellek(f'bulut3_{L}_{t}_{seed}_{int(bool(ayna))}', lambda: parca(lambda k: bulut(k, 0, 0, L, t=t, ayna=bool(ayna), seed=seed),
+                                                                              -L / 2 - 2.6 * t, -3.2 * t, L / 2 + 2.6 * t, 3.2 * t, 1.5, (0, 0), seed))
 
 def sp_selvi(h, w, seed, res=1.5):
-    return onbellek(f'selvi_{h}_{w}_{seed}', lambda: parca(lambda k: selvi(k, 0, 0, h, w, seed=seed),
-                                                           -0.7 * w, -h - 8, 0.7 * w, 4, res, (0, 0), seed))
+    return onbellek(f'selvi2_{h}_{w}_{seed}', lambda: parca(lambda k: selvi(k, 0, 0, h, w, seed=seed),
+                                                            -0.7 * w, -h - 8, 0.7 * w, 4, res, (0, 0), seed))
 
 def sp_hurma(h, seed, res=1.5):
-    return onbellek(f'hurma_{h}_{seed}', lambda: parca(lambda k: hurma(k, 0, 0, h, seed=seed),
-                                                       -0.62 * h, -1.32 * h, 0.62 * h, 4, res, (0, 0), seed))
+    return onbellek(f'hurma2_{h}_{seed}', lambda: parca(lambda k: hurma(k, 0, 0, h, seed=seed),
+                                                        -0.62 * h, -1.48 * h, 0.62 * h, 4, res, (0, 0), seed))
 
 def sp_cicek(tur, s, seed, res=2.0):
-    return onbellek(f'cicek_{tur}_{s}_{seed}', lambda: parca(lambda k: CICEKLER[tur](k, 0, 0, s, seed=seed),
-                                                             -1.7 * s, -3.4 * s, 1.7 * s, 3, res, (0, 0), seed))
+    return onbellek(f'cicek2_{tur}_{s}_{seed}', lambda: parca(lambda k: CICEKLER[tur](k, 0, 0, s, seed=seed),
+                                                              -1.7 * s, -3.85 * s, 1.7 * s, 3, res, (0, 0), seed))      # lale ucu 3.6 s'ye çıkar
 
 def sp_gul_bas(s, seed, res=2.5):
     return onbellek(f'gulbas_{s}_{seed}', lambda: parca(lambda k: gul(k, 0, 0, s, sapli=False, seed=seed),
                                                         -0.85 * s, -1.25 * s, 0.85 * s, 0.4 * s, res, (0, -0.45 * s), seed))
 
 def sp_cit(L, h, seed, res=1.5):
-    return onbellek(f'cit_{L}_{h}_{seed}', lambda: parca(lambda k: cit(k, 0, L, 0, h, seed=seed), -4, -h - 4, L + 4, 2, res, (0, 0), seed))
+    return onbellek(f'cit4_{L}_{h}_{seed}', lambda: parca(lambda k: cit(k, 0, L, 0, h, seed=seed), -14, -h * 1.12 - 6, L + 14, 2, res, (0, 0), seed))
 
 def sp_gul_cali(w, h, seed, n=4, s=16, res=1.5):
-    return onbellek(f'gulcali_{w}_{h}_{seed}_{n}_{s}', lambda: parca(lambda k: gul_cali(k, 0, 0, w, h, seed=seed, gul_n=n, gul_s=s),
-                                                                    -w / 2 - 10, -h - 20, w / 2 + 10, 2, res, (0, 0), seed))
+    return onbellek(f'gulcali3_{w}_{h}_{seed}_{n}_{s}', lambda: parca(lambda k: gul_cali(k, 0, 0, w, h, seed=seed, gul_n=n, gul_s=s),
+                                                                     -w * 0.62 - 12, -h * 1.15 - 20, w * 0.62 + 12, 2, res, (0, 0), seed))
 
 def sp_guvercin():
     g = onbellek('guv_govde', lambda: parca(guvercin_govde, -52, -24, 50, 16, 2.0, (0, 0), 3))
@@ -89,11 +89,11 @@ def bulut_ozellik(liste, seed=0):
     return [(int(r.integers(0, 6)), r.uniform(5, 8), r.random()) for _ in liste]
 
 def bulut_dugumleri(kat, liste, t0, seed=0):
-    """liste: [(x, y, L, t, hiz[, acik])] — acik=0 olan bulut çizilmez"""
+    """liste: [(x, y, L, t, hiz[, acik[, ayna]])] — acik=0 olan bulut çizilmez; ayna=1: kurdelenin yatay aynası"""
     for b, (sd, per, faz) in zip(liste, bulut_ozellik(liste, seed)):
         x, y, L, tt, v = b[:5]
         if len(b) > 5 and not b[5]: continue
-        sp = sp_bulut(L, tt, sd)
+        sp = sp_bulut(L, tt, sd, b[6] if len(b) > 6 else 0)
         kat.ekle(Dugum(sp, x=(lambda x, v: (lambda t: x + BULUT_HIZ * v * (t - t0)))(x, v),
                        y=salin(2.5, per, faz, y)))
 

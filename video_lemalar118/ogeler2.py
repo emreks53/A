@@ -385,8 +385,16 @@ def kasaba(k, x0, x1, by, s=1.0, seed=0, cami=True, cami_x=0.5, tepe_h=40):
     r = np.random.default_rng(seed)
     tepe(k, x0 - 30 * s, x1 + 30 * s, by + tepe_h * 0.6, tepe_h * s, seed=seed)
     # arkada selviler
+    yer = []
     for i in range(int((x1 - x0) / (90 * s))):
         x = x0 + r.uniform(0, x1 - x0)
+        cx = x0 + (x1 - x0) * cami_x
+        if cami and -48 * s < x - cx < 60 * s: x = cx - 54 * s      # caminin kubbesinden ya da minaresinden çıkıyormuş gibi durmasın
+        for _ in range(8):                                          # iki selvi iç içe geçip tek, çift konturlu ağaç gibi okunmasın
+            yk = [q for q in yer if abs(q - x) < 23 * s]
+            if not yk: break
+            x = yk[0] - 25 * s if (cami and x < cx) or x > x1 - 30 * s else yk[0] + 25 * s
+        yer.append(x)
         selvi(k, x, by - 2, r.uniform(90, 130) * s, r.uniform(16, 20) * s, seed=int(r.integers(1e6)))
     xs = np.sort(r.uniform(x0, x1 - 60 * s, int((x1 - x0) / (48 * s))))
     for x in xs:
@@ -426,21 +434,44 @@ def hurma(k, x, by, h, seed=0):
             k.doldur(c, '#C8743A')
 
 def cit(k, x0, x1, by, h, seed=0):
-    p = skia.Path(); p.addRRect(skia.RRect.MakeRectXY(skia.Rect(x0, by - h, x1, by), h * 0.3, h * 0.3))
-    k.boya(p, 'selvi', mod='yatay', vurus_w=max(2, h * 0.06), sapma=0.10, yogunluk=2.6, uzunluk=(1.5, 3), koyu='selvi_koyu', acik='yaprak', seyrek=0.10)
-    k.cizgi(p, ton(C('selvi_koyu'), -0.2)[:3] + (160,), w=1.2)
+    """budanmış çit bloğu: üst kenarı küçük yaprak öbekleriyle hafif dalgalı, köşeleri yumuşak (düz dikdörtgen değil)"""
+    r = np.random.default_rng(seed + 700)
+    L = x1 - x0; ks = h * 0.34
+    pts = [(x0 + 2, by), (x0 + r.uniform(0.5, 3), by - h * 0.34), (x0 + r.uniform(0.5, 3), by - h * 0.64), (x0 + ks * 0.30, by - h * 0.86)]
+    n = max(5, int(round((L - 2 * ks) / (h * 0.25))))
+    for i in range(n + 1):
+        xx = x0 + ks + (L - 2 * ks) * i / n + (r.normal(0, h * 0.03) if 0 < i < n else 0)
+        pts.append((xx, by - h * (0.965 + (0.045 if i % 2 else -0.035) + r.normal(0, 0.016))))
+    pts += [(x1 - ks * 0.30, by - h * 0.86), (x1 - r.uniform(0.5, 3), by - h * 0.64), (x1 - r.uniform(0.5, 3), by - h * 0.34), (x1 - 2, by)]
+    p = yumusak_yol(pts, False, 0.55); p.close()      # taban düz kapanır (kapalı eğri alt köşeleri yana şişiriyordu)
+    k.boya(p, 'selvi', mod='aci', vurus_w=max(2, h * 0.075), sapma=0.11, yogunluk=2.8, uzunluk=(1.3, 2.4), koyu='selvi_koyu', acik='yaprak', seyrek=0.13)
+    # üst kenarda ışık alan yapraklar
+    k.c.save(); k.c.clipPath(p, skia.ClipOp.kIntersect, True)
+    for _ in range(int(L / 5)):
+        xx = x0 + r.uniform(0.02, 0.98) * L; yy = by - h * r.uniform(0.72, 0.97); a = r.uniform(-0.9, 0.9); Ly = h * r.uniform(0.09, 0.15)
+        sp = serit([(xx + math.cos(a) * Ly * (q / 4 - 0.5), yy + math.sin(a) * Ly * (q / 4 - 0.5)) for q in range(5)], h * 0.07, uc=0.4)
+        if sp is not None: k.c.drawPath(sp, skia.Paint(AntiAlias=True, Color=col(ton(C('yaprak'), r.uniform(-0.02, 0.18))[:3] + (int(r.uniform(110, 190)),))))
+    k.c.restore()
+    k.cizgi(p, ton(C('selvi_koyu'), -0.2)[:3] + (130,), w=1.0)
 
 def gul_cali(k, x, by, w, h, seed=0, gul_n=4, gul_s=16):
+    """gül çalısı: yuvarlak küme, kenarı küçük yaprak öbekleriyle hafif dalgalı; güller silüetin içinde, birbirine binmez"""
     r = np.random.default_rng(seed)
-    pts = []
-    for i in range(16):
-        a = math.pi + i / 15 * math.pi
-        rr = 1 + r.normal(0, 0.06)
+    f1, f2 = r.uniform(0, 2 * math.pi, 2)
+    pts = []; n = 27
+    for i in range(n):
+        a = math.pi + i / (n - 1) * math.pi
+        rr = 1 + 0.045 * math.sin(2 * a + f1) + 0.03 * math.sin(5 * a + f2) + (0.022 if i % 2 else -0.022) + r.normal(0, 0.006)
         pts.append((x + math.cos(a) * w / 2 * rr, by + math.sin(a) * h * rr))
-    p = yumusak_yol(pts, True, 0.45)
+    p = yumusak_yol(pts, False, 0.5); p.close()
     k.boya(p, 'yaprak', mod='aci', vurus_w=max(1.6, w * 0.04), sapma=0.12, yogunluk=2.8, uzunluk=(1.2, 2.2), koyu='selvi', acik='#5AA56A', seyrek=0.12)
+    yer = []
     for i in range(gul_n):
-        gx = x + r.uniform(-0.35, 0.35) * w; gy = by - r.uniform(0.35, 0.85) * h
+        for _ in range(60):
+            dx = r.uniform(-0.38, 0.38); tepe = h * math.sqrt(1 - (2 * dx) ** 2)      # o x'te çalının boyu
+            gx = x + dx * w; gy = by - max(gul_s * 0.9, r.uniform(0.34, 0.86) * tepe)
+            if all(math.hypot(gx - q[0], gy - q[1]) > gul_s * 1.45 for q in yer): break
+        yer.append((gx, gy))
         gul(k, gx, gy + gul_s * 0.45, gul_s * r.uniform(0.85, 1.1), sapli=False, seed=int(r.integers(1e6)))
 
 def gol(k, x0, y0, x1, y1, seed=0, renk='su'):

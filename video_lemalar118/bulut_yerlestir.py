@@ -2,7 +2,8 @@
 # Her dünya (aynı bulut listesini kullanan sahneler) için 0.1 sn arayla gök ve bulut katmanları dışındaki her şey
 # (ağaç, kubbe, minare, kapı, figür, zemin) 1/4 ölçekte çizilir; maske ~28 px (tam boy) genişletilir.
 # Bulutlar büyükten küçüğe tek tek yerleştirilir: hiçbir karede engele ya da önceki bir buluta değmeyen adaylar
-# arasından, karede az bulut olan anlarda görünen ve öbür bulutlardan uzak duranı seçilir.
+# arasından, karede az bulut olan anlarda görünen ve öbür bulutlardan uzak duranı seçilir. Her bulut iki biçimde (aslı ve yatay
+# aynası) denenir: en yakın komşusuyla aynı biçimde olan ve bir başkasının tam üstünde/altında asılı duran aday puan kaybeder.
 # kullanım: python3 bulut_yerlestir.py [dünya ...] [--kus N] [--deneme]   (dünyalar: k1 k9 k10 k11 d2 d4 d5 d7 d8)
 # Dünyalar ayrı süreçlerde aynı anda yerleştirilir; --deneme sonucu yalnız yazdırır (bulutlar.json değişmez).
 import sys, json, os, math, numpy as np, skia, cv2
@@ -19,11 +20,14 @@ BGEN = 4             # buluttan buluta pay
 KUS_PAY = 0          # bir kuşun kurdelenin önünden geçebileceği kare sayısı (0.1 sn adım): beyaz üstüne beyaz okunmaz, hiç değmesin
 KUS_GEN = 5          # kuşun çevresindeki pay (maske pikseli; tam boyda ~20 px)
 UST = 36             # insan figürünün üstünde ek boşluk (maske pikseli; tam boyda ~145 px; GEN ile ~170 px)
+KAPI_GEN = {1: 16, 9: 20, 10: 20, 11: 20}      # kapı sahnelerinde mazgal ve kornişe pay (tam boyda ~65–80 px): kurdelenin ucu kapıya kanca gibi takılmasın
+NESNE_UST = 15       # d dünyalarında alemin, minarenin ve ağaç tepesinin üstünde ek boşluk (tam boyda ~60 px; GEN ile ~90 px)
 ADIM = 0.1
 def agirlik(n, tavan):
     """karede zaten n bulut varken bir tane daha görünmesinin değeri (tavan: gök alanına göre en çok bulut)"""
     return [1.0, 1.0, 0.85, 0.7, 0.55][n] if n < tavan else -0.8 * (n - tavan + 1)
 DUNYALAR = {'k1': [1], 'k9': [9], 'k10': [10], 'k11': [11], 'd2': [2], 'd4': [4], 'd5': [5, 6], 'd7': [7], 'd8': [8]}
+TAVAN = {'k10': 1}   # kapının solunda dar bir gök parçası: ikinci kurdele birincinin altında çengel gibi asılı kalıyor
 MW, MH = int(W * SC), int(H * SC)
 
 def _maske(arg):
@@ -47,7 +51,8 @@ def _maske(arg):
             ms.append((a > 40).astype(np.uint8))
         motor.MASKE_FILTRE[:] = [None, 0]
         el = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
-        m = cv2.dilate(ms[0], el(GEN))
+        m = cv2.dilate(ms[0], el(KAPI_GEN.get(i, GEN)))
+        if i in (2, 4, 5, 6, 7, 8): m = cv2.dilate(m, np.ones((NESNE_UST + 1, 1), np.uint8), anchor=(0, 0))      # yukarı doğru (kapı sahnelerinde gök dar, orada yok)
         # insan figürü: kurdele başın üstünde asılı durmasın (gölgelik / bulut motifi gibi okunmasın)
         m |= cv2.dilate(cv2.dilate(ms[1], el(GEN)), np.ones((UST + 1, 1), np.uint8), anchor=(0, 0))
         out.append(np.stack([m, cv2.dilate(ms[2], el(KUS_GEN))]))   # [engel, kuş]
@@ -80,69 +85,77 @@ def yerlestir(ad):
     oz = dunya.bulut_ozellik(liste, seed)
     bilgi, M, K = kareler(DUNYALAR[ad])
     nF = len(bilgi)
-    tavan = int(np.clip(round((1 - M.mean()) / 0.065), 1, 5))   # örnek görselde karede ~5 bulut kurdelesi var
+    tavan = TAVAN.get(ad) or int(np.clip(round((1 - M.mean()) / 0.065), 1, 5))   # örnek görselde karede ~5 bulut kurdelesi var
     gunluk = [f'{ad}: {nF} kare, engel oranı %{M.mean() * 100:.1f}, karede en çok {tavan} bulut']
     dolu = np.zeros_like(M)                          # yerleşmiş bulutlar (genişletilmiş)
     say = np.zeros(nF)                               # karede görünen bulut sayısı
     merkezler = [[] for _ in range(nF)]
-    xs = np.arange(-1700, 2900, 10.0); ys = np.arange(170, 660, 10.0)
+    xs = np.arange(-1700, 2900, 10.0); ys = np.arange(120, 660, 10.0)
     sira = sorted(range(len(liste)), key=lambda j: -liste[j][2] * liste[j][3])
     sonuc = [None] * len(liste)
     for j in sira:
         x0, y0, L, tt, v = liste[j]
-        sp = dunya.sp_bulut(L, tt, oz[j][0])
-        bw, bh = sp.arr.shape[1] / sp.res, sp.arr.shape[0] / sp.res
-        lx = sp.ox - sp.pivot[0]; ly = sp.oy - sp.pivot[1]
-        cak = np.zeros((len(ys), len(xs))); kus = np.zeros((len(ys), len(xs))); gor = np.zeros((len(ys), len(xs))); puan = np.zeros((len(ys), len(xs)))
-        sab = {}
-        for f, (i, t, t0, (s, ox, oy)) in enumerate(bilgi):
-            ks = round(s, 2)
-            if ks not in sab: sab[ks] = sablon(sp, ks)
-            tp = sab[ks]; th, tw = tp.shape
-            P = max(th, tw) + 2
-            eng = np.pad(np.maximum(M[f], dolu[f]).astype(np.float32), P)
-            kor = cv2.matchTemplate(eng, tp, cv2.TM_CCORR)
-            X = xs + dunya.BULUT_HIZ * v * (t - t0) + lx
-            sx = (W / 2 + s * (X - W / 2) + ox) * SC
-            sy = (H / 2 + s * (ys + ly - H / 2) + oy) * SC
-            ix = np.round(sx).astype(int) + P; iy = np.round(sy).astype(int) + P
-            okx = (ix >= 0) & (ix < kor.shape[1]); oky = (iy >= 0) & (iy < kor.shape[0])
-            ixc = np.clip(ix, 0, kor.shape[1] - 1); iyc = np.clip(iy, 0, kor.shape[0] - 1)
-            k = kor[iyc[:, None], ixc[None, :]] * (oky[:, None] & okx[None, :])
-            cak += k
-            if K[f].any():                   # kuş kurdelenin önünden en çok KUS_PAY kare geçebilir
-                kk = cv2.matchTemplate(np.pad(K[f].astype(np.float32), P), tp, cv2.TM_CCORR)
-                kus += (kk[iyc[:, None], ixc[None, :]] * (oky[:, None] & okx[None, :])) > 0.5
-            # görünürlük: kurdelenin en az %60'ı karede
-            vx = (np.minimum(sx + tw, MW) - np.maximum(sx, 0)) / tw > 0.6
-            vy = (sy >= 0) & (sy + th <= MH)
-            g = vy[:, None] & vx[None, :]
-            gor += g
-            # öbür bulutlara uzaklık (tam boy px)
-            cxs = (sx + tw / 2) / SC; cys = (sy + th / 2) / SC
-            if merkezler[f]:
-                d = np.full((len(ys), len(xs)), 1e9); sira_ = np.zeros((len(ys), len(xs)), bool)
-                for (mx, my) in merkezler[f]:
-                    dx = np.abs(cxs[None, :] - mx); dy = np.abs(cys[:, None] - my)
-                    d = np.minimum(d, np.hypot(dx, dy * 1.2))
-                    sira_ |= (dy < 70) & (dx < 1100)         # aynı hizada yan yana dizilmesin
-                    sira_ |= (dy < 130) & (dx < 170)         # hemen üst üste istiflenmesin
-                yay = np.where(sira_, -1.0, np.clip(d / 420, 0, 1))
-            else:
-                yay = 1.0
-            ag = agirlik(int(say[f]), tavan)
-            puan += g * (ag * (0.3 + 0.7 * yay) if ag > 0 else ag)
-            # kenarda yarım kalan kurdele (yalnız kıvrımı görünen) hafif cezalı
-            kism = (np.minimum(sx + tw, MW) - np.maximum(sx, 0)) / tw
-            puan -= 0.3 * (vy[:, None] & ((kism > 0.02) & (kism <= 0.6))[None, :])
-        gecerli = (cak < 0.5) & (kus <= KUS_PAY) & (gor > 0) & (puan > 0.05 * nF)
-        if not gecerli.any():
+        eniyi = None
+        for ayna in (0, 1):
+            sp = dunya.sp_bulut(L, tt, oz[j][0], ayna)
+            bw = sp.arr.shape[1] / sp.res
+            lx = sp.ox - sp.pivot[0]; ly = sp.oy - sp.pivot[1]
+            cak = np.zeros((len(ys), len(xs))); kus = np.zeros((len(ys), len(xs))); gor = np.zeros((len(ys), len(xs))); puan = np.zeros((len(ys), len(xs)))
+            sab = {}
+            for f, (i, t, t0, (s, ox, oy)) in enumerate(bilgi):
+                ks = round(s, 2)
+                if ks not in sab: sab[ks] = sablon(sp, ks)
+                tp = sab[ks]; th, tw = tp.shape
+                P = max(th, tw) + 2
+                eng = np.pad(np.maximum(M[f], dolu[f]).astype(np.float32), P)
+                kor = cv2.matchTemplate(eng, tp, cv2.TM_CCORR)
+                X = xs + dunya.BULUT_HIZ * v * (t - t0) + lx
+                sx = (W / 2 + s * (X - W / 2) + ox) * SC
+                sy = (H / 2 + s * (ys + ly - H / 2) + oy) * SC
+                ix = np.round(sx).astype(int) + P; iy = np.round(sy).astype(int) + P
+                okx = (ix >= 0) & (ix < kor.shape[1]); oky = (iy >= 0) & (iy < kor.shape[0])
+                ixc = np.clip(ix, 0, kor.shape[1] - 1); iyc = np.clip(iy, 0, kor.shape[0] - 1)
+                k = kor[iyc[:, None], ixc[None, :]] * (oky[:, None] & okx[None, :])
+                cak += k
+                if K[f].any():                   # kuş kurdelenin önünden en çok KUS_PAY kare geçebilir
+                    kk = cv2.matchTemplate(np.pad(K[f].astype(np.float32), P), tp, cv2.TM_CCORR)
+                    kus += (kk[iyc[:, None], ixc[None, :]] * (oky[:, None] & okx[None, :])) > 0.5
+                # görünürlük: kurdelenin en az %60'ı karede
+                kism = (np.minimum(sx + tw, MW) - np.maximum(sx, 0)) / tw
+                vx = kism > 0.6
+                vy = (sy >= 0) & (sy + th <= MH)
+                g = vy[:, None] & vx[None, :]
+                gor += g
+                # öbür bulutlara uzaklık (tam boy px)
+                cxs = (sx + tw / 2) / SC; cys = (sy + th / 2) / SC
+                if merkezler[f]:
+                    d = np.full((len(ys), len(xs)), 1e9); sira_ = np.zeros((len(ys), len(xs)), bool)
+                    ust_ = np.zeros((len(ys), len(xs)), bool); bicim = np.zeros((len(ys), len(xs)), bool)
+                    for (mx, my, mw, ma) in merkezler[f]:
+                        dx = np.abs(cxs[None, :] - mx); dy = np.abs(cys[:, None] - my)
+                        dd = np.hypot(dx, dy * 1.2)
+                        bicim = np.where(dd < d, ma == ayna, bicim); d = np.minimum(d, dd)
+                        sira_ |= ((dy < 70) & (dx < 640)) | ((dy < 40) & (dx < 1100))      # aynı hizada yan yana dizilmesin
+                        # tam üst üste asılı durmasın: merkezler en az yarım kurdele boyu kaymış olsun
+                        ust_ |= (dy < 360) & (dx < 0.5 * max(bw * s, mw))
+                    yay = np.where(sira_, -1.0, np.clip(d / 420, 0, 1)) * np.where(bicim, 0.75, 1.0)
+                else:
+                    yay = 1.0; ust_ = np.zeros((len(ys), len(xs)), bool)
+                ag = agirlik(int(say[f]), tavan)
+                puan += g * np.where(ust_, -0.8, (ag * (0.3 + 0.7 * yay) if ag > 0 else ag))
+                # kenarda yarım kalan kurdele (yalnız kıvrımı görünen) hafif cezalı
+                puan -= 0.45 * (vy[:, None] & ((kism > 0.02) & (kism <= 0.6))[None, :])
+            gecerli = (cak < 0.5) & (kus <= KUS_PAY) & (gor > 0) & (puan > 0.05 * nF)
+            if not gecerli.any(): continue
+            p = np.where(gecerli, puan * (1 - 0.15 * (ys < 215))[:, None], -1)
+            iy, ix = np.unravel_index(np.argmax(p), p.shape)
+            if eniyi is None or p[iy, ix] > eniyi[0] + 1e-6:
+                eniyi = (float(p[iy, ix]), float(xs[ix]), float(ys[iy]), ayna, sab, lx, ly, gor[iy, ix], bw)
+        if eniyi is None:
             gunluk.append(f'  bulut {j} (L={L}) yer bulunamadı → kapalı')
             sonuc[j] = [x0, y0, L, tt, v, 0]; continue
-        p = np.where(gecerli, puan * (1 - 0.15 * (ys < 215))[:, None], -1)
-        iy, ix = np.unravel_index(np.argmax(p), p.shape)
-        x, y = float(xs[ix]), float(ys[iy])
-        sonuc[j] = [x, y, L, tt, v]
+        _, x, y, ayna, sab, lx, ly, g_, bw = eniyi
+        sonuc[j] = [x, y, L, tt, v, 1, ayna]
         # yerleşen bulutu kareye işle
         for f, (i, t, t0, (s, ox, oy)) in enumerate(bilgi):
             tp = sab[round(s, 2)]; th, tw = tp.shape
@@ -154,10 +167,10 @@ def yerlestir(ad):
             m[y0_:y1_, x0_:x1_] = tp[y0_ - py:y1_ - py, x0_ - px:x1_ - px] > 0
             m = cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * BGEN + 1, 2 * BGEN + 1)))
             dolu[f] |= m
-            vx = (min(px + tw, MW) - max(px, 0)) / tw > 0.6
-            if vx and py >= 0 and py + th <= MH:
-                say[f] += 1; merkezler[f].append(((px + tw / 2) / SC, (py + th / 2) / SC))
-        gunluk.append(f'  bulut {j} (L={L}, v={v}): ({x0},{y0}) → ({x:.0f},{y:.0f})  görünür %{gor[iy, ix] / nF * 100:.0f}')
+            kism = (min(px + tw, MW) - max(px, 0)) / tw
+            if kism > 0.6 and py >= 0 and py + th <= MH: say[f] += 1
+            if kism > 0.15: merkezler[f].append(((px + tw / 2) / SC, (py + th / 2) / SC, bw * s, ayna))      # yarım görünen de hizaya katılır
+        gunluk.append(f'  bulut {j} (L={L}, v={v}): ({x0},{y0}) → ({x:.0f},{y:.0f}){" ayna" if ayna else ""}  görünür %{g_ / nF * 100:.0f}')
     gunluk.append(f'  karede bulut: ort {say.mean():.2f}, en az {int(say.min())}, hiç bulutsuz kare %{(say == 0).mean() * 100:.0f}')
     print('\n'.join(gunluk), flush=True)
     return sonuc

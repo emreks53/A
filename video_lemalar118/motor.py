@@ -60,6 +60,19 @@ def yolculuk_u(t, t0, t1, ta=None, td=None):
         d = ta / 2 + tc + (q / 2 + td / (2 * math.pi) * math.sin(math.pi * q / td)) if td > 0 else ta / 2 + tc
     return d / A
 
+def yumusak_dur(s, T, td):
+    """birim hızla ilerleyip T'den sonra td sn'de yumuşakça duran hareketin aldığı yol (toplam T + td/2).
+    min(s, T) yerine kullanılır: hız bir karede kesilmez"""
+    if s <= T: return s
+    q = klamp((s - T) / td)
+    return T + td * (q / 2 + math.sin(math.pi * q) / (2 * math.pi))
+
+def yumusak_kalk(s, td):
+    """s=0'da duran, td sn'de yumuşakça birim hıza çıkan hareketin aldığı yol (sonrası s - td/2). max(0, s) yerine kullanılır"""
+    if s <= 0: return 0.0
+    q = klamp(s / td)
+    return td * (q / 2 - math.sin(math.pi * q) / (2 * math.pi)) + max(0.0, s - td)
+
 def pop(t, t0, dur=0.15, tasma=0.12):
     """küçük öğe belirişi: 0→1 ölçek, hafif taşma ve oturma (dur içinde taşma tepesi, sonra 0.12 sn oturma)"""
     if t <= t0: return 0.0

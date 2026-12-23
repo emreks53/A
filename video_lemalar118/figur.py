@@ -73,8 +73,10 @@ def govde(k, renk='civit', kusak='kusak', basrenk=None):
     # beyaz entari (ön açıklıkta)
     en = yumusak_yol([(29, -234), (37, -234), (52, -16), (41, -12), (31, -120)], True, 0.3)
     k.boya(p, renk, mod='dikey', vurus_w=3.2, sapma=0.06, yogunluk=2.0, uzunluk=(4, 10), isik=(-50, 50))
+    k.c.save(); k.c.clipPath(p, skia.ClipOp.kIntersect, True)      # şerit etek çizgisinde biter, altından diş gibi sarkmaz
     k.beyaz_boya(en, yon='dikey', vurus_w=2.2)
     k.cizgi(en, ton(C('entari'), -0.25)[:3] + (180,), w=0.9)
+    k.c.restore()
     # dökümlü kıvrımlar
     for a, b, c_ in [((-22, -226), (-27, -120), (-34, -18)), ((-2, -226), (-3, -120), (-6, -14)), ((16, -226), (20, -120), (26, -14))]:
         q = skia.Path(); q.moveTo(*a); q.quadTo(*b, *c_)
@@ -280,8 +282,8 @@ class Figur:
         g.ekle(Dugum(ciz=bacak(0.0, ton(C(self.renk), -0.32)[:3])))
         g.ekle(Dugum(self.kol_arka, x=-8, y=lambda t: -318 + govde_y(t), rot=lambda t: kol_rot(t, 1)))
         g.ekle(Dugum(self.ayak_arka, x=lambda t: ayak_ofs(t, 0.5)[0], y=lambda t: ayak_ofs(t, 0.5)[1]))
+        g.ekle(Dugum(self.ayak, x=lambda t: ayak_ofs(t, 0.0)[0], y=lambda t: ayak_ofs(t, 0.0)[1]))      # iki ayakkabı da eteğin altında: kalkan ayak cübbenin üstüne binmez
         g.ekle(Dugum(self.govde, x=0, y=govde_y))
-        g.ekle(Dugum(self.ayak, x=lambda t: ayak_ofs(t, 0.0)[0], y=lambda t: ayak_ofs(t, 0.0)[1]))
         if kol_ac is None:
             g.ekle(Dugum(self.kol, x=6, y=lambda t: -318 + govde_y(t), rot=lambda t: kol_rot(t, -1)))
         else:
@@ -295,8 +297,8 @@ class Figur:
         nef = lambda t: 1 + 0.006 * math.sin(2 * math.pi * (t / 3.6 + nefes_faz))
         g.ekle(Dugum(self.kol_arka, x=-8, y=-318, rot=4))
         g.ekle(Dugum(self.ayak_arka, x=-7, y=0))
-        g.ekle(Dugum(self.govde, sy=nef))
         g.ekle(Dugum(self.ayak, x=9, y=0))
+        g.ekle(Dugum(self.govde, sy=nef))
         kol = Dugum(self.kol_bukuk, x=6, y=lambda t: -318 * nef(t))
         ax, ay = TESBIH_BUKUK
         kol.ekle(Dugum(x=ax - 6, y=ay + 318, ciz=lambda cv, t, a: tesbih_ciz(cv, t, a, 0, 0, boy=50, cek=cek,

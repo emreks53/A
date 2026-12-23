@@ -69,10 +69,10 @@ def hurmalar(sh):
     def gez(D, d):
         for c in d.cocuklar:
             if c.sp is not None and c.sp.arr is not None:
-                # hurma sprite kutusu: x ±0.62h, y -1.32h..4  → h kutudan
+                # hurma sprite kutusu: x ±0.62h, y -1.48h..4  → h kutudan
                 w = c.sp.arr.shape[1] / c.sp.res; hh = c.sp.arr.shape[0] / c.sp.res
                 h = w / 1.24
-                if abs((hh - 4) / 1.32 - h) < 2 and c.sp.ox < 0:
+                if abs((hh - 4) / 1.48 - h) < 2 and c.sp.ox < 0:
                     out.append((D, c, h))
             gez(D, c)
     for D, kat in sh.katmanlar:
