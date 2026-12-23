@@ -205,7 +205,7 @@ class BasIzi:
         if not self.kok or not self.o: return 0.0
         X, Y, g, h = self.govde(D, x, y, B); q = 0.0
         for X2, Y2, g2, h2 in self.o:
-            u = np.hypot(np.abs(X - X2) / ((g + g2) / 2), 1.6 * np.abs(Y - Y2) / np.maximum(h, h2)); q += float((np.clip(self.kok - u, 0, None) * np.minimum(g, g2) * ((X > -30) & (X < W + 30) & (Y < H + 60))).sum())
+            u = np.hypot(np.abs(X - X2) / ((g + g2) / 2), 1.25 * np.abs(Y - Y2) / np.maximum(h, h2)); q += float((np.clip(self.kok - u, 0, None) * np.minimum(g, g2) * ((X > -30) & (X < W + 30) & (Y < H + 60))).sum())
         return q
     def ekle(self, D, tur, x, y, B):
         a = self.iz(D, x, y, B); q = self.k.get(self.AILE[tur]); self.k[self.AILE[tur]] = a if q is None else tuple(np.vstack(e) for e in zip(q, a))
@@ -230,7 +230,7 @@ def cayir(sh, tref, satirlar, seed, turler=('lale', 'beyaz_gul', 'karanfil'), ag
     Öbekler sıranın altına üstüne kayar (oynak), derinlikleri de onunla değişir: sıra gibi okunmaz. Aralarında tek çiçekler ve ot kümeleri.
     tas: kenar taşının y'si (D=1000); hiçbir çiçek sahnenin hiçbir anında taşa basmaz, dibi en az 16 px önünde kalır.
     acilan(ekran_x) → an: 'gul' öbekleri o anda dipten yükselip açılır (yoksa baştan açıktır).
-    kok: iki öbeğin dipleri arasındaki en küçük uzaklık (yarı genişlik cinsinden); 0: bakılmaz."""
+    kok: iki öbeğin dipleri arasındaki en küçük uzaklık (yarı genişlik ve boy cinsinden): öbekler yan yana ya da tam arka arkaya kaynaşmaz; 0: bakılmaz."""
     r = np.random.default_rng(seed); once = []; ag = np.array(agirlik or [1] * len(turler), float); hepsi = []
     for j, (ey, D, s, a) in enumerate(satirlar):
         m = sh.matris(D, tref)[0]

@@ -89,9 +89,9 @@ def tac_kapi(k, cx, G, seed=0):
         altin_dal(k, [(X(100), iy0 + 29), (X(76), iy0 + 22), (X(50), iy0 + 30), (X(30), iy0 + 24), (X(12), iy0 + 30)], w=1.3, adim=13, yl=8, yw=3.4, ters=-sg)
         penc(k, X(118), iy0 + 58, 13, n=6)
     nis = sivri_kemer(cx, G, 300, 520, 0.66)
-    k.guas(nis, 'lapis', 'dikey', w=8, isik=(cx - 150, cx + 150), koyu='#2C4F8C', acik='gok_koyu')
+    k.guas(nis, '#3F72BD', 'dikey', w=8, isik=(cx - 150, cx + 150), koyu='#33609F', acik='#6FA3DC')
     ic_golge(k, nis, -11, 15, 9.0, (10, 24, 62, 138))                                                                 # derin niş: gölge sağ üst kenardan içeri düşer
-    k.altin(nis, w=2.0); k.altin(sivri_kemer(cx, G, 316, 536, 0.66), w=1.0)
+    k.altin(nis, w=2.0); k.altin(sivri_kemer(cx, G, 316, 536, 0.66), w=1.0); k.altin(sivri_kemer(cx, G, 287, 505, 0.66), w=1.3)      # içteki cetvel nişin kenarına yakın: kapıda duran adamın sarığının tepesine inmez
     for sg in (-1, 1):                               # mavi kemerde iki yandan tepedeki pençe yükselen dallar
         X = lambda v: cx + sg * v
         altin_dal(k, [(X(133), G - 344), (X(121), G - 362), (X(112), G - 384), (X(94), G - 396), (X(80), G - 418), (X(60), G - 428), (X(44), G - 446), (X(26), G - 440), (X(22), G - 428)],
@@ -100,7 +100,7 @@ def tac_kapi(k, cx, G, seed=0):
     penc(k, cx, G - 458, 14, n=6)
     # kapı çerçevesi (açıklık etrafı)
     ac = kapi_acikligi(cx, G)
-    k.altin(sivri_kemer(cx, G, KAPI_W + 14, KAPI_H + 10, 0.7), w=2.4)
+    k.altin(sivri_kemer(cx, G, KAPI_W + 3.6, KAPI_H + 3, 0.7), w=2.0)
     k.doldur(ac, '#1E2A1E')   # açıklık (kanatlar örter)
     # basamak / eşik
     k.doldur(yol([(cx - 170, G - 10), (cx + 170, G - 10), (cx + 176, G), (cx - 176, G)]), 'tas')

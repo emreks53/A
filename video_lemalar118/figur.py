@@ -88,7 +88,7 @@ def _kivrim(k, govde_yolu, renk, liste, w=7.0):
         pts = [((1 - u) ** 2 * a[0] + 2 * u * (1 - u) * b[0] + u * u * c_[0], (1 - u) ** 2 * a[1] + 2 * u * (1 - u) * b[1] + u * u * c_[1]) for u in np.linspace(0, 1, 14)]
         g = serit(pts, w, w_fn=lambda t: 0.10 + 0.90 * t ** 1.1)
         k.c.drawPath(g, skia.Paint(AntiAlias=True, Color=skia.Color(*koyu[:3], 92)))
-        k.cizgi(yol([(x + w * 0.32 * (i / 13), y) for i, (x, y) in enumerate(pts)], False), acik[:3] + (80,), w=1.0)
+        k.cizgi(yol([(x + ISIK_YON[0] * w * 0.32 * (i / 13), y) for i, (x, y) in enumerate(pts)], False), acik[:3] + (80,), w=1.0)
         k.cizgi(yol(pts, False), koyu[:3] + (120,), w=1.0)
     k.c.restore()
 
@@ -197,9 +197,13 @@ def govde_diz(k, renk='civit', kusak='kusak', basrenk=None):
     k.guas(p, renk, 'dikey', w=5.5, sapma=0.035, boy=(5, 13), alfa=(0.35, 0.7))
     # ışık sağ üstten: sırt gölgede; aydınlık, uyluğun üst kenarından aşağıya doğru kumaşta yumuşakça erir (dik kenarlı leke olmaz)
     kg = ton(C(renk), -0.42)[:3]; ka = tuple(min(255, int(v * 1.34 + 12)) for v in C(renk)[:3])      # açık ton: aynı renk, daha aydınlık (kireçlenmez)
-    k.golgele(p, (-56, 0), (34, 0), [kg + (96,), kg + (46,), kg + (0,)], [0, 0.45, 1])
     kes = lambda ya, yb: skia.Op(p, yol([(-80, ya), (130, ya), (130, yb), (-80, yb)]), skia.PathOp.kIntersect_PathOp); kucak, gogus = kes(-110, 10), kes(-220, -130)      # kuşağın altı ve üstü
-    k.golgele(kucak, (74, -66), (34, 4), [ka + (128,), ka + (84,), ka + (28,), ka + (0,)], [0, 0.34, 0.72, 1]); k.golgele(gogus, (38, 0), (2, 0), [ka + (110,), ka + (0,)])
+    if ISIK_YON[0] > 0:
+        k.golgele(p, (-56, 0), (34, 0), [kg + (96,), kg + (46,), kg + (0,)], [0, 0.45, 1])
+        k.golgele(kucak, (74, -66), (34, 4), [ka + (128,), ka + (84,), ka + (28,), ka + (0,)], [0, 0.34, 0.72, 1]); k.golgele(gogus, (38, 0), (2, 0), [ka + (110,), ka + (0,)])
+    else:                                            # sırtı ışığa dönük: sırt ve omuz aydınlık, göğüs ile dizin önü gölgede; uyluğun üstü hafifçe ışık alır
+        k.golgele(kucak, (112, 0), (22, 0), [kg + (104,), kg + (58,), kg + (0,)], [0, 0.5, 1]); k.golgele(gogus, (38, 0), (-12, 0), [kg + (88,), kg + (0,)])
+        k.golgele(p, (-56, 0), (2, 0), [ka + (96,), ka + (112,), ka + (0,)], [0, 0.35, 1]); k.golgele(kucak, (60, -72), (44, -30), [ka + (70,), ka + (0,)])
     _kivrim(k, p, renk, [((-24, -106), (-30, -60), (-42, 0)), ((-2, -104), (12, -46), (22, 0)), ((18, -92), (46, -48), (72, 0))])
     # beyaz entari: kuşağın altından, cübbenin ön kenarı boyunca dize ve eteğe dek iner (ayakta pozdaki şeridin eşi; kucakta küt kesilmez).
     # dış kenarı cübbenin kenarından taşar, kırpma onu tam kenara oturtur.
@@ -352,7 +356,9 @@ def goz_kapagi(cv, a, c, dy=0.0, ten='ten'):
 # ---------------------------------------------------------------- figür kurucu
 class Figur:
     """Bir kez çizilen parçalar; renk varyasyonu (kalabalık için) ayrı nesneyle."""
-    def __init__(self, renk='civit', kusak='kusak', ten='ten', sakal='sakal', seed=1, res=RES, diz=True, ayakta=True):
+    def __init__(self, renk='civit', kusak='kusak', ten='ten', sakal='sakal', seed=1, res=RES, diz=True, ayakta=True, sola=False):
+        """sola: hep aynalanarak (sola bakarken) kullanılacak figür; ışığı ters çizilir ki aynalanınca o da sağ üstten gelsin"""
+        ISIK_YON[0] = -1 if sola else 1
         br = dict(ten=ten, sakal=sakal)
         kol_renk = ton(C(renk), 0.06)
         arka_renk = ton(C(renk), -0.22)
@@ -367,6 +373,7 @@ class Figur:
         if diz:
             self.diz = parca(lambda k: govde_diz(k, renk, kusak, br), -72, -306, 114, 2, res, (0, 0), seed + 6)
             self.kol_diz = parca(lambda k: kol_diz(k, kol_renk, ten), -16, -218, 76, -104, res, (8, -196), seed + 7)
+        ISIK_YON[0] = 1
 
     # --- yürüyüş: konum fonksiyonu x(t) (yerel px), hız ile adım
     def yuruyen(self, xfn, y=0.0, sc=1.0, flip=False, adim=262.0, vmax=150.0, t0=0.0, t_dur=None, kirp_anlar=()):

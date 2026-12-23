@@ -86,8 +86,10 @@ def serit(pts, w0, uc=0.15, w_fn=None):
 
 KUT_UC = lambda t: np.clip(np.minimum(t, 1 - t) / 0.11, 0.0, 1.0) ** 0.6 + 0.02      # küt, yuvarlak uçlu vuruş kalınlığı
 
+ISIK_YON = [1]      # 1: ışık sağ üstten. -1: aynalanarak kullanılacak çizimlerde sol üstten (aynalanınca o da sağ üstten gelir)
 def isik_tonu(u, kars=0.46):
     """silindir/kubbe ışığı, u=-1..1 (sol..sağ): solda koyu, sağ omuzda en açık, kenarda yine hafif koyu"""
+    u *= ISIK_YON[0]
     return -0.60 * kars + kars * float(np.interp(u, [-1, -0.55, 0.0, 0.42, 0.78, 1], [0.0, 0.30, 0.62, 1.0, 0.80, 0.52]))
 
 # ---------------------------------------------------------------- katman (tuval)
@@ -153,6 +155,7 @@ class Katman:
             f = r.normal(0, sapma)
             if isik is not None:
                 u = np.clip((cx - isik[0]) / max(1, isik[1] - isik[0]), 0, 1)
+                if ISIK_YON[0] < 0: u = 1 - u
                 f += -0.20 + 0.36 * u ** 0.8
             c2 = ton(base, f)
             if koyu is not None and r.random() < seyrek: c2 = ton(C(koyu), r.normal(0, 0.05))
@@ -185,6 +188,7 @@ class Katman:
             sp = serit(pts, w * r.uniform(0.7, 1.3), w_fn=KUT_UC)
             if sp is not None: self.c.drawPath(sp, skia.Paint(AntiAlias=True, Color=col(c + (int(255 * guc * r.uniform(0.25, 0.55)),))))
         if golge is not None:
+            golge = golge[::ISIK_YON[0]]
             sh = skia.GradientShader.MakeLinear([skia.Point(golge[0], 0), skia.Point(golge[1], 0)],
                 [col((120, 124, 140, 62)), col((120, 124, 140, 14)), col((255, 255, 255, 0)), col((120, 124, 140, 26))], [0, 0.35, 0.72, 1])
             self.c.drawPath(path, skia.Paint(AntiAlias=True, Shader=sh))

@@ -31,7 +31,13 @@ def kilit_aynasi():
     p.cubicTo(-3.5, -39, -8, -36.5, -13, -34.5); p.cubicTo(-18.5, -32.3, -21, -28.5, -21, -23); p.lineTo(-21, 22)
     p.cubicTo(-21, 27.5, -18.5, 31.3, -13, 33.5); p.cubicTo(-8, 35.5, -3.5, 38, 0, 45)
     p.cubicTo(3.5, 38, 8, 35.5, 13, 33.5); p.cubicTo(18.5, 31.3, 21, 27.5, 21, 22); p.lineTo(21, -23)
-    p.cubicTo(21, -28.5, 18.5, -32.3, 13, -34.5); p.cubicTo(8, -36.5, 3.5, -39, 0, -46); p.close(); return p
+    p.cubicTo(21, -28.5, 18.5, -32.3, 13, -34.5); p.cubicTo(8, -36.5, 3.5, -39, 0, -46); p.close(); m = skia.Matrix(); m.setScale(AYNA, 1.0); p.transform(m); return p
+AYNA, GOBEK_R, DELIK_R = 1.14, 15.6, 6.0      # aynanın en ölçeği (boyu aynı kalır: sivri ucu üstteki altın kabaraya değmez); dönen göbeğin ve anahtar deliğinin yarıçapı
+def delik_yolu(aci=0.0):
+    """anahtar deliği: sapın geçtiği yuvarlak ile dişlerin geçtiği yarık; göbeğin eksenine göre, aci derece dönmüş"""
+    d = skia.Op(_d(0, 0, DELIK_R), yol([(-2.3, 2), (2.3, 2), (3.2, 13.4), (-3.2, 13.4)]), skia.PathOp.kUnion_PathOp)
+    if aci: m = skia.Matrix(); m.setRotate(aci); d.transform(m)
+    return d
 
 def kanat_ciz(k, sol):
     cx = KX; ac = kapi_acikligi(cx, G); r = k.rng; sg = -1 if sol else 1
@@ -74,17 +80,18 @@ def kanat_ciz(k, sol):
     ay = kilit_aynasi(); ay.offset(KLX, KLY)                                                            # kilit: koyu demir ayna, ince altın kenar, göbek halkası
     g = skia.Path(ay); g.offset(-1.4, 2.0); k.doldur(g, (40, 22, 12, 120))
     k.guas(ay, '#4A3324', 'dikey', w=4, sapma=0.06, koyu='#38261B', acik='#64483A', boy=(4, 10)); k.altin(ay, w=2.3)
-    for sy in (-34, 33): k.altin(_d(KLX, KLY + sy, 2.5), dolgu=True)
-    k.doldur(_d(KLX, KLY, 13.2), (30, 18, 11, 255)); k.altin(_d(KLX, KLY, 12.4), w=2.2)
+    for sy in (-34, 33): k.altin(_d(KLX, KLY + sy, 2.6), dolgu=True)
+    k.doldur(_d(KLX, KLY, GOBEK_R + 2.0), (30, 18, 11, 255)); k.altin(_d(KLX, KLY, GOBEK_R + 1.3), w=2.3)
 
+DELIK_RENK = '#120A06'
 def gobek_ciz(k):
     """kilit göbeği: delikle birlikte döner (pivot göbek merkezi)"""
-    g = _d(0, 0, 11.0); k.guas(g, '#5C4333', 'dikey', w=2.4, sapma=0.05, boy=(3, 6), acik='#77594A')
-    d = skia.Op(_d(0, -2.6, 5.7), yol([(-2.0, -1), (2.0, -1), (3.0, 8.6), (-3.0, 8.6)]), skia.PathOp.kUnion_PathOp); k.doldur(d, '#120A06')
+    g = _d(0, 0, GOBEK_R); k.guas(g, '#5C4333', 'dikey', w=2.6, sapma=0.05, boy=(3, 6), acik='#77594A')
+    d = delik_yolu(); q = skia.Path(d); q.offset(-0.7, 0.9); k.cizgi(q, (150, 112, 84, 120), w=0.9); k.doldur(d, DELIK_RENK)
 
 def sp_kanatlar():
     f = lambda sol: (lambda: parca(lambda k: kanat_ciz(k, sol), KX - 124 if sol else KX - 2, G - KAPI_H - 8, KX + 2 if sol else KX + 124, G + 2, 2.8, (KX - KAPI_W / 2 if sol else KX + KAPI_W / 2, G), 7 if sol else 8))
-    return onbellek('kpi_kanat_sol2', f(True)), onbellek('kpi_kanat_sag2', f(False)), onbellek('kpi_gobek1', lambda: parca(gobek_ciz, -13, -13, 13, 13, 5.0, (0, 0), 5))
+    return onbellek('kpi_kanat_sol2', f(True)), onbellek('kpi_kanat_sag4', f(False)), onbellek('kpi_gobek2', lambda: parca(gobek_ciz, -18, -18, 18, 18, 5.0, (0, 0), 5))
 
 def _kapi_katmani(sh):
     """kapi_dunyasi'nın kapalı kanatlarını taşıyan katman ve sırası"""
@@ -109,7 +116,7 @@ def anahtar_yolu(th):
     """th: dişlerin açısı (0 aşağı, π/2 bize doğru, π yukarı). Sap, bilezikler ve boncuk yuvarlaktır, dönerken değişmez; yassı halka ve dişler kısalır"""
     c, s_ = math.cos(th), math.sin(th); o = skia.Path(); o.addOval(skia.Rect(-13.5, -13.5 * abs(c) - 0.05, 13.5, 13.5 * abs(c) + 0.05)); g = _boru(o, 8.0)
     P = [_d(-20.0, 0, 4.6), _yuvarlak(13, -3.6, AN_UC, 3.6, 1.6), _d(22.6, 0, 6.8), _yuvarlak(30.4, -5.2, 34.2, 5.2, 1.4)]
-    for x0, x1, b in ((60.0, 68.4, 18.5), (72.6, AN_UC, 14.5)):
+    for x0, x1, b in ((60.0, 68.4, 15.6), (72.6, AN_UC, 12.6)):
         y = [q * c + e * abs(s_) for q in (2.0, b) for e in (-2.7, 2.7)]; P.append(_yuvarlak(x0, min(y), x1, max(y), 1.0))
     for q in P: g = skia.Op(g, q, skia.PathOp.kUnion_PathOp)
     return g
@@ -118,10 +125,16 @@ def altin_dolgu(x=0.0, y=0.0, s=1.0):
     """her karede çizilen parçalar için taneli altın dolgu; (x, y) tanenin bağlı olduğu nokta, s ölçek"""
     sp = _LEVHA.get('altin') or _LEVHA.setdefault('altin', onbellek('kpi_levha', lambda: parca(lambda k: k.altin(_kutu(-34, -34, 96, 34), dolgu=True), -32, -32, 92, 32, 3.0, (0, 0), 5, kagit=0.02, perdah=0.0)))
     m = skia.Matrix(); m.setScale(s / sp.res, s / sp.res); m.postTranslate(x + sp.ox * s, y + sp.oy * s); return sp.img.makeShader(skia.TileMode.kMirror, skia.TileMode.kMirror, SAMP, m)
-def anahtar_boya(cv, th, a=1.0, golge=1.0, aci=0.0):
+def anahtar_boya(cv, th, a=1.0, golge=1.0, aci=0.0, delik=None):
     """koyu tunç kontur, taneli altın yüz; ışık hep üst kenarda, gölge alt kenarda. golge: arkasındaki yüzeye düşen yumuşak gölge; aci: anahtarın duruşu
-    (derece): gölge anahtar nasıl durursa dursun sol alta düşer"""
+    (derece): gölge anahtar nasıl durursa dursun sol alta düşer. delik=(x, y, açı, ölçek): anahtar deliğinin yeri (anahtarın ölçüsünde); ucu deliğin
+    ortasını geçen kısım yalnız deliğin içinden görünür ve karanlığa karışır"""
     g = anahtar_yolu(th); A = lambda v: int(v * a)
+    if delik is not None and AN_UC > delik[0] - DELIK_R - 6:
+        ic = delik_yolu(delik[2]); m = skia.Matrix(); m.setScale(1 / delik[3], 1 / delik[3]); m.postTranslate(delik[0], delik[1]); ic.transform(m); on = _kutu(-60, -60, delik[0], 60)
+        cv.save(); cv.clipPath(skia.Op(on, ic, skia.PathOp.kUnion_PathOp), skia.ClipOp.kIntersect, True); anahtar_boya(cv, th, a, golge, aci)
+        r = DELIK_R / delik[3]; c = col(C(DELIK_RENK)); k = skia.Paint(AntiAlias=True, Shader=skia.GradientShader.MakeLinear([skia.Point(delik[0] - 1.05 * r, 0), skia.Point(delik[0] + 0.15 * r, 0)], [skia.ColorSetA(c, 0), c])); k.setAlphaf(a)
+        cv.clipPath(ic, skia.ClipOp.kIntersect, True); cv.drawRect(skia.Rect(delik[0] - 1.05 * r, -40, delik[0] + 40, 40), k); cv.restore(); return
     if golge > 0:
         ca, sa = math.cos(math.radians(aci)), math.sin(math.radians(aci)); q = skia.Path(g); q.offset(-2.6 * ca + 4.2 * sa, 2.6 * sa + 4.2 * ca); cv.drawPath(q, skia.Paint(AntiAlias=True, Color=skia.Color(26, 14, 8, A(120 * golge)), MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 2.4)))
     cv.drawPath(g, skia.Paint(AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=4.4, StrokeJoin=skia.Paint.kRound_Join, Color=skia.Color(58, 37, 12, A(255))))
@@ -187,16 +200,17 @@ def cevirme(t, aralik):
     """anahtarın dönüşü 0…1; kilit deliği de aynı eğriyle döner (delik_aci=lambda t: -180 * cevirme(t, aralik)). Orta kısmı eşit hızlıdır: halka ince görünüp yeniden açılırken göz izleyebilsin"""
     return yolculuk_u(t, aralik[0], aralik[1], 0.14, 0.20)
 def anahtarli(fig, x, y, sc, kalk, cevir, kirp_anlar=()):
-    """10. sahnenin adamı: bakış kilide iner, el hafifçe geri hazırlanır, dirsek kırılarak kalkar; anahtar kilide yatay süzülerek girer.
-    Besmele boyunca yalnız nefes. Sonra anahtar kendi ekseni çevresinde döner (dişler alttan, bize doğru, üste)."""
-    A0, A1 = kalk; u = lambda t: yolculuk_u(t, A0, A1, 0.30, 0.46)
+    """10. sahnenin adamı: bakış kilide iner, el hafifçe geri hazırlanır, dirsek kırılarak kalkar; anahtar kilidin hizasına gelir, sonra yatay süzülüp
+    dişleriyle deliğe girer. Besmele boyunca yalnız nefes. Sonra anahtar kendi ekseni çevresinde döner, göbek de onunla."""
+    A0, A1 = kalk; u = lambda t: yolculuk_u(t, A0, A1, 0.30, 0.42); gir = lambda t: yolculuk_u(t, A1 - 0.12, A1 + 0.44, 0.20, 0.28)
     haz = lambda t: smooth((t - A0 + 0.22) / 0.18) * (1 - smooth((t - A0 + 0.04) / 0.22))
     egim = lambda t: 6.0 * yolculuk_u(t, A0 + 0.12, A1 + 0.20, 0.34, 0.5) - 1.6 * haz(t)
     nef = lambda t: -2.6 * nefes_egri(t, 0.35)
     bas_ = lambda t: 3.0 * yolculuk_u(t, A0 - 0.18, A0 + 0.55, 0.28, 0.4)
     don = lambda t: cevirme(t, cevir)
     omuz = lambda t: (6.0 + egim(t), -318.0 + nef(t))
-    B1 = ((KLX - x) / sc - AN_UC, (KLY - y) / sc)                 # son durumda halka merkezi: ucu tam göbekte
+    KL = ((KLX - x) / sc, (KLY - y) / sc); PAY, DIP = 10.0, 23.0   # deliğin yeri; hizalanırken uç ile deliğin ortası arası, sonunda ucun deliğin ortasını geçişi
+    B1 = (KL[0] - AN_UC - PAY, KL[1])                             # hizalanmış anahtarın halka merkezi
     BIL, KAV = (-41.0, 0.6), -13.0                                # yen ağzının ortası ve parmakların halkayı kavradığı yer (anahtarın ölçüsünde)
     yat = lambda t: -5.0 * don(t)                                 # çevirirken bilek iner, dirsek gövdeye yaklaşır; kavrama noktası yerinde kalır
     def aci(t): return lerp(86.0 + 1.6 * math.sin(2 * math.pi * t / 3.1) * (1 - smooth((t - A0 + 0.3) / 0.3)), 0.0, smoother((u(t) - 0.10) / 0.70))
@@ -204,7 +218,7 @@ def anahtarli(fig, x, y, sc, kalk, cevir, kirp_anlar=()):
     def halka(t):
         """halka merkezinin yolu: önce öne, sonra yukarı; son ~20 birim yatay (anahtar deliğe girer)"""
         v = u(t); w = 1 - v; q = [P0, (52.0, -150.0), (B1[0] - 42, B1[1] + 4), B1]; h = haz(t)
-        return tuple(w ** 3 * q[0][i] + 3 * w * w * v * q[1][i] + 3 * w * v * v * q[2][i] + v ** 3 * q[3][i] + (0.6 * nef(t) * w if i else 0.0) + h * (-5.0, 1.5)[i] for i in (0, 1))
+        return tuple(w ** 3 * q[0][i] + 3 * w * w * v * q[1][i] + 3 * w * v * v * q[2][i] + v ** 3 * q[3][i] + (0.6 * nef(t) * w if i else (PAY + DIP) * gir(t)) + h * (-5.0, 1.5)[i] for i in (0, 1))
     def yen(t):
         b = math.radians(yat(t)); bx, by = KAV + (BIL[0] - KAV) * math.cos(b) - BIL[1] * math.sin(b), (BIL[0] - KAV) * math.sin(b) + BIL[1] * math.cos(b)
         a = math.radians(aci(t)); h = halka(t); return h[0] + bx * math.cos(a) - by * math.sin(a), h[1] + bx * math.sin(a) + by * math.cos(a)
@@ -222,7 +236,8 @@ def anahtarli(fig, x, y, sc, kalk, cevir, kirp_anlar=()):
     g.ekle(Dugum(ciz=goz))
     kr = ton(C(fig.renk), 0.06); sp_k = onbellek('kpi_yen1', lambda: parca(lambda k: yen_ciz(k, kr), -20, -340, 40, -170, 3.2, (6, -318), 12))
     el = Dugum(x=lambda t: halka(t)[0], y=lambda t: halka(t)[1], rot=aci)
-    el.ekle(Dugum(ciz=lambda cv, t, a: anahtar_boya(cv, math.pi * don(t), a, aci=aci(t))), Dugum(x=KAV, rot=yat).ekle(Dugum(x=-KAV, ciz=lambda cv, t, a: el_ciz(cv, don(t), a))))
+    yer = lambda t: (KL[0] - halka(t)[0], KL[1] - halka(t)[1], -180 * don(t), sc) if u(t) > 0.985 else None
+    el.ekle(Dugum(ciz=lambda cv, t, a: anahtar_boya(cv, math.pi * don(t), a, aci=aci(t), delik=yer(t))), Dugum(x=KAV, rot=yat).ekle(Dugum(x=-KAV, ciz=lambda cv, t, a: el_ciz(cv, don(t), a))))
     g.ekle(el, kol_dugumu(sp_k, lambda t: omuz(t)[0], lambda t: omuz(t)[1], lambda t: ac_(t)[0], lambda t: ac_(t)[1]))
     g.figur = True
     return g
