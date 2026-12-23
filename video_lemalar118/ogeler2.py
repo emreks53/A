@@ -259,19 +259,48 @@ def ic_duvar(k, x0, x1, y0, y1, cini_y):
     c = yol([(x0, cini_y), (x1, y1), (x1, y1), (x0, y1)])
     cc = yol([(x0, cini_y), (x1, cini_y), (x1, y1), (x0, y1)])
     k.boya(cc, '#E9EEF0', mod='yatay', vurus_w=5, sapma=0.03, yogunluk=1.6, uzunluk=(3, 6))
+    # elle boyanmış İznik çinileri: sekiz dilimli lapis penç (fırça dokulu, altın konturlu), turkuaz göbek, dilim aralarında mercan
+    # tomurcuk; çini köşelerinde küçük turkuaz rozet. Her çini hafifçe farklı döner ve büyür (damga gibi okunmasın).
     s_ = 60
-    for yy in np.arange(cini_y + 18, y1 - 10, s_):
-        for xx in np.arange(x0 + s_ / 2, x1, s_):
-            # sekiz yapraklı gül (lapis) + turkuaz göbek: dörtlü "+" düzeni telefonda haç gibi okunuyordu
-            cy_ = yy + s_ / 2 - 30
-            for a in range(8):
-                ang = a * math.pi / 4 + math.pi / 8
-                ex, ey = xx + math.cos(ang) * 9.5, cy_ + math.sin(ang) * 9.5
-                lp = skia.Path(); lp.addOval(skia.Rect(-7.5, -3.6, 7.5, 3.6))
-                m = skia.Matrix(); m.setRotate(math.degrees(ang)); m.postTranslate(ex, ey); lp.transform(m)
-                k.doldur(lp, (120, 152, 200, 165))
-            cp = skia.Path(); cp.addCircle(xx, cy_, 4.5); k.doldur(cp, (84, 166, 172, 200))
-            rp = skia.Path(); rp.addCircle(xx, cy_, 20.5); k.cizgi(rp, (200, 90, 80, 110), w=1.4)   # ince kırmızı halka
+    r = k.rng
+    def dilimli(cx, cy, R, n, faz, derin=0.30, us=0.6):
+        pts = []
+        for i in range(n * 8):
+            a = i / (n * 8) * 2 * math.pi
+            pts.append((cx + math.cos(a + faz) * R * (1 - derin + derin * abs(math.cos(a * n / 2)) ** us),
+                        cy + math.sin(a + faz) * R * (1 - derin + derin * abs(math.cos(a * n / 2)) ** us)))
+        return yumusak_yol(pts, True, 0.45)
+    xs = np.arange(x0 + s_ / 2, x1, s_); ys = np.arange(cini_y + 36, y1 - 10, s_)
+    for yy in ys[:-1] + s_ / 2:                       # derzler: çok hafif
+        k.cizgi(yol([(x0, yy), (x1, yy)], False), (176, 190, 200, 80), w=1.0)
+    for xx in xs[:-1] + s_ / 2:
+        k.cizgi(yol([(xx, cini_y), (xx, y1)], False), (176, 190, 200, 70), w=1.0)
+    for yy in ys:
+        for xx in xs:
+            cx_, cy_ = xx + r.normal(0, 0.6), yy + r.normal(0, 0.6)
+            R = 18.5 * r.uniform(0.95, 1.05); faz = math.pi / 8 + r.normal(0, 0.05)
+            for a in range(8):                        # dilim aralarında mercan tomurcuk
+                ang = faz + (a + 0.5) * math.pi / 4 + r.normal(0, 0.03); d = R + 3.6
+                t_ = yumusak_yol([(-2.6, 0), (0, -2.1 * r.uniform(0.85, 1.15)), (3.8, 0), (0, 2.1 * r.uniform(0.85, 1.15))], True, 0.5)
+                m = skia.Matrix(); m.setRotate(math.degrees(ang)); m.postTranslate(cx_ + math.cos(ang) * d, cy_ + math.sin(ang) * d); t_.transform(m)
+                k.doldur(t_, ton((205, 104, 92, 225), r.normal(0, 0.05)))
+            pn = dilimli(cx_, cy_, R, 8, faz)
+            k.boya(pn, ton((122, 158, 208, 255), r.normal(0, 0.03)), mod='yatay', aci=r.uniform(-0.5, 0.5), vurus_w=2.6, sapma=0.10, yogunluk=2.4,
+                   uzunluk=(2, 5), koyu='#4E7CC0', acik='#A9C6EA', seyrek=0.16)
+            for a in range(8):                        # taç yapraklarının ortasında ince koyu çizgi
+                ang = faz + a * math.pi / 4
+                k.cizgi(yol([(cx_ + math.cos(ang) * 8.5, cy_ + math.sin(ang) * 8.5), (cx_ + math.cos(ang) * 14.5, cy_ + math.sin(ang) * 14.5)], False), (58, 98, 170, 150), w=1.1)
+            k.altin(pn, w=0.95)
+            gb = dilimli(cx_, cy_, 6.4, 6, faz, 0.18, 0.8)
+            k.boya(gb, '#5BA9AE', mod='yatay', vurus_w=1.6, sapma=0.08, yogunluk=1.8, uzunluk=(2, 4))
+            k.altin(gb, w=0.75)
+            o_ = skia.Path(); o_.addCircle(cx_, cy_, 1.9); k.doldur(o_, (200, 82, 70, 235))
+    for yy in ys[:-1] + s_ / 2:                       # köşe rozetleri
+        for xx in xs[:-1] + s_ / 2:
+            kr = dilimli(xx + r.normal(0, 0.5), yy + r.normal(0, 0.5), 6.6 * r.uniform(0.92, 1.08), 8, r.uniform(0, 0.4), 0.26, 0.7)
+            k.boya(kr, ton((106, 176, 180, 255), r.normal(0, 0.04)), mod='yatay', vurus_w=1.6, sapma=0.09, yogunluk=1.8, uzunluk=(2, 4))
+            k.altin(kr, w=0.7)
+            o_ = skia.Path(); o_.addCircle(xx, yy, 1.5); k.altin(o_, dolgu=True)
     kirmizi_bant(k, x0, x1, cini_y - 8, 14)
     kirmizi_bant(k, x0, x1, y1 - 12, 12, baklava=False)
 

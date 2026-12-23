@@ -97,18 +97,33 @@ def bulut_dugumleri(kat, liste, t0, seed=0):
         kat.ekle(Dugum(sp, x=(lambda x, v: (lambda t: x + BULUT_HIZ * v * (t - t0)))(x, v),
                        y=salin(2.5, per, faz, y)))
 
-def guvercin_suru(kat, t0, t1, yol_fn, n=3, sc=1.0, seed=0, flip=False):
-    """yol_fn(u, i) -> (x, y): u=0..1 uçuş ilerlemesi; her kuş farklı fazda kanat çırpar"""
+def ucus_yolu(noktalar, n=240):
+    """noktalardan geçen yumuşak uçuş yolu; u=0..1 yay uzunluğuna göre (hız sabit). Döner: f(u) -> (x, y)"""
+    P = np.array([(*q[:2],) for q in ornekle(yumusak_yol(noktalar, False, 0.5), n)], float)
+    def f(u):
+        s = klamp(u) * (n - 1); i = min(int(s), n - 2); w = s - i
+        return tuple(P[i] * (1 - w) + P[i + 1] * w)
+    return f
+
+def guvercin_suru(kat, t0, t1, yol_fn, n=3, sc=1.0, seed=0, flip=False, ara=0.18):
+    """yol_fn(u, i) -> (x, y): u=0..1 uçuş ilerlemesi; her kuş farklı fazda kanat çırpar, gövdesi uçuş yönüne döner.
+    ara: kuşların arka arkaya gelme gecikmesi (sn)"""
     g, k1, k2 = sp_guvercin()
     kat.kus = True                      # bulut_yerlestir: kuş katmanı (yukarı ek pay uygulanmaz)
     r = np.random.default_rng(seed)
     for i in range(n):
-        faz = r.random(); per = r.uniform(0.30, 0.36); gec = i * 0.18
-        def xf(t, i=i, gec=gec): return yol_fn(klamp((t - t0 - gec) / (t1 - t0)), i)[0]
-        def yf(t, i=i, gec=gec, faz=faz): return yol_fn(klamp((t - t0 - gec) / (t1 - t0)), i)[1] + 3 * math.sin(2 * math.pi * (t / 0.7 + faz))
+        faz = r.random(); per = r.uniform(0.30, 0.36); gec = i * ara
+        def uf(t, gec=gec): return klamp((t - t0 - gec) / (t1 - t0))
+        def xf(t, i=i, uf=uf): return yol_fn(uf(t), i)[0]
+        def yf(t, i=i, uf=uf, faz=faz): return yol_fn(uf(t), i)[1] + 3 * math.sin(2 * math.pi * (t / 0.7 + faz))
+        def yon(t, i=i, uf=uf):
+            u = uf(t); a = yol_fn(max(0.0, u - 0.02), i); b = yol_fn(min(1.0, u + 0.02), i)
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            if abs(dx) + abs(dy) < 1e-6: return 0.0
+            return klamp(0.8 * math.degrees(math.atan2(dy, abs(dx))), -52, 30) * (-1 if flip else 1)
         def kan(t, per=per, faz=faz): return -62 * (0.5 + 0.5 * math.sin(2 * math.pi * (t / per + faz)))
         def kan2(t, per=per, faz=faz): return -50 * (0.5 + 0.5 * math.sin(2 * math.pi * (t / per + faz - 0.08))) - 8
-        d = Dugum(x=xf, y=yf, sc=sc * r.uniform(0.9, 1.08), flip=flip, t0=t0 + gec - 0.01, t1=t1 + gec + 0.5)
+        d = Dugum(x=xf, y=yf, rot=yon, sc=sc * r.uniform(0.9, 1.08), flip=flip, t0=t0 + gec - 0.01, t1=t1 + gec + 0.5)
         d.ekle(Dugum(k2, x=-2, y=-4, rot=kan2), Dugum(g), Dugum(k1, x=-2, y=-4, rot=kan))
         kat.ekle(d)
 

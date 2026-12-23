@@ -3,9 +3,11 @@
 # (ağaç, kubbe, minare, kapı, figür, zemin) 1/4 ölçekte çizilir; maske ~28 px (tam boy) genişletilir.
 # Bulutlar büyükten küçüğe tek tek yerleştirilir: hiçbir karede engele ya da önceki bir buluta değmeyen adaylar
 # arasından, karede az bulut olan anlarda görünen ve öbür bulutlardan uzak duranı seçilir.
-# kullanım: python3 bulut_yerlestir.py [dünya ...]   (dünyalar: k1 k9 k10 k11 d2 d4 d5 d7 d8)
+# kullanım: python3 bulut_yerlestir.py [dünya ...] [--kus N] [--deneme]   (dünyalar: k1 k9 k10 k11 d2 d4 d5 d7 d8)
+# Dünyalar ayrı süreçlerde aynı anda yerleştirilir; --deneme sonucu yalnız yazdırır (bulutlar.json değişmez).
 import sys, json, os, math, numpy as np, skia, cv2
-from multiprocessing import Pool
+from multiprocessing import get_context
+cv2.setNumThreads(1)          # her dünya kendi sürecinde: çekirdek başına bir iş
 import sahneler as S
 import motor
 import dunya
@@ -14,7 +16,8 @@ from motor import W, H
 SC = 0.25            # maske ölçeği
 GEN = 7              # engel genişletme (maske pikseli; tam boyda ~28 px)
 BGEN = 4             # buluttan buluta pay
-KUS_PAY = 10         # bir kuşun kurdelenin önünden geçtiği kare sayısı sınırı (0.1 sn adım; hepsi toplam)
+KUS_PAY = 0          # bir kuşun kurdelenin önünden geçebileceği kare sayısı (0.1 sn adım): beyaz üstüne beyaz okunmaz, hiç değmesin
+KUS_GEN = 5          # kuşun çevresindeki pay (maske pikseli; tam boyda ~20 px)
 UST = 36             # insan figürünün üstünde ek boşluk (maske pikseli; tam boyda ~145 px; GEN ile ~170 px)
 ADIM = 0.1
 def agirlik(n, tavan):
@@ -47,7 +50,7 @@ def _maske(arg):
         m = cv2.dilate(ms[0], el(GEN))
         # insan figürü: kurdele başın üstünde asılı durmasın (gölgelik / bulut motifi gibi okunmasın)
         m |= cv2.dilate(cv2.dilate(ms[1], el(GEN)), np.ones((UST + 1, 1), np.uint8), anchor=(0, 0))
-        out.append(np.stack([m, cv2.dilate(ms[2], el(2))]))   # [engel, kuş]
+        out.append(np.stack([m, cv2.dilate(ms[2], el(KUS_GEN))]))   # [engel, kuş]
     return np.array(out)
 
 def kareler(sahneler):
@@ -58,9 +61,7 @@ def kareler(sahneler):
         ts = list(np.arange(sh.t0, sh.t1 - 1e-6, ADIM))
         for k in range(0, len(ts), 12):
             isler.append((i, ts[k:k + 12]))
-    with Pool(4) as p:
-        parcalar = p.map(_maske, isler)
-    MK = np.concatenate(parcalar)
+    MK = np.concatenate([_maske(a) for a in isler])
     bilgi = []
     for (i, ts) in isler:
         sh = S.SAHNELER[i - 1]()
@@ -80,7 +81,7 @@ def yerlestir(ad):
     bilgi, M, K = kareler(DUNYALAR[ad])
     nF = len(bilgi)
     tavan = int(np.clip(round((1 - M.mean()) / 0.065), 1, 5))   # örnek görselde karede ~5 bulut kurdelesi var
-    print(f'{ad}: {nF} kare, engel oranı %{M.mean() * 100:.1f}, karede en çok {tavan} bulut', flush=True)
+    gunluk = [f'{ad}: {nF} kare, engel oranı %{M.mean() * 100:.1f}, karede en çok {tavan} bulut']
     dolu = np.zeros_like(M)                          # yerleşmiş bulutlar (genişletilmiş)
     say = np.zeros(nF)                               # karede görünen bulut sayısı
     merkezler = [[] for _ in range(nF)]
@@ -109,7 +110,7 @@ def yerlestir(ad):
             ixc = np.clip(ix, 0, kor.shape[1] - 1); iyc = np.clip(iy, 0, kor.shape[0] - 1)
             k = kor[iyc[:, None], ixc[None, :]] * (oky[:, None] & okx[None, :])
             cak += k
-            if K[f].any():                   # kuş kurdelenin önünden kısa bir an geçebilir (en çok 0,3 sn)
+            if K[f].any():                   # kuş kurdelenin önünden en çok KUS_PAY kare geçebilir
                 kk = cv2.matchTemplate(np.pad(K[f].astype(np.float32), P), tp, cv2.TM_CCORR)
                 kus += (kk[iyc[:, None], ixc[None, :]] * (oky[:, None] & okx[None, :])) > 0.5
             # görünürlük: kurdelenin en az %60'ı karede
@@ -125,6 +126,7 @@ def yerlestir(ad):
                     dx = np.abs(cxs[None, :] - mx); dy = np.abs(cys[:, None] - my)
                     d = np.minimum(d, np.hypot(dx, dy * 1.2))
                     sira_ |= (dy < 70) & (dx < 1100)         # aynı hizada yan yana dizilmesin
+                    sira_ |= (dy < 130) & (dx < 170)         # hemen üst üste istiflenmesin
                 yay = np.where(sira_, -1.0, np.clip(d / 420, 0, 1))
             else:
                 yay = 1.0
@@ -135,7 +137,7 @@ def yerlestir(ad):
             puan -= 0.3 * (vy[:, None] & ((kism > 0.02) & (kism <= 0.6))[None, :])
         gecerli = (cak < 0.5) & (kus <= KUS_PAY) & (gor > 0) & (puan > 0.05 * nF)
         if not gecerli.any():
-            print(f'  bulut {j} (L={L}) yer bulunamadı → kapalı', flush=True)
+            gunluk.append(f'  bulut {j} (L={L}) yer bulunamadı → kapalı')
             sonuc[j] = [x0, y0, L, tt, v, 0]; continue
         p = np.where(gecerli, puan * (1 - 0.15 * (ys < 215))[:, None], -1)
         iy, ix = np.unravel_index(np.argmax(p), p.shape)
@@ -155,14 +157,30 @@ def yerlestir(ad):
             vx = (min(px + tw, MW) - max(px, 0)) / tw > 0.6
             if vx and py >= 0 and py + th <= MH:
                 say[f] += 1; merkezler[f].append(((px + tw / 2) / SC, (py + th / 2) / SC))
-        print(f'  bulut {j} (L={L}, v={v}): ({x0},{y0}) → ({x:.0f},{y:.0f})  görünür %{gor[iy, ix] / nF * 100:.0f}', flush=True)
-    print(f'  karede bulut: ort {say.mean():.2f}, en az {int(say.min())}, hiç bulutsuz kare %{(say == 0).mean() * 100:.0f}', flush=True)
+        gunluk.append(f'  bulut {j} (L={L}, v={v}): ({x0},{y0}) → ({x:.0f},{y:.0f})  görünür %{gor[iy, ix] / nF * 100:.0f}')
+    gunluk.append(f'  karede bulut: ort {say.mean():.2f}, en az {int(say.min())}, hiç bulutsuz kare %{(say == 0).mean() * 100:.0f}')
+    print('\n'.join(gunluk), flush=True)
     return sonuc
 
+def _is(arg):
+    global KUS_PAY
+    ad, KUS_PAY = arg
+    return ad, yerlestir(ad)
+
 if __name__ == '__main__':
-    adlar = sys.argv[1:] or list(DUNYALAR)
+    arg = sys.argv[1:]
+    deneme = '--deneme' in arg
+    if deneme: arg.remove('--deneme')
+    kus = KUS_PAY
+    if '--kus' in arg:
+        i = arg.index('--kus'); kus = int(arg[i + 1]); del arg[i:i + 2]
+    adlar = arg or list(DUNYALAR)
     yol = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bulutlar.json')
     mevcut = json.load(open(yol, encoding='utf-8')) if os.path.exists(yol) else {}
-    for ad in adlar:
-        mevcut[ad] = yerlestir(ad)
-        json.dump(mevcut, open(yol, 'w', encoding='utf-8'), indent=1)
+    # uzun dünyalar önce başlar (iş dağılımı dengeli kalsın)
+    uzunluk = lambda ad: -sum(S.SAHNELER[i - 1]().t1 - S.SAHNELER[i - 1]().t0 for i in DUNYALAR[ad])
+    with get_context('fork').Pool(min(4, len(adlar))) as p:
+        for ad, sonuc in p.imap_unordered(_is, [(ad, kus) for ad in sorted(adlar, key=uzunluk)], chunksize=1):
+            mevcut[ad] = sonuc
+    if not deneme:
+        json.dump({ad: mevcut[ad] for ad in DUNYALAR if ad in mevcut}, open(yol, 'w', encoding='utf-8'), indent=1)
