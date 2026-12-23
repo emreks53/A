@@ -55,7 +55,7 @@ def text_layer(m):
 def alpha_at(m, t):
     if t < m['a0'] or t > m['b1']: return 0.0
     if t < m['a1']:
-        x = (t - m['a0']) / (m['a1'] - m['a0']); return x * x * (3 - 2 * x)
+        x = (t - m['a0']) / (m['a1'] - m['a0']); return 1 - (1 - x) ** 2      # yumuşak ama erken: kelimenin ilk sesinde okunur
     if t > m['b0']:
         x = (m['b1'] - t) / (m['b1'] - m['b0']); return x * x * (3 - 2 * x)
     return 1.0

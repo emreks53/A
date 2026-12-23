@@ -30,10 +30,10 @@
   "yukari": null,
   "kelime": "netice-i nimet-i sâbıkadır.",
   "a0": 5.403,
-  "a1": 5.723,
+  "a1": 5.603,
   "b0": 8.424,
   "b1": 8.774,
-  "gorunur": 2.7
+  "gorunur": 2.82
  },
  {
   "giris": 12.587,
@@ -55,9 +55,9 @@
   "kelime": "muvazzafız.",
   "a0": 13.067,
   "a1": 13.167,
-  "b0": 15.007,
-  "b1": 15.357,
-  "gorunur": 1.84
+  "b0": 14.767,
+  "b1": 15.017,
+  "gorunur": 1.6
  },
  {
   "giris": 15.989,
@@ -90,10 +90,10 @@
   "yukari": "ALL",
   "kelime": "Hâlık-ı Zülcelal,",
   "a0": 17.89,
-  "a1": 18.21,
-  "b0": 20.11,
-  "b1": 20.46,
-  "gorunur": 1.9
+  "a1": 18.09,
+  "b0": 19.62,
+  "b1": 19.95,
+  "gorunur": 1.53
  },
  {
   "giris": 22.152,
@@ -102,10 +102,10 @@
   "yukari": "ALL",
   "kelime": "Rezzak",
   "a0": 22.052,
-  "a1": 22.372,
+  "a1": 22.252,
   "b1": 23.328,
   "b0": 23.178,
-  "gorunur": 0.81
+  "gorunur": 0.93
  },
  {
   "giris": 23.433,
@@ -114,10 +114,10 @@
   "yukari": null,
   "kelime": "mat'umatı",
   "a0": 23.333,
-  "a1": 23.653,
+  "a1": 23.533,
   "b1": 24.388,
   "b0": 24.238,
-  "gorunur": 0.59
+  "gorunur": 0.7
  },
  {
   "giris": 24.493,
@@ -126,10 +126,10 @@
   "yukari": null,
   "kelime": "sofra-i nimet",
   "a0": 24.393,
-  "a1": 24.713,
+  "a1": 24.593,
   "b0": 26.494,
   "b1": 26.844,
-  "gorunur": 1.78
+  "gorunur": 1.9
  },
  {
   "giris": 38.842,
@@ -138,10 +138,10 @@
   "yukari": null,
   "kelime": "rûy-i zemin",
   "a0": 38.742,
-  "a1": 39.062,
+  "a1": 38.942,
   "b1": 40.077,
   "b0": 39.927,
-  "gorunur": 0.87
+  "gorunur": 0.98
  },
  {
   "giris": 40.182,
@@ -150,10 +150,10 @@
   "yukari": null,
   "kelime": "sofra-i nimeti,",
   "a0": 40.082,
-  "a1": 40.402,
+  "a1": 40.282,
   "b0": 42.223,
   "b1": 42.573,
-  "gorunur": 1.82
+  "gorunur": 1.94
  },
  {
   "giris": 50.268,
@@ -162,10 +162,10 @@
   "yukari": null,
   "kelime": "âlem-i mülk ve melekût",
   "a0": 50.168,
-  "a1": 50.488,
+  "a1": 50.368,
   "b1": 52.144,
   "b0": 51.994,
-  "gorunur": 1.51
+  "gorunur": 1.63
  },
  {
   "giris": 52.249,
@@ -174,10 +174,10 @@
   "yukari": null,
   "kelime": "sofra-i nimet,",
   "a0": 52.149,
-  "a1": 52.469,
+  "a1": 52.349,
   "b1": 53.665,
   "b0": 53.515,
-  "gorunur": 1.05
+  "gorunur": 1.17
  },
  {
   "giris": 53.77,
@@ -186,10 +186,10 @@
   "yukari": null,
   "kelime": "mide-i insaniyetin",
   "a0": 53.67,
-  "a1": 53.99,
+  "a1": 53.87,
   "b0": 56.031,
   "b1": 56.381,
-  "gorunur": 2.04
+  "gorunur": 2.16
  },
  {
   "giris": 64.376,
@@ -198,10 +198,10 @@
   "yukari": null,
   "kelime": "tagaddi eden",
   "a0": 64.276,
-  "a1": 64.596,
+  "a1": 64.476,
   "b1": 65.832,
   "b0": 65.682,
-  "gorunur": 1.09
+  "gorunur": 1.21
  },
  {
   "giris": 65.937,
@@ -210,10 +210,10 @@
   "yukari": null,
   "kelime": "insaniyet-i kübra",
   "a0": 65.837,
-  "a1": 66.157,
+  "a1": 66.037,
   "b0": 68.077,
   "b1": 68.427,
-  "gorunur": 1.92
+  "gorunur": 2.04
  },
  {
   "giris": 70.319,
@@ -222,10 +222,10 @@
   "yukari": null,
   "kelime": "daire-i mümkinat",
   "a0": 70.219,
-  "a1": 70.539,
+  "a1": 70.419,
   "b1": 72.335,
   "b0": 72.185,
-  "gorunur": 1.65
+  "gorunur": 1.77
  },
  {
   "giris": 72.44,
@@ -236,10 +236,10 @@
   ],
   "kelime": "esma-i hüsna",
   "a0": 72.34,
-  "a1": 72.66,
+  "a1": 72.54,
   "b1": 73.556,
   "b0": 73.406,
-  "gorunur": 0.75
+  "gorunur": 0.87
  },
  {
   "giris": 73.661,
@@ -248,10 +248,10 @@
   "yukari": null,
   "kelime": "sıfât-ı mukaddesenin",
   "a0": 73.561,
-  "a1": 73.881,
+  "a1": 73.761,
   "b1": 75.157,
   "b0": 75.007,
-  "gorunur": 1.13
+  "gorunur": 1.25
  },
  {
   "giris": 75.262,
@@ -260,10 +260,10 @@
   "yukari": null,
   "kelime": "şâmil",
   "a0": 75.162,
-  "a1": 75.482,
+  "a1": 75.362,
   "b1": 76.278,
   "b0": 76.128,
-  "gorunur": 0.65
+  "gorunur": 0.77
  },
  {
   "giris": 76.383,
@@ -272,10 +272,10 @@
   "yukari": null,
   "kelime": "sofra-i nimet ve saadet ve lezzet",
   "a0": 76.283,
-  "a1": 76.603,
+  "a1": 76.483,
   "b1": 79.239,
   "b0": 79.089,
-  "gorunur": 2.49
+  "gorunur": 2.61
  },
  {
   "giris": 79.344,
@@ -284,10 +284,10 @@
   "yukari": null,
   "kelime": "fethetmiştir.",
   "a0": 79.244,
-  "a1": 79.564,
+  "a1": 79.444,
   "b0": 81.285,
   "b1": 81.635,
-  "gorunur": 1.72
+  "gorunur": 1.84
  },
  {
   "giris": 85.468,
@@ -296,10 +296,10 @@
   "yukari": null,
   "kelime": "gayr-ı mütenahî",
   "a0": 85.368,
-  "a1": 85.688,
+  "a1": 85.568,
   "b1": 86.423,
   "b0": 86.273,
-  "gorunur": 0.58
+  "gorunur": 0.7
  },
  {
   "giris": 86.528,
@@ -308,9 +308,9 @@
   "yukari": null,
   "kelime": "sofra-i nimet ve saadet ve lezzet",
   "a0": 86.428,
-  "a1": 86.748,
+  "a1": 86.628,
   "b0": 90.19,
   "b1": 90.54,
-  "gorunur": 3.44
+  "gorunur": 3.56
  }
 ]
