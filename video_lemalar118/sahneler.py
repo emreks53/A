@@ -60,7 +60,7 @@ def bulut_listesi(ad):
 GOK_PAY = dict(k1=0, d2=-330, d4=-610, d5=-120, d6=-470, d7=-250, d8=-560, k9=-60, k10=-400, k11=-400)      # her sahne göğün başka bir yerinden başlar
 def gok_katmani(sh, t0, ad):
     seed, bulutlar = bulut_listesi(ad)
-    gk, gu = sp_gok('ana9', -1400, -420, 2560, 1500, seed=7), sp_gok_ust('ana4', -1900, -420, 2560, 1500, seed=19); pay = GOK_PAY[ad]
+    gk, gu = sp_gok('ana10', -1400, -420, 2560, 1500, seed=7), sp_gok_ust('ana5', -1900, -420, 2560, 1500, seed=19); pay = GOK_PAY[ad]
     sh.katman(8000).ekle(Dugum(gk, x=lambda t: pay + GOK_V * (t - t0)), Dugum(gu, x=lambda t: pay + 1.7 * GOK_V * (t - t0)))
     kat = sh.katman(5000)
     bulut_dugumleri(kat, bulutlar, t0, seed=seed)
@@ -276,7 +276,7 @@ def sahne2():
         k.altin(yol([(-700, 1357), (1800, 1357)], False), w=1.4); kirmizi_bant(k, -700, 1800, 1378, 11, baklava=True)
         bahce_zemini(k, -700, 1391, 1800, 2500)
         k.golgele(yol([(-700, 1391), (1800, 1391), (1800, 1412), (-700, 1412)]), (0, 1391), (0, 1412), [(70, 84, 50, 90), (70, 84, 50, 0)])
-    hz = onbellek('r2_havuz6', lambda: parca(hv, -700, G - 4, 1800, 2500, 1.25, (0, 0), 9, perdah=0.006))
+    hz = onbellek('r2_havuz7', lambda: parca(hv, -700, G - 4, 1800, 2500, 1.25, (0, 0), 9, perdah=0.006))
     sh.katman(1000).ekle(Dugum(hz))
     # havuzda dalga çizgileri (düşük karşıtlık, yavaş)
     r = np.random.default_rng(11)
@@ -489,7 +489,7 @@ def sahne5():
     sh = Sahne(T0, T1, kam5, 'diz_salavat')
     rv = onbellek('ravza_uzak068c', lambda: parca(lambda k: ravza(k, 0, 0, 0.68, True, seed=12), -226, -500, 204, 4, 2.0, (0, 0), 12))
     dunya5(sh, T0, GUL5, 'd5', (RV5['x'], rv), [(-246, 330, 1), (246, 350, 2)],
-           [(-520, -330), (-318, -120), (-108, 84), (96, 268), (280, 470), (482, 640), (652, KAPI5[0]), (KAPI5[1], 1010), (1022, 1210), (1222, 1400), (1412, 1620)])
+           [(-520, -330), (-318, -120), (-108, 84), (96, 258), (270, 402), (414, 540), (552, KAPI5[0]), (KAPI5[1], 1010), (1022, 1210), (1222, 1400), (1412, 1620)])      # yol, varışa kadar yalnız çitin üstünden görünür: blok arası boşluk yolun önüne düşmez
     cayir(sh, 28.3, [(1426, 925, 17, 130), (1470, 890, 21, 152), (1530, 845, 26, 182), (1602, 790, 33, 224), (1716, 725, 42, 280), (1862, 650, 54, 356), (2046, 570, 68, 450)], 21, turler=('lale', 'karanfil', 'sumbul'), tas=1284)
     olay(22.9, 'kesme', 'diz çökmüş adam, tesbih; uzakta Ravza')
     olay(26.0, 'ikincil', 'tesbih tanesi çekilir (döngü)', ana=False)
@@ -630,14 +630,14 @@ def sahne8():
     def c_on(k): arazi(k, F['on'], X0, X1, 1340, '#579463', '#4C8857', '#6FA877'); koyler(k, 'on')
     def c_gol(k):
         xs = np.linspace(-1100, 2200, 240); ust = [(float(x), float(F['kiyi'](x))) for x in xs]; p = yol([(-1100, 1840)] + ust + [(2200, 1840)])
-        k.boya(p, 'su', mod='yatay', vurus_w=11, sapma=0.045, yogunluk=2.4, uzunluk=(10, 22), koyu='#37748A', acik='#5492A6', seyrek=0.07, alfa=(0.4, 0.75))
+        su_boya(k, p)
         k.golgele(p, (0, 1046), (0, 1190), [(150, 196, 206, 92), (150, 196, 206, 0)])                       # uzak kıyıda su daha açık
         k.cizgi(yol([(x, y + 3) for x, y in ust], False), (222, 236, 234, 130), w=2.6)
     def c_yakin(k): arazi(k, F['yakin'], -1100, 2150, 2820, '#4F8A56', 'cimen_koyu', '#6A9F63', 13); koyler(k, 'yakin')
     kat = {}
     for ad, D, f, y0, alt, a, b, res in (('uzak', 3200, c_uzak, 560, 910, X0, X1, 1.8), ('ravza', 2000, c_ravza, 470, 1170, X0, X1, 2.0), ('on', 1400, c_on, 740, 1340, X0, X1, 2.0),
                                          ('gol', 1000, c_gol, 1030, 1840, -1100, 2200, 1.2), ('yakin', 800, c_yakin, 1370, 2820, -1100, 2150, 1.4)):
-        sh.katman(D).ekle(Dugum(onbellek('s8b_' + ad, lambda f=f: parca(f, a, y0, b, alt, res, (0, 0), 4, perdah=0.008)))); kat[ad] = sh.katman(D)
+        sh.katman(D).ekle(Dugum(onbellek('s8c_' + ad, lambda f=f: parca(f, a, y0, b, alt, res, (0, 0), 4, perdah=0.008)))); kat[ad] = sh.katman(D)
     # --- suyun parıltıları (yavaş, düşük kontrastlı)
     r = np.random.default_rng(17); dalgalar = [(r.uniform(-900, 2000), r.uniform(1100, 1660), r.uniform(46, 130), r.uniform(5, 11), r.random()) for _ in range(104)]
     def dalga_ciz(cv, t, a):

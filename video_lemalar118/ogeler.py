@@ -18,14 +18,14 @@ def firca_izi(k, cx, cy, L, w, a, c, alfa, eg=0.0, incel=0.0, yon=1):
 GOK_KOYU2, GOK_ACIK2 = '#4F87C9', '#A0C8EF'
 def _gok_acisi(x, y):
     """rüzgârın akışı: vuruşlar göğün her yerinde aynı eğimde değil, geniş ve yumuşak bir dalgayla yön değiştirir (örnekte −0,17 ile −0,33 rad)"""
-    return -0.26 + 0.11 * math.sin(x * 0.0023 + 1.1) + 0.05 * math.sin(y * 0.0046 + x * 0.0013)
-def _gok_vuruslari(k, x0, y0, x1, y1, n, w, L, sapma, alfa, en_az=0.0):
+    return -0.25 + 0.075 * math.sin(x * 0.0023 + 1.1) + 0.035 * math.sin(y * 0.0046 + x * 0.0013)
+def _gok_vuruslari(k, x0, y0, x1, y1, n, w, L, sapma, alfa, en_az=0.0, koyu=0.95):
     r = k.rng; b = C('gok'); K_, A_ = C(GOK_KOYU2), C(GOK_ACIK2); izler = []
     for _ in range(n):
         cx, cy = r.uniform(x0 - 60, x1 + 60), r.uniform(y0 - 20, y1 + 20)
         g = 0.10 * math.sin(cx * 0.0052 + cy * 0.0125) + 0.07 * math.sin(cx * 0.011 - cy * 0.021 + 1.3)
-        s = float(np.clip(g + r.normal(0, sapma), -0.95, 0.95)); s = math.copysign(max(abs(s), en_az), s)
-        izler.append((r.random() - 0.55 * max(0.0, abs(s) - 0.45), cx, cy, r.uniform(*L), r.uniform(*w), _gok_acisi(cx, cy) + r.normal(0, 0.045), s, r.uniform(*alfa), r.normal(0, 0.10), r.uniform(0, 1), 1 if r.random() < 0.72 else -1))
+        s = float(np.clip(g + r.normal(0, sapma), -koyu, 0.95)); s = math.copysign(max(abs(s), en_az), s)
+        izler.append((r.random() - 0.55 * max(0.0, abs(s) - 0.45), cx, cy, r.uniform(*L), r.uniform(*w), _gok_acisi(cx, cy) + float(np.clip(r.normal(0, 0.04), -0.08, 0.08)), s, r.uniform(*alfa), r.normal(0, 0.10), r.uniform(0, 1), 1 if r.random() < 0.72 else -1))
     for _, cx, cy, Lh, wh, a, s, al, eg, ic, yn in sorted(izler):
         firca_izi(k, cx, cy, Lh, wh, a, karis(b, A_ if s > 0 else K_, abs(s)), al, eg=eg, incel=ic, yon=yn)
 def gok(k, x0, y0, x1, y1, renk='gok', w=(13, 25), L=(105, 245), sapma=0.46, yog=3.0, alfa=(0.48, 0.84)):
@@ -35,7 +35,7 @@ def gok(k, x0, y0, x1, y1, renk='gok', w=(13, 25), L=(105, 245), sapma=0.46, yog
     _gok_vuruslari(k, x0, y0, x1, y1, int((x1 - x0) * (y1 - y0) / ((sum(w) / 2) * (sum(L) / 2)) * yog), w, L, sapma, alfa)
 def gok_ust(k, x0, y0, x1, y1, w=(13, 25), L=(105, 245), yog=0.58, alfa=(0.40, 0.66)):
     """göğün üst katı: seyrek, saydam vuruşlar; alttakinden hızlı akar, hava katman katman hareket eder"""
-    _gok_vuruslari(k, x0, y0, x1, y1, int((x1 - x0) * (y1 - y0) / ((sum(w) / 2) * (sum(L) / 2)) * yog), w, L, 0.55, alfa, en_az=0.35)
+    _gok_vuruslari(k, x0, y0, x1, y1, int((x1 - x0) * (y1 - y0) / ((sum(w) / 2) * (sum(L) / 2)) * yog), w, L, 0.55, alfa, en_az=0.35, koyu=0.58)      # seyrek katta tek başına duran koyu vuruş çizik gibi okunurdu
 
 # ---------------------------------------------------------------- bulut kurdelesi
 def _spiral(E, yon_x, yukari, R0, tur=1.15, n=26):
@@ -489,18 +489,20 @@ def ravza(k, cx, by, olcek=1.0, minare_sol=True, seed=0, hilal=1.0):
     kubbe(k, cx, by - 105 * s - 9 * s - 84 * s - 56 * s, W * 0.37, 250 * s, seed=seed + 3)
 
 # ---------------------------------------------------------------- zeminler
-def cimen_zemin(k, x0, y0, x1, y1, renk='cimen', seed=0, w=(10, 20), L=(110, 280), guc=1.1):
-    """uzun, yakın tonlu, küt başlı yatay vuruşlar (örnekteki zemin gibi sakin). En koyu ve en açıklar önce atılır, üstlerine binen
-    orta tonlar onları böler: mana bandında çizik gibi tek başına duran vuruş kalmaz"""
-    r = k.rng; b = C(renk); K_, A_ = C('#437F4F'), C('#5E9C64'); k.doldur(yol([(x0, y0), (x1, y0), (x1, y1), (x0, y1)]), renk); izler = []
-    for _ in range(int((x1 - x0) * (y1 - y0) / ((sum(w) / 2) * (sum(L) / 2)) * 2.8)):
+def duz_boya(k, p, renk, koyu, acik, w=(10, 20), L=(110, 280), guc=1.1, dalga=0.05, yog=2.8, alfa=(0.38, 0.72)):
+    """geniş düzlük (çimen, su): uzun, yakın tonlu, küt başlı yatay vuruşlar. En koyu ve en açıklar önce atılır, üstlerine binen orta tonlar
+    onları böler: mana bandında çizik ya da leke gibi tek başına duran vuruş kalmaz"""
+    r = k.rng; b, K_, A_ = C(renk), C(koyu), C(acik); s_ = p.computeTightBounds(); x0, y0, x1, y1 = s_.left(), s_.top(), s_.right(), s_.bottom(); k.doldur(p, renk); izler = []
+    for _ in range(int((x1 - x0) * (y1 - y0) / ((sum(w) / 2) * (sum(L) / 2)) * yog)):
         cx, cy = r.uniform(x0 - 70, x1 + 70), r.uniform(y0 - 6, y1 + 6); g = 0.14 * math.sin(cy * 0.021 + 1.4 * math.sin(cx * 0.0031)) + 0.08 * math.sin(cx * 0.0057 - cy * 0.013)
         s = float(np.clip(g + r.normal(0, 0.36), -0.85, 0.85)) * guc
-        izler.append((r.random() - 0.7 * max(0.0, abs(s) - 0.35), cx, cy, r.uniform(*L), r.uniform(*w), 0.05 * math.sin(cx * 0.004 + cy * 0.006) + r.normal(0, 0.028),
-                      s, r.uniform(0.38, 0.72), r.normal(0, 0.05), r.uniform(0, 1), 1 if r.random() < 0.6 else -1))
-    k.c.save(); k.c.clipRect(skia.Rect(x0, y0, x1, y1))
+        izler.append((r.random() - 0.7 * max(0.0, abs(s) - 0.35), cx, cy, r.uniform(*L), r.uniform(*w), dalga * math.sin(cx * 0.004 + cy * 0.006) + r.normal(0, 0.028),
+                      s, r.uniform(*alfa), r.normal(0, 0.05), r.uniform(0, 1), 1 if r.random() < 0.6 else -1))
+    k.c.save(); k.c.clipPath(p, skia.ClipOp.kIntersect, True)
     for _, cx, cy, Lh, wh, a, s, al, eg, ic, yn in sorted(izler): firca_izi(k, cx, cy, Lh, wh, a, karis(b, A_ if s > 0 else K_, abs(s)), al, eg=eg, incel=ic, yon=yn)
     k.c.restore()
+def cimen_zemin(k, x0, y0, x1, y1, renk='cimen', seed=0): duz_boya(k, yol([(x0, y0), (x1, y0), (x1, y1), (x0, y1)]), renk, '#437F4F', '#5E9C64')
+def su_boya(k, p): duz_boya(k, p, 'su', '#37748A', '#5897AB', w=(9, 17), L=(90, 230), guc=1.15, dalga=0.035)
 
 def acik_zemin(k, x0, y0, x1, y1, renk='yer'):
     p = yol([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
@@ -517,7 +519,7 @@ def bahce_zemini(k, x0, y0, x1, y1, renk='#C9D2A0'):
 
 def havuz(k, x0, y0, x1, y1, seed=0):
     p = yol([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
-    k.boya(p, 'su', mod='yatay', vurus_w=11, sapma=0.05, yogunluk=2.4, uzunluk=(9, 20), koyu='#37748A', acik='#5492A6', seyrek=0.08, alfa=(0.4, 0.75))
+    su_boya(k, p)
     k.doldur(yol([(x0 - 6, y0 - 8), (x1 + 6, y0 - 8), (x1 + 6, y0), (x0 - 6, y0)]), 'tas')
     k.altin(yol([(x0 - 6, y0 - 8), (x1 + 6, y0 - 8)], False), w=1.0)
     k.altin(yol([(x0 - 6, y0), (x1 + 6, y0)], False), w=0.8)
