@@ -10,16 +10,17 @@ permissions:
   pages: write
   id-token: write
 
+# Başka bir daldan elle başlatılan çalışma yayını iptal etmez
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -31,7 +32,7 @@ jobs:
       # saklanır: yayın sonraki bir adımda durursa ya da iptal edilirse de yeniden kodlanmazlar (önbellek kaydı
       # sonradan değiştirilemediğinden anahtarda çalışma numarası var).
       - id: onbellek
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: .cozunurluk-onbellek
           key: cozunurluk-v1-${{ hashFiles('public/videolar/*.mp4', 'scripts/cozunurluk.mjs') }}-${{ github.run_id }}
@@ -49,7 +50,7 @@ jobs:
           fi
       - run: node scripts/cozunurluk.mjs
       - if: always() && steps.ffmpeg.outputs.eksik > 0
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: .cozunurluk-onbellek
           key: ${{ steps.onbellek.outputs.cache-primary-key }}
@@ -67,12 +68,14 @@ jobs:
           if [ "$bayt" -ge 850000000 ]; then
             echo "::warning::Site $mb MB; GitHub Pages sınırı 1000 MB, yaklaşık $(((1000000000 - bayt) / 30000000)) video daha sığar."
           fi
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
+  # Yalnız main yayınlanır: başka bir daldan elle başlatılınca (Actions → Run workflow) yalnız derleme denenir
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     environment:
@@ -80,4 +83,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
