@@ -27,9 +27,9 @@ for i in range(0, len(rows), 9):
     sheet = Image.new('RGB', (1000, 170 * len(part)))
     for j, r in enumerate(part): sheet.paste(r, (0, 170 * j))
     sheet.save(f'{out}/esz_{i // 9}.png')
-# kontak: 0,5 sn
-ts = np.arange(0, float(json.loads(pr)['format']['duration']) - 0.05, 0.5)
-th = [grab(t).resize((135, 240)) for t in ts]
+# kontak: 0,5 sn (tek geçişte çözülür)
+raw = sp.run(['ffmpeg', '-v', 'error', '-i', src, '-vf', 'fps=2:round=down,scale=135:240:flags=area', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True).stdout
+th = [Image.fromarray(x) for x in np.frombuffer(raw, np.uint8).reshape(-1, 240, 135, 3)]; ts = np.arange(len(th)) * 0.5
 cols = 16
 for p in range(0, len(th), cols * 4):
     part = th[p:p + cols * 4]
