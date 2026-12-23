@@ -302,65 +302,41 @@ def sahne2():
     return sh
 
 # ================================================================ SAHNE 3 (14.85 – 18.6) Mushaf
+import cizim_oda as oda                            # oda çizimleri kendi adıyla anılır: ortak adları örtmez
 def sahne3():
     T0, T1 = 14.85, 18.6
     def kam(t):
         z0 = 1.0 + 0.04 * (t - T0)
         u = yolculuk_u(t, 16.2, 18.4, 0.9, 1.3)
-        return 540, lerp(965, 899, u), lerp(z0, 1.20, u) + 0.022 * yumusak_kalk(t - 17.8, 0.7)      # bitişte pencerenin tezhip kuşağı üst kenardan ~40 px aşağıda durur
+        return 540, lerp(965, 899, u), lerp(z0, 1.20, u) + 0.022 * yumusak_kalk(t - 17.8, 0.7)      # bitişte pencerenin tezhip kuşağı üst kenardan ~50 px aşağıda durur
     sh = Sahne(T0, T1, kam, 'mushaf')
-    # pencereden görünen manzara (uzak)
-    gk3 = sp_gok('r3_pencere2', -200, -60, 1300, 840, seed=37, res=1.0)      # tohum: pencerede asılı kumaş gibi okunan yatay koyu vuruş yok
-    # kurdele göğün üstünde, gökle birlikte kayar (dururken arkasından gök akıyormuş gibi okunmaz)
-    bl3 = onbellek('r3_bulut2', lambda: parca(lambda k: bulut(k, 0, 0, 126, t=11.5, seed=2), -110, -46, 110, 46, 2.0, (0, 0), 2))
-    sh.katman(3400).ekle(Dugum(gk3, x=lambda t: GOK_V * (t - T0)), Dugum(bl3, x=lambda t: 482 + GOK_V * (t - T0), y=412))
-    def manzara(k):
-        ravza(k, 545, 740, 0.36, True, seed=3)
-        acik_zemin(k, 100, 730, 980, 840)
-    mz = onbellek('r3_manzara7', lambda: parca(manzara, 100, -40, 980, 840, 1.25, (0, 0), 2))
-    mk = sh.katman(3000)
-    mk.ekle(Dugum(mz))
-    for j, (x, h) in enumerate([(250, 300), (330, 360), (760, 340), (840, 290)]):   # pencereden görünen selviler rüzgârla salınır
-        mk.ekle(Dugum(sp_selvi(h, 46, int(x) % 4 + 20), x=x, y=752, rot=salin(1.6, 3.0 + 0.3 * j, 0.23 * j)))
-    def duvar_ic(k):
-        ic_duvar(k, -320, 1400, -320, G, 700)
-        pencere_cerceve(k, 540, 654, 300, 420)
-        k.sil(sivri_kemer(540, 654, 300, 420, 0.66))
-    dw = onbellek('r3_duvar4', lambda: parca(duvar_ic, -320, -320, 1400, G + 4, 1.5, (0, 0), 4, perdah=0.007))      # perdah düşük: sıvada bulanık lekeler olmasın
-    # pencere parmaklığı açıklık silindiği için ayrıca çizilir
-    def parmaklik(k):
-        ic = sivri_kemer(540, 654, 300, 420, 0.66)
-        k.altin(ic, w=2.4)            # yalnız kemer çizgisi: dikey çubuk yok (bulut şeridiyle "+" kesişimi oluşturuyordu)
-    pm = onbellek('r3_parmaklik3', lambda: parca(parmaklik, 380, 224, 700, 664, 2.0, (0, 0), 6))
+    # pencereden görünen yer: gök ve kurdele birlikte kayar; bütün Ravza yeşil çayırda, iki yanında rüzgârla salınan selviler
+    gk3 = onbellek('oda_gok1', lambda: parca(lambda k: gok(k, -100, 100, 900, 760), -100, 100, 900, 760, 1.6, (0, 0), 37))      # tohum: pencerede asılı kumaş gibi okunan yatay koyu vuruş yok
+    bl3 = onbellek('oda_bulut2', lambda: parca(lambda k: bulut(k, 0, 0, 94, t=8.8, seed=2), -86, -36, 86, 36, 2.6, (0, 0), 2))      # küçük Ravza ile aynı uzaklıkta: açıklığın iki kenarına ve alemlere hiç yaklaşmaz
+    V3 = 38.0      # pencere dar: kurdele sahne boyunca kemerin içinde bütün kalır
+    sh.katman(3400).ekle(Dugum(gk3, x=lambda t: V3 * (t - T0)), Dugum(bl3, x=lambda t: 485 + V3 * (t - T0), y=294))
+    mk = sh.katman(1500)      # denizliğe yakın derinlik: itiş boyunca ön sıranın çiçekleri hiç kesilmez, Ravza hep yeşilin üstündedir
+    mk.ekle(Dugum(onbellek('oda_cayir2', lambda: parca(oda.cayir_zemini, 300, oda.MZ - 50, 800, oda.MZ + 110, 2.4, (0, 0), 2))))
+    for j, (x, h, w_) in enumerate([(419, 180, 25), (668, 168, 20)]): mk.ekle(Dugum(onbellek(f'oda_selvi3_{j}', lambda h=h, w_=w_, j=j: parca(lambda k: selvi(k, 0, 0, h, w_, seed=21 + j), -0.7 * w_, -h - 8, 0.7 * w_, 4, 2.4, (0, 0), 21 + j)), x=x, y=oda.MZ - 3, rot=salin(1.4, 3.2 + 0.5 * j, 0.4 * j)))
+    mk.ekle(Dugum(onbellek('oda_ravza4', lambda: parca(oda.ravza_ve_cicekler, 330, oda.MZ - 270, 770, oda.MZ + 30, 2.4, (0, 0), 2))))
+    mk.ekle(Dugum(ciz=oda.uzaklik_tulu))
+    sh.katman(1120).ekle(Dugum(onbellek('oda_kasa_ici3', lambda: parca(oda.pencere_ici, oda.EKS - oda.PW / 2 - 18, oda.PB - oda.PH - 22, oda.EKS + oda.PW / 2 + 18, oda.PB + 22, 2.0, (0, 0), 6))))      # duvarın kalınlığı
     ana = sh.katman(1000)
-    ana.ekle(Dugum(dw), Dugum(pm))
-    hl = onbellek('r3_hali', lambda: parca(lambda k: hali(k, -320, 1400, G - 6, 2400, 1430), -320, G - 6, 1400, 2400, 1.25, (0, 0), 7))
-    ana.ekle(Dugum(hl))
-    def kursu_b(k):
-        for c in (k.c, k.g):
-            c.save(); c.translate(540, G + 4); c.scale(1.12, 1.12); c.translate(-540, -(G + 4))
-        kursu_mushaf(k, 540, G + 4)
-        k.c.restore(); k.g.restore()
-    ks = onbellek('r3_kursu5', lambda: parca(kursu_b, 320, 620, 760, G + 8, 2.2, (0, 0), 8))
-    ana.ekle(Dugum(ks, y=28))      # duvardan bir adım önde, halının üstünde: Mushaf'ın üstü ile kırmızı kuşak arasında çini alanı kalır
-    # iki yanda çini vazo + laleler (salınır)
-    def vazo(k):
-        p = yumusak_yol([(-26, 0), (-34, -40), (-22, -78), (-14, -96), (-16, -112), (16, -112), (14, -96), (22, -78), (34, -40), (26, 0)], True, 0.4)
-        k.beyaz_boya(p, 'dikey', vurus_w=2.4, golge=(-34, 34))
-        for c in (k.c, k.g):
-            c.save(); c.clipPath(p, skia.ClipOp.kIntersect, True)     # şeritler gövdeden taşmaz
-        for yy in (-50, -90):
-            k.cizgi(yol([(-36, yy), (36, yy)], False), (61, 109, 181, 230), w=3)
-        k.c.restore(); k.g.restore()
-        for x in (-16, 0, 16):
-            c = skia.Path(); c.addCircle(x, -66, 5); k.doldur(c, (61, 109, 181, 220))
-            c2 = skia.Path(); c2.addCircle(x, -66, 2); k.doldur(c2, 'kirmizi')
-        k.altin(p, w=1.2)
-    vz = onbellek('r3_vazo2', lambda: parca(vazo, -40, -118, 40, 4, 2.5, (0, 0), 9))
-    for i, vx in enumerate((180, 900)):
-        for j, (dx, tur, s, sap, egim) in enumerate([(-9, 'lale', 25, 1.75, -13), (9, 'beyaz_gul', 26, 1.6, 13), (0, 'karanfil', 27, 2.25, 0)]):
-            ana.ekle(Dugum(sp_cicek(tur, s, j + i * 3, sap=sap), x=vx + dx, y=G - 106, rot=salin(2.8, 3.1 + j * 0.4, i * 0.3 + j * 0.2, egim)))
-        ana.ekle(Dugum(vz, x=vx, y=G + 2))
+    ana.ekle(Dugum(onbellek('oda_duvar6', lambda: parca(oda.oda_duvari, -24, -24, 1104, oda.HY0 + 2, 1.8, (0, 0), 4, perdah=0.007))))
+    pn = onbellek('oda_pano5', lambda: oda.soluk(parca(oda.pano_demeti, -90, -400, 90, 4, 2.2, (0, 0), 5), oda.SIVA, 0.47))
+    for x in oda.PANO_X: ana.ekle(Dugum(pn, x=x, y=oda.PB))
+    ana.ekle(Dugum(onbellek('oda_hali11', lambda: parca(oda.oda_halisi, -24, oda.HY0 - 2, 1104, 1940, 1.7, (0, 0), 7, perdah=0.010))))
+    ana.ekle(Dugum(onbellek('oda_golge5', lambda: parca(oda.temas_golgeleri, 60, 670, 1020, 1060, 1.0, (0, 0), 1, kagit=0, perdah=0))))
+    ana.ekle(Dugum(onbellek('oda_mushaf3', lambda: parca(lambda k: (oda.rahle(k), oda.mushaf(k)), 330, 690, 750, oda.RA + 6, 2.4, (0, 0), 8))))
+    # iki yanda çini vazo: lale, karanfil, lale; saplar ağızdan çıkar, dipleri yerinde kalır
+    vz, vo = [onbellek(f'oda_vazo{a}2', lambda f=f: parca(f, -52, -162, 52, 12, 2.6, (0, 0), 9)) for a, f in (('', oda.vazo), ('_on', oda.vazo_onu))]
+    for i, vx in enumerate(oda.VAZO_X):
+        ana.ekle(Dugum(vz, x=vx, y=oda.VAZO_Y))
+        for j, (dx, ox, tur, s, boy, eg, yp) in enumerate([(-9, -46, 'lale', 36, 88, -0.54, ((0.14, -1.0, 58, 17.5), (0.60, -0.62, 30, 10))), (9, 44, 'lale', 36, 70, 0.64, ((0.14, 1.0, 58, 17.5), (0.52, 0.58, 28, 9.5))), (0, 4, 'karanfil', 42, 114, 0.06, ((0.40, 0.80, 28, 10), (0.55, -0.80, 27, 9.5), (0.70, 0.80, 23, 8.5)))]):
+            if i: dx, ox, eg, yp = -dx, -ox, -eg, tuple((u, -a, L, w) for u, a, L, w in yp)                 # sağdaki demet soldakinin aynası
+            cc = onbellek(f'oda_vazocicek3_{j}{"s" if i else ""}', lambda a=(tur, s, ox, boy, eg, yp): parca(lambda k: oda.vazo_cicegi(k, a[0], a[1], a[2], a[3], a[4], a[5]), -100, -215, 100, 6, 2.4, (0, 0), 3))
+            ana.ekle(egilen(cc, vx + dx, oda.VAZO_Y - oda.VZ_H + 1, salin(2.2, 3.1 + j * 0.35 + i * 0.2, i * 0.3 + j * 0.27)))
+        ana.ekle(Dugum(vo, x=vx, y=oda.VAZO_Y))
     olay(14.85, 'kesme', 'Mushaf, kürsü, pencere')
     olay(16.2, 'itis', 'kamera Mushaf\'a iter')
     return sh
