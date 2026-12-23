@@ -146,7 +146,9 @@ def kus_gelis(K, t, liste, par=1.0, s=1.0):
             e = ease_out(u, 1.5); x = lerp(a[0], b[0], e); y = lerp(a[1], b[1], e ** 1.15) - 70 * math.sin(math.pi * e) * (1 - .4 * e); k_ = int(math.floor((t - t0) * 30 + .01)) + 2 * j; q = CIRPIS[k_ % 6]; y += (0, -1.5, -2.5, -1, 1, 1.2)[k_ % 6] * s; ro = yon * (-12 + 24 * u); g = 0
         else:
             w = t - t0 - d; q = 'kon'; x, y = b[0], b[1] - 2.5 * s * max(0, math.sin(min(math.pi, w * 9))) * (w < .35); ro = yon * 2.2 * math.sin(w * 1.3 + j) * ease(w / .8)
-            if bk and bk[0] != yon: dn = 1 - 2 * ease((w - .50) / .14)      # küçük bir dönüş
+            if bk and bk[0] != yon:      # küçük bir sıçrayışla döner: yön tepe noktasında değişir, gövde incelmez
+                h_ = (w - .46) / .24; dn = -1.0 if h_ >= .5 else 1.0
+                if 0 < h_ < 1: y -= 13 * s * math.sin(math.pi * h_); ro += yon * 5 * math.sin(math.pi * h_)
         k = K[q]; o = Yer.__new__(Yer); o.seviyeler = k.seviyeler; o.ox, o.oy = k.ox, k.oy; o.par = par; o.gorunur = None; o.ekran = False; o.ad = 'kus'; o.warp = o.ton = None; o.d = dict(dx=x, dy=y, rot=ro * dn, sx=s * yon * (dn if abs(dn) > .12 else .12), sy=s, alpha=1.0, px=0.0, py=0.0); out.append((o, t))
     return out
 

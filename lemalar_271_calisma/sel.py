@@ -41,7 +41,7 @@ class Su:
         dx, dy = s.warp(t)(U, V) if s.warp else (0 * U, 0 * V); G = np.stack([np.broadcast_to(dx, U.shape), np.broadcast_to(dy, U.shape)], -1) * o; c = s.ton(t) if s.ton else (1, 1, 1)
         _sel(F, im, m, yb.copy(), kp.copy(), x0, x1, ym, G.astype(np.float64), y00, float(c[0]), float(c[1]), float(c[2]), *s.kop, float(al), float(kal))
 
-def gok_yansit(tv, y0, y1, b0, b1, acik, koyu, seed=5, guc=1.0, sakin=None, ufuk=.55, maske=None):
+def gok_yansit(tv, y0, y1, b0, b1, acik, koyu, seed=5, guc=1.0, sakin=None, ufuk=.55, maske=None, dilim=()):
     """Bulanık suya gök yansıması: gürültü sırtlarında yatay açık darbeler (ufka doğru sıklaşır), çukurlarda koyu darbeler.
     b0..b1: darbe boyu (ufuk → yakın). sakin(y)->0..1: yazı bölgesinde açık darbeyi kısar."""
     r = np.random.default_rng(seed); X, Y, B = [], [], []; ys = np.linspace(y0, y1, 44)
@@ -51,6 +51,8 @@ def gok_yansit(tv, y0, y1, b0, b1, acik, koyu, seed=5, guc=1.0, sakin=None, ufuk
     A = e < np.clip(.20 + .62 * g + .46 * (1 - t) ** 1.5 * ufuk, .02, .80); K = (e2 < np.clip(.20 - .52 * g + .10 * t, .03, .62)) & ~A       # açık ve koyu darbeler iç içe: yoğunluğu gürültü belirler, iri leke olmaz
     for m, c, al, k_ in ((K, koyu, .52, .35 + .65 * s_), (A, acik, .60, s_)):
         i = np.flatnonzero(m); i = i[np.argsort(Y[i] + r.uniform(-5, 5, len(i)))]; d = r.uniform(.55, 1, len(i)); tv.dab('yassi', X[i], Y[i], B[i] * r.uniform(.8, 2.1, len(i)), np.maximum(1.4, B[i] * r.uniform(.034, .066, len(i))), r.normal(0, .008, len(i)), renk=np.clip(hx(c)[None] + r.normal(0, .016, (len(i), 1)), 0, 1), kil=.06, al=al * guc * d * k_[i], atop=True, maske=maske)
+    for yb, kal_, g_ in dilim:      # geniş, uçları kırık açık yansıma dilimleri (yakın su)
+        n = int((tv.x1 - tv.x0) / 9); X = r.uniform(tv.x0 - 60, tv.x1 + 60, n); m_ = np.clip(.5 + 1.3 * gur(X, 0 * X + yb, 210, seed + 40, 2), 0, 1); Y = yb + r.normal(0, kal_ * .5, n) + 12 * gur(X, 0 * X + yb, 300, seed + 41, 1); q = m_ > .35; tv.dab('yassi', X[q], Y[q], r.uniform(120, 300, q.sum()), r.uniform(5, 12, q.sum()), 0, renk=np.clip(hx(acik)[None] * 1.04 + r.normal(0, .014, (q.sum(), 1)), 0, 1), kil=.05, al=(g_ * m_[q] * r.uniform(.6, 1, q.sum())), atop=True, maske=maske)
 
 def _ekran(cam, par): cx, cy, z = cam; ex = 540 + (cx - 540) * par; ey = 960 + (cy - 960) * par; return (lambda x: (np.asarray(x, float) - ex) * z + FW / 2), (lambda y: (np.asarray(y, float) - ey) * z + FH / 2), (lambda u: (np.asarray(u) + .5 - FW / 2) / z + ex), z
 def batik(F, cam, par, kutu, ciz, cizgi, yum=1.4, ust=False):

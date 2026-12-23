@@ -19,7 +19,7 @@ def plan():
     AO = kat('p04_ayak0', ayak_ot, (480, 1190, 860, 1250), 1.9, 4, par=1.0); AO2 = kat('p04_ayak1', ayak_ot2, (480, 1130, 860, 1270), 1.9, 5, par=1.0, warp=govde_warp((0, 1240), 70, 4, .3, 1.1, ANI))
     F = figur('y04', 'yan_oturan', 330, 1102, 1.9, 'ihtiyar', yon=1, olcek=2.75, kaya=False, golge=False); PZ = F.POZ
     def poz(t):
-        d = dict(F.anahtar(t, [(27.9, PZ['dizde']), (28.7, PZ['egik']), (30.2, PZ['yuzde'])]) if t < 32 else F.anahtar(t, [(33.75, PZ['yuzde']), (35.05, PZ['egik']), (36.45, PZ['bas_kalk'])]))
+        d = dict(F.anahtar(t, [(27.9, PZ['dizde']), (28.7, PZ['egik']), (30.2, PZ['yuzde'])]) if t < 32 else F.anahtar(t, [(33.25, PZ['yuzde']), (35.15, PZ['egik']), (36.5, PZ['bas_kalk'])]))
         h = max(0, math.sin((t - 29.9) * 5.2)) * ease((t - 29.9) / .5) * (1 - ease((t - 33.2) / .6))     # sessiz hıçkırık: omuzlarda küçük titreşim
         d['nefes'] = nefes(t, 3.2) + .8 * h; d['govde'] = d.get('govde', 0) + .7 * h; d['goz'] = ease((t - 28.2) / .35) * (1 - ease((t - 35.15) / .5)); return d
     su = lambda x, y: y > KIYI_KARSI(x - KY_) + 8
@@ -27,6 +27,6 @@ def plan():
         [('parcacik', lambda t: dokulen('yapraktek', P['guzyaprak'], t, (790, 300, 1150, 380), lambda x: 1330 + 160 * (math.sin(x * 2.3) * .5 + .5), .8, demet=((31.35, 3, .9), (35.4, 3, .9)), seed=9, par=1.12, boy=26, ruz=-40, dus=112, salin=44, son=6)), ON, ('parcacik', lambda t: dokulen('yapraktek', P['guzyaprak'], t, (760, -160, 1700, 500), 1900, 1.6, seed=26, par=1.3, boy=44, ruz=-70, dus=165, salin=60, son=1)), ('cizim', yagmur(1.0, '#C9D5DA'))]
     kam = lambda t: (590 - 180 * (t - T0) / 9.4, 1050 - 24 * (t - T0) / 9.4, 1.19 * math.exp(.175 * (t - T0) / 9.4))
     return Plan('p04', T0, T1, L, Kamera(kam), son_islem=iklim(lambda t: (.97, .98, 1.0, .94, .35)))
-OLAYLAR = [(27.3, 'kesme: yağmurda oturan ihtiyar'), (28.0, 'başı öne düşer'), (28.9, 'eli yüzüne gider, ağlar'), (33.75, 'elini indirir, karşı kıyıya bakar')]
-SES_OLAYLARI = [(28.9, 'kumas', -14.3, 1.0), (31.35, 'yaprak_hisirti', -11.9, 1.2), (33.75, 'kumas', -14.8, 1.0)]
+OLAYLAR = [(27.3, 'kesme: yağmurda oturan ihtiyar'), (28.0, 'başı öne düşer'), (28.9, 'eli yüzüne gider, ağlar'), (33.35, 'elini indirir, karşı kıyıya bakar')]
+SES_OLAYLARI = [(28.9, 'kumas', -14.3, 1.0), (31.35, 'yaprak_hisirti', -11.9, 1.2), (33.6, 'kumas', -14.8, 1.0)]
 SES_ORTAM = [(27.3, 36.7, 'yagmur_ortam', -11, 0.55), (27.3, 36.7, 'su_ortam', -12.5, 0.5)]

@@ -41,7 +41,9 @@ def takim(ik):
     P = IKLIM[ik]; U = uzak(ik, ANI); O = bahce_orta(ik, ANI); Z = bahce_on(ik, ANI, yol=tas_yol(Y0, Y1, P), ad='tas', cicek=1.5)
     def ag(tv):
         for x, s, i in ((330, 1.30, 0), (1010, 1.42, 1), (1700, 1.28, 2)):
-            tv.dab('leke', [x - 90, x - 20], [992, 990], [460 * s / 1.3, 300], [44, 34], 0, renk=ramp(np.array([.05]), P['cayir']), al=.45); t = tv.pencere(x - 290 * s, 984 - 520 * s, x + 290 * s, 1010); meyve_agaci(t, x, 984, s, P, 160 + i, boy=19, meyve=40, mb=24, haric=bas_yolu, mseed=(None, 105, None)[i])
+            tv.dab('leke', [x - 90, x - 20], [992, 990], [460 * s / 1.3, 300], [44, 34], 0, renk=ramp(np.array([.05]), P['cayir']), al=.45); t = tv.pencere(x - 290 * s, 984 - 520 * s, x + 290 * s, 1010)
+            if i == 1: tac(t, [(1212, 556, 62, 46, -1), (1258, 612, 62, 50, -1), (1216, 640, 54, 40, -1), (1284, 650, 40, 32, -1)], [(q, ramp(np.array([q * .74]), P['yaprak'])[0]) for q, _ in P['yaprak']], 19 * s, 'yaprak', 1.3, 555, genel=.0)      # tacın deliklerinden arkadaki pembe ağaç görünmesin
+            meyve_agaci(t, x, 984, s, P, 160 + i, boy=19, meyve=40, mb=24, haric=bas_yolu, mseed=(None, 105, None)[i])
         for i, (x, g, h) in enumerate([(60, 170, 78), (640, 190, 84), (1330, 180, 80), (2000, 190, 84), (-240, 180, 80)]): cali(tv, x, 990, g, h, P, 180 + i, boy=15, cicek=14)
     A = kat(f'p10_{ik}_agac', ag, (-420, 240, 2200, 1012), 1.5, 160, par=1.0, warp=agac_warp((0, 990), 640, 6, 1.2, .2, ANI))
     def duvar(tv):
@@ -63,13 +65,13 @@ def plan():
             nehir(tv, lambda x: 0 * np.asarray(x) + 880, lambda x: 0 * np.asarray(x) + 2120, yns, P, seed, sik=1.0, yans=.60, golge_kiyi=0, b0=46, b1=230); x, y = tv.XY()
             if ik == 'gunes':      # duvarın ve ağaçların koyu yansıması: dipte koyu, aşağıya açılır (yazı bu bölgeye gelir)
                 d = (1 - ss(y + 26 * gur(x / 4.0 + 0 * y, y + 0 * x, 34, 61, 3), 1225, 1420)) * (.92 + .16 * gur(x / 5.0 + 0 * y, y + 0 * x, 22, 62, 2)); tv.C *= 1 - np.clip(d, 0, 1)[..., None] * (1 - np.array([.45, .635, .735], np.float32))
-            else: gok_yansit(tv, 1070, 2110, 60, 190, '#868E8E', '#4C493E', 23, .60, ufuk=.62)
+            else: gok_yansit(tv, 890, 2110, 40, 190, '#868E8E', '#4C493E', 23, .60, ufuk=.62, dilim=((1405, 13, .40), (1575, 17, .42), (1760, 22, .40)))
         return kat(f'p10_{ik}_su', ciz, (-900, 880, 2400, 2100), 1.35, seed, par=1.0)
     S1 = Su(su_kat('gunes', PG, 11), su_warp(1000, .011), 1.0, kopuk='#CFE6EA'); S2 = Su(su_kat('firtina', PF, 11), su_warp(1000, .017, 1.25), 1.0, kopuk='#C9C2AC')
     def yuz(X, t):   # su yüzü: sakin → kabaran, duvarı döven yayvan dalgalar
         k = ease_io((t - 87.55) / 1.7, 1.4); dl = np.zeros_like(X)
         for i, (v, L_, a) in enumerate(((96, 380, 1.0), (66, 250, .55), (132, 560, .8))): ph = ((X - v * t + 97 * i) / L_) % 1.0; dl = dl + a * np.exp(-((ph - .5) / .17) ** 2) * (1 + .25 * gur(X, 0 * X + t * 9, 60, 21 + i, 2))
-        return 1112 - 4 * np.sin(X / 90 + t * 1.6) * (1 - .6 * k) - 17 * k - 12.5 * k * dl - (1 - k) * 4 * dl + 1.8 * np.sin(X / 19 + t * 3.1) + 1.1 * np.sin(X / 7.3 - t * 4.4)
+        return 1112 - 4 * np.sin(X / 90 + t * 1.6) * (1 - .6 * k) - 13 * k - 23 * ease_io((t - 87.9) / 1.7, 1.3) - 7.5 * k * dl - (1 - k) * 4 * dl + 1.8 * np.sin(X / 19 + t * 3.1) + 1.1 * np.sin(X / 7.3 - t * 4.4)
     def su(F, t, cam):
         k = ease((t - 87.6) / 1.2); g = kara(t); kp = lambda X: (1.5 + .9 * k) * np.clip(-.12 + 1.7 * gur(X - 60 * t, 0 * X + t * 14, 34, 8, 3), 0, 1) * (1 - ease((t - 87.75) / .4) * ss(X, 1392, 1430) * (1 - ss(X, 1612, 1650))); S1.ciz(F, t, cam, lambda X: yuz(X, t), kopuk=lambda X: kp(X) * (1 - g), kal=.55)
         if g > .01: S2.ciz(F, t, cam, lambda X: yuz(X, t), kopuk=kp, al=g, kal=.55)
@@ -81,14 +83,14 @@ def plan():
     ON = [kat(f'p10_ot_{ik}', lambda tv, P=P: ince_ot(tv, 1850, P, 5, 420), (-900, 1600, 2400, 1880), 2.0, 5, par=1.22, warp=govde_warp((0, 1856), 300, 14, .4, 1.2, ANI)) for ik, P in (('gunes', PG), ('firtina', PF))]
     yap = lambda t: dokulen('yapraktek', ['#5C8A4A', '#8FBF5A', '#C9D98A'], t, (200, 420, 2100, 700), lambda x: 1040 + 60 * (math.sin(x * 2.1) * .5 + .5), .4, demet=((86.6, 34, 1.8), (88.6, 18, 1.0)), seed=8, par=1.0, boy=19, ruz=70, dus=80, salin=30, ani=((86.55, .9),), son=3)
     GED = Gedik(PG, PF, kara); gx = 1518.0
-    dil_w = lambda t: 118 + 400 * ease_io((t - 88.24) / 1.8, 1.3); dil_h = lambda t: 54 * ease_io((t - 88.22) / 1.55, 1.25)
+    dil_w = lambda t: 118 + 400 * ease_io((t - 88.24) / 1.8, 1.3); dil_h = lambda t: 46 * ease_io((t - 88.22) / 1.55, 1.25)
     def dil(X, t):      # çayıra yayılan suyun arka kıyısı
-        q = np.clip(1 - np.abs((X - gx) / dil_w(t)) ** 2.3, 0, 1) ** .62; return 1004 - dil_h(t) * q * (1 + .30 * gur(X, 0 * X + t * 5, 70, 5, 3)) - 1.2 * np.sin(X / 13 + t * 4) * (q > 0)
+        q = np.clip(1 - np.abs((X - gx) / dil_w(t)) ** 4, 0, 1) ** .5; return 1004 - dil_h(t) * q * np.clip(.74 + .30 * gur(X, 0 * X + t * 2.5, 190, 5, 2) + .10 * gur(X, 0 * X + t * 4, 46, 7, 2), .3, 1.1) - 1.0 * np.sin(X / 13 + t * 4) * (q > 0)      # çimen arasına giren alçak parmaklar
     def gedik_su(Fr, t, cam):      # su kırığın yamacına dil gibi tırmanır, sonra çayıra yayılır
         k2 = ease_io((t - 87.62) / .85, 1.5); g = max(.02, kara(t)); xv = lambda X: (X - gx) / 142
         if k2 > .01: S2.ciz(Fr, t, cam, lambda X: 1118 - 115 * np.clip(k2 * 1.22 - .30 * (1 - k2 * .8) * xv(X) ** 2, 0, 1) + 1.6 * np.sin(X / 8 + t * 5) + 1.0 * np.sin(X / 3.6 - t * 6) + 5 * (1 - k2) * gur(X, 0 * X + t * 9, 26, 4, 2), kopuk=lambda X: 2.0 * np.clip(-.05 + 1.8 * gur(X, 0 * X + t * 20, 15, 9, 2), 0, 1) * (1 - ease((t - 88.02) / .16)), xa=1356, xb=1692, ya=1132, al=g, kal=.5)
         if dil_h(t) > .8: S2.ciz(Fr, t, cam, lambda X: dil(X, t), kopuk=lambda X: 1.9 * np.clip(-.12 + 1.9 * gur(X, 0 * X + t * 6, 26, 8, 3), 0, 1) * ease((dil_h(t) - 8) / 14), xa=gx - dil_w(t), xb=gx + dil_w(t), ya=1004.5, al=g, kal=.5)
-    AKIM = [(lambda r: (r.uniform(-1, 1) * .96, r.uniform(1.5, 2.3), r.random(), r.uniform(.20, .36), r.uniform(.7, 1.5), i % 5 < 3))(np.random.default_rng(700 + i)) for i in range(70)]
+    AKIM = [(lambda r: (r.uniform(-1, 1) * .96, r.uniform(1.7, 2.6), r.random(), r.uniform(.16, .30), r.uniform(1.6, 4.6), i % 5 < 3))(np.random.default_rng(700 + i)) for i in range(38)]
     SOL = [(1404, 998), (1404, 1016), (1388, 1016), (1388, 1037), (1420, 1037), (1420, 1063), (1396, 1063), (1396, 1090), (1432, 1090), (1432, 1120)]; SAG = [(1640, 998), (1640, 1016), (1662, 1016), (1662, 1037), (1628, 1037), (1628, 1063), (1650, 1063), (1650, 1090), (1610, 1090), (1610, 1120)]
     def akis(Fr, t, cam):      # boğazda daralan, çayırda yelpaze gibi açılan yumuşak akış darbeleri; duvar uçlarının suya düşen gölgesi
         k = ease((t - 87.92) / .55)
@@ -97,14 +99,18 @@ def plan():
         if x1 - x0 < 8 or y1 - y0 < 8: return
         AC, KO, GO = (np.zeros((y1 - y0, x1 - x0), np.uint8) for _ in range(3)); pol = lambda M, X, Y, a: cv2.fillPoly(M, [np.round((np.stack(ek(X, Y), 1) - (x0, y0)) * 16).astype(np.int32)], int(a), cv2.LINE_AA, 4)
         ust = min(1.0, .55 + .45 * min(1.0, h / 20))
-        for s_, per, f0, ln, en, ac in AKIM:
+        for s_, per, f0, ln, en, ac in ():      # (dikey akış çizgileri kaldırıldı: akışı içeri süzülen köpükler gösterir)
             u = ((t + 9) / per + f0) % 1.0; bs = u * (1 + ln); q = np.linspace(max(0, bs - ln), min(1, bs), 15) * ust; co = math.sqrt(1 - .80 * s_ * s_); ac_ = max(0, w * .90 - 104)
             if q[-1] - q[0] < .02: continue
-            Q = np.array([(s_ * 122 - 215, 1128), (s_ * 112 - 112, 1108), (s_ * 105 - 40, 1072), (s_ * 104 - 4, 1032), (s_ * (106 + .10 * ac_), 1000 - h * .28 * co), (s_ * (110 + .36 * ac_), 1000 - h * .60 * co), (s_ * (112 + .70 * ac_), 1000 - h * .78 * co), (s_ * (112 + ac_), 1000 - h * .84 * co)]); yl = egri(Q, 60); X = gx + np.interp(q, np.linspace(0, 1, 60), yl[:, 0]); Y = np.interp(q, np.linspace(0, 1, 60), yl[:, 1]); A = np.stack([X, Y], 1); g_ = np.linspace(0, 1, 15); W_ = en * np.sin(np.pi * g_) ** .8 * 1.1 + .05; c, _, _ = serit(A, W_); pol(AC if ac else KO, c[:, 0], c[:, 1], 255 * (.52 if ac else .55) * k * math.sin(math.pi * u) ** .6)
+            Q = np.array([(s_ * 122 - 215, 1128), (s_ * 112 - 112, 1108), (s_ * 105 - 40, 1072), (s_ * 104 - 4, 1032), (s_ * (106 + .10 * ac_), 1000 - h * .28 * co), (s_ * (110 + .36 * ac_), 1000 - h * .60 * co), (s_ * (112 + .70 * ac_), 1000 - h * .78 * co), (s_ * (112 + ac_), 1000 - h * .84 * co)]); yl = egri(Q, 60); X = gx + np.interp(q, np.linspace(0, 1, 60), yl[:, 0]); Y = np.interp(q, np.linspace(0, 1, 60), yl[:, 1]); A = np.stack([X, Y], 1); g_ = np.linspace(0, 1, 15); W_ = en * np.sin(np.pi * g_) ** .8 * 1.1 + .05; c, _, _ = serit(A, W_); pol(AC if ac else KO, c[:, 0], c[:, 1], 255 * (.36 if ac else .42) * k * math.sin(math.pi * u) ** .6)
         for S_, d in ((SOL, 9), (SAG, -9)): S_ = np.array(S_, float); pol(GO, np.concatenate([S_[:, 0] - d, S_[::-1, 0] + d]), np.concatenate([S_[:, 1], S_[::-1, 1]]), 150 * k)
-        AC, KO = (cv2.GaussianBlur(M, (0, 0), .8 * z) for M in (AC, KO)); GO = cv2.GaussianBlur(GO, (0, 0), 2.6 * z); R = Fr[y0:y1, x0:x1]; g = kara(t)
+        AC, KO = (cv2.GaussianBlur(M, (0, 0), 1.7 * z) for M in (AC, KO)); KP = np.zeros_like(AC); y_e = float(np.mean(yuz(np.linspace(1410, 1630, 9), t))) + 1; GO = cv2.GaussianBlur(GO, (0, 0), 2.6 * z); R = Fr[y0:y1, x0:x1]; g = kara(t)
+        for i in range(26):      # eşikten içeri, çayıra doğru süzülen ince kesik köpükler
+            rr = np.random.default_rng(900 + i); per = rr.uniform(1.5, 2.6); u = ((t + 5) / per + rr.random()) % 1.0; s_ = rr.uniform(-1, 1); y = lerp(y_e - 4, 1003 - h * .72, u ** .9); d = max(0.0, (1004 - y) / max(8.0, h)) if h > 6 else 0.0; x = gx + s_ * (112 + d * max(0, w * .74 - 112)) + 5 * math.sin(t * 2 + i); L_ = rr.uniform(16, 40) * (1 - .40 * u + .5 * d) * (1 - .35 * abs(s_) * (d == 0))
+            q_ = egri([(x - L_, y + 1.0 * math.sin(t * 4 + i)), (x - L_ * .3, y - .7), (x + L_ * .4, y + .6), (x + L_, y - .4)], 16); c, _, _ = serit(q_, (1.15 - .35 * u) * np.sin(np.linspace(0, math.pi, 16)) ** .7 * (1 + .5 * np.sin(np.linspace(0, 9, 16) + i)) + .05); pol(KP, c[:, 0], c[:, 1], 255 * .50 * k * math.sin(math.pi * u) ** .8)
+        KP = cv2.GaussianBlur(KP, (0, 0), .7 * z)
         ys = (np.arange(y0, y1) + .5 - FH / 2) / z + cy; k2 = ease_io((t - 87.62) / .85, 1.5); XX = (np.arange(x0, x1) + .5 - FW / 2) / z + cx; on = 1118 - 115 * np.clip(k2 * 1.22 - .30 * (1 - k2 * .8) * ((XX - gx) / 142) ** 2, 0, 1); on = np.where(h > .8, np.minimum(on, dil(XX, t)), on); on = np.where((np.abs(XX - gx) > 150) & (h <= .8), 1e4, on); ic = np.clip((ys[:, None] - on[None] - 2) / 5, 0, 1)
-        for M, c in ((GO, '#35322A'), (KO, '#57544A'), (AC, '#B4B4A6')): a = (M / 255.0 * ic * g)[..., None].astype(np.float32); R += (hx(c).astype(np.float32) - R) * a
+        for M, c in ((GO, '#35322A'), (KO, '#57544A'), (AC, '#A3ABAA'), (KP, '#D9DAD0')): a = (M / 255.0 * ic * g)[..., None].astype(np.float32); R += (hx(c).astype(np.float32) - R) * a
     sicra = GED.sicrama(yuz)
     a1 = bulut_kay(a1, False); fb = [k for k in a2 if 'bulut' in k.ad];
     for k in fb:      # arkadaki bulutun ucu öndekinin düz tabanının altına kopuk bir topak gibi sarkmasın

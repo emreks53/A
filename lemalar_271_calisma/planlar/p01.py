@@ -11,7 +11,8 @@ def plan():
         for j, (Q, C, w) in enumerate((([(684, 446), (708, 424), (742, 413.5), (764, 409), (778, 402)], [(742, 413), (756, 414), (768, 418)], 2.8), ([(884, 478), (862, 458), (838, 443), (812, 437), (793, 435.5), (776, 440)], [(830, 440), (815, 431), (804, 425)], 2.5))):
             dal(tv, Q, w, .7, R, 3 + j); dal(tv, C, 1.3, .6, R, 12 + j); r = np.random.default_rng(20 + j); q = egri(Q, 40); i = np.r_[r.integers(0, 15, 14), 17 + j, 38, 39, 39]; n = len(i); e = np.r_[np.full(14, 6.0), 1.5, 2.5, 2.5, 2.5]; X = q[i, 0] + r.normal(0, e); Y = q[i, 1] + r.normal(0, e); v = r.uniform(.60, .86, n)
             tv.dab('cicekkume', X, Y, np.r_[r.uniform(17, 26, 14), 11, 12, 13, 11], None, r.uniform(0, 6, n), c0=ramp(v - .13, P['cicek']), c1=ramp(v + .12, P['cicek'])); tv.dab('cicekkume', [C[-1][0]], [C[-1][1]], 10, None, 1, c0=ramp(np.array([.6]), P['cicek']), c1=ramp(np.array([.9]), P['cicek']))
-    P = IKLIM['gunes']; TN = kat('p01_tunek', tunek, (660, 380, 910, 500), 2.4, 3, par=.6, warp=agac_warp((650, 752), 430, 3.8, .8, .5, ANI))
+        tac(tv, [(678, 449, 34, 23, 0), (890, 482, 34, 22, .1), (716, 431, 15, 10, .4), (846, 452, 16, 11, .4)], P['cicek'], 15, 'cicekkume', 1.15, 91, isik=.70, golge=.40, genel=.0, alt=.22, jit=.02)      # dallar bu kümelerin içinden çıkar
+    P = IKLIM['gunes']; TN = kat('p01_tunek', tunek, (630, 380, 940, 520), 2.4, 3, par=.6, warp=agac_warp((650, 752), 430, 3.8, .8, .5, ANI))
     kiyi = lambda x: float(KIYI_KARSI(x)); su = lambda x, y: y > kiyi(x) + 6
     dok = lambda t: dokulen('petal', PETAL_G, t, (450, 380, 880, 600), lambda x: 772 + 45 * (math.sin(x * .7) * .5 + .5), .0, seed=2, par=.6) + \
         dokulen('petal', PETAL_G, t, (440, 360, 900, 610), lambda x: 836 + 120 * (math.sin(x * 1.7) * .5 + .5), 9.0, demet=((0.15, 60, 1.3),), seed=1, par=.6, boy=11, ruz=30, dus=44, ani=((0.1, .5),), suruk=16, son=4.5)

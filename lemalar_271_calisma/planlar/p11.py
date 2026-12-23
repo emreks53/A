@@ -36,7 +36,7 @@ def yansi_boya(ad, ks, kutu, yb, boy, P, seed, koyu=.62):
 def plan():
     G = genis('firtina', ANI); P = G['P']; N = e_nehir('firtina', G); B = e_beri('firtina', ANI)
     sakin = lambda y: 1 - .80 * ss(y, 975, 1025) * (1 - ss(y, 1165, 1240))
-    SK = kat('e_sel_su', lambda tv: (nehir(tv, lambda x: 0 * np.asarray(x) + 660, lambda x: 0 * np.asarray(x) + 2030, lambda x, y: np.repeat(ramp(np.clip(.55 - (np.asarray(y) - 300) / 900, 0, 1), [(0, '#56503F'), (.5, '#776E59'), (1, '#9A9684')])[:, :], 1, 0), P, 19, sik=1.0, yans=.45, golge_kiyi=0, b0=20, b1=170), gok_yansit(tv, 700, 1995, 30, 165, '#8B9395', '#403C31', 29, .80, sakin, ufuk=.70)), (-500, 660, 1700, 2000), 1.5, 19, par=.80)
+    SK = kat('e_sel_su', lambda tv: (nehir(tv, lambda x: 0 * np.asarray(x) + 660, lambda x: 0 * np.asarray(x) + 2030, lambda x, y: np.repeat(ramp(np.clip(.55 - (np.asarray(y) - 300) / 900, 0, 1), [(0, '#56503F'), (.5, '#776E59'), (1, '#9A9684')])[:, :], 1, 0), P, 19, sik=1.0, yans=.45, golge_kiyi=0, b0=20, b1=170), gok_yansit(tv, 700, 1995, 30, 165, '#8B9395', '#403C31', 29, .80, sakin, ufuk=.70, dilim=((1330, 9, .42), (1475, 13, .46), (1640, 17, .46), (1820, 22, .42)))), (-500, 660, 1700, 2000), 1.5, 19, par=.80)
     ak = su_warp(700, .011); akis = lambda t: (lambda f: (lambda X, Y: (lambda d: (d[0] + 7 * np.sin(Y / 21. + X / 260. - t * 1.5), d[1]))(f(X, Y))))(ak(t)); S = Su(SK, akis, .80, kopuk='#BDB49A')
     MS = meyve_sprite(P, 'gunes'); X, Y, s = MEYVE; my = meyve_yerleri(34, 7); rg = np.random.default_rng(4); D_ = {}
     sec = sorted(rg.permutation(34)[:13], key=lambda i: my[i][0])      # 13 meyve: 500–600 px'lik akış çizgisine yayılır, yazının soluna ve üstüne
