@@ -334,13 +334,22 @@ def tree_build(pre, box, masses, parts, roots, sb=400, gt_r=210, hz=0.0, shade_y
     res[pre + '_canback'] = (img, dict(o=(cx0 + ox, cy0 + oy)))
     tr = np.zeros((h, w, 4), np.float32)
     xx = np.arange(w, dtype=np.float32)[None, :]; yy = np.arange(h, dtype=np.float32)[:, None]
-    for i, (pts, r) in enumerate(parts):
-        A = mask(pts, w, h, ox, oy)
-        if i == 0: A = np.maximum(A, mask(roots, w, h, ox, oy))        # gövde ve kökler tek biçim (ek yeri görünmez)
-        t = tone_auto(A, r=r, k=1.4, vert=0.0, amb=0.12)
-        fib = 0.07 * np.sin(xx / 3.7 + np.sin(yy / 41.0) * 2.4) + 0.04 * np.sin(xx / 9.0 + yy / 70.0)
-        t = np.clip(t + fib * (i == 0), 0, 1)
-        over(tr, paint(A, 'wood', t, ox, oy, sb + 100 + i, [('wood2', 0.28, 0.78), ('deep', 0.82, 1.0)], [('bread', 0.72, 1.0, 0.55), ('peach', 0.9, 1.0, 0.35)]))
+    k = 1.0
+    # gövde + dallar + kökler TEK biçim (ek yeri/basamak yok); çatal araları yumuşak dolgulu, her dal kendi yuvarlaklığıyla tonlanır
+    Ms = [mask(pts, w, h, ox, oy) for pts, _ in parts]
+    U = np.maximum(np.max(np.stack(Ms), 0), mask(roots, w, h, ox, oy))
+    fxy = np.mean(parts[0][0][47:49], axis=0)                       # çatal: gövdenin üst ucu
+    q = 2 * int(17 * k) + 1
+    C_ = cv2.GaussianBlur(cv2.morphologyEx(U, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (q, q))), (0, 0), 0.6)
+    near = smooth(150 * k, 95 * k, np.hypot(xx * k + ox - fxy[0], yy * k + oy - fxy[1]))
+    U = np.maximum(U, C_ * near)
+    fib = 0.07 * np.sin(xx / 3.7 + np.sin(yy / 41.0) * 2.4) + 0.04 * np.sin(xx / 9.0 + yy / 70.0)
+    t = tone_auto(U, r=parts[0][1], k=1.4, vert=0.0, amb=0.12) + fib
+    away = smooth(18 * k, 80 * k, np.hypot(xx * k + ox - fxy[0], yy * k + oy - fxy[1]))
+    for (pts, r), m_ in list(zip(parts, Ms))[1:]:
+        wl = cv2.GaussianBlur(m_, (0, 0), 1.2 * k) * away * (1 - Ms[0])
+        t = t * (1 - wl) + tone_auto(m_, r=r, k=1.4, vert=0.0, amb=0.12) * wl
+    over(tr, paint(U, 'wood', np.clip(t, 0, 1), ox, oy, sb + 100, [('wood2', 0.28, 0.78), ('deep', 0.82, 1.0)], [('bread', 0.72, 1.0, 0.55), ('peach', 0.9, 1.0, 0.35)]))
     Y = yy + oy
     shadeA = tr[..., 3] * np.clip((shade_y - Y) / shade_len, 0, 1)
     m = noise(h, w, sb + 130, ox, oy) < shadeA * 0.75
@@ -370,12 +379,12 @@ def tree_build(pre, box, masses, parts, roots, sb=400, gt_r=210, hz=0.0, shade_y
         res[f'{pre}_lit{i}'] = (rgba_img(lit[cy0:cy0 + img.height, cx0:cx0 + img.width]), dict(o=(cx0 + ox, cy0 + oy)))
     return res
 
-# --- tek ağaç: B'deki ağacın birebir aynısı (aynı kütleler, aynı tohumlar)
+# --- tek ağaç: B'dekiyle AYNI tasarım (LT_* iki dosyada birebir aynı tutulur; 4. turda B ile birlikte yenilendi)
 LT_BOX = (-80, 60, 1080, 1000)
 LT_MASSES = [
-    (250, 300, 232, 150, 10, -0.06), (712, 300, 182, 122, 9, 0.02), (482, 236, 238, 136, 11, 0.06),
-    (118, 470, 176, 130, 9, -0.12), (694, 466, 192, 112, 10, -0.02), (414, 432, 238, 140, 11, -0.04),
-    (858, 420, 76, 62, 6, 0.0), (726, 590, 128, 70, 8, -0.16), (238, 612, 162, 88, 9, -0.2), (484, 592, 178, 86, 10, -0.18),
+    (250, 318, 232, 138, 10, -0.06), (712, 318, 182, 116, 9, 0.02), (482, 262, 238, 126, 11, 0.06),
+    (118, 474, 176, 128, 9, -0.12), (706, 436, 184, 104, 10, -0.02), (414, 436, 238, 138, 11, -0.04),
+    (864, 398, 80, 62, 6, 0.0), (738, 520, 118, 60, 8, -0.14), (238, 612, 162, 88, 9, -0.2), (510, 592, 196, 86, 11, -0.18),
 ]
 LT_PIVOT = (205, 700)
 LT_PARTS = [
@@ -383,11 +392,13 @@ LT_PARTS = [
     (limb((196, 760), (238, 716), (306, 690), (386, 640), 26, 8), 8),
     (limb((182, 742), (140, 706), (118, 686), (106, 648), 22, 8), 8),
     (limb((206, 700), (222, 640), (236, 600), (250, 560), 26, 14), 8),
+    (limb((206, 712), (330, 668), (600, 640), (905, 560), 30, 4), 8),      # sağ yarıyı taşıyan uzun dal (ucu sürgünle biter)
+    (limb((716, 606), (752, 592), (776, 566), (790, 530), 9, 4), 4),        # ondan sağ alt kütleye çıkan ince dal
 ]
 LT_ROOTS = [(96, 1016), (118, 1004), (128, 986), (136, 962), (166, 962), (176, 986), (190, 1002), (214, 1016), (180, 1019), (130, 1019)]
-LT_FRUIT = [(268, 690), (306, 682), (150, 650), (470, 420), (396, 466), (770, 628), (800, 470), (660, 470), (330, 360),
-            (140, 440), (590, 330), (520, 640), (250, 250), (880, 440)]   # ilk 9'u B'nin elmaları
-LT_SPRIGS = [ (7, 724, 654, 15), (7, 812, 640, -30), (1, 888, 318, -80), (4, 880, 488, -60), (6, 928, 434, -90)]
+LT_FRUIT = [(268, 690), (306, 682), (150, 650), (470, 420), (396, 466), (742, 600), (800, 470), (640, 398), (330, 360),
+            (140, 440), (590, 330), (366, 566), (250, 250), (884, 480)]   # ilk ikisi B'de sepete düşer
+LT_SPRIGS = [(7, 690, 572, 15), (1, 888, 330, -80), (4, 884, 470, -60), (6, 936, 410, -90), (-1, 898, 562, 6)]   # -1: uzun dalın ucu
 
 def _lone_tree():
     return tree_build('a2_lt', LT_BOX, LT_MASSES, LT_PARTS, LT_ROOTS, sb=400)
@@ -1146,6 +1157,7 @@ def tree_nodes(pre, masses, box, sb, roots_pivot, depth, amp=1.0, fruits=(), spr
     bx, by, px, py = roots_pivot                  # yerel çizim kökü (dünya) ve salınım çapası
     root = Node(None, anchor=(px, py), pos=(bx + px, by + py), rot=lambda t: wob * (math.sin(2 * math.pi * t / 4.6 + sb) + 1.1 * gust(t, bx + px) - 0.3), depth=depth)
     root.children += [put(TA[pre + '_canback']), put(TA[pre + '_trunk'])]
+    root.children += [Node(im_, anchor=(20, 22), pos=(sx_, sy_), rot=sway(4.5, 2.03, sx_, base=a0)) for (mi, sx_, sy_, a0, im_) in sprigs if mi < 0]   # dal ucu sürgünü
     for i, (cx, cy, rx, ry, b, _) in enumerate(masses):
         img, m = TA[f'{pre}_mass{i}']; lit, _m = TA[f'{pre}_lit{i}']
         ox_, oy_ = m['o']
@@ -1192,7 +1204,7 @@ def lone_tree_node():
         fr.append((mi, fx, fy - 26, ap[j % 2], (ap[j % 2].width / 2, 3), 1.0))
     spg = [cached(f'a2_sprig{k}', lambda k=k: _sprig(620 + k * 11)) for k in range(4)]
     sp = [(mi, x, y, a, spg[k % 4]) for k, (mi, x, y, a) in enumerate(LT_SPRIGS)]
-    return tree_nodes('a2_lt', LT_MASSES, _lone_tree, 400, (0, 0, 178, 1010), 1.0, amp=1.0, fruits=fr, sprigs=sp)
+    return tree_nodes('a2_lt', LT_MASSES, _lone_tree, 400, (0, 0, 178, 1010), 1.0, amp=1.0, fruits=fr, sprigs=sp, lit_amt=0.72)
 
 def _birds(L):
     """üç küçük kuş 1.0'da bahçe ağacının tacından kalkar; 4–6 pozlu yumuşak kanat çırpma"""
