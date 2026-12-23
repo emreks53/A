@@ -23,6 +23,11 @@ def sole_poly(side='near'):
               ((6, 280), (3.5, 284.5), (5, 290), (12, 291)), ((12, 291), (25, 292), (38, 290.5), (48, 281)), ((48, 281), (60, 268))])
     return [(x + dx, y + dy) for x, y in p]
 
+def nape_poly():
+    """takkenin altındaki kısa ense saçı (baş yereli, birim)"""
+    return path([((24, 50), (32, 47), (42, 46), (52, 47)), ((52, 47), (50, 56), (47, 62), (46, 72)), ((46, 72), (46, 82), (44, 92), (38, 98)),
+                 ((38, 98), (28, 88), (22, 70), (24, 50))])
+
 def sit_poly():
     """diz çökmüş oturuşta cübbenin dış hattı (sitbody yereli, birim)"""
     return path([((60, 18), (84, 10), (104, 12), (116, 24)),
@@ -77,6 +82,11 @@ def build_parts(k=1.0, rim=None):
     lay = grain_paint(BA * keep, bcol, t=tone_auto(BA, r=9 * k), sh='hair', sh2='deep', hi=_mix('wood', 'peach', 0.3),
                       sh_rng=(0.35, 0.95), sh2_rng=(0.82, 1.0), hi_rng=(0.7, 1.0), hi_amt=0.55, seed=5)
     over(s.a, lay, 0, 0)
+    NA = mask_from(_K(poly(nape_poly()), k), hh_, ww_) * mask_from(_K(ellipse(60, 66, 34.4, 38.4), k), hh_, ww_)
+    yk = np.arange(hh_, dtype=np.float32)[:, None] / k; xk = np.arange(ww_, dtype=np.float32)[None, :] / k
+    dn = smooth(97.0, 80.0, yk + 0.35 * (xk - 30.0)) * smooth(52.0, 45.0, xk - 0.10 * (yk - 60.0))     # aşağıya ve kulağa doğru seyrelir
+    NA = NA * (noise_raw(hh_, ww_, 2, 61) < dn).astype(np.float32)
+    over(s.a, grain_paint(NA, bcol, t=np.clip(tone_auto(BA * 0 + (NA > 0), r=9 * k) * 0.9, 0, 1), sh='hair', sh2='deep', sh_rng=(0.3, 0.95), sh2_rng=(0.85, 1.0), seed=9), 0, 0)
     s.shape(_K(poly(path([((79, 83.2), (84, 80.2), (90, 79.2), (94.2, 81)), ((94.2, 81), (95, 83), (92, 85), (88, 85.2)),
                           ((88, 85.2), (84, 85.6), (80.5, 85.2), (79, 83.2))])), k), bcol, tone=None, sh='hair', sh_rng=(-1, 1), seed=6)
     s.shape(_K(poly([(85.2, 87.3), (92.6, 86.9), (92.6, 88.1), (85.2, 88.6)]), k), _mix('skin2', 'wood', 0.5), tone=None)     # ağız
@@ -125,7 +135,7 @@ def build_parts(k=1.0, rim=None):
         s = sheet(66, 96)
         up = path([((16, 14), (16, 3), (44, 3), (45, 14)), ((45, 14), (47.5, 36), (49.5, 58), (48.5, 72)),
                    ((48.5, 72), (47, 86), (20, 88), (14.5, 79)), ((14.5, 79), (12, 58), (13, 34), (16, 14))])
-        s.shape(_K(poly(up), k), base, sh=sh, sh2='deep', hi=hi, seed=11, tk=dict(r=12 * k), sh_rng=(0.32, 0.95), sh2_rng=(0.8, 1.0))
+        s.shape(_K(poly(up), k), base, sh=sh, sh2='deep', seed=11, tk=dict(r=12 * k), sh_rng=(0.32, 0.95), sh2_rng=(0.8, 1.0))
         s.shape(_K(poly(path([((46, 58), (41.5, 64), (40, 71), (42.5, 78)), ((42.5, 78), (46, 72), (47.5, 66), (47, 59))])), k), sh, tone=None,
                 sh='deep', sh_rng=(0.0, 1.5), seed=14)
         P_['uarm_' + nm] = (done(s, 'cloth', 2.2, 0.55 if nm == 'near' else 0.25, 23), (30 * k, 14 * k))
@@ -133,7 +143,7 @@ def build_parts(k=1.0, rim=None):
         s = sheet(70, 92)
         fo = path([((16, 12), (16, 2), (44, 2), (44, 12)), ((44, 12), (45.5, 32), (49.5, 52), (54.5, 68)),
                    ((54.5, 68), (46.5, 75.5), (18.5, 77.5), (8.5, 70.5)), ((8.5, 70.5), (11, 52), (14, 32), (16, 12))])
-        A_ = s.shape(_K(poly(fo), k), base, sh=sh, sh2='deep', hi=hi, seed=12, tk=dict(r=12 * k), sh_rng=(0.32, 0.95), sh2_rng=(0.8, 1.0))
+        A_ = s.shape(_K(poly(fo), k), base, sh=sh, sh2='deep', seed=12, tk=dict(r=12 * k), sh_rng=(0.32, 0.95), sh2_rng=(0.8, 1.0))
         hem = path([((8.5, 70.5), (18.5, 77.5), (46.5, 75.5), (54.5, 68)), ((54.5, 68), (53.5, 63.5)),
                     ((53.5, 63.5), (45, 70.5), (19.5, 72.5), (9.5, 65.5)), ((9.5, 65.5), (8.5, 70.5))])
         s.shape(_K(poly(hem), k), sh, tone=None, sh='deep', sh_rng=(0.0, 1.8), seed=15, clip=A_)

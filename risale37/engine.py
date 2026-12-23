@@ -30,6 +30,11 @@ class Node:
         self.depth = depth; self.children = children or []; self.name = name
         self.hook = hook; self.visible = visible; self.blend = blend
         self._mip = None
+    @property
+    def img(self): return self.__dict__.get('_img')
+    @img.setter
+    def img(self, v):                       # görüntü değişince eski mip ve önçarpım önbelleği geçersizdir (her karede çizilen katmanlar)
+        self.__dict__['_img'] = v; self.__dict__['_mip'] = None; self.__dict__.pop('_pmc', None)
     def add(self, *ns):
         self.children += list(ns); return self
     def local(self, t):

@@ -294,92 +294,9 @@ def warm_grade(arr, k=0.12, tint=(1.06, 0.99, 0.86)):
 #  - DURUŞ: göğüs hafif önde, bel içeride, etek hafif açılır (çok hafif S). Uzak ayak skin2 tonunda, 10 birim önde ve 2 geride.
 UARM_L, FARM_L = 62.0, 50.0
 def _fig_parts(k=KF):
-    P_ = {}
-    def sheet(w, h): return Sheet(int(w * k), int(h * k))
-    def done(s, rim='gold', wd=2.2, dens=0.7, seed=3):
-        a = rim_light(s.a, rim, width=wd * k, dens=dens, seed=seed)
-        return rgba_img(a)
-    # --- baş
-    s = sheet(120, 132)
-    s.shape(K(ellipse(60, 66, 34, 38), k), 'skin', sh='skin2', hi='peach', seed=3, tk=dict(r=14 * k))
-    s.shape(K(poly([(90, 60), (99, 74), (91, 78)]), k), 'skin', tone=None, sh='skin2', seed=4)
-    bp = path([((56, 49), (59, 48), (62, 48), (64.5, 49)), ((64.5, 49), (64, 58), (64.5, 66), (66.5, 73)),
-               ((66.5, 73), (70, 80), (76, 85), (82, 87.5)), ((82, 87.5), (86, 89.5), (91, 89.5), (94.5, 91)),
-               ((94.5, 91), (97.5, 97), (96.5, 105), (89.5, 111)), ((89.5, 111), (81, 116.5), (68, 116.5), (58, 111.5)),
-               ((58, 111.5), (50, 105), (46, 93), (47, 82)), ((47, 82), (49, 74), (53, 62), (56, 49))])
-    hh_, ww_ = s.h, s.w
-    BA = mask_from(K(poly(bp), k), hh_, ww_)
-    face_in = cv2.erode((mask_from(K(ellipse(60, 66, 34, 38), k), hh_, ww_) > 0.5).astype(np.uint8), np.ones((5, 5), np.uint8))
-    d_in = cv2.distanceTransform((BA > 0.5).astype(np.uint8), cv2.DIST_L2, 3)
-    keep = np.where(face_in > 0, (noise_raw(hh_, ww_, 1, 55) < smooth(0.2, 3.4 * k, d_in)).astype(np.float32), 1.0).astype(np.float32)
-    bcol = mix('hair', 'wood', 0.3)
-    lay = grain_paint(BA * keep, bcol, t=tone_auto(BA, r=9 * k), sh='hair', sh2='deep', hi=mix('wood', 'peach', 0.3),
-                      sh_rng=(0.35, 0.95), sh2_rng=(0.82, 1.0), hi_rng=(0.7, 1.0), hi_amt=0.55, seed=5)
-    over(s.a, lay, 0, 0)
-    s.shape(K(poly(path([((79, 83.2), (84, 80.2), (90, 79.2), (94.2, 81)), ((94.2, 81), (95, 83), (92, 85), (88, 85.2)),
-                         ((88, 85.2), (84, 85.6), (80.5, 85.2), (79, 83.2))])), k), bcol, tone=None, sh='hair', sh_rng=(-1, 1), seed=6)
-    s.shape(K(poly([(85.2, 87.3), (92.6, 86.9), (92.6, 88.1), (85.2, 88.6)]), k), mix('skin2', 'wood', 0.5), tone=None)     # ağız
-    s.shape(K(ellipse(52, 64, 6, 9), k), 'skin2', tone=None)
-    s.shape(K(poly(path([((24, 52), (24, 24), (50, 18), (64, 19)), ((64, 19), (84, 20), (98, 30), (97, 54)),
-                         ((97, 54), (72, 47), (46, 47), (24, 52))])), k), 'cream', sh='peach', hi='ivory', seed=6, tk=dict(r=10 * k))
-    s.shape(K(ellipse(82, 62, 2.6, 3.0), k), 'deep', tone=None)
-    P_['head'] = (done(s, 'gold', 2.0, 0.55, 21), (58 * k, 116 * k))
-    # --- gövde: çok hafif S (göğüs önde, bel içeride, etek açılır); kuşak yukarıda
-    s = sheet(180, 372)
-    robe = path([((60, 18), (84, 10), (104, 12), (116, 24)), ((116, 24), (127, 44), (132, 70), (129.5, 96)),
-                 ((129.5, 96), (126.5, 112), (121.5, 124), (121.5, 146)), ((121.5, 146), (123, 228), (134, 300), (142, 352)),
-                 ((142, 352), (110, 362), (60, 362), (34, 352)), ((34, 352), (39, 290), (45, 222), (47, 168)),
-                 ((47, 168), (48, 146), (47, 124), (44, 104)), ((44, 104), (40, 80), (44, 42), (60, 18))])
-    A = s.shape(K(poly(robe), k), 'robe', sh='robe2', sh2='deep', hi='lav', seed=7, tk=dict(r=26 * k), sh_rng=(0.3, 0.9))
-    s.shape(K(poly(path([((111, 25), (118, 48), (121, 82), (119.5, 122)), ((119.5, 122), (116.8, 122)),
-                         ((116.8, 122), (118, 84), (115, 50), (108.5, 27))])), k), 'robe2', tone=None)
-    for (x0_, x1_, wv) in ((92, 106, 3.2), (66, 60, 2.4)):          # etekte iki yumuşak kıvrım (taneli, kontursuz)
-        fold = path([((x0_, 138), (x0_ + 2, 200), ((x0_ + x1_) / 2 + 6, 280), (x1_ + 4, 350)), ((x1_ + 4, 350), (x1_ + 4 - wv * 2, 350)),
-                     ((x1_ + 4 - wv * 2, 350), ((x0_ + x1_) / 2 + 6 - wv * 2, 280), (x0_ + 2 - wv, 200), (x0_ - wv, 138))])
-        s.shape(K(poly(fold), k), 'robe', tone=lambda A_, xa, ya: np.full_like(A_, 0.42), sh='robe2', sh2='deep', sh_rng=(0.3, 0.9),
-                sh2_rng=(0.9, 1.0), seed=17, clip=A)
-    s.shape(K(poly([(38, 122), (132, 118), (132, 131.5), (38, 135.5)]), k), 'teal',
-            tone=lambda A_, x, y: tone_lin(A_.shape[0], A_.shape[1], (A_.shape[1], 0), (0, 0)) * 0.8 + 0.2, sh='petrol', seed=8, clip=A)
-    P_['body'] = (done(s, cn('dusk'), 2.6, 0.7, 22), (85 * k, 30 * k))
-    for nm, base, sh in (('near', 'robe', 'robe2'), ('far', 'robe2', 'deep')):
-        hi = 'lav' if nm == 'near' else None
-        # üst kol (yen): omuzdan dirseğe hafifçe genişler; dirsekte iç yanda küçük kıvrım
-        s = sheet(66, 96)
-        up = path([((16, 14), (16, 3), (44, 3), (45, 14)), ((45, 14), (47.5, 36), (49.5, 58), (48.5, 72)),
-                   ((48.5, 72), (47, 86), (20, 88), (14.5, 79)), ((14.5, 79), (12, 58), (13, 34), (16, 14))])
-        s.shape(K(poly(up), k), base, sh=sh, sh2='deep', hi=hi, seed=11, tk=dict(r=12 * k), sh_rng=(0.32, 0.95), sh2_rng=(0.8, 1.0))
-        s.shape(K(poly(path([((46, 58), (41.5, 64), (40, 71), (42.5, 78)), ((42.5, 78), (46, 72), (47.5, 66), (47, 59))])), k), sh, tone=None,
-                sh='deep', sh_rng=(0.0, 1.5), seed=14)
-        P_['uarm_' + nm] = (done(s, cn('dusk'), 2.2, 0.55 if nm == 'near' else 0.25, 23), (30 * k, 14 * k))
-        # ön kol (yen): bileğe doğru açılan kol ağzı; ağızda ince koyu kıvrım; içte bir kumaş kıvrımı
-        s = sheet(70, 92)
-        fo = path([((16, 12), (16, 2), (44, 2), (44, 12)), ((44, 12), (45.5, 32), (49.5, 52), (54.5, 68)),
-                   ((54.5, 68), (46.5, 75.5), (18.5, 77.5), (8.5, 70.5)), ((8.5, 70.5), (11, 52), (14, 32), (16, 12))])
-        A_ = s.shape(K(poly(fo), k), base, sh=sh, sh2='deep', hi=hi, seed=12, tk=dict(r=12 * k), sh_rng=(0.32, 0.95), sh2_rng=(0.8, 1.0))
-        hem = path([((8.5, 70.5), (18.5, 77.5), (46.5, 75.5), (54.5, 68)), ((54.5, 68), (53.5, 63.5)),
-                    ((53.5, 63.5), (45, 70.5), (19.5, 72.5), (9.5, 65.5)), ((9.5, 65.5), (8.5, 70.5))])
-        s.shape(K(poly(hem), k), sh, tone=None, sh='deep', sh_rng=(0.0, 1.8), seed=15, clip=A_)
-        s.shape(K(poly(path([((17, 30), (20.5, 40), (22, 50), (20.5, 58)), ((20.5, 58), (24, 50), (24, 39), (19, 30))])), k), sh, tone=None)
-        P_['farm_' + nm] = (done(s, cn('dusk'), 2.0, 0.45 if nm == 'near' else 0.2, 24), (30 * k, 10 * k))
-        # el (parmaksız sade biçim): üstü (bilek) yenin içinde kalır
-        s = sheet(40, 46)
-        sk, sk2 = ('skin', 'skin2') if nm == 'near' else ('skin2', 'wood')
-        s.shape(K(poly(path([((9, 12), (10, 4), (30, 4), (31, 12)), ((31, 12), (33, 24), (31, 36), (24, 40)),
-                             ((24, 40), (17, 42), (9, 38), (8, 28)), ((8, 28), (7, 20), (8, 16), (9, 12))])), k),
-                sk, sh=sk2, hi='peach' if nm == 'near' else None, seed=13, tk=dict(r=6 * k), sh_rng=(0.35, 1.0))
-        P_['hand_' + nm] = (done(s, 'gold' if nm == 'near' else cn('dusk'), 1.6, 0.5 if nm == 'near' else 0.2, 26), (20 * k, 12 * k))
-    for nm, sk, sk2 in (('foot', 'skin', 'skin2'), ('foot_far', 'skin2', 'wood')):     # çıplak ayak (ten rengi)
-        s = sheet(72, 30)
-        s.shape(K(poly(path([((6, 22), (4, 8), (20, 4), (34, 6)), ((34, 6), (52, 8), (66, 14), (66, 22)), ((66, 22), (40, 26), (20, 26), (6, 22))])), k),
-                sk, sh=sk2, sh_rng=(0.4, 1), seed=14, tk=dict(r=6 * k))
-        P_[nm] = (done(s, 'gold' if nm == 'foot' else cn('dusk'), 1.4, 0.45 if nm == 'foot' else 0.25, 25), (20 * k, 14 * k))
-    # göz kapağı (kırpma)
-    s = Sheet(int(16 * k), int(14 * k)); c = (8 * k, 7 * k)
-    s.shape(ellipse(c[0], c[1], 4.6 * k, 5.2 * k), 'skin', tone=lambda A, xa, ya: np.full_like(A, 0.62), sh='skin2', hi='peach', seed=3)
-    s.shape(poly([(c[0] - 3.2 * k, c[1] + 0.2 * k), (c[0] + 3.0 * k, c[1] - 0.2 * k), (c[0] + 3.0 * k, c[1] + 0.9 * k), (c[0] - 3.2 * k, c[1] + 1.1 * k)]),
-            'deep', tone=None)
-    P_['lid'] = (s.img(), (8 * k, 7 * k))
-    return P_
+    """kanonik figür (figure.py; bu planda tasarlanan adam oraya taşındı): akşam altını kenar ışığı, tende altın, kumaşta alaca"""
+    import figure as FIG
+    return FIG.build_parts(k=k, rim=('gold', cn('dusk')))
 
 FIG_NAMES = ['head', 'body', 'uarm_near', 'farm_near', 'hand_near', 'uarm_far', 'farm_far', 'hand_far', 'foot', 'foot_far', 'lid']
 _FP = None
