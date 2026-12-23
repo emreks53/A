@@ -1122,7 +1122,8 @@
    başlıkları levhanın petrol mavisinde; kesitler EB Garamond, solda cildin kırmızısında ince çizgi; altında eser ve
    bölüm (rnk.tr bağlantısı) ---------- */
 .alt-sayfa--kaynak {
-  max-height: calc(100% - var(--safe-top) - 24px);
+  /* (üstünde kalan 16 px'te Güneş'in Kur'an-ı Kerim'inin üst kenarı görünmez) */
+  max-height: calc(100% - var(--safe-top) - 16px);
   border-radius: 26px 26px 0 0;
   background: linear-gradient(180deg, #f7ebec 0%, #f5e7e9 45%, #f3e3e5 100%);
   box-shadow:
