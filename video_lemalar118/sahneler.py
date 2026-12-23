@@ -670,8 +670,8 @@ def sahne8():
     gulmu = [t_ == 'g' for t_ in tur_sec([(x, y) for _, x, y in yer], ('g', 'c'), q, 1.6)]
     tr = iter(tur_sec([(x, y) for (_, x, y), g in zip(yer, gulmu) if not g], ('lale', 'sumbul', 'karanfil'), q)); sh.guller = []
     for (j, x, y), g in zip(yer, gulmu):
-        s = SAT[j][1]; d, sd, cv = int(q.integers(0, 4)), int(q.integers(0, 3)), bool(q.random() < 0.5)
-        if not g: kat['yakin'].ekle(egilen(sp_obek(next(tr), s, d, sd), x, y, ruzgar(x, q, 2.4), flip=cv)); continue
+        s = SAT[j][1]; d, sd, cv = int(q.integers(0, 4)), int(q.integers(0, 3)), bool(q.random() < 0.5); tur = 'gul' if g else next(tr); x, d, cv = basizi(sh).obek_yeri(800, tur, x, y, s, d, sd, 1.0, cv)
+        if not g: kat['yakin'].ekle(egilen(sp_obek(tur, s, d, sd), x, y, ruzgar(x, q, 2.4), flip=cv)); continue
         n = min(4, int(abs(x - X8) / 235)); gul_obegi(kat['yakin'], ADIM8B[n] + q.uniform(0, 0.10), x, y, s, d, sd, q, flip=cv); sh.guller.append((800, x, y, s, ADIM8B[n]))
     for ad, D in (('uzak', 3200), ('ravza', 2000), ('on', 1400)): sh.guller += [(D, x, y, s, t) for x, y, s, t in N[ad]]
     cayir(sh, 65.0, [(1846, 660, 46, 330), (1990, 555, 62, 440)], 29, turler=('lale', 'gul', 'sumbul', 'karanfil'), acilan=lambda ex: ADIM8C[min(2, int(abs(ex - 540) / 230))])      # geri çekilişle kadraja giren en yakın sıralar; gülleri son dalgada açılır

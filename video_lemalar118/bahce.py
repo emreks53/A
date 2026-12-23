@@ -178,6 +178,42 @@ def tur_sec(yerler, turler, r, dy=2.2):
         en = max(uz.values()); out.append(str(r.choice([q for q in turler if uz[q] >= 0.86 * en])))
     return out
 
+class BasIzi:
+    """çiçek başlarının sahne boyunca ekrandaki izi: aynı renkten iki baş (farklı bitkiler) üst üste düşüp tek, tuhaf bir çiçek gibi okunmaz"""
+    AILE = {'gul': 'pembe', 'beyaz_gul': 'pembe', 'karanfil': 'pembe', 'lale': 'kirmizi', 'sumbul': 'mavi'}
+    YARI = {'gul': 0.74, 'beyaz_gul': 0.70, 'karanfil': 0.62, 'lale': 0.55, 'sumbul': 0.55}
+    def __init__(self, sh): self.sh, self.T, self.m, self.k = sh, np.linspace(sh.t0, sh.t1, 13), {}, {}
+    def basi(self, tur, s, d, sd, sc=1.0, flip=False):            # öbek: başların dibe göre yeri
+        return [((-hx if flip else hx) * sc, hy * sc, self.YARI[tur] * s * sc) for hx, hy, _, _ in _obek_yer(tur, s, d, sd)]
+    def teki(self, tur, sp, s, sc=1.0):                           # tek çiçek: baş, çizimin tepesinde
+        ys = np.where((sp.arr[..., 3] > 90).any(1))[0]; r = self.YARI[tur] * s; return [(0.0, (sp.oy - sp.pivot[1] + ys[0] / sp.res + r) * sc, r * sc)]
+    def iz(self, D, x, y, B):
+        if D not in self.m: self.m[D] = np.array([self.sh.matris(D, t) for t in self.T], float).T
+        s, ox, oy = self.m[D]; B = np.asarray(B, float)
+        return W / 2 + (x + B[:, :1] - W / 2) * s + ox, H / 2 + (y + B[:, 1:2] - H / 2) * s + oy, B[:, 2:] * s
+    def bedel(self, D, tur, x, y, B):
+        once = self.k.get(self.AILE[tur])
+        if once is None: return 0.0
+        a, b = self.iz(D, x, y, B), once; g = (b[0] > -30) & (b[0] < W + 30) & (b[1] > 0) & (b[1] < H + 30)
+        dd = np.hypot(a[0][:, None] - b[0][None], a[1][:, None] - b[1][None]) / (a[2][:, None] + b[2][None])
+        return float((np.clip(0.56 - dd, 0, None) * np.minimum(a[2][:, None], b[2][None]) * g[None]).sum())
+    def ekle(self, D, tur, x, y, B):
+        a = self.iz(D, x, y, B); q = self.k.get(self.AILE[tur]); self.k[self.AILE[tur]] = a if q is None else tuple(np.vstack(e) for e in zip(q, a))
+    def yer(self, D, tur, x, y, B, adim, uygun=lambda x: True):
+        """x'e en yakın temiz yer (adim: denenecek kaymalar); döner: (x, kalan örtüşme)"""
+        en = min(((round(self.bedel(D, tur, x + k, y, B), 1), abs(k), x + k) for k in adim if k == 0 or uygun(x + k)), key=lambda q: q[:2]); return en[2], en[0]
+    def obek_yeri(self, D, tur, x, y, s, d, sd, sc=1.0, flip=False, adim=(0, .3, -.3, .6, -.6, .9, -.9, 1.2, -1.2, 1.5, -1.5), uygun=lambda x: True):
+        """öbek önce kendi dizilişiyle denenir; temiz yer yoksa öteki dizilişler ve aynaları. döner: (x, d, flip), başları kaydedilmiş"""
+        en = None
+        for d_, f_ in [(d, flip)] + [(q, f) for f in (flip, not flip) for q in range(len(OBEK)) if (q, f) != (d, flip)]:
+            x_, kalan = self.yer(D, tur, x, y, self.basi(tur, s, d_, sd, sc, f_), [k * s for k in adim], uygun)
+            if en is None or kalan < en[0] - 0.05 * s: en = (kalan, x_, d_, f_)
+            if en[0] <= 0.10 * s: break
+        _, x, d, flip = en; self.ekle(D, tur, x, y, self.basi(tur, s, d, sd, sc, flip)); return x, d, flip
+def basizi(sh):
+    if not hasattr(sh, 'basizi'): sh.basizi = BasIzi(sh)
+    return sh.basizi
+
 def cayir(sh, tref, satirlar, seed, turler=('lale', 'beyaz_gul', 'karanfil'), agirlik=None, oynak=0.24, tek=True, yasak=None, ekran=True, xlim=None, tas=None, acilan=None):
     """öbekli çayır. satirlar: [(ekran_y, D, baş boyu, öbek arası)] (tref anındaki kadrajda; ekran=False: D düzleminin kendi ölçüsünde).
     Şaşırtmalı: bir öbek, önceki sıranın öbek eksenine 0,30·aralıktan yakın durmaz; aynı tür yan yana ya da arka arkaya gelmez.
@@ -210,18 +246,23 @@ def cayir(sh, tref, satirlar, seed, turler=('lale', 'beyaz_gul', 'karanfil'), ag
         for i, (ey, D, x, y, *son_) in enumerate(hepsi):
             fark = [sh.ekran(D, x, y, t)[1] - c for t, c in zip(zs, alt) if -90 < sh.ekran(D, x, y, t)[0] < W + 90]
             if fark and min(fark) < 16: k_ = 16 - min(fark) + r.uniform(0, 9); hepsi[i] = (ey + k_, D, x, y + k_ / sh.matris(D, tref)[0], *son_)
-    sh.obekler = getattr(sh, 'obekler', [])
+    sh.obekler = getattr(sh, 'obekler', []); iz = basizi(sh)
     kat, kD = None, None
     for ey, D, x, y, s, tur, tip in sorted(hepsi, key=lambda q: q[0]):
         if yasak is not None and yasak(D, x, y, s): continue
-        Dq = round(D / 6) * 6.0
+        Dq = round(D / 6) * 6.0; uygun = lambda x_: yasak is None or not yasak(D, x_, y, s)
         if kat is None or Dq != kD: kat, kD = sh.katman(Dq), Dq
         sd = int(r.integers(0, 3))
-        if tip == 'o' and tur == 'gul' and acilan is not None:
-            ta = acilan(sh.ekran(D, x, y, tref)[0]); gul_obegi(kat, ta, x, y, s, int(r.integers(0, len(OBEK))), sd, r, flip=bool(r.random() < 0.5)); sh.obekler.append((Dq, x, y, s)); sh.guller = getattr(sh, 'guller', []) + [(Dq, x, y, s, ta)]
-        elif tip == 'o':
-            d = int(r.integers(0, len(OBEK))); kat.ekle(egilen(sp_obek(tur, s, d, sd), x, y, ruzgar(x, r, 3.0), sc=r.uniform(0.88, 1.08), flip=bool(r.random() < 0.5))); sh.obekler.append((Dq, x, y, s))
-        elif tip == 't': kat.ekle(Dugum(sp_cicek(tur, max(8, int(round(s * 0.86))), sd), x=x, y=y, sc=r.uniform(0.9, 1.08), rot=ruzgar(x, r, 2.7)))
+        if tip == 'o':
+            d = int(r.integers(0, len(OBEK))); ac = tur == 'gul' and acilan is not None; rg = None if ac else ruzgar(x, r, 3.0); sc = 1.0 if ac else r.uniform(0.88, 1.08); cv = bool(r.random() < 0.5)
+            x, d, cv = iz.obek_yeri(Dq, tur, x, y, s, d, sd, sc, cv, uygun=uygun); sh.obekler.append((Dq, x, y, s))
+            if ac: ta = acilan(sh.ekran(D, x, y, tref)[0]); gul_obegi(kat, ta, x, y, s, d, sd, r, flip=cv); sh.guller = getattr(sh, 'guller', []) + [(Dq, x, y, s, ta)]
+            else: kat.ekle(egilen(sp_obek(tur, s, d, sd), x, y, rg, sc=sc, flip=cv))
+        elif tip == 't':
+            s1 = max(8, int(round(s * 0.86))); sp = sp_cicek(tur, s1, sd); sc = r.uniform(0.9, 1.08); rg = ruzgar(x, r, 2.7)
+            B = iz.teki(tur, sp, s1, sc); x, kalan = iz.yer(Dq, tur, x, y, B, [k * s for k in (0, .3, -.3, .6, -.6, .9, -.9, 1.2, -1.2, 1.6, -1.6, 2.0, -2.0)], uygun)
+            if kalan > 0.35 * s: continue                                                      # hiçbir komşu yer temiz değil: bu tek çiçek dikilmez
+            iz.ekle(Dq, tur, x, y, B); kat.ekle(Dugum(sp, x=x, y=y, sc=sc, rot=rg))
         else: kat.ekle(Dugum(sp_ot(max(6, int(round(s * 0.62))), int(r.integers(0, 6))), x=x, y=y, sc=r.uniform(0.85, 1.2), rot=ruzgar(x, r, 2.8)))
 
 # ---------------------------------------------------------------- tarh: tek türden sık çiçek kuşağı, önünde alçak budanmış çit
