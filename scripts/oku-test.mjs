@@ -653,9 +653,11 @@ await adim('Menba: Güneş\'teki resmin aynısı (nurlu Kur\'an-ı Kerim, rafta 
   await page.waitForTimeout(200);
   assert.equal(await govde.evaluate((g) => g.scrollLeft), 0);
   assert.equal(Math.round((await page.locator(`${s} .menba__eser`).boundingBox()).x), 24);
-  // kaydırılınca çekilen başlık görünmezken dokunuş almaz (altındaki düğmeye dokunulur, gövde oradan da kayar)
+  // kaydırılınca çekilen başlık görünmezken dokunuş almaz (altındaki düğmeye dokunulur, gövde oradan da kayar);
+  // künye açılınca sayfa ekrana sığmaz, kaydırılır
   const ust = page.locator(`${s} .alt-sayfa__ust`);
   assert.equal(await ust.evaluate((e) => getComputedStyle(e).pointerEvents), 'auto');
+  await page.locator(`${s} .menba__kunye-ozet`).click();
   await govde.evaluate((g) => g.scrollTo({ top: g.scrollHeight }));
   await page.waitForFunction(() => document.querySelector('.alt-sayfa.acik').hasAttribute('data-kaydi'));
   assert.equal(await ust.evaluate((e) => getComputedStyle(e).pointerEvents), 'none');
@@ -2515,6 +2517,44 @@ await adim('gerçek kitap listesiyle (PDF yok): 14 eser RNK Neşriyat\'ın okuma
   }
 });
 
+await adim('telefon tarayıcısında ve ana ekrana eklenmiş uygulamada Menba açılınca kırmızı uyarının tamamı kaydırmadan görünür: resim sığmayan kadar, en çok beşte bir küçülür (yatık telefonda hiç küçülmez)', async () => {
+  // [en, boy, üstteki ve alttaki güvenli alan, konuları bir satır ve iki satır olan videolar]
+  for (const [en, boy, ust, alt, kimlikler] of [
+    [390, 664, 0, 0, ['ihlas', 'dunya-misafirhanesi']],
+    [402, 716, 0, 0, ['ihlas', 'gul-ve-beka']],
+    [390, 844, 47, 34, ['ihlas', 'iman-ve-marifetullah']],
+    [844, 390, 0, 21, ['ihlas']],
+  ]) {
+    const c2 = await browser.newContext({ viewport: { width: en, height: boy }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+    try {
+      const p2 = await c2.newPage();
+      p2.on('pageerror', (e) => hatalar.push(String(e)));
+      await (await c2.newCDPSession(p2)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top: ust, bottom: alt } });
+      for (const id of kimlikler) {
+        await p2.goto(baseGercek + `#/oku/${id}`);
+        await p2.waitForFunction((i) => document.querySelector('.reel[data-aktif]')?.dataset.id === i, id);
+        await p2.locator('.reel[data-aktif] .reel__dugme--menba').tap();
+        await p2.waitForSelector('.alt-sayfa.acik');
+        await p2.waitForTimeout(450);
+        const o = await p2.evaluate(() => {
+          const resim = document.querySelector('.menba__resim');
+          const boyu = resim.querySelector('.raf').getBoundingClientRect().width;
+          const uyari = document.querySelector('.menba__uyari').getBoundingClientRect();
+          resim.style.removeProperty('--eksik');
+          return { oran: boyu / resim.querySelector('.raf').getBoundingClientRect().width, uyariAlt: uyari.bottom, kayma: document.querySelector('.alt-sayfa__govde').scrollTop };
+        });
+        const yer = `${en} x ${boy}, ${id}: ${JSON.stringify(o)}`;
+        if (en > boy) assert.equal(o.oran, 1, yer);
+        else assert.ok(o.uyariAlt <= boy - alt - 1 && o.kayma === 0 && o.oran > 0.79, yer);
+        await p2.keyboard.press('Escape');
+        await p2.waitForFunction(() => !document.querySelector('.alt-sayfa'));
+      }
+    } finally {
+      await c2.close();
+    }
+  }
+});
+
 await adim('gerçek video listesiyle: Oku akışı her açılışta karışık sırayla (her video bir kez), paylaşılan ya da Kenz\'de dokunulan video başta; her videonun paylaşım sayfası ve önizlemesi var; Kenz\'de kitaplar Külliyat sırasıyla, bölümler ve videolar sayfa sırasıyla, kartlarda konular alt alta', async () => {
   const { videolar: liste } = JSON.parse(await readFile(resolve('content/oku/videolar.json'), 'utf8'));
   const c2 = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -3441,8 +3481,8 @@ await adim('Menba iki parmakla büyütülüp kapatılınca (tutamak, perde) ekra
 await adim('Menba üst şeridin her yerinden, kaydırılmamışken içeriğinden de aşağı çekince kapanır; az çekince yerine döner, kaydırılmışken çekince yalnız kayar', async () => {
   const { c2, p2, el } = await parmakSayfasi();
   try {
-    await p2.goto(base + `#/oku/${I}`);
-    await oynasin(p2, 1);
+    await p2.goto(base + `#/oku/${F}`);
+    await oynasin(p2, 0);
     const ac = async () => {
       await p2.locator('.reel[data-aktif] .reel__dugme--menba').tap();
       await p2.waitForFunction(() => {
@@ -3462,11 +3502,14 @@ await adim('Menba üst şeridin her yerinden, kaydırılmamışken içeriğinden
     await el.cek(s.x + 195, s.y + 200, s.x + 197, s.y + 250, { adim: 30 });
     await p2.waitForTimeout(400);
     assert.equal(await p2.locator('.alt-sayfa.acik').evaluate((e) => getComputedStyle(e).transform), 'none', 'az çekince yerine döner');
-    await p2.locator('.alt-sayfa__govde').evaluate((g) => (g.scrollTop = 200));
+    // künye açılınca sayfa ekrana sığmaz, kaydırılır
+    await p2.locator('.menba__kunye-ozet').tap();
+    const once = await p2.locator('.alt-sayfa__govde').evaluate((g) => ((g.scrollTop = 200), g.scrollTop));
+    assert.ok(once > 100, `${once}`);
     await el.cek(s.x + 195, s.y + 250, s.x + 197, s.y + 400);
     await p2.waitForTimeout(400);
-    const { kayma, acik } = await p2.evaluate(() => ({ kayma: document.querySelector('.alt-sayfa__govde').scrollTop, acik: !!document.querySelector('.alt-sayfa.acik') }));
-    assert.ok(acik && kayma < 200, `${kayma}`);
+    const { kayma, acik } = await p2.evaluate(() => ({ kayma: document.querySelector('.alt-sayfa__govde')?.scrollTop, acik: !!document.querySelector('.alt-sayfa.acik') }));
+    assert.ok(acik && kayma < once, `${once} → ${kayma}`);
   } finally {
     await c2.close();
   }

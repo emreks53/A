@@ -41,19 +41,29 @@ function resimKur(): { resim: HTMLElement; kaldir: () => void } {
   const { raf, satirlariSec } = rafKur(true);
   kulliyat.append(raf);
   resim.append(sahne, kulliyat);
-  // iki satırlı adların dizilişi hesaplanan yazı boyuna göre: sayfaya eklenince ve ölçek değişince (pencere
-  // boyutu); sayfa kapanınca ya da hiç eklenmezse dinleyici kalkar
+  // Resmin boyu (en alttaki uyarı kaydırmadan görünsün: oku.css --eksik) ve iki satırlı adların dizilişi (hesaplanan
+  // yazı boyuna göre): sayfaya eklenince ve pencere boyutu değişince; sayfa kapanınca ya da hiç eklenmezse dinleyici
+  // kalkar
   let bekleyen = 0;
   let deneme = 0;
   const kaldir = () => {
     cancelAnimationFrame(bekleyen);
     removeEventListener('resize', sec);
   };
+  function sigdir(): void {
+    resim.style.removeProperty('--eksik');
+    const govde = resim.closest('.alt-sayfa__govde');
+    const fazla = govde ? govde.scrollHeight - govde.clientHeight : 0;
+    // (yatık telefonda uyarı nasılsa sığmaz: resim küçülmez)
+    if (fazla < resim.offsetHeight / 2) resim.style.setProperty('--eksik', `${fazla}px`);
+  }
   function sec(): void {
     cancelAnimationFrame(bekleyen);
     bekleyen = requestAnimationFrame(() => {
-      if (resim.isConnected) satirlariSec();
-      else if (++deneme > 30) kaldir();
+      if (resim.isConnected) {
+        sigdir();
+        satirlariSec();
+      } else if (++deneme > 30) kaldir();
       else sec();
     });
   }
