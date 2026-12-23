@@ -61,10 +61,12 @@ export default defineConfig({
           '**/icons/icon-*',
           '**/icons/apple-touch-icon.png',
           '**/og-image.png',
+          '**/404.html',
         ],
+        // Uygulama yalnız kendi adresinde (/A/, arkasında ?… olsa da) internetsiz açılır: paylaşım sayfaları (v/<id>/)
+        // kendi önizleme etiketleriyle, yanlış adresler 404.html ile gelir
         navigateFallback: 'index.html',
-        // Paylaşım sayfaları (v/<id>/) kendi önizleme etiketleriyle açılmalı
-        navigateFallbackDenylist: [/\/v\//],
+        navigateFallbackAllowlist: [/^\/(?:[^/]+\/)?(?:index\.html)?(?:\?.*)?$/],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => /\/bg-[\w-]+\.(?:avif|webp|jpg)$/.test(url.pathname),

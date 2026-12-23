@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { ara } from '../src/kenz/ara';
 import { sadelestir, sorguKelimeleri } from '../src/kenz/kelime';
 import { etiketYazisi, kartGorseli, KONULAR, menbaYazisi, paylasimAdresi, surumAdresi, surumYolu, sureYazisi, tipografik } from '../src/oku/ortak';
-import { type Akis, akisOku, metinlerOku, mp4Suresi, paylasimSayfasi } from './oku-videolar';
+import { type Akis, akisOku, bulunamadiSayfasi, metinlerOku, mp4Suresi, paylasimSayfasi } from './oku-videolar';
 
 const kok = resolve(__dirname, '..');
 
@@ -115,7 +115,7 @@ describe('akisOku', () => {
       ['marifet-ve-muhabbetullah', "Yirminci Mektup'tan", 'Mektubat', 'Yirminci Mektup', '1:55', 'Mektubat, Yirminci Mektup, 243. sayfa', "#Allah'ın isimleri ve Allah'ı tanıma · #Allah sevgisi, muhabbetullah · #İmanın nurları ve lezzetleri, inkârın karanlık ve elemleri"],
       ['hayata-hizmet', "Barla Lâhikası'ndan", 'Barla Lâhikası', 'Lâhika Mektubu', '0:42', 'Barla Lâhikası, Lâhika Mektubu, 67. sayfa', '#İman hizmeti · #Ahirete iman'],
       ['hastaligin-ikazi', "Yirmi Beşinci Lem'a'dan", "Lem'alar", "Yirmi Beşinci Lem'a", '2:02', "Lem'alar, Yirmi Beşinci Lem'a, Üçüncü Deva, 240. sayfa", '#Hastalık · #Musibette sabır · #Ölüm'],
-      ['kimsesiz-hastaya', "Yirmi Beşinci Lem'a'dan", "Lem'alar", "Yirmi Beşinci Lem'a", '1:18', "Lem'alar, Yirmi Beşinci Lem'a, 255. sayfa", "#Hastalık · #Allah'a ve birliğine iman · #Allah'ın isimleri ve Allah'ı tanıma"],
+      ['kimsesiz-hastaya', "Yirmi Beşinci Lem'a'dan", "Lem'alar", "Yirmi Beşinci Lem'a", '1:18', "Lem'alar, Yirmi Beşinci Lem'a, Yirmi Üçüncü Deva, 255. sayfa", "#Hastalık · #Allah'a ve birliğine iman · #Allah'ın isimleri ve Allah'ı tanıma"],
       ['dar-i-hizmet', "İkinci Lem'a'dan", "Lem'alar", "İkinci Lem'a", '0:34', "Lem'alar, İkinci Lem'a, 11. sayfa", '#Musibette sabır · #Hamd ve şükür · #Hastalık'],
       ['darul-hikmet', "Yirmi Dokuzuncu Mektup'tan", 'Mektubat', 'Yirmi Dokuzuncu Mektup', '1:03', 'Mektubat, Yirmi Dokuzuncu Mektup, Dokuzuncu Kısım, 502. sayfa', '#İhlas · #Ahiret hayatı, cennet, cehennem · #Hamd ve şükür'],
       ['hususi-dunyamiz', "Otuz İkinci Söz'den", 'İman ve Küfür Muvâzeneleri', 'Otuz İkinci Söz', '1:39', 'İman ve Küfür Muvâzeneleri, Otuz İkinci Söz, Üçüncü Mevkıf, 155. sayfa', "#Allah sevgisi, muhabbetullah · #Allah'ın isimleri ve Allah'ı tanıma · #Ahirete iman"],
@@ -423,5 +423,13 @@ describe('paylaşım sayfası', () => {
   it('uygulamadaki videoya göreli adresle yönlendirir', () => {
     expect(html).toContain('<script>location.replace("../../#/oku/ahlak");</script>');
     expect(html).toContain('<meta http-equiv="refresh" content="0; url=../../#/oku/ahlak" />');
+  });
+});
+
+describe('404 sayfası', () => {
+  it('her derinlikte açılır: adresleri sitenin kökünden başlar', () => {
+    const adresler = [...bulunamadiSayfasi('https://ornek.com/A/').matchAll(/(?:href|src)="([^"]+)"/g)].map((m) => m[1]);
+    expect(adresler).toEqual(['/A/icons/favicon.ico', '/A/icons/icon-192.png', '/A/']);
+    expect(bulunamadiSayfasi('https://ornek.com/')).toContain('<a href="/">Ana ekranı aç</a>');
   });
 });

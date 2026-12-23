@@ -1181,6 +1181,9 @@
   line-height: 1.5;
   text-wrap: pretty;
 }
+.kaynak__tamlama {
+  white-space: nowrap;
+}
 .kaynak__kunye {
   margin: 6px 0 0 16px;
   color: var(--kalem-2);

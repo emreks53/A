@@ -1,6 +1,6 @@
 // "Hakikatin Kaynağı Ne?" levhasına dokununca açılan sayfa: Risale-i Nur'dan kısa kesitler. Hakikatlerin güneşi ve
 // kaynağı Kur'an'dır; Risale-i Nur onun tefsiri, manası, tereşşuhatıdır. Her kesitin altında eseri ve bölümü; eserin
-// RNK Neşriyat'ın okuma sitesindeki (rnk.tr) adresi biliniyorsa oraya bağlanır (sitede yeni sekmede, telefon
+// adı, RNK Neşriyat'ın okuma sitesindeki (rnk.tr) adresi biliniyorsa oraya bağlanır (sitede yeni sekmede, telefon
 // uygulamasında tarayıcıda açılır). Kesitler: kaynak-kesitleri.ts.
 import { Capacitor } from '@capacitor/core';
 import { baglanti } from 'virtual:kitaplar';
@@ -39,6 +39,11 @@ export function kesitKunyesi(k: Pick<KaynakKesiti, 'eser' | 'bolum' | 'sayfa'>):
   return tipografik([k.eser, k.bolum, k.sayfa ? `${k.sayfa}. sayfa` : undefined].filter(Boolean).join(' · '));
 }
 
+/** Metnin parçaları: tek sıradakiler tamlamanın ilk kelimesidir ("kitab-ı", "Risale-i"); ek satır başında tek kalmaz */
+export function tamlamalar(metin: string): string[] {
+  return metin.split(/(\S+-y?[ıiuü](?!\p{L})\S*)/u);
+}
+
 export function kaynakIcerik(bolumler: KaynakBolumu[] = KAYNAK_BOLUMLERI, b: Baglanti | null = baglanti): HTMLElement {
   const kok = el('div', 'kaynak');
   kok.lang = 'tr';
@@ -47,22 +52,25 @@ export function kaynakIcerik(bolumler: KaynakBolumu[] = KAYNAK_BOLUMLERI, b: Bag
     bolum.append(el('h3', 'kaynak__baslik', tipografik(bolumVerisi.baslik)));
     for (const k of bolumVerisi.kesitler) {
       const sekil = el('figure', 'kaynak__kesit');
-      const alinti = el('blockquote', 'kaynak__metin', tipografik(k.metin));
+      const alinti = el('blockquote', 'kaynak__metin');
+      tamlamalar(tipografik(k.metin)).forEach((p, i) => alinti.append(i % 2 ? el('span', 'kaynak__tamlama', p) : p));
       const alt = el('figcaption', 'kaynak__kunye');
       const kunye = kesitKunyesi(k);
       const adres = disAdres(b, k.eser, k.sayfa);
       if (adres && b) {
-        const a = el('a', undefined, kunye);
+        // (sayfası bilinmiyorsa eser baştan açılır: bağlantı yalnız eserin adıdır)
+        const a = el('a', undefined, k.sayfa ? kunye : tipografik(k.eser));
         a.href = adres;
         if (!Capacitor.isNativePlatform()) {
           a.target = '_blank';
           a.rel = 'noopener';
         }
-        a.setAttribute('aria-label', `${kunye}; ${b.ad} sitesinde açılır`);
+        a.setAttribute('aria-label', `${a.textContent}; ${b.ad} sitesinde açılır`);
         const ok = el('span', 'kaynak__dis');
         ok.innerHTML = DIS_SVG;
         a.append(ok);
         alt.append(a);
+        if (!k.sayfa) alt.append(` · ${tipografik(k.bolum)}`);
       } else {
         alt.textContent = kunye;
       }

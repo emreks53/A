@@ -27,25 +27,46 @@ jobs:
       - run: npm test
       # Videoların 480p ve 360p sürümleri (Oku'da üç nokta → Çözünürlük): depoda yok, burada üretilir. Kodlanmış
       # dosyalar kaynak videonun içeriğine göre önbellekte durur; yalnız yeni ya da değişen video kodlanır. ffmpeg
-      # yalnız kodlanacak sürüm varsa kurulur (önbelleğin anahtarına değil, eksik kayda bakılır).
-      - uses: actions/cache@v4
+      # yalnız kodlanacak sürüm varsa kurulur (önbelleğin anahtarına değil, eksik kayda bakılır). Kodlananlar hemen
+      # saklanır: yayın sonraki bir adımda durursa ya da iptal edilirse de yeniden kodlanmazlar (önbellek kaydı
+      # sonradan değiştirilemediğinden anahtarda çalışma numarası var).
+      - id: onbellek
+        uses: actions/cache/restore@v4
         with:
           path: .cozunurluk-onbellek
-          key: cozunurluk-v1-${{ hashFiles('public/videolar/*.mp4', 'scripts/cozunurluk.mjs') }}
-          restore-keys: cozunurluk-v1-
+          key: cozunurluk-v1-${{ hashFiles('public/videolar/*.mp4', 'scripts/cozunurluk.mjs') }}-${{ github.run_id }}
+          restore-keys: |
+            cozunurluk-v1-${{ hashFiles('public/videolar/*.mp4', 'scripts/cozunurluk.mjs') }}
+            cozunurluk-v1-
       - name: ffmpeg (kodlanacak sürüm varsa)
+        id: ffmpeg
         run: |
           eksik=$(node scripts/cozunurluk.mjs --denetle)
           echo "kodlanacak sürüm: $eksik"
+          echo "eksik=$eksik" >> "$GITHUB_OUTPUT"
           if [ "$eksik" -gt 0 ]; then
             command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg)
           fi
       - run: node scripts/cozunurluk.mjs
+      - if: always() && steps.ffmpeg.outputs.eksik > 0
+        uses: actions/cache/save@v4
+        with:
+          path: .cozunurluk-onbellek
+          key: ${{ steps.onbellek.outputs.cache-primary-key }}
       - run: npm run build
-      # GitHub Pages sitesi en çok 1 GB olabilir
-      - run: |
-          du -sh dist
-          test "$(du -sb dist | cut -f1)" -lt 1000000000
+      # GitHub Pages sitesi en çok 1 GB olabilir (bir video, küçük çözünürlükleriyle birlikte ortalama 30 MB tutar)
+      - name: Sitenin boyu
+        run: |
+          bayt=$(du -sb dist | cut -f1)
+          mb=$((bayt / 1000000))
+          echo "Site $mb MB"
+          if [ "$bayt" -ge 1000000000 ]; then
+            echo "::error::Site $mb MB oldu; GitHub Pages en çok 1000 MB kabul ediyor, yayınlanmadı."
+            exit 1
+          fi
+          if [ "$bayt" -ge 850000000 ]; then
+            echo "::warning::Site $mb MB; GitHub Pages sınırı 1000 MB, yaklaşık $(((1000000000 - bayt) / 30000000)) video daha sığar."
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

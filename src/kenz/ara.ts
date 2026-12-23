@@ -50,7 +50,11 @@ function sozYeri(metin: Kelime[], soz: string): [number, number] | null {
       harfler += w;
     }
   });
-  const kacinci = (harf: number) => baslar.findLast((b) => b.harf <= harf)!;
+  // (o harfin bulunduğu kelime: ondan sonra başlayan ilk kelimenin bir öncesi)
+  const kacinci = (harf: number) => {
+    const sonraki = baslar.findIndex((b) => b.harf > harf);
+    return baslar[(sonraki < 0 ? baslar.length : sonraki) - 1];
+  };
   for (let yer = harfler.indexOf(soz); yer >= 0; yer = harfler.indexOf(soz, yer + 1)) {
     const bas = kacinci(yer);
     if (bas.harf === yer) return [bas.kelime, kacinci(yer + soz.length - 1).kelime];
@@ -189,7 +193,7 @@ function kesitKur(kelimeler: Kelime[], eslesmeler: Int8Array, bolutler: Bolut[],
 /** Sorgunun aranacak kelimeleri. Hiçbir videoda geçmeyen kelime ya yarım yazılmıştır (yazılmakta olan son kelime: "nam",
     "cenn"; sonuçlar üçüncü harfte gelir) ya da tek harfi yanlıştır ("hastalk"): öyleyse ona göre aranır. */
 function aranacaklar(sorgu: string, gecer: (a: Aranan) => boolean): Aranan[] {
-  const sonKelime = yazilanlar(sorgu).at(-1);
+  const sonKelime = yazilanlar(sorgu).slice(-1)[0];
   return sorguKelimeleri(sorgu).map((kelime) => {
     const a = coz(kelime);
     if (kelime.length < 3 || gecer(a) || konuKelimesi(a)) return a;

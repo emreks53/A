@@ -237,6 +237,48 @@ ${[
 `;
 }
 
+/** GitHub Pages'in bulunamayan her adreste verdiği sayfa (404.html): yayından kalkmış bir videonun paylaşılmış
+ *  bağlantısı ya da yanlış yazılmış adres. Her derinlikte açılabilir: adresler sitenin kökünden (/A/) başlar. */
+export function bulunamadiSayfasi(site: string): string {
+  const kok = kacir(new URL(site).pathname);
+  return `<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sayfa bulunamadı · Nur-u Hakikat</title>
+    <meta name="theme-color" content="#FBF6F2" />
+    <link rel="icon" href="${kok}icons/favicon.ico" sizes="48x48" />
+    <style>
+      html { background: #f8f0eb; color: #3a2b27; font: 400 1.0625rem/1.5 system-ui, sans-serif; }
+      body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; justify-items: center; padding: 24px; box-sizing: border-box; text-align: center; }
+      img { width: 72px; height: 72px; border-radius: 16px; }
+      h1 { margin: 24px 0 8px; font: 700 1.5rem/1.25 Georgia, 'Times New Roman', serif; text-wrap: balance; }
+      p { margin: 0; color: #6f5a54; text-wrap: balance; }
+      a { margin-top: 24px; padding: 12px 24px; border-radius: 12px; background: #022064; color: #fff; font-weight: 600; text-decoration: none; }
+      a:focus-visible { outline: 2px solid #022064; outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <img src="${kok}icons/icon-192.png" alt="" />
+    <h1>Sayfa bulunamadı</h1>
+    <p>Adres yanlış yazılmış ya&nbsp;da sayfa kaldırılmış olabilir.</p>
+    <a href="${kok}">Ana ekranı aç</a>
+    <script>
+      if (location.pathname.indexOf('/v/') >= 0) {
+        document.title = 'Video yayında değil · Nur-u Hakikat';
+        document.querySelector('h1').textContent = 'Bu video artık yayında değil';
+        document.querySelector('p').textContent = 'Diğer videoları Oku’da izleyebilirsiniz.';
+        var dugme = document.querySelector('a');
+        dugme.textContent = 'Oku’yu aç';
+        dugme.href += '#/oku';
+      }
+    </script>
+  </body>
+</html>
+`;
+}
+
 export function okuVideolar(dosya = 'content/oku/videolar.json', metinDosyasi = 'content/oku/metinler.json'): Plugin {
   let kok = process.cwd();
   let publicDizini = resolve(kok, 'public');
@@ -282,6 +324,7 @@ export function okuVideolar(dosya = 'content/oku/videolar.json', metinDosyasi = 
       for (const v of akis.videolar) {
         this.emitFile({ type: 'asset', fileName: `v/${v.id}/index.html`, source: paylasimSayfasi(akis.site, v) });
       }
+      this.emitFile({ type: 'asset', fileName: '404.html', source: bulunamadiSayfasi(akis.site) });
     },
     configureServer(server: ViteDevServer) {
       server.watcher.add([yol(), metinYolu()]);

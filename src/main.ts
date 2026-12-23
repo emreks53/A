@@ -79,6 +79,24 @@ function anaEkranaDon(): void {
   else yerineGec('#/');
 }
 
+/** Çift dokunuşta ilk dokunuş ekranı değiştirdiyse ikincisi yeni ekranda bir şeye basmaz: menüde ana ekrana geri
+ *  döndürmez, Oku'da videoyu durdurmaz. (Klavyeyle ve kodla yapılan tıklamalarda detail 0'dır; onlar süzülmez.) */
+let sonDokunus = { an: -Infinity, x: 0, y: 0, sekme: null as Sekme | null };
+document.addEventListener(
+  'click',
+  (e) => {
+    if (!e.detail) return;
+    const an = performance.now();
+    const ayniYer = Math.hypot(e.clientX - sonDokunus.x, e.clientY - sonDokunus.y) < 30;
+    if (an - sonDokunus.an < 400 && ayniYer && sonDokunus.sekme !== aktif) {
+      sonDokunus.an = an;
+      e.preventDefault();
+      e.stopPropagation();
+    } else sonDokunus = { an, x: e.clientX, y: e.clientY, sekme: aktif };
+  },
+  true,
+);
+
 gorselleriKoru();
 const kenz = kenzBaslat(document.getElementById('view-kenz')!);
 

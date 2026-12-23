@@ -18,8 +18,10 @@
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
-        <!-- Android 12 ve sonrasının kendi açılış ekranı: zemin simgenin sarısı (verilmezse beyaz ya da siyah) -->
+        <!-- Sistemin açılış ekranı: zemin uygulama simgesinin sarısı (verilmezse beyaz ya da siyah), ortada logo
+             (verilmezse eski Android'lerde yeşil robot) -->
         <item name="windowSplashScreenBackground">#FCC805</item>
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/acilis_simgesi</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>

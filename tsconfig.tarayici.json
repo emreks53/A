@@ -1,0 +1,7 @@
+{
+  // Yalnız tarayıcıda çalışan kod: vite.config.ts ve testler Node'un türlerini, onlar da yeni JavaScript işlevlerini
+  // getirir; eski telefonlarda (iOS 15) olmayan bir işlev (.at, findLast …) ancak onlar olmayınca burada hata verir.
+  "extends": "./tsconfig.json",
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts"]
+}
