@@ -280,6 +280,13 @@ describe.skipIf(ILKI_EKSIK)('Kenz araması (gerçek videolar ve metinler)', () =
     ['mahşer günü', 'insan-bir-yolcudur dunya-misafirhanesi enbiya-ve-evliyaya-muhabbet'],
     ['yarını düşünmek', 'bugunun-kiymeti namaz-ve-nefis'],
     ['dünya sevgisi', 'hususi-dunyamiz dunyayi-kalben-terk'],
+    ['imanı kurtarmak', 'iman-ve-marifetullah'],
+    ['esmaül hüsna faziletleri', 'hususi-dunyamiz fenler-haliki-tanittirir'],
+    ['hastalandım', 'hastaya-teselli hastaligin-ikazi'],
+    ['namazdan yoruldum', 'namaz-hayat-suyu'],
+    ['yanlızım', 'kimsesiz-hastaya'],
+    ['neden yaşıyorum', 'nimet-ve-sukur'],
+    ['müsibet neden gelir', 'hastaya-teselli'],
   ])('%s', (q, uygun) => {
     expect(uygun.split(' ')).toContain(ilk(q)[0]);
   });
@@ -289,7 +296,7 @@ describe.skipIf(ILKI_EKSIK)('Kenz araması (gerçek videolar ve metinler)', () =
       expect(ilk(q, 9), q).toEqual([]);
     }
     // doğru yazılmış kelime benzer yazılan başka bir konuya çevrilmez; genel söz tek başına getirmez
-    for (const q of ['imkansız', 'hayret', 'insafın var mı', 'hazret', 'himmeti', 'vahiy', 'konser', 'burun', 'duaya nasıl başlanır', 'büyük günahlar', 'kadının görevi', 'kül']) {
+    for (const q of ['imkansız', 'hayret', 'insafın var mı', 'hazret', 'himmeti', 'vahiy', 'konser', 'burun', 'duaya nasıl başlanır', 'büyük günahlar', 'kadının görevi', 'kadının yeri', 'kul hakkı', 'kış', 'huşu', 'yorgan']) {
       expect(ilk(q, 9), q).toEqual([]);
     }
   });

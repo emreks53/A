@@ -5,6 +5,7 @@
 import { type Bolut, type Metinler, tipografik, type Video } from '../oku/ortak';
 import {
   type Aranan,
+  bil,
   coz,
   eslesme,
   gecenAd,
@@ -13,6 +14,7 @@ import {
   sorguKelimeleri,
   tamamla,
   yalnizBolumAdi,
+  yalnizEserAdi,
   yanSoz,
   yazilanlar,
   yazilislar,
@@ -84,7 +86,7 @@ function metinKelimeleri(bolutler: Bolut[]): Kelime[] {
     if (b.arapca) return;
     const parcalar = tipografik(b.metin).split(/\s+/).filter(Boolean);
     parcalar.forEach((yazi, j) => {
-      liste.push({ yazi, sade: katlanmis(yazi), bolut: i, bas: j === 0 });
+      liste.push({ yazi, sade: bil(yazi), bolut: i, bas: j === 0 });
     });
   });
   metinOnbellek.set(bolutler, liste);
@@ -102,7 +104,7 @@ const videoOnbellek = new WeakMap<Video, VideoKelimeleri>();
 function videoKelimeleri(v: Video): VideoKelimeleri {
   let k = videoOnbellek.get(v);
   if (!k) {
-    k = { etiket: v.etiketler.flatMap(katlanmis), ust: [v.baslik, v.bolum, v.kisim ?? ''].flatMap(katlanmis), kitap: katlanmis(v.kitap) };
+    k = { etiket: v.etiketler.flatMap(bil), ust: [v.baslik, v.bolum, v.kisim ?? ''].flatMap(bil), kitap: bil(v.kitap) };
     videoOnbellek.set(v, k);
   }
   return k;
@@ -191,6 +193,10 @@ function kesitKur(kelimeler: Kelime[], eslesmeler: Int8Array, bolutler: Bolut[],
   return { kesit, saniye: bolutler[kelimeler[bas].bolut].t };
 }
 
+/** Videonun sonuçta görünecek kesiti (metni yoksa null) */
+const kesitVer = (metin: Kelime[], eslesmeler: Int8Array, bolutler: Bolut[], yer?: number): Pick<Sonuc, 'kesit' | 'saniye'> =>
+  metin.length ? kesitKur(metin, eslesmeler, bolutler, yer) : { kesit: null, saniye: null };
+
 /** Sorgunun aranacak kelimeleri. Hiçbir videoda geçmeyen kelime ya yarım yazılmıştır (yazılmakta olan son kelime: "nam",
     "cenn"; sonuçlar üçüncü harfte gelir) ya da tek harfi yanlıştır ("hastalk"): öyleyse ona göre aranır. */
 function aranacaklar(sorgu: string, gecer: (a: Aranan) => boolean): Aranan[] {
@@ -201,7 +207,7 @@ function aranacaklar(sorgu: string, gecer: (a: Aranan) => boolean): Aranan[] {
     if (kelime.length < 3 || gecer(a) || konuKelimesi(a)) return a;
     const tam = kelime === sonKelime ? tamamla(kelime, yazilis.get(kelime)) : undefined;
     if (tam && gecer(tam)) return tam;
-    const dogrusu = yazimiDuzelt(kelime);
+    const dogrusu = yazimiDuzelt(kelime, yazilis.get(kelime));
     return dogrusu ? coz(dogrusu) : a;
   });
 }
@@ -212,6 +218,9 @@ const YAYGIN = 0.45;
 /** Videolarda arar; sonuçlar alakaya göre sıralı */
 export function ara(sorgu: string, videolar: readonly Video[], metinler: Metinler): Sonuc[] {
   const liste = videolar.map((video) => ({ video, ...videoKelimeleri(video), metin: metinKelimeleri(metinler[video.id] ?? []) }));
+  const yazilan = yazilanlar(sorgu);
+  if (yalnizEserAdi(yazilan))
+    return liste.map(({ video, metin }) => ({ video, puan: 0, eslesen: 0, ...kesitVer(metin, new Int8Array(metin.length).fill(-1), metinler[video.id]) }));
   const gecer = (a: Aranan) => liste.some((v) => [v.etiket, v.ust, v.kitap].some((k) => enIyi(a, k)) || v.metin.some((k) => enIyi(a, k.sade)));
   const aranan = aranacaklar(sorgu, gecer);
   // en az iki kelimelik söz ("usanç veriyor mu", "Hamd ve şükür"): aynen geçtiği metin ve konu önce gelir. Yalnız durak
@@ -255,9 +264,10 @@ export function ara(sorgu: string, videolar: readonly Video[], metinler: Metinle
   const kac = aranan.map((_, q) => bulunan.filter((v) => v.puanlar[q] > 0).length);
   const sayilan = aranan.map((_, q) => q).filter((q) => !kac.includes(0) || !yanSoz(aranan[q]));
   const ayirtEden = sayilan.filter((q) => (kac[q] ? kac[q] <= videolar.length * YAYGIN : konuKelimesi(aranan[q])));
-  // - Fiil ya da genel söz, yanında ayırt eden başka kelime varken sayılmaz ("yarını düşünmek", "kulluk görevi").
+  // - Fiil ya da genel söz, yanında ayırt eden başka kelime varken sayılmaz ("yarını düşünmek", "kulluk görevi"); çok
+  //   videoda geçen kelimenin yanında da tek başına sayılmaz ("imanı kurtarmak" iman videolarını da getirir).
   const asil = ayirtEden.filter((q) => !yanSoz(aranan[q]));
-  const olcu = asil.length ? asil : ayirtEden.length ? ayirtEden : sayilan;
+  const olcu = asil.length ? asil : sayilan;
   const say = (puanlar: number[]) => olcu.filter((q) => puanlar[q] > 0).length;
   const enCok = Math.max(0, ...bulunan.map((v) => say(v.puanlar)));
   if (!enCok && !bulunan.some((v) => v.aynen)) return [];
@@ -266,7 +276,6 @@ export function ara(sorgu: string, videolar: readonly Video[], metinler: Metinle
 
   // Bölümün ya da kısmın adı yazıldıysa ("yirmi birinci söz", "25. lema", "üçüncü deva") yalnız onun videoları (en uzun
   // uyan ad); yalnız bölüm adı yazıldıysa ve videosu yoksa başka bölümün videosu gösterilmez
-  const yazilan = yazilanlar(sorgu);
   const adi = (v: Video) => Math.max(gecenAd(yazilan, v.bolum), gecenAd(yazilan, v.kisim ?? ''));
   const enUzunAd = Math.max(0, ...bulunan.map((v) => adi(v.video)));
   if (!enUzunAd && yalnizBolumAdi(yazilan)) return [];
@@ -277,10 +286,5 @@ export function ara(sorgu: string, videolar: readonly Video[], metinler: Metinle
     .filter((v) => (enUzunAd ? adi(v.video) === enUzunAd : v.aynen || say(v.puanlar) >= enAz))
     .map((v) => ({ ...v, puan: v.puanlar.reduce((t, p, q) => t + p * agirlik[q], 0), eslesen: say(v.puanlar) }))
     .sort((a, b) => Number(b.aynen) - Number(a.aynen) || b.eslesen - a.eslesen || b.puan - a.puan)
-    .map(({ video, puan, eslesen, metin, eslesmeler, yer }) => ({
-      video,
-      puan,
-      eslesen,
-      ...(metin.length ? kesitKur(metin, eslesmeler, metinler[video.id], yer) : { kesit: null, saniye: null }),
-    }));
+    .map(({ video, puan, eslesen, metin, eslesmeler, yer }) => ({ video, puan, eslesen, ...kesitVer(metin, eslesmeler, metinler[video.id], yer) }));
 }

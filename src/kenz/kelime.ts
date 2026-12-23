@@ -61,8 +61,8 @@ const siraSayisi = (n: number) => (n % 10 ? `${ONLAR[Math.floor(n / 10)]} ${BIRL
 
 /** Sorgunun aramaya hazır hâli (harfler katlanmadan): "ölünce", "ölmek", "öldükten" → "ölüm" (ö/o katlanınca "olunan"
     ve "olur" ile karışırdı), "ölümsüz" → "sonsuz"; "mahşer günü" → "mahşer"; "dünya sevgisi" dünyayı kalben terk etmeyi
-    de arar; rakamla ya da bitişik yazılan bölüm "21. söz", "3. deva", "yirmibirinci söz" → "yirmi birinci söz". Büyük
-    "I" i sayılır: İngilizce klavyede "Iman" yazılmış olabilir. */
+    de arar; "99 isim" → "esma"; rakamla ya da bitişik yazılan bölüm "21. söz", "3. deva", "yirmibirinci söz" → "yirmi
+    birinci söz". Büyük "I" i sayılır: İngilizce klavyede "Iman" yazılmış olabilir. */
 const hazirla = (sorgu: string): string =>
   sorgu
     .replace(/I/g, 'i')
@@ -71,6 +71,8 @@ const hazirla = (sorgu: string): string =>
     .replace(/(^|[^\p{L}])(?:öl(?!ç)\p{L}*|ol(?:mek|en|unce|dukten|dugumuzde|dugunde)(?!\p{L}))/gu, '$1ölüm')
     .replace(/(\p{L}{4,}\s+)g[üu]n[üu](?:n[üu]n?|nden?|ne)?(?!\p{L})/gu, '$1')
     .replace(/(^|\s)(d[üu]nya\p{L}*)\s+(?=sev|a[şs]k|muhabbet)/gu, '$1$2 kalben ')
+    .replace(/(^|\s)(?:99|doksan\s*dokuz)\s+ism?i?m?\p{L}*/gu, '$1esma')
+    .replace(/(^|\s)kul\s+(?=hakk?[ıi])/gu, '$1kul')
     .replace(/(^|\s)(on|yirmi|otuz)(?=(?:bir|iki|üç|uc|dört|dort|beş|bes|alt|yedi|sekiz|dokuz)\p{L}*nc)/gu, '$1$2 ')
     .replace(/(^|\D)([1-9]|[12]\d|3[0-3])\s*(?:\.|['’]?\s*[iıuü]?nc[iıuü])?\s*(?=(?:söz|soz|mektu[bp]|lem|[şs]u[aâ]|deva)\p{L}*)/gu, (_, once: string, n: string) => `${once}${siraSayisi(Number(n))} `);
 
@@ -93,6 +95,13 @@ export function sorguKelimeleri(sorgu: string): string[] {
 /** Yalnız bir bölümün adı mı yazıldı: "yirmi birinci söz", "üçüncü deva" */
 const BOLUM_ADI = new RegExp(`^(?:(?:on|yirmi|otuz) )?(?:${kelimeler([...BIRLER, ...TAM_ONLAR].join(' ')).join('|')}) (?:soz|mektup|lema|sua|deva)\\p{L}*$`, 'u');
 export const yalnizBolumAdi = (yazilan: string[]): boolean => BOLUM_ADI.test(yazilan.join(' '));
+
+/** Yalnız eserin ya da müellifinin adı mı yazıldı: "Risale-i Nur", "Bediüzzaman Said Nursi", "Üstad" (bütün videolar
+    odur; yalnız "nur" ise bir konudur) */
+export function yalnizEserAdi(yazilan: string[]): boolean {
+  const ad = /^(?:bediuzzaman|said|nursi|ustad|risale|kulliyat)/;
+  return yazilan.some((k) => ad.test(k)) && yazilan.every((k) => ad.test(k) || /^(?:i|nur|hazretleri|eserleri)$/.test(k));
+}
 
 /** Yazılanın içindeki adın uzunluğu, geçmiyorsa 0. "Yirmi beşinci söz"de "Beşinci Söz" geçmez: önünde onluk varsa başka
     bölümdür. */
@@ -136,10 +145,10 @@ const TURETME = /^(?:l[iu]k|s[iu]z|c[ea])$/;
     tersi: ekli yazılan soruda "hastalığın" → "hastalık", "derdim" → "dert" */
 const YUMUSAMA: Record<string, string> = { p: 'b', t: 'd', k: 'g', b: 'p', d: 't', g: 'k' };
 
-/** Bilinen kelimelerin Türkçe harfleriyle yazılışı (katlanmış → asıl): "aci" → "acı" */
+/** Bilinen kelimelerin ve videolardaki kelimelerin Türkçe harfleriyle yazılışı (katlanmış → asıl): "aci" → "acı" */
 const ASIL = new Map<string, string>();
-/** Metindeki kelimeler (katlanmış); yazılışları ASIL'da saklanır */
-function bil(s: string): string[] {
+/** Metnin katlanmış kelimeleri (kelimeler gibi); yazılışları ASIL'da saklanır */
+export function bil(s: string): string[] {
   const harfli = harfliKelimeler(s);
   return kelimeler(s).map((k, i) => {
     if (!ASIL.has(k)) ASIL.set(k, harfli[i]);
@@ -154,14 +163,15 @@ for (const satir of [
   'rızık rızk geçim geçin para maaş iş işsiz kazanç borç: maişet rezzak rızık',
   '=mutlu mutluluk mutsuz mutsuzluk huzur huzursuz sevinç neşe: saadet sürur sevinç',
   '=acı üzüntü üzgün üzül hüzün keder stres kaygı depresyon bunalım bunal: elem keder teselli sıkıntı',
+  'endişe panik ızdırap ıstırap melankoli intihar ağla ağlı gözyaş gözyaşı: elem keder teselli sıkıntı',
   'moral umut umutsuz umutsuzluk ümit ümitsiz ümitsizlik çaresiz çaresizlik: teselli',
   'sıkıl: sıkıntı',
-  '=yalnız yalnızlık: kimsesiz gurbet',
+  '=yalnız yalnızlık yanlız: kimsesiz gurbet',
   'kimse kimsesiz gurbet: kimsesiz gurbet',
   'anne anam baba ebeveyn: valide',
   'çocuk evlat bebek: evlat evlad yavru',
   'kardeş kardeşlik arkadaş arkadaşlık dost dostluk: uhuvvet ahbab dost arkadaş',
-  'sevgi sevmek sevdik aşk: muhabbet sevgi',
+  'sevgi sevmek sevdik sevil sevgisiz aşk aşık: muhabbet sevgi',
   '=sevdikler: ahbab dost',
   'karşılık karşılıksız: mukabele mükafat',
   '=ayrılık ayrıl özle özlem özlüyorum özlüyoruz hasret: firak',
@@ -170,15 +180,16 @@ for (const satir of [
   'vefat ecel: ölüm',
   'mezar: kabir kabr',
   'ahret: ahiret uhrev',
-  'kıyamet diriliş diril haşir mahşer: haşir haşre mahşer',
-  'bela felaket kötü: musibet bela',
+  'kıyamet diriliş diril haşir haşr haşre mahşer hesap: haşir haşre mahşer',
+  'bela felaket kötü deprem zelzele afet: musibet bela',
   'şikayet isyan: şekva',
-  'şifa ilaç tedavi: deva derman hastalık',
-  'hastane doktor ameliyat kanser: hasta',
+  'şifa ilaç tedavi iyileş: deva derman hastalık',
+  'hastane doktor ameliyat kanser hastalan: hasta',
+  'sabırsız: sabır',
   'sağlık sağlıklı: sıhhat afiyet',
   'kulluk: ibadet ubudiyet',
   '=kul: abd',
-  'riya gösteriş samimi samimiyet niyet: ihlas halis',
+  'riya riyakar gösteriş samimi samimiyet niyet: ihlas halis',
   'muhammed resulullah rasulullah efendimiz: peygamber enbiya',
   'merhamet: rahmet şefkat',
   'sınav: imtihan',
@@ -188,7 +199,7 @@ for (const satir of [
   'inanç inan: iman',
   'imansız imansızlık ateist ateizm: inkar küfr',
   'bilim bilimsel: fen',
-  'okul üniversite öğrenci ders: lise talebe fen',
+  'okul üniversite öğrenci talebe ders: lise talebe fen',
   'öğretmen hoca: muallim',
   'yaratıcı yaradan tanrı: allah halik',
   'tevhid tevhit vahid vahit ehad: vahdet birliğine',
@@ -197,19 +208,20 @@ for (const satir of [
   'teşekkür minnet: teşekkür şükür hamd',
   'hapishane cezaevi mahkum: hapis haps',
   'amaç anlam maksat: gaye',
-  'yaratıl yaratılış yarattı yaşıyoruz geldik: gaye hilkat yaratıl',
+  'yaratıl yaratılış yarattı yaşıyoruz yaşıyorum yaşıyor geldik varız: gaye hilkat yaratıl',
   'geçici geçicilik fani fanilik: fani zeval zail',
   'zaman vakit: zaman vakit saat',
   'tembel üşen üşengeç: tembel usanç',
   'usan bıktım bıktı bıkmak bıkkın bıkkınlık: usanç usandır',
+  'yorgun yorul tüken: usanç usandır teselli',
   'bugün: gün yarın',
-  'kibir kibirli gurur gururlu ego egoist egoizm benlik enaniyet: gurur',
+  'kibir kibirli gurur gururlu ego egoist egoizm benlik ene enaniyet: gurur',
   'cahil cahillik cehalet: cehalet cehl',
   'gönül yürek: kalp kalb',
   'değer değerli: kıymet',
   'bitki: nebatat',
   'organ uzuv duyu: cihazat',
-  'nankör nankörlük: küfran şükür',
+  'nankör nankörlük şükürsüz: küfran şükür',
   'asker: nefer',
 ]) {
   const [sol, sag] = satir.split(':').map(bil);
@@ -255,8 +267,12 @@ function govdeyle(g: string, w: string): boolean {
 /** Sorudaki bir kelime, metinde aranacak biçimleriyle */
 export interface Aranan {
   kelime: string;
-  /** ekleri atılmış, yumuşamış … gövdeleri ve karşılıkları: metindeki kelime bunlardan birinin ekli biçimidir */
+  /** ekleri atılmış, yumuşamış … gövdeleri: metindeki kelime bunlardan birinin ekli biçimidir */
   govdeler: string[];
+  /** günlük sözün Risale-i Nur'daki karşılıkları; bunların da ekli biçimleri aranır */
+  karsilik: string[];
+  /** sorguda Türkçe harfleriyle yazıldığı hâli (harfleri ayırt etmiyorsa yok) */
+  yazilis?: string;
   /** yazılan kelimenin kendisi aranmaz, yalnız karşılığı */
   yalnizKarsilik: boolean;
   /** mastarın dört ve daha çok harfli kökü: "tanımak" → "tanı" ("tanıttırır"; ardından her ek gelebilir) */
@@ -265,14 +281,19 @@ export interface Aranan {
   fiil?: string;
   /** yazılmakta olan son kelime: başı yeter ("eczan" → eczane) */
   yarim?: boolean;
+  /** kendisi genel bir söz (GENEL) */
+  genel?: boolean;
 }
 
-/** Yazılan Türkçe harf bilinen kelimedekinden başka mı: "açı" "acı", "bakım" "bâki" değildir (harfsiz yazılan "aci"
-    olabilir) */
-function celisir(g: string, yazilis: string, harfler = /[çğıöşü]/): boolean {
-  const asil = ASIL.get(g) ?? '';
+/** Yazılan Türkçe harf o kelimedekinden başka mı: "açı" "acı", "kış" "kısa", "huşu" "hususi" değildir (harfsiz yazılan
+    "aci" olabilir) */
+function harfFarki(w: string, yazilis: string, harfler = /[çğöşü]/): boolean {
+  const asil = ASIL.get(w) ?? '';
   return [...asil].some((h, i) => harfler.test(yazilis[i] ?? '') && yazilis[i] !== h && sadelestir(yazilis[i]) === sadelestir(h));
 }
+/** Harfleri başka olduğu için bilinen kelime sayılmaz mı ("bakım" "bâki" değildir); beş harften uzunsa yanlış harfle
+    yazılmış da olsa odur ("müsibet", "hüzür": o uzunlukta yalnız harfiyle ayrılan başka kelime yok) */
+const celisir = (g: string, yazilis: string): boolean => Math.min(g.length, yazilis.length) < 5 && harfFarki(g, yazilis, /[çğıöşü]/);
 
 /** Soruda ekleri atılınca inilen bilinen kelime gerçekten kökü mü. Kısa isimden sonra isim eki gelmeli ("kullanım" "kul",
     "anlamadım" "anlam" değil); üç harflide ünlüsü de uymalı ("kule" "kul", "fena" "fen" değil), "iş" aynen yazılmalı. */
@@ -285,15 +306,16 @@ function kokuMu(g: string, kelime: string, yazilis: string): boolean {
 }
 
 /** Günlük sözlerden fiil olanlar: ardından her ek gelebilir ("kaybettiğim", "yaşlanmaktan", "inanmaya") */
-const SOZ_FIILI = /^(?:yaslan|sikil|bunal|diril|inan|usen|usan|ayril|kaybe[td]|ozle|uzul|yaratil)/;
+const SOZ_FIILI =
+  /^(?:yaslan|sikil|bunal|diril|inan|usen|usan|ayril|kaybe[td]|ozle|uzul|yaratil|gecin(?=m|em|iyor|di|ir)|agl[ai]|yorul|tuken|hastalan|iyiles|sevil)/;
 /** Eki atılınca bilinen bir kelimeye benzeyen başka kelimeler: "olumlu" "ölüm"den, "devam" "deva"dan gelmez */
 const BASKA_KELIME = /^(?:oluml|olums|devam)/;
 /** Yalnız tam böyle yazılınca karşılığı aranan sözler ("nereden geldik"; "geldiğinde" değil) */
-const AYNEN = kume('geldik yaşıyoruz');
+const AYNEN = kume('geldik yaşıyoruz yaşıyorum yaşıyor varız');
 
 /** yazilis: kelimenin sorguda Türkçe harfleriyle yazıldığı hâli (yazilislar) */
 export function coz(kelime: string, yazilis = ''): Aranan {
-  const a: Aranan = { kelime, govdeler: [], yalnizKarsilik: false };
+  const a: Aranan = { kelime, govdeler: [], karsilik: [], yalnizKarsilik: false };
   const govdeler = new Set<string>();
   const ekle = (g: string) => {
     if (g !== kelime && DURAK.has(g)) return;
@@ -317,35 +339,48 @@ export function coz(kelime: string, yazilis = ''): Aranan {
   if (et) ekle(et[1]);
   // soruda ekli yazıldı: ekler üst üste atılır (en çok üç; gövde en az dört harf, "ömr", "akl" ya da "aşk" gibi bilinen
   // bir kelime). Bilinen kelimeye inince durulur, daha kısası başka kelimedir ("saadeti" → "saad", "şeytanın" → "şeyt").
+  // Konu adı ise ekli olabilir ("imanın", "hayatı"): ondan yalnız bilinen köküne inilir.
   let kat = KARSILIK.has(kelime) || BASKA_KELIME.test(kelime) ? [] : [kelime];
+  let bilinende = false;
   for (let i = 0; i < 3 && kat.length; i++) {
     kat = kat.flatMap((k) =>
       EKLER.filter((ek) => k.endsWith(ek) && !(i > 0 && TURETME.test(ek)) && (ek !== 'm' || /[aeiou]m$/.test(k)))
         .map((ek) => k.slice(0, -ek.length))
-        .filter((g) => (BILINEN.has(g) ? kokuMu(g, kelime, yazilis) : g.length >= 4 || DUSEN_TERSI.has(g))),
+        .filter((g) => (BILINEN.has(g) ? kokuMu(g, kelime, yazilis) : !bilinende && (g.length >= 4 || DUSEN_TERSI.has(g)))),
     );
     const bilinenler = kat.filter((g) => BILINEN.has(g));
     (bilinenler.length ? bilinenler : kat).forEach(ekle);
-    if (bilinenler.length) break;
+    if (bilinenler.length) {
+      bilinende = true;
+      kat = bilinenler.filter((g) => KONU_KELIMELERI.includes(g));
+    }
   }
   // en uzun gövdenin karşılığı ("sevdiklerimiz"de "sevdikler", "sevdik" değil)
   const sozu = [...govdeler]
     .filter((g) => KARSILIK.has(g) && !celisir(g, yazilis) && (g === kelime || !AYNEN.has(g)))
     .sort((x, y) => y.length - x.length)[0];
   const { yalniz = false, karsilik = [] } = KARSILIK.get(sozu) ?? {};
-  // ("işim" "isim", "kül" "kul" değildir)
-  a.yalnizKarsilik = yalniz || celisir(kelime, yazilis, /[çğöşü]/);
-  a.govdeler = [...new Set([...(a.yalnizKarsilik ? [] : govdeler), ...karsilik])].filter((g) => g.length >= 3);
+  a.genel = [...govdeler].some((g) => GENEL.has(g));
+  a.yalnizKarsilik = yalniz;
+  a.karsilik = karsilik;
+  if (!yalniz) a.govdeler = [...govdeler].filter((g) => g.length >= 3);
+  // harfleri ayırt eder, uzun bilinen kelimeye inilmediyse; ünlüden önce gelmeyen ç, metinde c olabilir (genç → genci)
+  if (![...govdeler].some((g) => g.length >= 5 && BILINEN.has(g))) a.yazilis = yazilis.replace(/ç(?![aeıioöuü])/g, 'c');
   return a;
 }
 
+/** Aranan kelimenin kendisi metin kelimesiyle eşleşir mi (harflerine bakılmadan) */
+const kendisi = (a: Aranan, w: string): boolean =>
+  (w === a.kelime && !a.yalnizKarsilik) ||
+  (!!a.yarim && w.startsWith(a.kelime) && !YOKLUK.test(w.slice(a.kelime.length))) ||
+  (!!a.kok && w.startsWith(a.kok)) ||
+  (!!a.fiil && fiilBicimi(a.fiil, w)) ||
+  a.govdeler.some((g) => govdeyle(g, w));
+
 /** Aranan kelimenin bir metin kelimesiyle eşleşmesi: 3 aynı, 2 ekli biçim ya da karşılık, 0 eşleşmez */
 export function eslesme(a: Aranan, w: string): number {
-  if (w === a.kelime && !a.yalnizKarsilik) return 3;
-  if (a.yarim && w.startsWith(a.kelime) && !YOKLUK.test(w.slice(a.kelime.length))) return 2;
-  if (a.kok && w.startsWith(a.kok)) return 2;
-  if (a.govdeler.some((g) => govdeyle(g, w))) return 2;
-  return a.fiil && fiilBicimi(a.fiil, w) ? 2 : 0;
+  if (kendisi(a, w) && !harfFarki(w, a.yazilis ?? '')) return w === a.kelime ? 3 : 2;
+  return a.karsilik.some((g) => govdeyle(g, w)) ? 2 : 0;
 }
 
 const KONU_KELIMELERI = [...new Set(KONULAR.flatMap(bil))].filter((k) => !DURAK.has(k));
@@ -361,38 +396,40 @@ const YAZIM = new Set([
 ]);
 /** Bir konuyu anlatan kelimeler: onlar, günlük sözlerin karşılıkları ve birkaç kısa kelime */
 const BILINEN = new Set([...YAZIM, ...[...KARSILIK.values()].flatMap((k) => k.karsilik), ...bil('ömür kalp ruh ilim')]);
-const bilinen = (a: Aranan) => a.yalnizKarsilik || konuKelimesi(a) || a.govdeler.some((g) => BILINEN.has(g));
+const bilinen = (a: Aranan) => a.karsilik.length > 0 || konuKelimesi(a) || a.govdeler.some((g) => BILINEN.has(g));
 
 /** Genel sözler: yanlarındaki kelimeyle anlam kazanır ("kadir gecesi", "yasin suresi", "meleklerin görevi", "büyük günah") */
-const GENEL = kume('kabul gece sure ayet kapı tabir yazılı kadir ali söz görev isim büyük küçük güzel iyi doğru yeni ilk son bütün');
+const GENEL = kume('kabul gece sure ayet kapı tabir yazılı kadir ali söz görev isim yeri endişe kaygı büyük küçük güzel iyi doğru yeni ilk son bütün');
 /** Bilinmeyen kelime fiilse: "almak", "gitmek", "verilmiyor", "başlıyorum" */
 const FIIL = /(?:m[ae]k|[iu]yor(?:um|uz|sun|lar|du|mu)?)$/;
 /** Tek başına konu anlatmayan fiil ya da genel söz mü: "abdest almak", "umreye gitmek", "rüya tabiri" */
-export const yanSoz = (a: Aranan): boolean => coz(a.kelime).govdeler.concat(a.kelime).some((g) => GENEL.has(g)) || (!bilinen(a) && FIIL.test(a.kelime));
+export const yanSoz = (a: Aranan): boolean => !!coz(a.kelime).genel || (!bilinen(a) && FIIL.test(a.kelime));
 
 /** Yarım yazılmış kelime: bilinen bir kelimenin başıysa o kelimeler ("nam" → namaz, "has" → hasta, hastalık …); değilse,
     beşinci harften sonra metindeki kelimelerin başı ("eczan" → eczane). "Hac" "hacet"i, "deli" "delil"i, "kül" "kulluk"u
     bulmaz. */
 export function tamamla(kelime: string, yazilis = ''): Aranan | undefined {
-  const adaylar = [...BILINEN].filter((k) => k.length > kelime.length && k.startsWith(kelime) && !celisir(k, yazilis));
-  if (adaylar.length) return { kelime, yalnizKarsilik: true, govdeler: [...new Set(adaylar.flatMap((k) => coz(k).govdeler))] };
-  return kelime.length >= 5 ? { kelime, yalnizKarsilik: true, govdeler: [], yarim: true } : undefined;
+  const adaylar = [...BILINEN].filter((k) => k.length > kelime.length && k.startsWith(kelime) && !AYNEN.has(k) && !celisir(k, yazilis));
+  const karsilik = [...new Set(adaylar.map((k) => coz(k)).flatMap((k) => [...k.govdeler, ...k.karsilik]))];
+  if (karsilik.length) return { kelime, yalnizKarsilik: true, govdeler: [], karsilik };
+  return kelime.length >= 5 ? { kelime, yalnizKarsilik: true, govdeler: [], karsilik, yazilis, yarim: true } : undefined;
 }
 
 /** Yazımı düzeltilmeyen fiil gövdeleri: "yalan" "yaşlan", "gelin" "geçin" olmasın */
-const FIIL_GOVDESI = /^(?:yaslan|gecin|sikil|bunal|diril|inan|yarat\w*|geldik|yasiyoruz|usen|usan|ayril|kaybet|ozle|uzul)$/;
+const FIIL_GOVDESI =
+  /^(?:yaslan|gecin|sikil|bunal|diril|inan|yarat\w*|geldik|yasiyor\w*|variz|usen|usan|ayril|kaybet|ozle|uzul|yorul|tuken|hastalan|iyiles|sevil)$/;
 /** Doğru yazılmış, ama bilinen bir kelimeye tek harf uzak: "vahiy" "vahid", "imamın" "imanın" olmasın (60 bin Türkçe
     kelime taranarak derlendi; gövdesi yeter, "imkansız" "imkan"dan bilinir) */
 const DUZELTILMEZ = kume(
   'abla ahmet arka aşiret balım belim benek beylik biçim biçimsel bilgi bilir bilişsel binlik biti bitik bitkin bitti',
   'bulalım burun buzun cahit cinnet çakıl davut değen dener diğer eleme eren evden evlen eylem gece geçip geçiş geçit',
-  'gemici gerici gezici gören gösterip grev güruh hafta hakir hakla halat hasar hasat haset hasıl hasip haşin haşmet',
-  'hayal hayır hayrat hayret hazret himmet hüsnü ibaret iflas ihdas ihlal imam imkan insaf iskan kaçıp kademe kalıp',
-  'kapıp kargı karides karşıtlık kasıp katip kayak kaydı kayık kayın kayış kemer keser kıpır kırana kısır kıtır kıvır',
-  'kıyafet kibar kolluk konser kurban mahrum mahsur maliyet meral muzlu oran ordan orhan orman öğrendi önlem örgün',
-  'saçım saflık safir sağır sanır satım satır sayım seçmek sergi seriye seviye seyhan seyran sezgi sınai sinan sirayet',
-  'soysuz sözsüz sukut şair şakir şema şudur takım tanır tanışma tanıtma tank tarım taşıma tavrı temel teşekkül uygun',
-  'vahim vahiy vakıf vedat vefa yağlı yalı yalnış yanlı yarayan yasa yassı yaylı',
+  'gemici gerici gezici gören gösterip grev güruh hafta hakir hakla halat hasar hasat haset hasıl hasip haşin haşmet iftihar',
+  'hayal hayır hayrat hayret hazret himmet hüsnü ibaret iflas ihdas ihlal imam imkan insaf intihal intizar iskan iştirak',
+  'kaçıp kademe kalıp kapıp kargı karides karşıtlık kasıp katip kayak kaydı kayık kayın kayış kemer keser kıpır kırana',
+  'kısır kıtır kıvır kıyafet kibar kolluk konser kurban mahrum mahsur maliyet meral muzlu oran ordan orhan orman öğrendi',
+  'önlem örgün saçım saflık safir sağır sanır satım satır sayım seçmek sergi seriye seviye seyhan seyran sezgi sınai',
+  'sinan sirayet soysuz sövmek sözsüz sukut şair şakir şema şudur takım tanır tanışma tanıtma tank tarım taşıma tavrı',
+  'temel teşekkül uygun vahim vahiy vakıf vedat vefa yağlı yalı yalnış yanlı yanlış yarayan yasa yassı yaylı yoğun yorgan',
 );
 
 /** İki kelime arasında tek harf farkı var mı (eksik, fazla, yanlış ya da yer değiştirmiş) */
@@ -407,8 +444,9 @@ function tekHarf(a: string, b: string): boolean {
   return (x <= 1 && y <= 1) || (x === 2 && y === 2 && a[bas] === b[bas + 1] && a[bas + 1] === b[bas]);
 }
 
-/** Tek harfi yanlış yazılmış kelimenin doğrusu; bilinmiyorsa undefined */
-export function yazimiDuzelt(kelime: string): string | undefined {
-  if (kelime.length < 4 || [kelime, ...coz(kelime).govdeler].some((g) => BILINEN.has(g) || DUZELTILMEZ.has(g))) return undefined;
-  return [...YAZIM].find((k) => k.length >= 5 && k[0] === kelime[0] && !FIIL_GOVDESI.test(k) && tekHarf(kelime, k));
+/** Tek harfi yanlış yazılmış kelimenin doğrusu; bilinmiyorsa undefined ("inşa" "insan" olmaz) */
+export function yazimiDuzelt(kelime: string, yazilis = ''): string | undefined {
+  const a = coz(kelime);
+  if (kelime.length < 4 || a.karsilik.length || [kelime, ...a.govdeler].some((g) => BILINEN.has(g) || DUZELTILMEZ.has(g))) return undefined;
+  return [...YAZIM].find((k) => k.length >= 5 && k[0] === kelime[0] && !FIIL_GOVDESI.test(k) && tekHarf(kelime, k) && !harfFarki(k, yazilis));
 }

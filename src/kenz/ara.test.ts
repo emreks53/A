@@ -199,9 +199,23 @@ describe('ara', () => {
     const bul = (q: string) => ara(q, VIDEOLAR, m).map((x) => x.video.id);
     expect(bul('namazı düşünmek')).toEqual(['namaz']);
     expect(bul('büyük namaz')).toEqual(['namaz']);
+    // çok videoda geçen konunun yanında fiil o konuyu elemez: ikisi de getirir, ikisi birden geçen önce
+    const cok: Metinler = {
+      namaz: [{ t: 0, metin: 'İman bir nurdur.' }],
+      sukur: [{ t: 0, metin: 'İmanı kurtarmak gerektir.' }],
+      kalp: [{ t: 0, metin: 'İman bir penceredir.' }],
+    };
+    expect(ara('imanı kurtarmak', VIDEOLAR, cok).map((x) => x.video.id)).toEqual(['sukur', 'namaz', 'kalp']);
     // yalnız onlar yazıldıysa onlar aranır
     expect(bul('düşünmek')).toEqual(['sukur']);
     expect(bul('büyük').sort()).toEqual(['kalp', 'namaz']);
+  });
+
+  it('yalnız eserin ya da müellifinin adı yazılınca bütün videolar, metinlerinin başıyla', () => {
+    const s = ara('Bediüzzaman Said Nursi', VIDEOLAR, METINLER);
+    expect(s.map((x) => x.video.id)).toEqual(VIDEOLAR.map((v) => v.id));
+    expect(s[1].kesit).toEqual([{ metin: 'Rızık, şükür ile artar. Nimetin şükrünü eda etmek, nimetin içinde Mün’imi görmektir.', vurgu: false }]);
+    expect(ara('risale-i nur', VIDEOLAR, {}).map((x) => x.kesit)).toEqual([null, null, null]);
   });
 
   it('yazılmakta olan son kelime yarımken de sonuç gelir; tek harf yanlışı düzeltilir', () => {
