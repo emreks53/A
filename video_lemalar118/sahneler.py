@@ -357,7 +357,7 @@ def sahne4():
     ana.ekle(Dugum(sp_tarh_zemini('4_1344', -700, 2400, 1344, alt=2500)))      # mana bandının altında komşu sahnelerdeki aynı kenar taşı ve adaçayı zemin
     ot_serpme(sh, 1000, -700, 2400, G + 66, 1344 - 16, seed=6)
     sh.katman(1000).ekle(adam().yuruyen(X4, y=G + 18, adim=250, t0=T0, kirp_anlar=(19.6, 22.0)))
-    cayir(sh, 20.8, [(1446, 930, 17, 142), (1500, 880, 21, 168), (1574, 815, 28, 208), (1694, 740, 37, 264), (1852, 655, 49, 338), (2060, 565, 65, 442)], 14, turler=('lale', 'beyaz_gul', 'sumbul', 'karanfil'), tas=1344)
+    cayir(sh, 20.8, [(1446, 930, 17, 142), (1500, 880, 21, 168), (1574, 815, 28, 208), (1694, 740, 37, 264), (1852, 655, 49, 338), (2060, 565, 65, 442)], 14, turler=('lale', 'beyaz_gul', 'sumbul', 'karanfil'), tas=1344, kok=1.0)
     olay(18.6, 'kesme', 'güllü yolda yürüyüş: kamera adamla kayar, uzakta Ravza')
     olay(20.5, 'gul', '"sünnetidir": adamın önündeki yol 3 adımda güllenir')
     return sh
@@ -447,8 +447,8 @@ def sahne5():
     sh = Sahne(T0, T1, kam5, 'diz_salavat')
     rv = onbellek('ravza_uzak068c', lambda: parca(lambda k: ravza(k, 0, 0, 0.68, True, seed=12), -226, -500, 204, 4, 2.0, (0, 0), 12))
     dunya5(sh, T0, GUL5, 'd5', (RV5['x'], rv), [(-241, 330, 1), (246, 350, 2)],
-           [(-520, -330), (-318, -120), (-108, 84), (96, 258), (270, 402), (414, 540), (552, KAPI5[0]), (KAPI5[1], 1010), (1022, 1210), (1222, 1400), (1412, 1620)], mx=MX5 - 30)      # kapı 829'da (yolun ucu); öteki blok araları yolun önüne düşmez. Adam, eli ile sol selvi arasında gök kalacak kadar geride
-    cayir(sh, 28.3, [(1426, 925, 17, 130), (1470, 890, 21, 152), (1530, 845, 26, 182), (1602, 790, 33, 224), (1716, 725, 42, 280), (1862, 650, 54, 356), (2046, 570, 68, 450)], 21, turler=('lale', 'karanfil', 'sumbul'), tas=1284)
+           [(-520, -330), (-318, -120), (-108, 84), (96, 258), (270, 352), (414, KAPI5[0]), (KAPI5[1], 1210), (1222, 1400), (1412, 1620)], mx=MX5 - 30)      # kapı 829'da (yolun ucu); güllerin arkasında çit kesintisiz (blok arası sapın yanında leke gibi okunur). Adam, eli ile sol selvi arasında gök kalacak kadar geride
+    cayir(sh, 28.3, [(1426, 925, 17, 130), (1470, 890, 21, 152), (1530, 845, 26, 182), (1602, 790, 33, 224), (1716, 725, 42, 280), (1862, 650, 54, 356), (2046, 570, 68, 450)], 21, turler=('lale', 'karanfil', 'sumbul'), tas=1284, kok=0.9)
     olay(22.9, 'kesme', 'diz çökmüş adam, tesbih; uzakta Ravza')
     olay(26.0, 'ikincil', 'tesbih tanesi çekilir (döngü)', ana=False)
     olay(26.6, 'gul', 'ilk gül')
@@ -463,7 +463,7 @@ def sahne6():
     T0, T1 = 39.6, 45.2
     sh = Sahne(T0, T1, kam6, 'diz_yakin')
     dunya5(sh, T0, GUL6 + [GUL6_YENI], 'd6', (612.0, sp_ravza_yakin()), [(196, 300, 2)],
-           [(-520, -330), (-318, -120), (-108, 84), (96, 268), (280, 470), (482, 690), (702, 906), (918, 1110), (1122, 1310)], agiz=655.0, kenar=1190)
+           [(-520, -330), (-318, -120), (-108, 84), (96, 258), (270, 402), (414, 906), (918, 1110), (1122, 1310)], agiz=655.0, kenar=1190)
     cayir(sh, 42.0, [(1470, 930, 25, 190), (1566, 855, 33, 240), (1700, 765, 44, 312), (1900, 680, 58, 404)], 23, turler=('lale', 'sumbul', 'karanfil'), tas=1190)
     olay(39.6, 'kesme', 'adama yakın plan; önünde Ravza')
     olay(41.3, 'ikincil', 'tesbih tanesi çekilir (döngü)', ana=False)

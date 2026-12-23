@@ -182,7 +182,7 @@ class BasIzi:
     """çiçek başlarının sahne boyunca ekrandaki izi: aynı renkten iki baş (farklı bitkiler) üst üste düşüp tek, tuhaf bir çiçek gibi okunmaz"""
     AILE = {'gul': 'pembe', 'beyaz_gul': 'pembe', 'karanfil': 'pembe', 'lale': 'kirmizi', 'sumbul': 'mavi'}
     YARI = {'gul': 0.74, 'beyaz_gul': 0.70, 'karanfil': 0.62, 'lale': 0.55, 'sumbul': 0.55}
-    def __init__(self, sh): self.sh, self.T, self.m, self.k = sh, np.linspace(sh.t0, sh.t1, 13), {}, {}
+    def __init__(self, sh): self.sh, self.T, self.m, self.k, self.kok, self.o = sh, np.linspace(sh.t0, sh.t1, 13), {}, {}, 0.0, []
     def basi(self, tur, s, d, sd, sc=1.0, flip=False):            # öbek: başların dibe göre yeri
         return [((-hx if flip else hx) * sc, hy * sc, self.YARI[tur] * s * sc) for hx, hy, _, _ in _obek_yer(tur, s, d, sd)]
     def teki(self, tur, sp, s, sc=1.0):                           # tek çiçek: baş, çizimin tepesinde
@@ -197,11 +197,21 @@ class BasIzi:
         a, b = self.iz(D, x, y, B), once; g = (b[0] > -30) & (b[0] < W + 30) & (b[1] > 0) & (b[1] < H + 30)
         dd = np.hypot(a[0][:, None] - b[0][None], a[1][:, None] - b[1][None]) / (a[2][:, None] + b[2][None])
         return float((np.clip(0.56 - dd, 0, None) * np.minimum(a[2][:, None], b[2][None]) * g[None]).sum())
+    def govde(self, D, x, y, B):                                  # öbeğin dibi, yarı genişliği ve boyu (ekranda, zaman boyunca)
+        B = np.asarray(B, float); self.iz(D, x, y, B); s, ox, oy = self.m[D]
+        return W / 2 + (x - W / 2) * s + ox, H / 2 + (y - H / 2) * s + oy, (np.abs(B[:, 0]) + B[:, 2]).max() * s, (B[:, 2] - B[:, 1]).max() * s
+    def kok_bedeli(self, D, x, y, B):
+        """kok > 0: iki öbek aynı kökten çıkmış tek bir karışık çalı gibi durmasın"""
+        if not self.kok or not self.o: return 0.0
+        X, Y, g, h = self.govde(D, x, y, B); q = 0.0
+        for X2, Y2, g2, h2 in self.o:
+            u = np.hypot(np.abs(X - X2) / ((g + g2) / 2), 1.6 * np.abs(Y - Y2) / np.maximum(h, h2)); q += float((np.clip(self.kok - u, 0, None) * np.minimum(g, g2) * ((X > -30) & (X < W + 30) & (Y < H + 60))).sum())
+        return q
     def ekle(self, D, tur, x, y, B):
         a = self.iz(D, x, y, B); q = self.k.get(self.AILE[tur]); self.k[self.AILE[tur]] = a if q is None else tuple(np.vstack(e) for e in zip(q, a))
     def yer(self, D, tur, x, y, B, adim, uygun=lambda x: True):
         """x'e en yakın temiz yer (adim: denenecek kaymalar); döner: (x, kalan örtüşme)"""
-        en = min(((round(self.bedel(D, tur, x + k, y, B), 1), abs(k), x + k) for k in adim if k == 0 or uygun(x + k)), key=lambda q: q[:2]); return en[2], en[0]
+        en = min(((round(self.bedel(D, tur, x + k, y, B) + (self.kok_bedeli(D, x + k, y, B) if len(B) > 1 else 0.0), 1), abs(k), x + k) for k in adim if k == 0 or uygun(x + k)), key=lambda q: q[:2]); return en[2], en[0]
     def obek_yeri(self, D, tur, x, y, s, d, sd, sc=1.0, flip=False, adim=(0, .3, -.3, .6, -.6, .9, -.9, 1.2, -1.2, 1.5, -1.5), uygun=lambda x: True):
         """öbek önce kendi dizilişiyle denenir; temiz yer yoksa öteki dizilişler ve aynaları. döner: (x, d, flip), başları kaydedilmiş"""
         en = None
@@ -209,17 +219,18 @@ class BasIzi:
             x_, kalan = self.yer(D, tur, x, y, self.basi(tur, s, d_, sd, sc, f_), [k * s for k in adim], uygun)
             if en is None or kalan < en[0] - 0.05 * s: en = (kalan, x_, d_, f_)
             if en[0] <= 0.10 * s: break
-        _, x, d, flip = en; self.ekle(D, tur, x, y, self.basi(tur, s, d, sd, sc, flip)); return x, d, flip
+        _, x, d, flip = en; B = self.basi(tur, s, d, sd, sc, flip); self.ekle(D, tur, x, y, B); self.o.append(self.govde(D, x, y, B)); return x, d, flip
 def basizi(sh):
     if not hasattr(sh, 'basizi'): sh.basizi = BasIzi(sh)
     return sh.basizi
 
-def cayir(sh, tref, satirlar, seed, turler=('lale', 'beyaz_gul', 'karanfil'), agirlik=None, oynak=0.24, tek=True, yasak=None, ekran=True, xlim=None, tas=None, acilan=None):
+def cayir(sh, tref, satirlar, seed, turler=('lale', 'beyaz_gul', 'karanfil'), agirlik=None, oynak=0.24, tek=True, yasak=None, ekran=True, xlim=None, tas=None, acilan=None, kok=0.0):
     """öbekli çayır. satirlar: [(ekran_y, D, baş boyu, öbek arası)] (tref anındaki kadrajda; ekran=False: D düzleminin kendi ölçüsünde).
     Şaşırtmalı: bir öbek, önceki sıranın öbek eksenine 0,30·aralıktan yakın durmaz; aynı tür yan yana ya da arka arkaya gelmez.
     Öbekler sıranın altına üstüne kayar (oynak), derinlikleri de onunla değişir: sıra gibi okunmaz. Aralarında tek çiçekler ve ot kümeleri.
     tas: kenar taşının y'si (D=1000); hiçbir çiçek sahnenin hiçbir anında taşa basmaz, dibi en az 16 px önünde kalır.
-    acilan(ekran_x) → an: 'gul' öbekleri o anda dipten yükselip açılır (yoksa baştan açıktır)."""
+    acilan(ekran_x) → an: 'gul' öbekleri o anda dipten yükselip açılır (yoksa baştan açıktır).
+    kok: iki öbeğin dipleri arasındaki en küçük uzaklık (yarı genişlik cinsinden); 0: bakılmaz."""
     r = np.random.default_rng(seed); once = []; ag = np.array(agirlik or [1] * len(turler), float); hepsi = []
     for j, (ey, D, s, a) in enumerate(satirlar):
         m = sh.matris(D, tref)[0]
@@ -246,7 +257,7 @@ def cayir(sh, tref, satirlar, seed, turler=('lale', 'beyaz_gul', 'karanfil'), ag
         for i, (ey, D, x, y, *son_) in enumerate(hepsi):
             fark = [sh.ekran(D, x, y, t)[1] - c for t, c in zip(zs, alt) if -90 < sh.ekran(D, x, y, t)[0] < W + 90]
             if fark and min(fark) < 16: k_ = 16 - min(fark) + r.uniform(0, 9); hepsi[i] = (ey + k_, D, x, y + k_ / sh.matris(D, tref)[0], *son_)
-    sh.obekler = getattr(sh, 'obekler', []); iz = basizi(sh)
+    sh.obekler = getattr(sh, 'obekler', []); iz = basizi(sh); iz.kok = kok
     kat, kD = None, None
     for ey, D, x, y, s, tur, tip in sorted(hepsi, key=lambda q: q[0]):
         if yasak is not None and yasak(D, x, y, s): continue
