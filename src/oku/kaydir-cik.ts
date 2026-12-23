@@ -2,6 +2,7 @@
 // parmağı izler, altından dönülecek ekran görünür; yeterince çekilince (ya da hızlı fırlatınca) Oku kapanır.
 // Dikey kaydırma (video değiştirme) olduğu gibi tarayıcıya kalır (.akis { touch-action: pan-y }).
 import { acikSayfa } from './alt-sayfa';
+import { firlatmayiOnle } from './firlatma';
 
 export interface KaydirCikSecenek {
   /** Sürüklerken altında görünecek ekran (dönülecek sekme) */
@@ -111,8 +112,7 @@ export function sagaKaydirCik(kok: HTMLElement, s: KaydirCikSecenek): KaydirCik 
   };
   kok.addEventListener('pointerup', bitir);
   kok.addEventListener('pointercancel', bitir);
-  // Hızlı çekip bırakınca tarayıcı bunu görünmeyen bir kaydırma sayıp bir saniye içindeki ilk dokunuşu yutmasın
-  kok.addEventListener('touchmove', (e) => yatay && e.cancelable && e.preventDefault(), { passive: false });
+  firlatmayiOnle(kok, () => yatay, (mx, my) => bas !== null && mx > Math.abs(my) * 1.3);
 
   function durt(): void {
     if (azaltilmis() || bas || kok.classList.contains('cikiyor')) return;

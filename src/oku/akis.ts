@@ -5,6 +5,7 @@
 import { karistir, videolar } from 'virtual:oku-videolar';
 import damgaAdresi from '../assets/icons/dugum-beyaz.svg';
 import { altSayfaAc, acikSayfa, type AltSayfa } from './alt-sayfa';
+import { firlatmayiOnle } from './firlatma';
 import { type Ayar, ayarIcerik, cozunurlukIcerik, cozunurlukYazisi, HIZLAR, hizIcerik, hizYazisi } from './hiz';
 import { menbaIcerik } from './menba';
 import { nesret } from './nesret';
@@ -856,8 +857,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     };
     c.addEventListener('pointerup', bitir);
     c.addEventListener('pointercancel', bitir);
-    // Hızlı sarıp bırakınca tarayıcı bunu görünmeyen bir kaydırma sayıp bir saniye içindeki ilk dokunuşu yutmasın
-    c.addEventListener('touchmove', (e) => sariliyor && e.cancelable && e.preventDefault(), { passive: false });
+    firlatmayiOnle(c, () => sariliyor, (dx, dy) => Math.abs(dx) > Math.abs(dy));
     // Kaydırıcı tuşları (ARIA): →/↑ 5 sn ileri, ←/↓ 5 sn geri, Home/End baş/son. Akışın ↑/↓ tuşlarına geçmez.
     c.addEventListener('keydown', (e) => {
       const v = o.video;
