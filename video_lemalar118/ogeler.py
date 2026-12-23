@@ -383,7 +383,7 @@ def kubbe(k, cx, by, r, h, seed=0):
         u = q_.uniform(-1, 1); th = math.asin(u); v0 = q_.uniform(-0.10, 0.95); dv = q_.uniform(0.16, 0.42)
         pts = [(cx + r * math.sin(th) * prof(v), by - h * v) for v in np.linspace(v0, v0 + dv, 8)]
         sp = serit(pts, r * 0.085 * q_.uniform(0.6, 1.15) * (0.35 + 0.65 * math.cos(th)), w_fn=KUT_UC)
-        c = ton(C('yesil'), isik_tonu(u, 0.50) + q_.normal(0, 0.055))
+        c = ton(C('yesil'), isik_tonu(u, 0.50) + 0.05 + q_.normal(0, 0.055))
         if q_.random() < 0.10: c = karis(c, C('#46C07A'), 0.45)
         if sp is not None: k.c.drawPath(sp, skia.Paint(AntiAlias=True, Color=col(c[:3] + (int(255 * q_.uniform(0.45, 0.85)),))))
     k.c.restore()
@@ -507,12 +507,12 @@ def su_boya(k, p): duz_boya(k, p, 'su', '#37748A', '#5897AB', w=(9, 17), L=(90, 
 def acik_zemin(k, x0, y0, x1, y1, renk='yer'):
     p = yol([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
     k.boya(p, renk, mod='yatay', vurus_w=14, sapma=0.04, yogunluk=2.0, uzunluk=(4, 9), acik='#EEF0DA', koyu='#D3D9B3', seyrek=0.1)
-def bahce_zemini(k, x0, y0, x1, y1, renk='#C9D2A0'):
+def bahce_zemini(k, x0, y0, x1, y1, renk='#D3DAB2'):
     """tarhların arasındaki uçuk adaçayı zemin: örnekteki gibi yatay, küt, tona ton vuruşlar (tek başına duran açık leke yok)"""
     r = k.rng; b = C(renk); k.doldur(yol([(x0, y0), (x1, y0), (x1, y1), (x0, y1)]), renk)
     k.c.save(); k.c.clipRect(skia.Rect(x0, y0, x1, y1))
     for _ in range(int((x1 - x0) * (y1 - y0) / (17 * 190) * 2.6)):
-        s = float(np.clip(r.normal(0, 0.42), -0.9, 0.9)); c = karis(b, C('#DDE4BB' if s > 0 else '#B2BF88'), abs(s))
+        s = float(np.clip(r.normal(0, 0.42), -0.9, 0.9)); c = karis(b, C('#E7ECCD' if s > 0 else '#BCC79A'), abs(s))
         firca_izi(k, r.uniform(x0 - 60, x1 + 60), r.uniform(y0 - 6, y1 + 6), r.uniform(110, 280), r.uniform(11, 23), r.normal(0, 0.030), c, r.uniform(0.40, 0.75), eg=r.normal(0, 0.05), incel=r.uniform(0, 0.6))
     k.c.restore()
 

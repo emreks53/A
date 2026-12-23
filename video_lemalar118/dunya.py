@@ -9,7 +9,7 @@ from ogeler import _sap
 
 ONB = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'onbellek')
 
-SURUM = 'g2_'       # çizim dili değişince artırılır: eski sprite'lar kullanılmaz
+SURUM = 'g3_'       # çizim dili değişince artırılır: eski sprite'lar kullanılmaz
 def onbellek(ad, fn):
     p = os.path.join(ONB, SURUM + ad + '.npz')
     if os.path.exists(p):
