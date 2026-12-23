@@ -109,15 +109,16 @@ def sayfa(sure=0.95, fc=1000):
     n = int((sure + 0.05) * SR); u = np.arange(n) / SR / sure; e = can(u, 0.45)
     y = birim(tepe(n, fc * (0.7 + 0.5 * np.clip(u, 0, 1)), e * (0.35 * 0.45 + 0.65 * titrek(n, 24)), 1.0, 1.4, 0.5, 512))
     return lp(y + 0.7 * birim(taneler(n, 90 * e + 1e-6, np.sqrt(e), 1500, 5000, (4, 14), 0.35)), 6500)
-def tahta(kok, lpf=2200, temas=0.8):
-    """yumuşak ahşap teması: 7 uyumsuz, çok sönümlü kip (Q≈4: perde duyulmaz) + 6 ms temas gürültüsü"""
+def giris(t, sure=0.010): return np.sin(np.pi / 2 * np.clip(t / sure, 0, 1)) ** 2      # vuruş değil, dayanma: temas sesleri de yumuşak girer
+def tahta(kok, lpf=2200, temas=0.4):
+    """yumuşak ahşap teması: 7 uyumsuz, çok sönümlü kip (Q≈4: perde duyulmaz) + kısa temas gürültüsü; 10 ms'lik yumuşak giriş"""
     m = int(0.16 * SR); t = np.arange(m) / SR; s = np.zeros(m)
     for r in (1, 1.62, 2.38, 3.31, 4.72, 6.4, 8.9):
         f = kok * r * rng.uniform(0.96, 1.04); s += np.sin(2 * np.pi * f * t + rng.uniform(-0.6, 0.6)) * np.exp(-t * np.pi * f / 4) * r ** -0.6
     z = bp(rng.normal(0, 1, m), 500, 2600, 2) * np.exp(-t / 0.006); s = s / np.abs(s).max() + temas * z / np.abs(z).max()
-    s = lp(s * (1 - np.exp(-t / 0.0012)), lpf); return s / np.abs(s).max()
+    s = lp(s * giris(t), lpf); return s / np.abs(s).max()
 def govde(f=700, tau=0.022):
-    n = int(0.10 * SR); t = np.arange(n) / SR; y = bp(rng.normal(0, 1, n), 160, f) * np.exp(-t / tau) * (1 - np.exp(-t / 0.002)); return y / np.abs(y).max()
+    n = int(0.10 * SR); t = np.arange(n) / SR; y = bp(rng.normal(0, 1, n), 160, f) * np.exp(-t / tau) * giris(t); return y / np.abs(y).max()
 def dizi(*p):
     y = np.zeros(int(max(t * SR + len(s) for t, s, _ in p)) + 1)
     for t, s, g in p: i = int(t * SR); y[i:i + len(s)] += s * g
@@ -135,8 +136,8 @@ def kapi_acilis():
     n = int(1.65 * SR); t = np.arange(n) / SR; q = np.arange(0, 1.65, 1 / 240); aci = np.array([kapi_aci(x, 0.0) for x in q]); dur = float(q[aci.argmax()])
     hz = np.clip(np.gradient(aci, 1 / 240), 0, None) * (q < dur); h = np.interp(t, q, hz / hz.max())
     s = tepe(n, 170 + 430 * h, h ** 1.2 * (0.45 + 0.55 * titrek(n, 26)), 1.5, 1.6, 0.6, 1024); y = 0.14 * s / np.abs(s).max()
-    for a, m, g, p in ((0.02, tahta(190, 1400, 0.4), 0.42, 0.0), (0.02, govde(480, 0.03), 0.22, 0.0), (dur, tahta(182, 1300, 0.4), 0.20, 0.25), (dur + 0.067, tahta(170, 1300, 0.4), 0.20, -0.25)):
-        i = int(a * SR); y[i:i + len(m)] += panla(m * g * (1 - np.exp(-np.arange(len(m)) / SR / 0.004)), p)            # 4 ms'lik yumuşak giriş: vuruş değil, dayanma
+    for a, m, g, p in ((0.02, tahta(190, 1400), 0.42, 0.0), (0.02, govde(480, 0.03), 0.22, 0.0), (dur, tahta(182, 1300), 0.20, 0.25), (dur + 0.067, tahta(170, 1300), 0.20, -0.25)):
+        i = int(a * SR); y[i:i + len(m)] += panla(m * g, p)
     return y
 
 # ---------------------------------------------------------------- yerleşim
@@ -175,8 +176,8 @@ for t, sonra in zip(GUL, GUL[1:] + [1e9]):
 # anahtar, kilit, kapı: anlar sahne 10–11'in olaylarından
 an = {o['tur']: o['t'] for o in OLAY}
 ekle(an['kol'] + 0.02, hisirti(0.75, 900, 10, 0.6, 0.12, -0.15), 23.5, 'kol')                       # kol kalkarken kumaş hışırtısı
-ekle(an['kol'] + 0.70, avlu(kilide_oturma() * panla(np.ones(1), 0.1)), 21, 'anahtar')               # anahtar kilide oturur
-ekle(an['donus'] + 0.38, avlu(kilitte_donme() * panla(np.ones(1), 0.1)), 21, 'donus')               # dönüş biter
+ekle(an['kol'] + 0.70, avlu(kilide_oturma() * panla(np.ones(1), 0.1)), 23, 'anahtar')               # anahtar kilide oturur
+ekle(an['donus'] + 0.38, avlu(kilitte_donme() * panla(np.ones(1), 0.1)), 24, 'donus')               # dönüş biter
 ekle(an['kapi'], avlu(kapi_acilis(), -14), 20, 'kapi')
 
 # ---------------------------------------------------------------- ortam: her yerin kendi sesi; esinti okuyuşun nefes aralarında kabarır
@@ -215,7 +216,7 @@ def yer(*dugum):
     y = np.zeros(N); ge = lambda q: 0.35 if q == S[-1] else 0.10
     for a, b, db in dugum: y += 10 ** (db / 10) * (yumusak((tt - a + ge(a)) / (2 * ge(a))) if a > 0 else 1) * (1 - yumusak((tt - b + ge(b)) / (2 * ge(b))))
     return np.sqrt(y)[:, None]
-S = [s['t0'] for s in Z['sahneler']] + [Z['gecis_bas'] + 0.35]                    # 0, 8.2, 14.85, 18.6, 22.9, 39.6, 45.2, 54.1, 65.9, 74.4, 78.9, 82.7
+S = [s['t0'] for s in Z['sahneler']] + [Z['gecis_bas'] + 0.35]                    # 0, 8.2, 14.85, 18.6, 22.9, 39.6, 45.2, 54.27, 65.9, 74.4, 78.9, 82.7
 KAP = yumusak((tt - an['kapi'] - 0.2) / 1.2)[:, None]                                  # kapı açıldıkça duvarın ardındaki bahçe duyulur
 ort = esinti * yer((0, S[1], 0), (S[1], S[2], -2), (S[3], S[7], 0), (S[7], S[8], -2), (S[8], S[9], 0), (S[9], S[10], -2), (S[10], S[11], -3), (S[11], SON, -2))
 ort += lp(esinti, 480, 2) * yer((S[2], S[3], 4))                          # içeride: esinti yalnız pencereden, boğuk

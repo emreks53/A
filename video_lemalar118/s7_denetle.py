@@ -14,7 +14,7 @@ def alan(a, b):
     r = o.computeTightBounds(); return r.width() * r.height()
 def gor(p): b = p.getBounds(); return b.right() > 0 and b.left() < 1080 and b.top() < 1920
 kotu = {}
-for t in np.arange(45.2, 54.1, 0.3).tolist() + [54.07]:
+for t in np.arange(45.2, 54.27, 0.3).tolist() + [54.24]:
     B = [(i, yol(*m, BAS, t)) for i, m in enumerate(sh.saf)]; G_ = [(i, yol(*m, GOV, t)) for i, m in enumerate(sh.saf)]
     B = [q for q in B if gor(q[1])]; G_ = [q for q in G_ if gor(q[1])]
     for i, p in B:

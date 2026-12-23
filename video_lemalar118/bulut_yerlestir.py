@@ -26,12 +26,20 @@ KAPI_GEN = {1: 16, 9: 20, 10: 20, 11: 20}      # kapı sahnelerinde mazgal ve ko
 NESNE_UST = 15       # d dünyalarında alemin, minarenin ve ağaç tepesinin üstünde ek boşluk (tam boyda ~60 px; GEN ile ~90 px)
 ADIM = 0.1
 MERDIVEN = 2.4       # üç kurdelenin bir çizgiye dizilmesinin cezası (bir bulutun getirisi en çok 1)
-HIZLI = {1: (2.4, 4.7), 9: (71.4, 72.1)}      # kamera yolculuğunun hızlı bölümü: kapı kurdelenin önünden süpürerek geçer; değme yalnız bu aralıkta serbest
+HIZLI = {1: (2.2, 4.7), 9: (71.4, 72.1)}      # kamera yolculuğunun hızlı bölümü: kapı kurdelenin önünden süpürerek geçer; değme yalnız bu aralıkta serbest
 def agirlik(n, tavan):
     """karede zaten n bulut varken bir tane daha görünmesinin değeri (tavan: gök alanına göre en çok bulut)"""
     return [1.0, 1.0, 0.85, 0.7, 0.55][n] if n < tavan else -0.8 * (n - tavan + 1)
 DUNYALAR = {'k1': [1], 'k9': [9], 'k10': [10], 'k11': [11], 'd2': [2], 'd4': [4], 'd5': [5], 'd6': [6], 'd7': [7], 'd8': [8]}
-TAVAN = {'k10': 1}   # kapının solunda dar bir gök parçası: ikinci kurdele birincinin altında çengel gibi asılı kalıyor
+# sahnenin ilk karesindeki düzen: {bulut sırası: (merkez x, y — tam boy px, biçim: 0 aslı, 1 ayna)}. Art arda gelen sahneler aynı üçlüyle açılmasın diye
+# bir çekimdir; boşluk ve engel kuralları yine önde gelir
+ACILIS = {'d2': {0: (790, 200, 0), 2: (215, 105, 1)},
+          'd6': {0: (760, 235, 1), 2: (235, 120, 0)},
+          'd7': {3: (225, 105, 1), 1: (560, 290, 0), 0: (890, 160, 1)},
+          'd8': {0: (800, 215, 0), 1: (440, 95, 1), 2: (215, 340, 0)}}
+CEKIM, CEKIM_R = 1.6, 260.0
+SAYI = {'k1': 1, 'd2': 2, 'd6': 2, 'd7': 3}      # yerleştirilecek en çok kurdele: sakin kalsın, insanın başının üstünde üst üste binmesin
+TAVAN = {'k10': 1, 'd6': 2}   # kapının solunda dar bir gök parçası: ikinci kurdele birincinin altında çengel gibi asılı kalıyor
 MW, MH = int(W * SC), int(H * SC)
 
 def merdiven(cx, cy, noktalar):
@@ -117,6 +125,7 @@ def yerlestir(ad):
     sonuc = [None] * len(liste)
     for j in sira:
         x0, y0, L, tt, v = liste[j]
+        if sum(r is not None and r[5] == 1 for r in sonuc) >= SAYI.get(ad, 99): sonuc[j] = [x0, y0, L, tt, v, 0]; continue
         eniyi = None
         for ayna in (0, 1):
             sp = dunya.sp_bulut(L, tt, oz[j][0], ayna)
@@ -169,7 +178,11 @@ def yerlestir(ad):
                 puan += g * np.where(ust_, -0.8, (ag * (0.3 + 0.7 * yay) if ag > 0 else ag))
                 # kenarda yarım kalan kurdele (yalnız kıvrımı görünen) hafif cezalı
                 puan -= 0.45 * (vy[:, None] & ((kism > 0.02) & (kism <= 0.6))[None, :] & ~gizli)
-                if f == 0: puan -= 0.12 * nF * (((sy + th > 0) & (sy + th * 0.5 < 0))[:, None] | ((sy < 0) & (sy + th > 0))[:, None] | ((kism > 0.02) & (kism < 0.98))[None, :])      # sahnenin ilk karesinde kesik kurdele olmasın
+                if f == 0: puan -= 0.45 * nF * (((sy + th > 0) & (sy + th * 0.5 < 0))[:, None] | ((sy < 0) & (sy + th > 0))[:, None] | ((kism > 0.02) & (kism < 0.98))[None, :])      # sahnenin ilk karesinde kesik kurdele olmasın
+            if j in ACILIS.get(ad, {}):
+                tx, ty, ta = ACILIS[ad][j]; i, t, t0, (s, ox, oy) = bilgi[0]; th, tw = sab[round(s, 2)].shape
+                mx = (W / 2 + s * (xs + lx - W / 2) + ox) + tw / 2 / SC; my = (H / 2 + s * (ys + ly - H / 2) + oy) + th / 2 / SC
+                puan += CEKIM * nF * np.clip(1 - np.hypot(mx[None, :] - tx, my[:, None] - ty) / CEKIM_R, 0, 1) * (1.0 if ayna == ta else 0.4)
             gecerli = (cak < 0.5) & (kus <= KUS_PAY) & (gor > 0) & (puan > 0.05 * nF)
             if not gecerli.any(): continue
             p = np.where(gecerli, puan * (1 - 0.15 * (ys < 215))[:, None], -1)

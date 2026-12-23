@@ -42,11 +42,11 @@ BULUT_VARSAYILAN = {
     'd2': (4, [(-90, 230, 280, 16, 10), (570, 150, 230, 15, 8), (880, 300, 260, 16, 9), (1180, 470, 200, 13, 12), (-90, 430, 210, 13, 9), (630, 550, 190, 12, 11)]),
     'd4': (6, [(-50, 280, 290, 17, 9), (520, 170, 210, 14, 8), (1000, 340, 260, 16, 10), (1500, 230, 230, 15, 9), (250, 460, 170, 12, 10), (1250, 520, 200, 12, 9)]),
     'd5': (8, [(-80, 270, 270, 16, 9), (460, 160, 240, 15, 8), (960, 250, 260, 16, 9), (1500, 210, 240, 15, 10), (2130, 250, 250, 16, 9), (2500, 200, 230, 15, 8), (150, 450, 210, 13, 10), (1170, 150, 220, 13, 9), (2310, 370, 200, 12, 11)]),
-    'd7': (10, [(-300, 280, 300, 17, 9), (300, 150, 250, 15, 8), (820, 300, 270, 16, 10), (1350, 200, 240, 15, 8), (-700, 420, 220, 14, 10), (1500, 470, 220, 13, 9), (1100, 520, 200, 12, 11)]),
-    'd8': (12, [(-200, 230, 310, 17, 8), (380, 130, 190, 13, 7), (860, 260, 250, 15, 9), (1300, 160, 230, 14, 8), (150, 420, 160, 12, 9), (1050, 470, 200, 12, 10)]),
+    'd6': (9, [(-80, 270, 320, 18, 9), (460, 160, 190, 13, 11), (960, 250, 240, 15, 9), (1500, 210, 210, 14, 10)]),
+    'd7': (10, [(-300, 280, 230, 15, 9), (300, 150, 290, 17, 8), (820, 300, 190, 13, 10), (1350, 200, 240, 15, 8), (-700, 420, 220, 14, 10), (1500, 470, 220, 13, 9), (1100, 520, 200, 12, 11)]),
+    'd8': (12, [(-200, 230, 330, 18, 8), (380, 130, 200, 13, 9), (860, 260, 240, 15, 9), (1300, 160, 220, 14, 8), (150, 420, 160, 12, 9), (1050, 470, 200, 12, 10)]),
 }
 for _k in ('k1', 'k9', 'k10', 'k11'): BULUT_VARSAYILAN[_k] = BULUT_VARSAYILAN['kapi']
-BULUT_VARSAYILAN['d6'] = BULUT_VARSAYILAN['d5']      # aynı bahçe, ayrı yerleşim: 6. sahnede güvercinlerin yolu boş kalır
 # ek, kısa kurdeleler (örnek görselde karede ~5 bulut): yerleri yine bulut_yerlestir.py seçer
 for _k, (_sd, _l) in list(BULUT_VARSAYILAN.items()):
     BULUT_VARSAYILAN[_k] = (_sd, _l + [(0, 300, 190, 13, 10), (0, 300, 170, 12, 11), (0, 300, 210, 13, 9), (0, 300, 160, 12, 12)])
@@ -239,7 +239,7 @@ def sahne1():
     guvercin_suru(kat, GUV1['t0'], GUV1['t1'], GUV1['yol'], n=3, sc=GUV1['sc'], seed=GUV1['seed'], flip=GUV1.get('flip', False), ara=GUV1.get('ara', 0.18), kal=0.0)      # kadraj dışına çıkınca biter: kamera hızlanınca yeniden görünmezler
     kapi_cicekleri(sh, satirlar=[(1342, 950, 14, 124), (1392, 912, 18, 148), (1470, 858, 23, 182), (1576, 795, 30, 228), (1712, 722, 40, 292), (1884, 640, 53, 376), (2090, 560, 68, 480)], ekran=False, tas=1304)
     olay(0.0, 'acilis', 'bahçe yolu, adam yürür', ana=False)
-    olay(1.6, 'yolculuk', 'kamera kapıya yolculuk')
+    olay(1.2, 'yolculuk', 'kamera kapıya yolculuk')
     olay(6.3, 'itis', 'adam durur, kamera kilide iter')
     return sh
 
@@ -257,11 +257,11 @@ def sahne2():
     uzk.ekle(Dugum(uzak_bant('2', -700, 1900, 884, 1012, seed=12)))
     for i, (x, h) in enumerate([(30, 74), (152, 88), (1066, 92)], 1):      # 152: minareye ve öndeki selviye değmez; bitişte sol kenarda yarım kalan ağaç yok
         uzk.ekle(Dugum(sp_selvi(h, 20, i % 4 + 30), x=x, y=902 + (i % 3) * 5, rot=salin(1.6, 3.2, i * 0.23)))
-    # güvercinler (ilki 9,2'de görünür, üçüncüsü mana penceresinden önce; katman Ravza'dan ve çitten önce eklenir, yani onların ardında çizilir): güllü çitin ardından,
+    # güvercinler (ilki 9,4'te görünür, üçüncüsü mana penceresinden önce; katman Ravza'dan ve çitten önce eklenir, yani onların ardında çizilir): güllü çitin ardından,
     # Ravza ile sağdaki selvinin arasındaki boşluktan havalanır, selviye değmeden ucunun ~90 px üstünden sağa süzülür.
     # Kubbenin ardından ya da minarenin önünden geçmezler; kuyruklar birbirine değmeyecek aralıkla gelirler.
     # Yol hafif kavislidir, gövde tırmanırken 50°'ye dek dikleşir; aralar eşit değildir (tek sıra asansör gibi durmaz).
-    ucus = ucus_yolu([(866, 1090), (862, 940), (840, 805), (829, 670), (836, 530), (868, 400), (940, 300), (1070, 228), (1290, 195)])
+    ucus = ucus_yolu([(866, 1090), (862, 940), (840, 805), (829, 670), (836, 530), (868, 400), (940, 312), (1070, 268), (1290, 262)])
     guvercin_suru(sh.katman(1000), 8.95, 11.75, lambda u, i: (ucus(u)[0] + (0, 10, -4)[i] * (1 - 0.6 * u), ucus(u)[1] - (0, 12, 26)[i] * u),
                   n=3, sc=0.9, seed=8, ara=(0.0, 0.35, 0.70), dik=50, uyum=0.86, havalan=True, suzul=(1.9, 2.6))
     rv = onbellek('r2_ravza4', lambda: parca(lambda k: ravza(k, 540, G, 1.0, True, seed=5), 180, 330, 900, G + 4, 1.6, (0, 0), 5))
@@ -304,7 +304,7 @@ def sahne2():
     on = sh.katman(760)
     on.ekle(dal(860, -1, 'karanfil', 'beyaz_gul', 2, -62, 2000, faz=0.55))      # yolculukla soldan kadraja giren tek dal
     olay(8.2, 'kesme', 'Ravza ve havuz')
-    olay(9.2, 'guvercin', 'güvercinler bahçeden havalanır')
+    olay(9.4, 'guvercin', 'güvercinler bahçeden havalanır')
     olay(11.5, 'yolculuk', 'kamera minareye (dellâl)')
     return sh
 
