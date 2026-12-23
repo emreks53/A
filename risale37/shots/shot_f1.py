@@ -2,9 +2,11 @@
 # insaniyet-i kübra olan İslâmiyet'i ve imanı sana verdiğinden,"
 # Fikir: yumuşak şafak; A/B'nin tepe-çayır dünyası. Çok çeşit meyveyle yüklü, dalları yatay uzanan büyük bir ağaç; adam altında
 # ayakta, sağa bakar. Meyveler kademeli dolar ("nihayetsiz nimetleri isteyen"); kamera yüklü dallar boyunca YATAY kayar
-# ("hadsiz ... meyveleriyle"); iki kuş dala konup meyveden yer ("tagaddi eden"); kamera adama döner, göğsünde iman ışığı yanar.
-# Edep: 63.23–63.70 "rahmetin" okunurken yeni olay yok; kamera göğe dönmez (cy sabit), ışık inmez, gök sabit; adamın başının
-# arkasında parlak leke yok (arkası koyu taç ve tepe). Göğüs ışığı ortak tanım: kalp hizası, yumuşak, taneli, ışınsız, başa ulaşmaz.
+# ("hadsiz ... meyveleriyle"); iki kuş meyve ağırlığıyla sarkan alçak dala konup dik duran incirleri gagalar ("tagaddi eden");
+# kamera adama döner, göğsünde iman ışığı yanar. Adam hiç kadrajdan çıkmaz (yolculukta solda, dala ve kuşlara bakar).
+# Edep: 63.23–63.70 "rahmetin" okunurken yeni olay yok; kamera yalnız yatay kayar ve iter (göğe dönmez), ışık inmez, gök sabit;
+# adamın başının arkasında parlak leke yok (arkası koyu taç). Göğüs ışığı ortak tanım: kalp hizası, yumuşak, taneli, ışınsız, başa ulaşmaz.
+# Çizim: yerel trilinear blit (draw_f1/fblit) — mip seviyeleri kesirli ölçekle harmanlanır, doku sıçramaz.
 import math, os, json, numpy as np, cv2
 from PIL import Image
 from lib import *
@@ -51,7 +53,7 @@ def mip_levels(node, sc):
     wg = float(smooth(0.0, 1.0, (u - int(u)) / _MSPAN))
     return [(n, 1.0)] if (n1 == n or wg < 0.004) else ([(n1, 1.0)] if wg > 0.996 else [(n, 1 - wg), (n1, wg)])
 
-FAST_PX = 60000            # büyük çıktılar cv2 ile (önçarpımlı) dönüştürülür; PIL transform yavaş
+FAST_SRC = 90000           # büyük kaynaklar cv2 ile (önçarpımlı) dönüştürülür; PIL transform yavaş
 def fblit(canvas, node, Mn, a):
     sc = math.sqrt(abs(np.linalg.det(Mn[:2, :2])))
     if sc < 1e-3: return
@@ -61,7 +63,10 @@ def fblit(canvas, node, Mn, a):
     X1 = min(canvas.width, int(math.ceil(p[0].max())) + 1); Y1 = min(canvas.height, int(math.ceil(p[1].max())) + 1)
     if X1 <= X0 or Y1 <= Y0: return
     lv = mip_levels(node, sc)
-    if (X1 - X0) * (Y1 - Y0) > FAST_PX and node.blend != 'add':
+    fast = node.__dict__.get('_fast')
+    if fast is None:            # yol düğüm başına bir kez seçilir (kaynak boyuna göre): itme sırasında çekirdek değişip doku sıçramasın
+        fast = node._fast = node.img.width * node.img.height > FAST_SRC and node.blend != 'add'
+    if fast:
         acc = None
         for lvl, wt in lv:
             o = _xf_cv(_node_pm(node, lvl), 2 ** lvl, Mn, X0, Y0, X1, Y1)
@@ -165,11 +170,11 @@ def cam(t):
     return (x, y, z)
 
 # ============================ rüzgâr ============================
-def gust(t, x, per=3.4, lam=1400.0):
+def gust(t, x, per=2.9, lam=1200.0):
     """soldan sağa ilerleyen yumuşak rüzgâr dalgası (0..1)"""
     return max(0.0, math.sin(2 * math.pi * (t / per - x / lam))) ** 1.6
 
-GPER, GLAM = 3.4, 1400.0
+GPER, GLAM = 2.9, 1200.0
 def gust_band(t, x):
     """taç üstünde ilerleyen rüzgâr cephesi (dizi x, dünya): önde kısa yükseliş (~110 px), arkada uzun sönüş; gust() ile aynı hız ve dönem"""
     d = np.mod(t / GPER - x / GLAM, 1.0) * GLAM
@@ -1221,7 +1226,7 @@ def build():
         img, m = TA[f'f1_mass{i}']
         ox_, oy_ = m['o']; ccx, ccy = m['c']
         an = ((ccx - ox_) * TK, (ccy - oy_ + MASSES[i][3] * 0.6) * TK)
-        amp = 1.0 + 0.5 * ((i * 7) % 5) / 4
+        amp = 1.35 + 0.6 * ((i * 7) % 5) / 4
         mn = Node(img, anchor=an, pos=(ccx, ccy + MASSES[i][3] * 0.6), scale=1.0 / TK,
                   rot=wind(amp, 2.7 + (i % 5) * 0.41, i * 1.3, ccx, g=1.0))
         limg, lm = TA[f'f1_massl{i}']

@@ -179,105 +179,50 @@ def lit_overlay(day, L=(0.78, 0.42, 0.42), r=10, lo=0.32, hi=0.92, strength=1.0,
     out[..., :3] = cv2.GaussianBlur(out[..., :3], (0, 0), 0.35)
     return out
 
-# ------------------------------------------------------------------ figür (figure.py / C ile aynı kişi; gece renkleri)
-# BRIEF 2. tur B: diz çökmüş oturuşta arkadaki ayak tabanları ten rengi (skin2); el ayrı parça (hand_near/hand_far).
-# Kol yenleri boru gibi değil: üst kol dirseğe doğru hafifçe genişler, ön kol bileğe doğru açılır (cübbe yeni), dirsekte kırışık.
-def _head_sheet(k, beard):
-    def sheet(w, h): return Sheet(int(w * k), int(h * k))
-    s = sheet(120, 132)
-    s.shape(K(ellipse(60, 66, 34, 38), k), 'skin', sh='skin2', hi='peach', seed=3, tk=dict(r=14 * k))
-    s.shape(K(poly([(90, 60), (99, 74), (91, 78)]), k), 'skin', tone=None, sh='skin2', seed=4)
-    s.shape(K(poly(path([((52, 78), (62, 80), (80, 82), (92, 80)), ((92, 80), (95, 92), (90, 106), (74, 110)),
-                         ((74, 110), (60, 112), (46, 104), (40, 88)), ((40, 88), (38, 78), (44, 76), (52, 78))])), k),
-            beard, tk=dict(r=8 * k), sh=mixc(beard, 'deep', 0.5), hi=mixc(beard, 'peach', 0.25), sh_rng=(0.35, 1.0), hi_amt=0.35, seed=5)
-    s.shape(K(poly(path([((74, 80), (80, 78), (88, 78), (93, 81)), ((93, 81), (88, 84), (80, 84), (74, 82))])), k), mixc(beard, 'deep', 0.25), tone=None)
-    s.shape(K(ellipse(52, 64, 6, 9), k), 'skin2', tone=None)
-    s.shape(K(poly(path([((24, 52), (24, 24), (50, 18), (64, 19)), ((64, 19), (84, 20), (98, 30), (97, 54)),
-                         ((97, 54), (72, 47), (46, 47), (24, 52))])), k), 'cream', sh='peach', hi='ivory', seed=6, tk=dict(r=10 * k))
-    s.shape(K(ellipse(82, 62, 2.6, 3.0), k), 'deep', tone=None)
-    return s.a.copy()
+# ------------------------------------------------------------------ figür: KANONİK (figure.build_parts; BRIEF 3. tur A) + gece renk notu
+# Biçim, oran ve renk figure.py'nin aynısıdır (üst kol 62, ön kol 50, el yenin ARKASINDA, sakal/yen/kuşak, arkada iki çıplak
+# ayak tabanı). Burada yalnız sahnenin ışığı eklenir: ay ışığı (gece tonu + serin kenar tanesi) ve fenerin sıcak kaplaması.
+# Oturuş gövdesi (sitbody) kuşağın üst kenarından ikiye ayrılır: kucak (kuşak dahil, sabit) ve gövde (kuşak üstünde döner: eğilme,
+# nefes). Dikiş kuşağın üst kenarında kalır, dönme merkezi kuşağın ortası.
+import figure as FIG
+L_UP, L_FORE = FIG.UARM_L, FIG.FARM_L            # 62, 50 (kanonik)
+SIT_ANC = (85.0, 288.0)                           # sitbody yerelinde kök (diz-kalça tabanı); figure.py: boyun (85,30), body_y -258
+TP = (86.0, 120.0)                                # gövdenin dönme merkezi (sitbody yerelinde; kuşak üst kenarının ortası)
+BELT = [(40, 122), (132, 118), (132, 131.5), (40, 135.5)]      # figure.py sitbody kuşağı (yalnız maske için)
+def _sole(dx_):                                   # figure.py sitbody ayak tabanı (yalnız maske için)
+    return path([((20 + dx_, 286), (14 + dx_, 276), (18 + dx_, 264), (30 + dx_, 262)),
+                 ((30 + dx_, 262), (42 + dx_, 262), (54 + dx_, 270), (56 + dx_, 282)),
+                 ((56 + dx_, 282), (50 + dx_, 290), (30 + dx_, 291), (20 + dx_, 286))])
+_BEARD = path([((56, 49), (59, 48), (62, 48), (64.5, 49)), ((64.5, 49), (64, 58), (64.5, 66), (66.5, 73)),
+               ((66.5, 73), (70, 80), (76, 85), (82, 87.5)), ((82, 87.5), (86, 89.5), (91, 89.5), (94.5, 91)),
+               ((94.5, 91), (97.5, 97), (96.5, 105), (89.5, 111)), ((89.5, 111), (81, 116.5), (68, 116.5), (58, 111.5)),
+               ((58, 111.5), (50, 105), (46, 93), (47, 82)), ((47, 82), (49, 74), (53, 62), (56, 49))])   # figure.py sakal (maske)
+
+def _arr(im): return np.asarray(im.convert('RGBA'), np.float32) / 255.0
 
 def _day_parts(k=KF):
-    P_ = {}
-    def sheet(w, h): return Sheet(int(w * k), int(h * k))
-    P_['head'] = (_head_sheet(k, 'hair'), (58 * k, 116 * k))
-    P_['head_n'] = (_head_sheet(k, cn('beard')), (58 * k, 116 * k))     # gece sürümü için daha açık sakal tabanı
-    s = sheet(270, 300)
-    sit = path([((60, 18), (84, 10), (104, 12), (116, 24)),
-                ((116, 24), (128, 60), (128, 110), (126, 160)),
-                ((126, 160), (150, 186), (200, 200), (232, 222)),
-                ((232, 222), (250, 236), (252, 262), (236, 272)),
-                ((236, 272), (180, 286), (90, 288), (40, 278)),
-                ((40, 278), (26, 262), (34, 220), (42, 180)),
-                ((42, 180), (42, 120), (44, 60), (60, 18))])
-    # ayak tabanları (çıplak ayak, figure.py ile aynı renk): iki ayrı ayak, arkadaki biraz yukarıda ve koyu; topuk etek altında
-    # kalır, parmak uçları geride yere değer. Robadan ÖNCE çizilir ki etek topukları örtsün (eteğin altından çıktıkları belli olur).
-    def foot(dx, dy):
-        q = [((33, 250), (26, 245), (17, 248), (15, 257)),          # topuk yuvarlağı (kalçanın arkasından çıkar)
-             ((15, 257), (14, 266), (10, 274), (7, 281)),           # taban çizgisi parmak ucuna iner
-             ((7, 281), (3, 285), (3, 291), (9, 292)),              # parmak ucu yuvarlağı
-             ((9, 292), (25, 292), (45, 291), (52, 289)),           # ayak sırtı yerde
-             ((52, 289), (56, 278), (46, 254), (33, 250))]          # bilek (etek altında)
-        return path([tuple((x + dx, y + dy) for x, y in seg) for seg in q])
-    ftone = lambda A, x, y: np.clip(tone_lin(A.shape[0], A.shape[1], (A.shape[1] * 0.45, 0), (0, A.shape[0])) * 0.8 + 0.2, 0, 1)
-    s.shape(K(poly(foot(5, -13)), k), mixc('skin2', 'wood2', 0.5), tone=ftone, sh='wood2', sh_rng=(0.2, 0.9), seed=93)        # arka ayak gölgede
-    s.shape(K(poly(foot(0, 0)), k), 'skin2', tone=ftone, sh='wood', hi='skin', sh_rng=(0.45, 1.0), hi_rng=(0.5, 1.0), hi_amt=0.7, seed=92)
-    s.shape(K(poly(path([((15, 257), (17, 248), (26, 245), (33, 250)), ((33, 250), (30, 251), (22, 251), (17.5, 258))])), k), 'skin',
-            tone=None, sh='peach', sh_rng=(0.0, 1.6), seed=94)                                                       # ön topuğun ay ışığı alan üst kenarı
-    s.shape(K(poly([(11.5, 279), (13.5, 280), (14, 287), (12, 289)]), k), mixc('wood', 'skin2', 0.3), tone=None)     # parmak yastığı ile taban arası
-    feet_m = mask_from(K(many(poly(foot(5, -13)), poly(foot(0, 0))), k), s.h, s.w)
-    s.shape(K(poly(sit), k), 'robe', sh='robe2', sh2='deep', hi='lav', seed=9, tk=dict(r=30 * k), sh_rng=(0.3, 0.9))
-    s.shape(K(poly(path([((112, 24), (118, 60), (118, 120), (118, 160)), ((118, 160), (115, 160), (115, 120), (109, 26))])), k), 'robe2', tone=None)
-    # kucakta kumaş kırışıkları (diz yönünde iki yumuşak koyu iz)
-    for (a, b, c, d) in (((140, 196), (170, 204), (200, 214), (222, 230)), ((120, 236), (150, 240), (180, 246), (206, 256))):
-        q = path([(a, b, c, d), (d, (d[0] - 2, d[1] + 3)), ((d[0] - 2, d[1] + 3), (c[0], c[1] + 4), (b[0], b[1] + 4), (a[0], a[1] + 3))])
-        s.shape(K(poly(q), k), 'robe2', tone=None, sh='deep', sh_rng=(0.0, 1.6), seed=91)
-    s.shape(K(poly([(42, 160), (128, 156), (128, 168), (42, 172)]), k), 'teal',
-            tone=lambda A, x, y: tone_lin(A.shape[0], A.shape[1], (A.shape[1], 0), (0, 0)) * 0.8 + 0.2, sh='petrol', seed=10)
-    full = s.a.copy()
-    P_['belt_mask'] = mask_from(K(poly([(42, 160), (128, 156), (128, 168), (42, 172)]), k), s.h, s.w)
-    P_['feet_mask'] = feet_m
+    """figure.build_parts'ın gündüz parçaları (rim yok: kenar ışığı gece notunda ay ışığıyla eklenir) + E'nin bölme/maske ekleri"""
+    CP = FIG.build_parts(k=k, rim=None)
+    P_ = {n: (_arr(CP[n][0]), tuple(CP[n][1])) for n in ('head', 'uarm_near', 'farm_near', 'hand_near', 'uarm_far', 'farm_far',
+                                                          'hand_far', 'lid')}
+    full, _ = _arr(CP['sitbody'][0]), CP['sitbody'][1]
     h, w = full.shape[:2]
+    P_['belt_mask'] = mask_from(K(poly(BELT), k), h, w)
+    P_['feet_mask'] = mask_from(K(many(poly(_sole(0)), poly(_sole(9))), k), h, w)
+    s9 = mask_from(K(poly(_sole(9)), k), h, w); s0 = mask_from(K(poly(_sole(0)), k), h, w)
+    P_['sole_back'] = np.clip(s0 - s9, 0, 1)                                        # arkadaki tabanın görünen hilali
+    rim9 = np.clip(cv2.dilate(s9, np.ones((int(2.2 * k) | 1,) * 2, np.uint8)) - s9, 0, 1)
+    P_['sole_seam'] = rim9 * s0                                                     # iki taban arasındaki temas çizgisi
+    P_['beard_mask'] = mask_from(K(poly(_BEARD), k), *P_['head'][0].shape[:2])
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32) / k
-    belt_top = 160 - 4 * (xx - 42) / 86
-    lap_m = smooth(-0.6, 0.6, yy - belt_top)
-    ext = 6 + 26 * np.clip((xx - 42) / 90, 0, 1)
+    belt_top = 122.0 - 4.0 * (xx - 40.0) / 92.0
+    lap_m = smooth(-0.6, 0.6, yy - belt_top)                       # kucak: kuşak ve altı
+    ext = 10.0 + 22.0 * np.clip((xx - 40.0) / 92.0, 0, 1)          # gövde kuşağın altına uzanır (dönünce dikişte boşluk kalmaz)
     tor_m = 1 - smooth(-0.6, 0.6, yy - belt_top - ext)
     lap = full.copy(); lap[..., 3] *= lap_m
     tor = full.copy(); tor[..., 3] *= tor_m
-    P_['lap'] = (lap, (85 * k, 288 * k))
-    P_['torso'] = (tor, (82 * k, 166 * k))
-    for nm, base, sh in (('near', 'robe', 'robe2'), ('far', 'robe2', 'deep')):
-        hi = 'lav' if nm == 'near' else None
-        # üst kol (yen): omuzdan dirseğe hafifçe genişler; dirsek yuvarlak, iç yanda kırışık
-        s = sheet(64, 132)
-        up = path([((17, 14), (17, 3), (43, 3), (44, 14)), ((44, 14), (47, 50), (50, 90), (48, 114)),
-                   ((48, 114), (44, 127), (20, 128), (13, 118)), ((13, 118), (10, 92), (13, 50), (17, 14))])
-        s.shape(K(poly(up), k), base, sh=sh, sh2='deep', hi=hi, seed=11, tk=dict(r=13 * k), sh_rng=(0.32, 0.95), sh2_rng=(0.78, 1.0))
-        s.shape(K(poly(path([((45, 92), (40, 100), (38, 110), (41, 120)), ((41, 120), (45, 113), (47, 104), (46, 94))])), k), sh, tone=None,
-                sh='deep', sh_rng=(0.0, 1.5), seed=14)
-        P_['uarm_' + nm] = (s.a.copy(), (30 * k, 14 * k))
-        # ön kol (yen): bileğe doğru açılan kol ağzı; ağız kenarında ince koyu kıvrım
-        s = sheet(70, 116)
-        fo = path([((15, 14), (13, -1), (47, -1), (45, 14)), ((45, 14), (46, 44), (45, 72), (45, 96)),
-                   ((45, 96), (41, 104), (19, 105), (15, 98)), ((15, 98), (14, 72), (14, 44), (15, 14))])
-        A_ = s.shape(K(poly(fo), k), base, sh=sh, sh2='deep', hi=hi, seed=12, tk=dict(r=13 * k), sh_rng=(0.32, 0.95), sh2_rng=(0.78, 1.0))
-        hem = path([((15, 98), (19, 105), (41, 104), (45, 96)), ((45, 96), (45, 91)), ((45, 91), (40, 98), (20, 99), (15, 93)), ((15, 93), (15, 98))])
-        s.shape(K(poly(hem), k), sh, tone=None, sh='deep', sh_rng=(0.0, 1.8), seed=15, clip=A_)
-        s.shape(K(poly(path([((16, 40), (20, 52), (22, 62), (20, 72)), ((20, 72), (24, 62), (24, 50), (18, 40))])), k), sh, tone=None)
-        P_['farm_' + nm] = (s.a.copy(), (30 * k, 10 * k))
-        # el (parmaksız sade biçim; ayrı parça)
-        s = sheet(40, 46)
-        sk, sk2 = ('skin', 'skin2') if nm == 'near' else ('skin2', 'wood')
-        s.shape(K(poly(path([((9, 12), (10, 4), (30, 4), (31, 12)), ((31, 12), (33, 24), (31, 36), (24, 40)),
-                              ((24, 40), (17, 42), (9, 38), (8, 28)), ((8, 28), (7, 20), (8, 16), (9, 12))])), k),
-                sk, sh=sk2, hi='peach' if nm == 'near' else None, seed=13, tk=dict(r=6 * k), sh_rng=(0.35, 1.0))
-        P_['hand_' + nm] = (s.a.copy(), (20 * k, 12 * k))
-    s = Sheet(int(16 * k), int(14 * k)); c = (8 * k, 7 * k)
-    s.shape(ellipse(c[0], c[1], 4.6 * k, 5.2 * k), 'skin', tone=lambda A, xa, ya: np.full_like(A, 0.62), sh='skin2', hi='peach', seed=3)
-    s.shape(poly([(c[0] - 3.2 * k, c[1] + 0.2 * k), (c[0] + 3.0 * k, c[1] - 0.2 * k), (c[0] + 3.0 * k, c[1] + 0.9 * k), (c[0] - 3.2 * k, c[1] + 1.1 * k)]),
-            'deep', tone=None)
-    P_['lid'] = (s.a.copy(), (8 * k, 7 * k))
+    P_['lap'] = (lap, (SIT_ANC[0] * k, SIT_ANC[1] * k))
+    P_['torso'] = (tor, (TP[0] * k, TP[1] * k))
     return P_
 
 # fener ışığının her parçaya göre şiddeti ve yönü (x sağ, y aşağı, z bakan): fener adamın sağ önünde, aşağıda
@@ -292,32 +237,36 @@ LITCFG = {'head': dict(L=(0.80, 0.50, 0.33), r=9, strength=0.62, lo=0.40, rim_d=
           'hand_far': dict(L=(0.7, 0.4, 0.5), r=5, strength=0.7, lo=0.25, base=0.1),
           'lid': dict(L=(0.6, 0.5, 0.6), r=3, strength=0.5, lo=0.3)}
 FIG_NAMES = ['head', 'lap', 'torso', 'uarm_near', 'farm_near', 'hand_near', 'uarm_far', 'farm_far', 'hand_far', 'lid']
+FIG_TAG = 'e_kfig'                                 # kanonik figürün E önbelleği (eski e_fig_* silindi)
 
 _FP = None
 def fig_parts():
-    """(gece, fener kaplaması, çapa) — e_fig_*_n.png / e_fig_*_l.png olarak önbellekte"""
+    """(gece, fener kaplaması, çapa) — e_kfig_*_n.png / e_kfig_*_l.png olarak önbellekte"""
     global _FP
     if _FP is not None: return _FP
-    p = os.path.join(lib.ASSET_DIR, 'e_fig_meta.json')
-    have = os.path.exists(p) and all(os.path.exists(os.path.join(lib.ASSET_DIR, f'e_fig_{n}_{v}.png')) for n in FIG_NAMES for v in 'nl')
+    p = os.path.join(lib.ASSET_DIR, f'{FIG_TAG}_meta.json')
+    have = os.path.exists(p) and all(os.path.exists(os.path.join(lib.ASSET_DIR, f'{FIG_TAG}_{n}_{v}.png')) for n in FIG_NAMES for v in 'nl')
     if have:
         meta = json.load(open(p))
         if set(meta) == set(FIG_NAMES):
-            _FP = {n: (Image.open(os.path.join(lib.ASSET_DIR, f'e_fig_{n}_n.png')).copy(),
-                       Image.open(os.path.join(lib.ASSET_DIR, f'e_fig_{n}_l.png')).copy(), tuple(meta[n])) for n in FIG_NAMES}
+            _FP = {n: (Image.open(os.path.join(lib.ASSET_DIR, f'{FIG_TAG}_{n}_n.png')).copy(),
+                       Image.open(os.path.join(lib.ASSET_DIR, f'{FIG_TAG}_{n}_l.png')).copy(), tuple(meta[n])) for n in FIG_NAMES}
             return _FP
     D = _day_parts()
     _FP = {}; meta = {}
     for i, n in enumerate(FIG_NAMES):
         day, anc = D[n]
         if n == 'head':
-            nt = night_grade(D['head_n'][0], 0.8)
+            nt = night_grade(day, 0.8)
+            bm = D['beard_mask'][..., None] * (day[..., 3:4] > 0.5)      # sakal gecede kömür karası değil, koyu kahve okunsun
+            nb = night_grade(day, 0.5)
+            nt[..., :3] = nt[..., :3] * (1 - bm) + nb[..., :3] * bm
             nt = rim(nt, cn('moon'), width=2.4 * KF, dens=0.62, seed=40 + i, dirx=0.75, diry=-1.0)
             nt = rim(nt, cn('moonhi'), width=1.4 * KF, dens=0.45, seed=60, dirx=0.4, diry=-1.0)
         else:
             far = n.endswith('far')
             nt = night_grade(day, 0.62 if n == 'hand_near' else (0.8 if n == 'hand_far' else 1.0))
-            if n in ('lap', 'torso'):          # kuşak C'deki gibi belirgin teal kalsın (gece tonlu)
+            if n in ('lap', 'torso'):          # kuşak belirgin teal kalsın (gece tonlu)
                 bm = D['belt_mask'][..., None] * (day[..., 3:4] > 0.5)
                 nb = night_grade(day, 0.42)
                 nb[..., :3] = np.clip(nb[..., :3] * 0.9 + C['teal'] * 0.06, 0, 1)
@@ -325,19 +274,24 @@ def fig_parts():
                 fm = D['feet_mask'][..., None] * (day[..., 3:4] > 0.5)          # çıplak ayak: el gibi hafif gece işlemi (ten okunsun)
                 nf = night_grade(day, 0.6)
                 nt[..., :3] = nt[..., :3] * (1 - fm) + nf[..., :3] * fm
+                # iki taban ayrı okunsun (renk notu; biçim kanonik): arkadaki taban gölgede, aralarında ince koyu temas çizgisi
+                sb = D['sole_back'][..., None] * (day[..., 3:4] > 0.5)
+                nt[..., :3] = nt[..., :3] * (1 - sb * 0.38) + sb * 0.38 * mixc('wood', 'night', 0.35)
+                hh_, ww_ = day.shape[:2]
+                ss = ((noise_raw(hh_, ww_, 2, 97) < D['sole_seam'] * 0.85) & (day[..., 3] > 0.5)).astype(np.float32)[..., None]   # taneli temas gölgesi
+                nt[..., :3] = nt[..., :3] * (1 - ss * 0.7) + ss * 0.7 * mixc('wood2', 'deep', 0.5)
             nt = rim(nt, cn('moon'), width=2.4 * KF, dens=0.35 if far else 0.62, seed=40 + i, dirx=0.75, diry=-1.0)
         cfg = dict(LITCFG[n]); cfg['r'] = cfg['r'] * KF
         lt = lit_overlay(day, seed=70 + i, rim_w=2.2 * KF, **cfg)
         im_n, im_l = rgba_img(nt), rgba_img(lt)
-        im_n.save(os.path.join(lib.ASSET_DIR, f'e_fig_{n}_n.png')); im_l.save(os.path.join(lib.ASSET_DIR, f'e_fig_{n}_l.png'))
+        im_n.save(os.path.join(lib.ASSET_DIR, f'{FIG_TAG}_{n}_n.png')); im_l.save(os.path.join(lib.ASSET_DIR, f'{FIG_TAG}_{n}_l.png'))
         meta[n] = list(map(float, anc)); _FP[n] = (im_n, im_l, tuple(anc))
     json.dump(meta, open(p, 'w'))
     return _FP
 
-# iskelet (figure.py birimi; kök = diz-kalça tabanı)
-HIP = np.array([-3.0, -122.0])
-SH_LOC = np.array([2.0, -114.0])      # kalçadan omuza (gövde yerel)
-L_UP, L_FORE = 98.0, 102.0
+# iskelet (figure.py birimi; kök = diz-kalça tabanı). Gövde TP etrafında döner; omuz figure.SHOULDER, dirsek ELBOW, bilek WRIST.
+HIP = np.array([TP[0] - SIT_ANC[0], TP[1] - SIT_ANC[1]])                    # (1, -168)
+SH_LOC = np.array([FIG.SHOULDER[0] - TP[0], FIG.SHOULDER[1] - TP[1]])      # dönme merkezinden omuza (gövde yerel)
 def _rot(v, a):
     a = math.radians(a); c, s = math.cos(a), math.sin(a)
     return np.array([c * v[0] - s * v[1], s * v[0] + c * v[1]])
@@ -361,17 +315,18 @@ def arm_angles(lean, br, target):
     return a1 - lean, a2 - a1
 
 # ------------------------------------------------------------------ kitap (3/4 üstten görünüş; kapak #D68661, altın ince çerçeve; sayfalarda yazı yok)
-# Okunaklılık için kitap gerçek ölçüsünde (sırt ~ baş boyu) ve okuyucuya doğru eğik tutulur; açık sayfalar krem, oluk gölgeli.
-BK_O = np.array([54.0, -146.0])   # sırtın alt ucu (kök koordinatı, figure.py birimi)
-BK_ROT = -18.0                    # kitabın uzak ucu (dizlere doğru) yukarı kalkık
+# Kitap gerçek ölçüsünde (BKS: sırt ~ yüz boyu) ve okuyucuya doğru eğik tutulur; açık sayfalar krem, oluk gölgeli.
+BK_O = np.array([62.0, -200.0])   # sırtın alt ucu (kök koordinatı, figure.py birimi): kanonik kısa kollarla göğüs-karın önünde
+BK_ROT = -28.0                    # kitabın uzak ucu (dizlere doğru) yukarı kalkık: okuyana doğru eğik
 BL, BW, BTH = 80.0, 54.0, 7.0     # sırt uzunluğu, sayfa genişliği, sayfa bloğu kalınlığı
 EL_Y, EL_Z, SH_Z = 0.90, 0.46, 0.36      # hafif 3/4: sayfa kavisleri ve oluk okunur
 def bproj(x, y, z):
     """kitap yerel 3B (x sırt boyunca, y yukarı, z kameraya) -> kitap düzlemi 2B (sağ, aşağı)"""
     return (x + SH_Z * z, -y * EL_Y + z * EL_Z)
+BKS = 0.86                        # kitabın çizim ölçeği: kanonik kısa kollarla gerçek kitap ölçüsü (sırt ~ yüz boyu, 20x14 cm)
 def bk_world(x, y, z):
     u, v = bproj(x, y, z)
-    return BK_O + _rot(np.array([u, v]), BK_ROT)
+    return BK_O + _rot(np.array([u, v]) * BKS, BK_ROT)
 
 BK_PAD = (30.0, 66.0)             # sprite içinde (0,0,0) noktasının yeri (figure birimi)
 def _book_sheet():
@@ -538,7 +493,7 @@ def book_node():
             blit(canvas, nd, M @ mT(-anc[0], -anc[1]), aa)
         return h
     pos = tuple(BK_O * KF)
-    return Node(None, pos=pos, rot=BK_ROT, children=[Node(None, hook=hook_for(False)), Node(None, hook=hook_for(True))], name='book')
+    return Node(None, pos=pos, rot=BK_ROT, scale=BKS, children=[Node(None, hook=hook_for(False)), Node(None, hook=hook_for(True))], name='book')
 
 # ------------------------------------------------------------------ fener (pirinç, camlı; içinde mum)
 LW = 64.0                      # fener genişliği (dünya)
@@ -659,11 +614,13 @@ def kneel_figure(pose_fn, pos, depth=1.0):
         if img_part is None:
             return Node(None, anchor=tanc, pos=hipk, rot=g('lean'), sy=br, children=list(kids))
         return part(img_part, kids, pos=hipk, rot=g('lean'), sy=br)
-    shoulder_px = (84 * k, 52 * k)
+    shoulder_px = (FIG.SHOULDER[0] * k, FIG.SHOULDER[1] * k)
+    fpiv = P_['farm_near'][2]                      # ön kol pivotu (30,10)*k
+    wrist = ((FIG.WRIST[0]) * k - fpiv[0], (FIG.WRIST[1]) * k - fpiv[1])    # dirsekten bileğe (ön kol yerelinde)
     def arm(nm, ks, ke, kw):
-        # el ön kolun ARKASINDA (yen ağzından çıkar): önce el, sonra yen
-        hand = part('hand_' + nm, pos=(1 * k, 102 * k), rot=g(kw))
-        fa = Node(None, pos=(30 * k, 112 * k), rot=g(ke), children=[hand, part('farm_' + nm, pos=(0, 0))])
+        # kanonik: el yenin ARKASINDA (yarıya kadar yen ağzının içinde): önce el, sonra yen
+        hand = part('hand_' + nm, pos=wrist, rot=g(kw))
+        fa = Node(None, pos=(FIG.ELBOW[0] * k, FIG.ELBOW[1] * k), rot=g(ke), children=[hand, part('farm_' + nm, pos=(0, 0))])
         return part('uarm_' + nm, [fa], pos=shoulder_px, rot=g(ks))
     lid = part('lid', pos=(82 * k, 62 * k), visible=lambda t: any(b <= t < b + 0.13 for b in BLINKS))
     head = part('head', [lid], pos=(86 * k, 22 * k), rot=g('head'), name='head')
@@ -673,6 +630,8 @@ def kneel_figure(pose_fn, pos, depth=1.0):
     near = tgroup(None, [arm('near', 'sh_n', 'el_n', 'wr_n')])
     return Node(None, pos=pos, scale=FIG_S / KF, depth=depth, children=[far, torso, lap, book_node(), near], name='man')
 
+LEAN0, HEAD0 = 11.0, 14.0          # okuma eğilişi (gövde kuşaktan öne), baş kitaba eğik
+U_GRAB, GRAB_OFF = 0.62, np.array([0.0, 4.0])   # kapak/sayfa ucunu tutan avuç noktası
 def _edge_pt(theta, y0, u=0.62, curl=0.0):
     zc = yc = 0.0; n = 16
     for i in range(n):
@@ -680,39 +639,55 @@ def _edge_pt(theta, y0, u=0.62, curl=0.0):
         zc += BW / n * math.cos(th_); yc += BW / n * math.sin(th_)
     return bk_world(BL * u, y0 + yc, zc)
 
-# bilek hedefleri (el, bileğin ~15 birim ötesine uzanır): yakın el yakın sayfa kenarını alttan tutar, uzak el uzak kenarı
-HOLD_N = bk_world(BL * 0.22, BTH * 0.4, BW + 1.0) + np.array([-10.0, 4.0])
-HOLD_N_CL = bk_world(BL * 0.24, BTH * 0.5, BW + 1.0) + np.array([-10.0, 4.0])
-HOLD_F_CLOSED = bk_world(BL * 0.74, BTH, 4.0) + np.array([-12.0, 4.0])      # uzak dirsek sırt çizgisini geçmez (gövdenin içinde)
-HOLD_F_OPEN = bk_world(BL * 0.80, 3.0, -BW) + np.array([-10.0, 8.0])
+# El hedefleri AVUÇ noktasıdır (elin yenden çıkan görünen ortası; bilekten el yönünde HAND_G): IK bileği el yönünde geri çekerek
+# çözülür, böylece el kitaba gerçekten değer (kanonik kol: üst kol 62, ön kol 50).
+HAND_G = 21.0
+def _hdir(a):
+    return np.array([-math.sin(math.radians(a)), math.cos(math.radians(a))])
+def grip_angles(lean, br, G, wr):
+    """avucun görünen ortası G'ye otursun: (omuz, dirsek) açıları"""
+    sh = shoulder(lean, br)
+    w = G - HAND_G * np.array([0.8, -0.6])
+    for _ in range(5):
+        a1, a2 = ik2(sh, w)
+        w = G - HAND_G * _hdir(a2 + wr)
+    a1, a2 = ik2(sh, w)
+    return a1 - lean, a2 - a1
+
+# yakın el: yakın sayfa kenarını tutar (başparmak sayfada, el kenarın üstünde); uzak el: kapalıyken sırtı, açıkken uzak kenarı
+# arkadan tutar (parmaklar uzak sayfanın üstünden görünür). Uzak dirsek sırt çizgisini geçmez (gövdenin içinde kalır).
+U_N, U_F = 0.25, 0.70
+HOLD_N = bk_world(BL * U_N, 6.0, BW + 1.5)
+HOLD_N_CL = bk_world(BL * U_N, BTH * 0.5, BW + 1.5)
+HOLD_F_CLOSED = bk_world(BL * U_F, BTH + 1.0, 0.0) + np.array([0.0, -7.0])
+HOLD_F_OPEN = bk_world(BL * U_F, 8.0, -BW) + np.array([1.0, -8.0])
+WR_N, WR_F = -35.0, -6.0
 
 def pose(t):
     br = 1 + 0.007 * math.sin(2 * math.pi * (t - T0) / 3.6)
-    lean = 8.0 + 0.9 * math.sin(2 * math.pi * (t - T0) / 6.4)
+    lean = LEAN0 + 0.9 * math.sin(2 * math.pi * (t - T0) / 6.4)
     # baş: kitaba eğik; fener yanınca hafifçe kalkıp fenere bakar, kitap açılırken yeniden eğilir; okurken çok hafif salınım
     look = ease((t - T_LAMP - 0.05) / 0.5) * (1 - ease((t - T_BOOK + 0.55) / 0.5))
-    head = 15.0 - 10.0 * look + 1.0 * math.sin(2 * math.pi * (t - T0) / 2.9) * (1 - look) - 0.12 * (lean - 8)
+    head = HEAD0 - 10.0 * look + 1.0 * math.sin(2 * math.pi * (t - T0) / 2.9) * (1 - look) - 0.12 * (lean - LEAN0)
     p = dict(breath=br, lean=lean, head=head)
     hn = HOLD_N_CL + (HOLD_N - HOLD_N_CL) * ease((t - T_BOOK - 0.4) / 0.5)
     tn = hn.copy()
     for (ts, dur, y0, curl, rel) in ((T_BOOK, T_OPEN_D, BTH + 0.8, 0.0, 0.62), (T_PAGE, T_TURN_D, BTH + 0.2, 0.55, 0.6)):
         a0 = ts - 0.32
         if a0 <= t < ts + dur + 0.5:
-            grab = _edge_pt(0.0, y0, curl=curl) + np.array([-10.0, 9.0])
+            grab = _edge_pt(0.0, y0, u=U_GRAB, curl=curl) + GRAB_OFF
             if t < ts:
                 w = ease((t - a0) / 0.32); tn = hn + (grab - hn) * w
             else:
                 ph = clamp((t - ts) / dur)
                 th = math.pi * ease(min(ph, rel))
-                follow = _edge_pt(th, y0, curl=curl) + np.array([-10.0, 9.0])
+                follow = _edge_pt(th, y0, u=U_GRAB, curl=curl) + GRAB_OFF
                 back = ease((t - ts - dur * rel) / 0.45)
                 tn = follow + (hn - follow) * back
     tf = HOLD_F_CLOSED + (HOLD_F_OPEN - HOLD_F_CLOSED) * ease((t - T_BOOK - 0.25) / 0.4)
-    p['sh_n'], p['el_n'] = arm_angles(lean, br, tn)
-    p['sh_f'], p['el_f'] = arm_angles(lean, br, tf)
-    # bilek: el ön kolun doğrultusunu biraz yukarı kırar (sayfayı tutan el)
-    p['wr_n'] = -14.0
-    p['wr_f'] = -10.0
+    p['wr_n'], p['wr_f'] = WR_N, WR_F
+    p['sh_n'], p['el_n'] = grip_angles(lean, br, tn, WR_N)
+    p['sh_f'], p['el_f'] = grip_angles(lean, br, tf, WR_F)
     return p
 
 # ------------------------------------------------------------------ kamera

@@ -8,7 +8,7 @@
 # Edep: ışık yalnız göğüste (ışınsız, başa ulaşmaz) ve sıradan pirinç fenerlerde; yukarıdan inen ışık, hale, parıltı yok;
 # "ihsan" (89.91–90.31) penceresinde [89.5, 90.7] yeni olay yok; son 1 sn sakin.
 import math, os, json, numpy as np, cv2
-from PIL import Image, ImageDraw
+from PIL import Image
 from lib import *
 import lib
 from engine import Node, Camera, Shot, mT, mS, mR
@@ -48,7 +48,7 @@ _reg('grass', mix('leaf2', 'night', 0.42))
 _reg('grass_d', mix('petrol', 'deep', 0.5))
 _reg('grass_dd', mix('deep', 'night', 0.3))
 _reg('grass_l', mix('emerald', 'lav', 0.42) * 0.92)
-_reg('path', mix(mix('leaf2', 'night', 0.42), mix('sand', 'lav', 0.55), 0.32))
+_reg('path', mix(mix('leaf2', 'night', 0.42), mix('sand', 'lav', 0.55), 0.10))     # açık çimenden ~+4 gri seviye
 _reg('path_d', mix('leaf2', 'night', 0.5))
 _reg('crown', mix('emerald', 'indigo', 0.34) * 0.92)
 _reg('crown_d', mix('petrol', 'indigo', 0.3))
@@ -56,7 +56,7 @@ _reg('crown_dd', mix('deep', 'petrol', 0.25))
 _reg('rim', mix('rose', 'peach', 0.45))
 _reg('trunk', mix('wood', 'plum', 0.3) * 0.85)
 _reg('trunk_d', mix('wood2', 'deep', 0.4))
-_reg('mist', mix(mix('lav', 'rose', 0.3), 'indigo', 0.12))
+_reg('mist', mix(mix('lav', 'rose', 0.25), 'indigo', 0.28) * 0.95)    # serin, sönük lavanta sis (ufuk/kaçış noktası göğüs ışığından sönük)
 _reg('warm', mix('gold', 'peach', 0.35))
 _reg('ember', mix('gold', 'mustard', 0.35))
 _reg('flame', mix('ivory', 'gold', 0.25))
@@ -91,33 +91,29 @@ F = 720.0
 VPX, VPY = 540.0, 330.0         # kaçış noktası: ufuk ekranda SABİT (kamera dönmez), üst üçte birde
 KH0, KH1 = 0.70, 0.89           # kamera yüksekliği / adama uzaklık: yakında ~35°, sonda ~42° (vinç yükselir)
 
-def cam_D(t):
-    l1 = math.log(1.78) - 0.066 * (t - T0)                          # yakın: sakin itme (~%6.6/sn)
-    u = t - (T_PULL + T_PULL_D)
-    l2 = math.log(3.6) + _end_int(u)                                  # uzak: süren çekiliş (%6.2/sn), son saniyede %1.2/sn
-    w = cam_curve(t, T_PULL, T_PULL_D, 0.36)
-    return math.exp(l1 + (l2 - l1) * w)
-
-def _end_int(u, r0=0.062, r1=0.02, a=2.2, b=3.6):
-    """hız r0 -> r1 (a..b arasında yumuşak) integrali; u<0 için doğrusal"""
-    if u <= a: return r0 * u
-    if u <= b:
-        x = (u - a) / (b - a)
-        return r0 * u - (r0 - r1) * (b - a) * (x ** 3 - x ** 4 / 2)
-    return r0 * u - (r0 - r1) * ((b - a) * 0.5 + (u - b))
-
-def cam_X(t):
-    """yanal kayma (truck): yakında 7.5 cm/sn (paralaks), çekilişte 2 cm/sn'ye iner"""
-    u = t - T0; a, b = T_PULL - T0, T_PULL + T_PULL_D - T0
-    v0, v1 = 0.075, 0.02
-    if u <= a: return 0.22 + v0 * u
-    if u <= b:
-        x = u - a
-        return 0.22 + v0 * a + v0 * x + (v1 - v0) * x * x / (2 * (b - a))
-    return 0.22 + v0 * a + (v0 + v1) / 2 * (b - a) + v1 * (u - b)
-
+# Profil (denetim sonrası): kesmede F2 ile uyumlu sakin itme (%2.5/sn'den başlar, %3'e çıkar, 83.45'te yumuşakça sıfır);
+# yanal kayma 0'dan 0.6 sn'de hızlanır, çekilişin başında İŞARET DEĞİŞTİRMEDEN söner (adamın ekran x'i tek yönde akar, sonra sabit);
+# çekiliş 83.6'da sıfırdan hızlanır, tepe ~%25/sn (84.8-85.0), 85.0'ten sonra yavaşlar ("sonsuz" 85.47'de yavaşlamakta),
+# 87.5'te %6/sn, son saniyede %1.3/sn (kapanış geçişi 92.6'ya kadar aynı hızla sürer).
+D0 = 1.86
+XM0, XM_V = 402.0, -14.0                 # adamın ekran x'i ve yakın plandaki kayma hızı (px/sn)
+def _sm(a, b, x):
+    x = np.clip((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x)
+_CT = np.arange(81.0, 93.5, 0.002)
+def _logv(t):
+    push = -0.030 * (1 - _sm(82.55, 83.45, t)) + 0.005 * (1 - _sm(81.7, 82.3, t))
+    up = _sm(83.6, 84.8, t)
+    pull = up * (0.252 + (0.06 - 0.252) * _sm(84.98, 87.5, t) + (0.013 - 0.06) * _sm(87.5, 91.0, t))
+    return push + pull
+def _xmv(t):
+    return XM_V * _sm(81.7, 82.3, t) * (1 - _sm(83.3, 84.8, t))
+_LD = np.cumsum(_logv(_CT)) * 0.002; _LD -= np.interp(T0, _CT, _LD)
+_XM = np.cumsum(_xmv(_CT)) * 0.002; _XM -= np.interp(T0, _CT, _XM)
+def cam_D(t): return D0 * math.exp(float(np.interp(t, _CT, _LD)))
+def man_x(t): return XM0 + float(np.interp(t, _CT, _XM))
+def cam_X(t): return (540.0 - man_x(t)) * cam_D(t) / F
 def cam_K(t):
-    return lerp(KH0, KH1, cam_curve(t, T_PULL + 0.1, T_PULL_D + 0.3, 0.38))
+    return lerp(KH0, KH1, cam_curve(t, T_PULL + 0.1, T_PULL_D + 0.5, 0.38))
 
 _CC = {}
 def cam3(t):
@@ -137,6 +133,13 @@ def proj(X, Y, Z, c):
 ZF0, LF = 5.0, 30.0
 def trans(Zr): return math.exp(-max(0.0, Zr - ZF0) / LF)
 def trans_light(Zr): return math.exp(-max(0.0, Zr - ZF0) / 80.0)
+
+def cam_rig(t):
+    """yakın plan ön planının kamerası: 83.6'ya kadar asıl kamera; sonra uzaklık donar, yükseklik artar (öbekler aşağıdan çıkar).
+    Hız 83.6'da süreklidir (itme 83.45'te sıfır, çekiliş ve yükseliş sıfır hızla başlar)."""
+    if t <= T_PULL: return cam3(t)
+    D = cam_D(T_PULL)
+    return ((540.0 - man_x(t)) * D / F, cam_K(T_PULL) * D + 0.95 * float(_sm(T_PULL, T_PULL + 1.5, t)), -D)
 
 def cam_report(t):
     """check_events için: ana düzlemin (adam) eşdeğer kamerası"""
@@ -232,77 +235,42 @@ def multi_cached(names, prefix, builder):
     json.dump(meta, open(pj, 'w'))
     return imgs, meta
 
-# ------------------------------------------------------------------ figür (C/F2 ile aynı biçim; KF çözünürlükte; 2. tur düzeltmeleri)
+# ------------------------------------------------------------------ figür: KANONİK (figure.build_parts; BRIEF 3. tur A) + alaca renk notu
+# Biçim, oran ve renk figure.py'nin aynısıdır (üst kol 62, ön kol 50, el yenin ARKASINDA, sakal/bıyık/ağız, yen ağzı, kuşak, arkada
+# iki çıplak ayak tabanı). Burada yalnız sahnenin ışığı eklenir: sağ üstten gül tonlu kenar ışığı (build_parts rim) ve alaca tonu (dusk).
+# Oturuş gövdesi kuşağın üst kenarından ikiye ayrılır: kucak (kuşak dahil, sabit) ve gövde (kuşak üstünde döner: eğilme, nefes).
+import figure as FIG
 KF = 1.5
 FIG_U = PXM / 1.5                # figure.py birimi / metre (C'de figür 1.5x)
+L_UP, L_FORE = FIG.UARM_L, FIG.FARM_L            # 62, 50
+SIT_ANC = (85.0, 288.0)                           # sitbody yerelinde kök (diz-kalça tabanı)
+TP = (86.0, 120.0)                                # gövdenin dönme merkezi (kuşak üst kenarının ortası)
+HIP = np.array([TP[0] - SIT_ANC[0], TP[1] - SIT_ANC[1]])                   # (1, -168)
+SH_LOC = np.array([FIG.SHOULDER[0] - TP[0], FIG.SHOULDER[1] - TP[1]])     # dönme merkezinden omuza
 FIG_NAMES = ['head', 'lap', 'torso', 'uarm_near', 'farm_near', 'hand_near', 'uarm_far', 'farm_far', 'hand_far', 'lid']
-def _parts_hi(k=KF):
+_DF = 1 - 0.85 + 0.85 * np.array([0.80, 0.74, 0.97], np.float32)          # dusk(0.85) çarpanı (kenar ışığı alacada gül kalsın)
+
+def _parts_canon(k=KF):
+    rim_skin = np.clip(mix('peach', 'rose', 0.35) / _DF, 0, 1)
+    rim_cloth = np.clip(mix('rose', 'peach', 0.45) / _DF, 0, 1)
+    CP = FIG.build_parts(k=k, rim=(rim_skin, rim_cloth))
     P_ = {}
-    def sheet(w, h): return Sheet(int(w * k), int(h * k))
-    s = sheet(120, 132)
-    s.shape(K(ellipse(60, 66, 34, 38), k), 'skin', sh='skin2', hi='peach', seed=3, tk=dict(r=14 * k))
-    s.shape(K(poly([(90, 60), (99, 74), (91, 78)]), k), 'skin', tone=None, sh='skin2', seed=4)
-    s.shape(K(poly(path([((52, 78), (62, 80), (80, 82), (92, 80)), ((92, 80), (95, 92), (90, 106), (74, 110)),
-                         ((74, 110), (60, 112), (46, 104), (40, 88)), ((40, 88), (38, 78), (44, 76), (52, 78))])), k),
-            'hair', tone=None, sh='deep', sh_rng=(0, 1), seed=5)
-    s.shape(K(poly(path([((74, 80), (80, 78), (88, 78), (93, 81)), ((93, 81), (88, 84), (80, 84), (74, 82))])), k), 'hair', tone=None)
-    s.shape(K(ellipse(52, 64, 6, 9), k), 'skin2', tone=None)
-    s.shape(K(poly(path([((24, 52), (24, 24), (50, 18), (64, 19)), ((64, 19), (84, 20), (98, 30), (97, 54)),
-                         ((97, 54), (72, 47), (46, 47), (24, 52))])), k), 'cream', sh='peach', hi='ivory', seed=6, tk=dict(r=10 * k))
-    s.shape(K(ellipse(82, 62, 2.6, 3.0), k), 'deep', tone=None)
-    P_['head'] = (s.img(), (58 * k, 116 * k))
-    s = sheet(270, 300)
-    sit = path([((60, 18), (84, 10), (104, 12), (116, 24)),
-                ((116, 24), (128, 60), (128, 110), (126, 160)),
-                ((126, 160), (150, 186), (200, 200), (232, 222)),
-                ((232, 222), (250, 236), (252, 262), (236, 272)),
-                ((236, 272), (180, 286), (90, 288), (40, 278)),
-                ((40, 278), (26, 262), (34, 220), (42, 180)),
-                ((42, 180), (42, 120), (44, 60), (60, 18))])
-    s.shape(K(poly(sit), k), 'robe', sh='robe2', sh2='deep', hi='lav', seed=9, tk=dict(r=30 * k), sh_rng=(0.3, 0.9))
-    s.shape(K(poly(path([((112, 24), (118, 60), (118, 120), (118, 160)), ((118, 160), (115, 160), (115, 120), (109, 26))])), k), 'robe2', tone=None)
-    s.shape(K(poly([(42, 160), (128, 156), (128, 168), (42, 172)]), k), 'teal',
-            tone=lambda A, x, y: tone_lin(A.shape[0], A.shape[1], (A.shape[1], 0), (0, 0)) * 0.8 + 0.2, sh='petrol', seed=10)
-    # çıplak ayak tabanları (arkada): ten rengi gölgede
-    s.shape(K(poly(path([((22, 284), (18, 270), (30, 262), (46, 264)), ((46, 264), (60, 268), (62, 282), (54, 288)),
-                         ((54, 288), (40, 290), (26, 290), (22, 284))])), k), 'skin2', tone=None, sh='wood', sh_rng=(0.0, 1.0), gamma=2.2, seed=11)
-    full = np.asarray(s.img(), np.float32) / 255.0
+    for n in ('head', 'uarm_near', 'farm_near', 'hand_near', 'uarm_far', 'farm_far', 'hand_far', 'lid'):
+        P_[n] = (to_arr(CP[n][0].convert('RGBA')), tuple(CP[n][1]))
+    full = to_arr(CP['sitbody'][0].convert('RGBA'))
     h, w = full.shape[:2]
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32) / k
-    belt_top = 160 - 4 * (xx - 42) / 86
-    lap_m = smooth(-0.6, 0.6, yy - belt_top)
-    ext = 6 + 26 * np.clip((xx - 42) / 90, 0, 1)
+    belt_top = 122.0 - 4.0 * (xx - 40.0) / 92.0
+    lap_m = smooth(-0.6, 0.6, yy - belt_top)                       # kucak: kuşak ve altı
+    ext = 10.0 + 22.0 * np.clip((xx - 40.0) / 92.0, 0, 1)          # gövde kuşağın altına uzanır (dönünce dikişte boşluk kalmaz)
     tor_m = 1 - smooth(-0.6, 0.6, yy - belt_top - ext)
     lap = full.copy(); lap[..., 3] *= lap_m
     tor = full.copy(); tor[..., 3] *= tor_m
-    P_['lap'] = (rgba_img(lap), (85 * k, 288 * k))
-    P_['torso'] = (rgba_img(tor), (82 * k, 166 * k))
-    for nm, base, sh in (('near', 'robe', 'robe2'), ('far', 'robe2', 'deep')):
-        s = sheet(64, 128)
-        s.shape(K(poly(path([((14, 14), (14, 2), (46, 2), (46, 14)), ((46, 14), (48, 60), (46, 100), (44, 116)),
-                             ((44, 116), (36, 124), (24, 124), (16, 116)), ((16, 116), (12, 90), (12, 50), (14, 14))])), k),
-                base, sh=sh, hi='lav' if nm == 'near' else None, seed=11, tk=dict(r=12 * k))
-        P_['uarm_' + nm] = (s.img(), (30 * k, 14 * k))
-        s = sheet(64, 140)
-        s.shape(K(poly(path([((14, 12), (14, 2), (46, 2), (46, 12)), ((46, 12), (47, 50), (46, 86), (44, 96)),
-                             ((44, 96), (30, 100), (20, 100), (16, 96)), ((16, 96), (13, 60), (13, 30), (14, 12))])), k),
-                base, sh=sh, hi='lav' if nm == 'near' else None, seed=12, tk=dict(r=12 * k))
-        P_['farm_' + nm] = (s.img(), (30 * k, 10 * k))
-        s = sheet(40, 44)
-        s.shape(K(ellipse(20, 22, 13, 17), k), 'skin' if nm == 'near' else 'skin2', sh='skin2' if nm == 'near' else 'wood', seed=13, tk=dict(r=6 * k))
-        P_['hand_' + nm] = (s.img(), (20 * k, 22 * k))
-    s = Sheet(int(16 * k), int(14 * k)); c = (8 * k, 7 * k)
-    s.shape(ellipse(c[0], c[1], 4.6 * k, 5.2 * k), 'skin', tone=lambda A, xa, ya: np.full_like(A, 0.62), sh='skin2', hi='peach', seed=3)
-    s.shape(poly([(c[0] - 3.2 * k, c[1] + 0.2 * k), (c[0] + 3.0 * k, c[1] - 0.2 * k), (c[0] + 3.0 * k, c[1] + 0.9 * k), (c[0] - 3.2 * k, c[1] + 1.1 * k)]),
-            'deep', tone=None)
-    P_['lid'] = (s.img(), (8 * k, 7 * k))
-    # akşam alacası: hafif serin ve kısık; sağ üst kenarlarda gül tonlu ince kenar ışığı (aynı kişi, aynı renkler)
+    P_['lap'] = (lap, (SIT_ANC[0] * k, SIT_ANC[1] * k))
+    P_['torso'] = (tor, (TP[0] * k, TP[1] * k))
     for n_ in list(P_):
-        im, anc = P_[n_]
-        a = dusk(to_arr(im), 0.85)
-        if n_ in ('torso', 'lap', 'uarm_near', 'farm_near', 'head'):
-            a = rim_light(a, 'g_rim', width=2.2 * k, dens=0.45, seed=31 + len(n_), dirx=1.0, diry=-0.7)
-        P_[n_] = (rgba_img(a), anc)
+        a, anc = P_[n_]
+        P_[n_] = (rgba_img(dusk(a, 0.85)), anc)
     return P_
 
 _PH = None
@@ -310,57 +278,92 @@ def parts_hi():
     global _PH
     if _PH is None:
         def b():
-            P_ = _parts_hi()
-            return {n: P_[n][0] for n in FIG_NAMES}, {n: list(P_[n][1]) for n in FIG_NAMES}
-        imgs, meta = multi_cached(FIG_NAMES, 'g_fig', b)
+            P_ = _parts_canon()
+            return {n: P_[n][0] for n in FIG_NAMES}, {n: list(map(float, P_[n][1])) for n in FIG_NAMES}
+        imgs, meta = multi_cached(FIG_NAMES, 'g_fig2', b)
         _PH = {n: (imgs[n], tuple(meta[n])) for n in FIG_NAMES}
     return _PH
+
+# iskelet (figure.py birimi; kök = diz-kalça tabanı). Gövde TP etrafında döner.
+def _rot(v, a):
+    a = math.radians(a); c, s = math.cos(a), math.sin(a)
+    return np.array([c * v[0] - s * v[1], s * v[0] + c * v[1]])
+def shoulder_pt(lean, breath=1.0):
+    return HIP + _rot(SH_LOC * np.array([1, breath]), lean)
+def ik2(sh, target, L1=L_UP, L2=L_FORE, elbow_down=True):
+    dx, dy = target[0] - sh[0], target[1] - sh[1]
+    d = max(1e-3, min(math.hypot(dx, dy), L1 + L2 - 0.5))
+    av = math.degrees(math.atan2(-dx, dy))
+    al = math.degrees(math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1)))
+    be = math.degrees(math.acos(clamp((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1)))
+    best = None
+    for sgn in (1, -1):
+        a1 = av + sgn * al
+        a2 = a1 - sgn * (180 - be)
+        ey = sh[1] + L1 * math.cos(math.radians(a1))
+        if best is None or (ey > best[0]) == elbow_down: best = (ey, a1, a2)
+    return best[1], best[2]
+def arm_angles(lean, br, wrist):
+    """bilek hedefi (kök koordinatı) -> (omuz, dirsek) yerel açıları"""
+    a1, a2 = ik2(shoulder_pt(lean, br), wrist)
+    return a1 - lean, a2 - a1
 
 # göğüsteki iman/muhabbet ışığı (F1, F2, G ortak tanım): kalp hizası, göğsün önü (yakın omzun hemen önü); yarıçap figür boyunun
 # ~%11'i (ayakta boy 438 birim); merkez krem #F5EAD6 -> G'de sıcak gül #E9A38F; kenarda sıfır; taneli, ışınsız, parıltısız;
 # başa ulaşmaz; nefesle en çok %5 yavaş nabız. Krem ve gül aynı tane deseniyle: renk geçişi desen değişmeden olur.
-HEART = (108.0, 106.0)
+# Kanonik gövdede kalp hizası: omuz (y 52) ile kuşak (y 122) arasının üçte biri; göğüs önü x~131 -> (121, 88) (baştan uzak: görünür üst sınır boynun ~20 birim altında).
+HEART = (121.0, 88.0)
 HEART_FIG_H = 438.0
-def _heart_glow(center, k=KF):
+def _heart_glow(center, grow=1.0, k=KF):
+    """tane çekirdeği gövde siluetine (yumuşak saçakla) sınırlanır: ışık göğüste kalır, havaya taşmaz. grow: düğümün ölçeği
+    (gül hâli 1.26 büyür) — maske o ölçekte gövde koordinatından örneklenir. soft: maskesiz, çok düşük yoğunluklu tül."""
     R = 0.11 * HEART_FIG_H * k
     n = int(R * 2.4 + 8)
     yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
     d = np.hypot(xx - n / 2, yy - n / 2) / R
-    dens = np.exp(-(d / 0.55) ** 2) * 0.88 * smooth(1.0, 0.72, d)
+    dens = np.exp(-(d / 0.55) ** 2) * 0.68 * smooth(1.0, 0.7, d)
+    tor = np.asarray(parts_hi()['torso'][0], np.float32)[..., 3] / 255.0
+    inside = (tor > 0.5).astype(np.uint8)
+    dist = cv2.distanceTransform(1 - inside, cv2.DIST_L2, 5) / k           # gövde dışında siluete uzaklık (birim)
+    tx = (HEART[0] * k + (xx - n / 2) * grow).astype(np.float32); ty = (HEART[1] * k + (yy - n / 2) * grow).astype(np.float32)
+    dd = cv2.remap(dist.astype(np.float32), tx, ty, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=99.0)
+    dens = dens * (1 - 0.55 * smooth(0.0, 8.0, dd)) * smooth(20.0, 9.0, dd)
     g = (noise_raw(n, n, 1, 2500) < dens).astype(np.float32)
-    out = np.zeros((n, n, 4), np.float32); out[..., :3] = col(center); out[..., 3] = cv2.GaussianBlur(g, (0, 0), 0.7)
+    out = np.zeros((n, n, 4), np.float32); out[..., :3] = col(center); out[..., 3] = cv2.GaussianBlur(g, (0, 0), 1.1)
     soft = np.zeros((n, n, 4), np.float32); soft[..., :3] = mix(center, 'peach', 0.3)
-    soft[..., 3] = np.exp(-(d / 0.62) ** 2) * smooth(1.05, 0.8, d)
+    soft[..., 3] = np.exp(-(d / 0.62) ** 2) * smooth(1.05, 0.8, d) * (1 - 0.5 * smooth(0.0, 14.0, dd))
     return rgba_img(out), rgba_img(soft)
 
 BLINKS = [82.05, 85.35, 88.05, 90.95]
 def love_w(t): return ease((t - T_LOVE) / T_LOVE_D)
 
 def kneel_figure(pose_fn, k=KF):
-    """diz çökmüş adam (profil, sağa bakar). kök = diz-kalça tabanı; figür birimi x KF piksel"""
+    """diz çökmüş adam (profil, sağa bakar). kök = diz-kalça tabanı; figür birimi x KF piksel.
+    Sıra: uzak kol, gövde(+baş), kucak, göğüs ışığı (gövde ile yakın kol arasında), yakın kol, kolun üstüne düşen hafif ışık."""
     P_ = parts_hi()
     def g(key, d=0.0): return lambda t: pose_fn(t).get(key, d)
-    hip = (82 * k - 85 * k, 166 * k - 288 * k)
     timg, tanc = P_['torso']
     br = lambda t: pose_fn(t).get('breath', 1.0)
+    hipk = (HIP[0] * k, HIP[1] * k)
     def tnode(img=None, kids=None, **kw):
-        return Node(img, anchor=tanc, pos=hip, rot=g('lean'), sy=br, children=kids or [], **kw)
-    shoulder = (84 * k, 52 * k)
-    def arm(nm, ks, ke, kf):
+        return Node(img, anchor=tanc, pos=hipk, rot=g('lean'), sy=br, children=kids or [], **kw)
+    def arm(nm, ks, ke, kw):
         u_img, u_anc = P_['uarm_' + nm]; f_img, f_anc = P_['farm_' + nm]; h_img, h_anc = P_['hand_' + nm]
-        hand = Node(h_img, anchor=h_anc, pos=(31 * k, 112 * k), sy=lambda t: 1.0 / max(0.2, pose_fn(t).get(kf, 1.0)))
-        fa = Node(f_img, anchor=f_anc, pos=(30 * k, 112 * k), rot=g(ke), sy=lambda t: pose_fn(t).get(kf, 1.0), children=[hand])
-        return Node(u_img, anchor=u_anc, pos=shoulder, rot=g(ks), children=[fa])
+        wrist = (FIG.WRIST[0] * k - f_anc[0], FIG.WRIST[1] * k - f_anc[1])           # dirsekten bileğe (ön kol yerelinde)
+        hand = Node(h_img, anchor=h_anc, pos=wrist, rot=g(kw))
+        sleeve = Node(f_img, anchor=f_anc, pos=(0, 0))
+        fa = Node(None, pos=(FIG.ELBOW[0] * k, FIG.ELBOW[1] * k), rot=g(ke), children=[hand, sleeve])   # el yenin ARKASINDA
+        return Node(u_img, anchor=u_anc, pos=(FIG.SHOULDER[0] * k, FIG.SHOULDER[1] * k), rot=g(ks), children=[fa])
     himg, hanc = P_['head']; lid, lanc = P_['lid']
     head = Node(himg, anchor=hanc, pos=(86 * k, 22 * k), rot=g('head'), name='head',
                 children=[Node(lid, anchor=lanc, pos=(82 * k, 62 * k), visible=lambda t: any(b <= t < b + 0.13 for b in BLINKS))])
     limg, lanc2 = P_['lap']
     lap = Node(limg, anchor=lanc2, pos=(0, 0))
-    far = tnode(None, [arm('far', 'sh_f', 'el_f', 'fs_f')])
+    far = tnode(None, [arm('far', 'sh_f', 'el_f', 'wr_f')])
     torso = tnode(timg, [head])
-    near = tnode(None, [arm('near', 'sh_n', 'el_n', 'fs_n')])
-    gc = cached('g_glow_c', lambda: _heart_glow('cream')[0]); sc_ = cached('g_glowsoft_c', lambda: _heart_glow('cream')[1])
-    gr = cached('g_glow_r', lambda: _heart_glow('g_rosel')[0]); sr = cached('g_glowsoft_r', lambda: _heart_glow('g_rosel')[1])
+    near = tnode(None, [arm('near', 'sh_n', 'el_n', 'wr_n')])
+    gc = cached('g_glow2_c', lambda: _heart_glow('cream')[0]); sc_ = cached('g_glowsoft2_c', lambda: _heart_glow('cream')[1])
+    gr = cached('g_glow2_r', lambda: _heart_glow('g_rosel', 1.26)[0]); sr = cached('g_glowsoft2_r', lambda: _heart_glow('g_rosel', 1.26)[1])
     def gscale(t):
         grow = 1.0 + 0.26 * love_w(t)
         return grow * (1.0 + 0.035 * math.sin(2 * math.pi * (t - T0) / 3.6))       # nefesle yavaş nabız (<=%5)
@@ -369,27 +372,34 @@ def kneel_figure(pose_fn, k=KF):
         return Node(img, anchor=(img.width / 2, img.height / 2), pos=hp, scale=gscale, alpha=alpha, blend=blend)
     light = tnode(None, [gn(sc_, lambda t: 0.22 * (1 - love_w(t)), 'add'), gn(sr, lambda t: 0.24 * love_w(t), 'add'),
                          gn(gc, 1.0), gn(gr, love_w)])
-    return Node(None, children=[far, torso, lap, near, light], name='man')
+    # kolun üstüne düşen ışık: yalnız yumuşak, düşük (yen ışığı alır; tane yok)
+    spill = tnode(None, [gn(sc_, lambda t: 0.16 * (1 - love_w(t)), 'add'), gn(sr, lambda t: 0.17 * love_w(t), 'add')])
+    return Node(None, children=[far, torso, lap, light, near, spill], name='man')
 
-REST = dict(lean=1.5, sh_n=-12.0, el_n=-20.0, sh_f=-8.0, el_f=-20.0, head=6.0, breath=1.0)
+# dinlenme: eller uyluk üstünde (kanonik kısa kollarla uyluğun kalçaya yakın üçte birinde), gövde sofraya doğru çok hafif eğik
+LEAN0 = 4.0
+WRIST_N = np.array([34.0, -131.0])        # yakın bilek (kök koordinatı): kalçanın önünde uyluk üstü; el uyluğa yatar
+WRIST_F = np.array([27.0, -133.0])        # uzak bilek: yakın uyluğun arkasında, biraz geride
+WR_N, WR_F = -40.0, -38.0                 # el uyluk boyunca öne yatar (bilek bükük, avuç uylukta)
 def pose(t):
-    p = dict(REST)
+    p = {}
     ph = 2 * math.pi * (t - T0) / 3.6
-    p['breath'] = 1 + 0.007 * math.sin(ph)
+    br = 1 + 0.007 * math.sin(ph)
     lw = love_w(t)
-    p['lean'] = 1.5 + 0.7 * math.sin(2 * math.pi * (t - T0) / 7.1 + 0.4) - 0.9 * lw
+    lean = LEAN0 + 0.7 * math.sin(2 * math.pi * (t - T0) / 7.1 + 0.4) - 1.2 * lw
+    p['breath'] = br; p['lean'] = lean
     # muhabbet: başını hafifçe kaldırır; sonra sofraya, uzanan sıralara bakar gibi sakin
-    p['head'] = 6.0 + 1.0 * math.sin(2 * math.pi * (t - T0) / 5.3 + 1.0) - 3.5 * lw - 0.2 * (p['lean'] - 1.5)
+    p['head'] = 6.0 + 1.0 * math.sin(2 * math.pi * (t - T0) / 5.3 + 1.0) - 3.5 * lw - 0.2 * (lean - LEAN0)
+    p['sh_n'], p['el_n'] = arm_angles(lean, br, WRIST_N)
+    p['sh_f'], p['el_f'] = arm_angles(lean, br, WRIST_F)
+    p['wr_n'], p['wr_f'] = WR_N, WR_F
     return p
 
 # ------------------------------------------------------------------ C'nin sinisi ve yiyecekleri (C dünyası pikseli; biçim C ile aynı)
 SINI_C = (1022.0, 846.0)
 SINI_RX = 206.0
 SINI_H = 150.0                         # tabla üstü ile yer arası (C dünyası px; düşey kısalmaz)
-
-def sini_geo(asp):
-    ry = SINI_RX * asp
-    return ry
+SINI_PAD = 240.0                       # tuvalin tabla arka kenarının üstündeki payı: ibriğin boynu/kapağı, narların tacı kesilmesin
 
 def sini_pt(u, v, asp):
     ry = SINI_RX * asp
@@ -399,7 +409,7 @@ def _sini(asp_top, asp_leg):
     """alçak, yuvarlak ahşap sini (C ile aynı biçim): kalın tabla, etek ve dört kısa torna ayak; asp: perspektif basıklığı"""
     cx, cyt = SINI_C; rx = SINI_RX; ry = rx * asp_top; q = asp_top / 0.204
     gy = cyt + SINI_H; lr = 146; lry = lr * asp_leg
-    X0, Y0 = cx - rx - 10, cyt - ry - 10
+    X0, Y0 = cx - rx - 10, cyt - ry - SINI_PAD
     w, h = int(2 * rx + 20), int(gy + lry + 24 - Y0)
     s = Sheet(w, h)
     def ell(c, a, b, n=96, lo=0, hi=2 * math.pi):
@@ -609,7 +619,7 @@ def man_sini():
     def b():
         a, anc = _sini(ASP_MAN, ASP_LEG_MAN)
         a = a.copy()
-        X0 = SINI_C[0] - SINI_RX - 10; Y0 = SINI_C[1] - SINI_RX * ASP_MAN - 10
+        X0 = SINI_C[0] - SINI_RX - 10; Y0 = SINI_C[1] - SINI_RX * ASP_MAN - SINI_PAD
         order = sorted(FOODS, key=lambda f: f[2][1])
         for nm, fn, (u, v) in order:
             fa, fanc = food_arr(nm)
@@ -625,7 +635,7 @@ def avenue_sini(var):
         asp = 0.34
         a, anc = _sini(asp, 0.5)
         a = a.copy()
-        X0 = SINI_C[0] - SINI_RX - 10; Y0 = SINI_C[1] - SINI_RX * asp - 10
+        X0 = SINI_C[0] - SINI_RX - 10; Y0 = SINI_C[1] - SINI_RX * asp - SINI_PAD
         perms = [[0, 1, 2, 3, 4], [3, 2, 0, 4, 1], [1, 4, 3, 0, 2]][var]
         spots = [f[2] for f in FOODS]
         items = [(FOODS[perms[i]][0], spots[i]) for i in range(5)]
@@ -653,7 +663,8 @@ def tree_positions():
     for li, X in enumerate(TREE_LINES):
         side = -1 if X > XA else 1                      # fener yola (içe) doğru asılır
         ax = abs(X - XA)
-        zs = [-1.5] + [1.5 + TREE_DZ * k for k in range(0, 30)] if ax < 3 else [1.5 + TREE_DZ * k for k in range(0, 30)]
+        zs = [1.5 + TREE_DZ * k for k in range(0, 30)]
+        if ax < 3 and X < XA: zs = [-1.5] + zs              # yalnız soldaki yakın ağaç (ışık alan yüzü içe bakar)
         if ax > 10: zs = [z for z in zs if z > 6]
         for z in zs:
             if z > 92: continue
@@ -682,50 +693,52 @@ def _ground_strip(i):
     X = xa + (np.arange(w, dtype=np.float32)[None, :] + 0.5) / r
     Z = zb2 - (np.arange(h, dtype=np.float32)[:, None] + 0.5) / r
     Xf = X * np.ones((h, 1), np.float32); Zf = Z * np.ones((1, w), np.float32)
-    # ton: çimen; ağaç sıralarının altı gölgede; geniş yumuşak dalgalanma; ışık sağ üstten (sağ biraz açık)
-    t = 0.58 + 0.05 * np.sin(Xf * 0.9 + Zf * 0.37) * np.sin(Zf * 0.61 - Xf * 0.3) + 0.035 * np.sin(Xf * 2.3 + 1.0) * np.sin(Zf * 1.7)
-    t += 0.03 * np.clip((Xf - XA) / 6.0, -1, 1)
+    # ton (S-033: ton yalnız tane yoğunluğuyla; geniş alanlar sakin): açık çimen = seyrek açık tane; ağaç sıralarının gölgesi ve
+    # kameraya yakın zemin = yoğun petrol; orta yoğunluk yalnız geçişlerde. Işık sağ üstten (sağ çok hafif açık).
+    t = 0.84 + 0.025 * np.sin(Xf * 0.9 + Zf * 0.37) * np.sin(Zf * 0.61 - Xf * 0.3)
+    t += 0.02 * np.clip((Xf - XA) / 6.0, -1, 1)
     for xt in TREE_LINES:
-        t -= 0.17 * np.exp(-((Xf - xt) / 1.4) ** 2)
+        t -= 0.40 * np.exp(-((Xf - xt) / 1.25) ** 2)
     for (x, z, sd, lamp, li) in tree_positions():
         if za2 - 2 < z < zb2 + 2 and xa - 2 < x < xb + 2:
-            t -= 0.16 * np.exp(-(((Xf - x + 0.35) / 0.95) ** 2 + ((Zf - z + 0.25) / 0.7) ** 2))
+            t -= 0.2 * np.exp(-(((Xf - x + 0.35) / 0.95) ** 2 + ((Zf - z + 0.25) / 0.7) ** 2))
     # adamın çevresi: sofra ve kilimin altı hafif koyu (temas); izleyiciye doğru zemin koyulaşır (ön plan sakin, koyu)
     t -= 0.10 * np.exp(-(((Xf - 0.35) / 1.3) ** 2 + ((Zf - 0.05) / 0.9) ** 2))
-    t -= 0.16 * smooth(-0.45, -2.4, Zf)
-    # biçilmiş çimen şeritleri (yol boyunca, ufka yakınsar): çok hafif
-    t += 0.075 * smooth(-0.35, 0.35, np.sin((Xf - XA) / 0.85 * math.pi + 0.4 * np.sin(Zf * 0.21)))
+    t -= 0.50 * smooth(-0.35, -1.7, Zf)
     t = np.clip(t, 0, 1)
-    lay = gpaint(t, 'g_grass', 'g_grass_d', 'g_grass_dd', 'g_grass_l', 40 + i, (0.2, 0.75), (0.62, 1.0), (0.8, 1.0), 0.3)
-    if za2 < 0.9 and r >= 400:
-        _blades(lay, xa, zb2, r, Xf, Zf, t, 700 + i)
+    lay = gpaint(t, 'g_grass', 'g_grass_d', 'g_grass_dd', 'g_grass_l', 40 + i, (0.2, 0.75), (0.62, 1.0), (0.65, 1.0), 0.32)
     s = Sheet(w, h); s.a = lay
 
     def px(Xw, Zw): return ((Xw - xa) * r, (zb2 - Zw) * r)
     def inside(x0, x1, z0, z1): return x1 > xa and x0 < xb and z1 > za2 and z0 < zb2
-    # yollar: sofra sıralarının altında, çiğnenmiş kısa çimen/toprak (lavanta-kum, sönük); adamın sofrasının ardından başlar
+    # yollar: sofra sıralarının altında çiğnenmiş kısa çimen/toprak; yandaki çimenden en çok ~8 gri seviye açık, kenarları otlu
+    # (kenara doğru yoğun koyu tane). Adamın sofrasının ardından başlar.
     for li, xs in enumerate(SOFRA_LINES):
         z_start = 0.75 if li == 0 else -10
         zz0, zz1 = max(za2, z_start), zb2
         if zz1 <= zz0 or not inside(xs - 1, xs + 1, zz0, zz1): continue
-        hw = 0.72
+        hw = 0.66
         def ptone(A, xa_, ya_, xs=xs):
             hh, ww = A.shape
             Xl = xa + (np.arange(ww, dtype=np.float32)[None, :] + xa_ + 0.5) / r
             Zl = zb2 - (np.arange(hh, dtype=np.float32)[:, None] + ya_ + 0.5) / r
             e = np.abs(Xl - xs) / hw
-            return np.clip(0.58 - 0.5 * e ** 2 + 0.05 * np.sin(Zl * 2.1 + Xl * 3.0) * np.ones_like(A), 0, 1)
-        x0p, y0p = px(xs - hw * 1.15, zz1); x1p, y1p = px(xs + hw * 1.15, zz0)
+            return np.clip(0.8 - 0.55 * e ** 3 + 0.04 * np.sin(Zl * 2.1 + Xl * 3.0) * np.ones_like(A), 0, 1)
+        x0p, y0p = px(xs - hw * 1.15, zz1); x1p, y1p = px(xs + hw * 1.15, zz0 - (0.4 * hw if li == 0 else 0.0))
         pts = []
         for zz in np.linspace(zz0, zz1, 60):
             pts.append(px(xs - hw + 0.05 * math.sin(zz * 1.3 + li), zz))
         for zz in np.linspace(zz1, zz0, 60):
             pts.append(px(xs + hw + 0.05 * math.sin(zz * 1.1 + li + 2), zz))
         if li == 0:
-            # adamın sofrasının arkasında yumuşak başlangıç (yuvarlak uç)
             pts = [px(xs + hw * math.cos(a), z_start + 0.5 * hw * math.sin(a)) for a in np.linspace(math.pi, 2 * math.pi, 20)][::-1] + pts
-        s.shape(poly(pts), 'g_path', bbox=(x0p - 4, y0p - 4, x1p + 4, y1p + 4), tone=ptone, sh='g_path_d', sh2='g_grass_d', hi='g_grass_l',
-                sh_rng=(0.25, 0.95), sh2_rng=(0.75, 1.0), hi_rng=(0.8, 1.0), hi_amt=0.3, seed=60 + li)
+        A_p = mask_from(poly([(x_ - (x0p - 4), y_ - (y0p - 4)) for x_, y_ in pts]), int(y1p - y0p + 8), int(x1p - x0p + 8))
+        A_p = cv2.GaussianBlur(A_p, (0, 0), max(1.0, 0.06 * r))                       # yumuşak kenar: çimene karışır
+        lay_p = gpaint(ptone(A_p, x0p - 4, y0p - 4), 'g_path', 'g_path_d', 'g_grass_d', 'g_grass_l', 60 + li, (0.25, 0.9), (0.75, 1.0), (0.85, 1.0), 0.15)
+        lay_p[..., 3] = A_p
+        over(s.a, lay_p, int(x0p - 4), int(y0p - 4))
+    if za2 < 0.9 and r >= 400:
+        _ground_detail(s, Xf, Zf, r, i)
     # kilim (C'deki desen, üstten): adamın altında
     if inside(-0.5, 0.65, -0.5, 0.5):
         _paint_kilim(s, px, r)
@@ -747,25 +760,6 @@ def _ground_strip(i):
     wz2 = np.clip((zb2 - Z[:, 0]) / (2 * dz), 0, 1) if i < len(STRIPS) - 1 else np.ones(h, np.float32)
     a[..., 3] = np.minimum(wz, wz2)[:, None] * np.ones((1, w), np.float32)
     return rgba_img(a)
-
-def _blades(lay, xa, ztop, r, Xf, Zf, t, seed):
-    """yakın çimen: yere yatık ince ot çizgileri (düşük kontrast); uzakta sıradan taneye dönüşür"""
-    rng = np.random.default_rng(seed)
-    h, w = lay.shape[:2]
-    area = (w / r) * (h / r)
-    n = int(area * 1500)
-    lite = mix('g_grass', 'g_grass_l', 0.24); dark = mix('g_grass', 'g_grass_d', 0.55)
-    img = np.ascontiguousarray(lay[..., :3])
-    xs = rng.random(n) * w; ys = rng.random(n) * h
-    for k in range(n):
-        x, y = xs[k], ys[k]
-        tv = t[int(y), int(x)]
-        c_ = lite if rng.random() < 0.12 + 0.3 * tv else dark
-        L = (0.011 + 0.012 * rng.random()) * r; wd = max(1, int(0.0032 * r))
-        ang = 90 + (rng.random() - 0.5) * 130
-        dx, dy = math.cos(math.radians(ang)) * L / 2, math.sin(math.radians(ang)) * L / 2
-        cv2.line(img, (int(x - dx), int(y - dy)), (int(x + dx), int(y + dy)), tuple(float(v) for v in c_), wd, cv2.LINE_AA)
-    lay[..., :3] = img
 
 def gpaint(t, base, sh, sh2, hi, seed, sh_rng, sh2_rng, hi_rng, hi_amt, soft=0.45):
     """S-033 tane boyaması, büyük dokular için kendi (döşenmeyen) gürültüsüyle"""
@@ -793,33 +787,44 @@ class LocalSheet:
         over(self.s.a, self.sh.a, self.ox, self.oy)
 
 def _ground_detail(s, Xf, Zf, r, i):
-    """yakın zeminde düz (yere yatık) ayrıntı: yonca kümeleri ve sofranın çevresine dökülmüş birkaç yaprak; düşük kontrast"""
+    """yakın zemin: birkaç kontursuz, yere yatık düz ot öbeği (3-5 yaprak yelpaze, koyu petrol, uçta seyrek açık tane) ve sofranın
+    çevresine dökülmüş taç yaprakları. Düşük kontrast; dünyaya bağlı (zemin dokusunun parçası)."""
     h, w = Xf.shape
     rng = np.random.default_rng(500 + i)
-    n = int((Xf.max() - Xf.min()) * (Zf.max() - Zf.min()) * 26)
-    X0, Z1 = Xf[0, 0], Zf[0, 0]
+    X0, Z1 = float(Xf[0, 0]), float(Zf[0, 0]); Xm, Zm = float(Xf[0, -1]), float(Zf[-1, 0])
+    n = 0                                                      # düz öbekler leke gibi okundu: ön plan öbekleri (cam_rig) yeterli
+    dark = col('g_grass_d'); lite = mix('g_grass', 'g_grass_l', 0.55)
     for k in range(n):
-        x = X0 + rng.random() * (Xf.max() - X0); z = Zf.min() + rng.random() * (Z1 - Zf.min())
-        if -0.5 < x < 1.4 and -0.5 < z < 0.7: continue          # kilim ve bez
+        x = X0 + rng.random() * (Xm - X0); z = Zm + rng.random() * (Z1 - Zm)
+        if -0.55 < x < 1.45 and -0.5 < z < 0.72: continue          # kilim ve bez
+        if z > 0.2: continue
         cx, cy = (x - X0) * r, (Z1 - z) * r
-        rr = (0.018 + 0.02 * rng.random()) * r
-        if rr < 1.2: continue
-        c_ = 'g_grass_l' if rng.random() < 0.45 else 'g_grass_dd'
-        for j in range(3):
-            a = rng.random() * 6.28
-            px_, py_ = cx + math.cos(a) * rr * 0.7, cy + math.sin(a) * rr * 0.7
-            x0, y0, x1, y1 = int(px_ - rr), int(py_ - rr), int(px_ + rr) + 1, int(py_ + rr) + 1
+        L = (0.07 + 0.06 * rng.random()) * r
+        if L < 6: continue
+        nb = int(rng.integers(3, 6)); base_a = rng.random() * 360
+        for j in range(nb):
+            a = math.radians(base_a + (j - nb / 2) * (22 + 10 * rng.random()))
+            ll = L * (0.7 + 0.5 * rng.random()); wd = ll * 0.16
+            ex, ey = cx + math.cos(a) * ll, cy + math.sin(a) * ll
+            mx_, my_ = cx + math.cos(a) * ll * 0.5, cy + math.sin(a) * ll * 0.5
+            nx, ny = -math.sin(a) * wd, math.cos(a) * wd
+            pts = [(cx, cy), (mx_ + nx, my_ + ny), (ex, ey), (mx_ - nx, my_ - ny)]
+            x0, y0 = int(min(p_[0] for p_ in pts)) - 2, int(min(p_[1] for p_ in pts)) - 2
+            x1, y1 = int(max(p_[0] for p_ in pts)) + 3, int(max(p_[1] for p_ in pts)) + 3
             if x0 < 0 or y0 < 0 or x1 > w or y1 > h: continue
-            yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32)
-            m = (((xx - px_) / (rr * 0.62)) ** 2 + ((yy - py_) / (rr * 0.62)) ** 2) < 1
-            m &= rng.random(m.shape) < 0.7
-            s.a[y0:y1, x0:x1][m, :3] = col(c_)
+            A = mask_from(poly([(px_ - x0, py_ - y0) for px_, py_ in pts]), y1 - y0, x1 - x0)
+            uu = np.hypot(np.arange(x0, x1)[None, :] - cx, np.arange(y0, y1)[:, None] - cy) / max(ll, 1)
+            g = noise_raw(y1 - y0, x1 - x0, 2, x0 + 3 * k, y0 + j) < smooth(0.6, 1.0, uu) * 0.45
+            reg = s.a[y0:y1, x0:x1]
+            c_ = np.where(g[..., None], lite[None, None, :], dark[None, None, :])
+            reg[..., :3] = reg[..., :3] * (1 - A[..., None] * 0.85) + c_ * A[..., None] * 0.85
     # dökülmüş taç yaprakları (gül, krem) bezin çevresinde
     for k in range(40):
         a = rng.random() * 6.28; rad = CLOTH_R + 0.08 + rng.random() * 0.7
         x = XS + math.cos(a) * rad; z = CLOTH_Z + math.sin(a) * rad * 0.9
         if -0.5 < x < 0.6 and -0.45 < z < 0.48: continue
-        if not (Xf.min() < x < Xf.max() and Zf.min() < z < Z1): continue
+        if z < CLOTH_Z - 0.15: continue                            # bezin önüne (mana bandına) düşmez
+        if not (X0 < x < Xm and Zm < z < Z1): continue
         cx, cy = (x - X0) * r, (Z1 - z) * r
         rr = 0.012 * r
         if rr < 1.5: continue
@@ -830,9 +835,11 @@ def _ground_detail(s, Xf, Zf, r, i):
         an = rng.random() * 3.14
         u = (xx - cx) * math.cos(an) + (yy - cy) * math.sin(an); v = -(xx - cx) * math.sin(an) + (yy - cy) * math.cos(an)
         m = ((u / (rr * 1.3)) ** 2 + (v / (rr * 0.75)) ** 2) < 1
-        s.a[y0:y1, x0:x1][m, :3] = dusk(np.concatenate([col(c_), [1.0]])[None, None, :], 0.9)[0, 0, :3] * 0.85
+        s.a[y0:y1, x0:x1][m, :3] = dusk(np.concatenate([col(c_), [1.0]])[None, None, :], 0.9)[0, 0, :3] * 0.8
 
-def _shadow_blob(s, px, r, x, z, rx, rz, dens, color):
+def _shadow_blob(s, px, r, x, z, rx, rz, dens, color=None):
+    """temas gölgesi: altındaki yüzeyin rengini koyulaştırır (çarpmalı, hafif serin), taneli kenar. Kilimde kilimin, bezde bezin
+    kendi rengi koyulaşır; çimende çimenin."""
     x0, y0 = px(x - rx * 1.3, z + rz * 1.3); x1, y1 = px(x + rx * 1.3, z - rz * 1.3)
     x0, y0 = int(max(0, x0)), int(max(0, y0)); x1, y1 = int(min(s.w, x1 + 1)), int(min(s.h, y1 + 1))
     if x1 <= x0 or y1 <= y0: return
@@ -842,7 +849,7 @@ def _shadow_blob(s, px, r, x, z, rx, rz, dens, color):
     dd = np.clip(1 - d, 0, 1) ** 0.8 * dens
     m = noise_raw(y1 - y0, x1 - x0, 3, x0 + 11 * y0) < dd
     reg = s.a[y0:y1, x0:x1]
-    reg[m, :3] = col(color)
+    reg[m, :3] = reg[m, :3] * np.array([0.62, 0.62, 0.70], np.float32)
 
 def _paint_kilim(s, px, r):
     """C'nin kilimi, üstten görünüş (aynı renk ve desen)"""
@@ -1002,18 +1009,19 @@ def draw_ground(out, c, t):
         if near.any():
             n1 = int(np.nonzero(near)[0].max()) + 1
             gq = (Xg[:n1] * GUST_D[0] + Zs[:n1, None] * GUST_D[1] - GUST_V * (t - T0) + GUST_OFF) % GUST_L - GUST_L / 2
-            patch = 0.5 + 0.5 * np.sin(Xg[:n1] * 0.55 + Zs[:n1, None] * 0.31 + np.floor((Xg[:n1] * GUST_D[0] + Zs[:n1, None] * GUST_D[1] - GUST_V * (t - T0) + GUST_OFF) / GUST_L) * 2.1)
-            dens = gust_prof_np(gq) * smooth(0.25, 0.8, patch) * 0.78 * gust_amp(t)
+            kk = np.floor((Xg[:n1] * GUST_D[0] + Zs[:n1, None] * GUST_D[1] - GUST_V * (t - T0) + GUST_OFF) / GUST_L)
+            Xp, Zp = Xg[:n1], Zs[:n1, None]
+            dens = gust_prof_np(gq) * 0.55 * gust_amp(t)                  # dar kuşak (ot yönünde ilerleyen cephe), leke yok
             dens *= (0.25 + 0.75 * smooth(1.6, 4.5, Zrs[:n1]))[:, None]          # kameraya çok yakın çimende hafif
             ys_ = ys[r0:r0 + n1]
-            dens *= (1 - 0.8 * (smooth(1035, 1085, ys_) * smooth(1385, 1335, ys_)))[:, None]
+            dens *= smooth(1000, 940, ys_)[:, None]                               # bant ve alt bölümde yok
             dens *= smooth(40, 22, Zrs[:n1])[:, None]
             nzc = col_[:n1, :, 4] / 255.0
             soft_ = np.maximum(0.06, 0.22 * lod[:n1])[:, None]
             aa = np.clip((dens - nzc) / soft_ + 0.5, 0, 1) * (nzc < 0.995) * (dens > 0.01)
             sheen = np.asarray(C['g_sheen'], np.float32) * 255.0
             blk = cc[:n1]
-            blk += (sheen[None, None, :] - blk) * (aa[..., None] * 0.8)
+            blk += (sheen[None, None, :] - blk) * (aa[..., None] * 0.45)
         acc[r0:r1] += cc * al
         wsum[r0:r1] += al[:, :1, 0]
     acc = acc / np.maximum(wsum[:, :, None], 1e-4)
@@ -1052,7 +1060,7 @@ def _sky():
     wx = smooth(380, 1000, xx)                      # batı (sağ): sıcak; yolun ucu (orta): serin lavanta
     out = np.where((noise(h, w, 21) < wx)[..., None], gw, gc)
     # batı yanı (sağ): ufka yakın şeftali tanesi, gül zeminin üstünde
-    glow = np.exp(-(((xx - 1080) / 420) ** 2 + ((yy - y0) / 42) ** 2)) * smooth(y0 - 70, y0 - 20, yy)
+    glow = np.exp(-(((xx - 1080) / 270) ** 2 + ((yy - y0) / 42) ** 2)) * smooth(y0 - 70, y0 - 20, yy)
     m = noise(h, w, 24) < glow * 0.8; out[m] = col('peach')
     m = noise(h, w, 25) < glow ** 2 * 0.45; out[m] = col('g_warm')
     out = cv2.GaussianBlur(out, (0, 0), 0.45)
@@ -1090,12 +1098,12 @@ def _cloud(w, h, seed):
     lay = grain_paint(A, mix('indigo', 'lav', 0.5), t=1 - t, sh=None, hi=None, seed=seed)
     m = (noise_raw(h, w, 1, seed) < smooth(0.45, 1.0, t)) & (A > 0.4)
     lay[m, :3] = col('g_rim')
-    m2 = (noise_raw(h, w, 2, seed) < smooth(0.8, 1.0, t) * 0.6) & (A > 0.4)
+    m2 = (noise_raw(h, w, 2, seed) < smooth(0.8, 1.0, t) * 0.3) & (A > 0.4)
     lay[m2, :3] = col('peach')
     return rgba_img(lay)
 
-CLOUDS = [(60, 150, 480, 42, 11, 14.0), (640, 205, 400, 34, 12, 18.0), (300, 262, 330, 26, 13, 16.0), (-420, 236, 360, 30, 14, 15.0),
-          (900, 120, 420, 38, 15, 12.0)]
+CLOUDS = [(60, 150, 480, 42, 11, 14.0), (700, 205, 400, 34, 12, 18.0), (-120, 238, 330, 26, 13, 16.0), (-520, 200, 360, 30, 14, 15.0),
+          (900, 120, 420, 38, 15, 12.0)]           # kaçış noktasının hemen üstünde bulut yok (göz ufka çekilmesin)
 
 # ------------------------------------------------------------------ meyve ağacı (taç kümeleri, gövde), fener ışığı katmanı, meyveler
 TREE_RES = 220.0                       # px / metre
@@ -1188,15 +1196,14 @@ def _tree(seed):
     for side in (-1, 1):
         lx, ly = P(lean + side * 1.12, 1.82)
         yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-        d = np.hypot((xx - lx) / (0.8 * RT), (yy - ly) / (0.62 * RT))
+        d = np.hypot((xx - lx) / (0.5 * RT), (yy - ly) / (0.4 * RT))
         under = np.clip(1.0 - tone_c * 1.25, 0, 1) * 0.8 + 0.2
-        dens = np.exp(-d ** 2 * 1.6) * under * (A_all > 0.5)
+        dens = np.exp(-d ** 2 * 1.4) * under * (A_all > 0.5) * smooth(ly - 0.35 * RT, ly - 0.05 * RT, yy)   # yalnız fenerin hemen üstündeki alt yüz
         lay = np.zeros((h, w, 4), np.float32)
-        m1 = noise_raw(h, w, 1, seed + 300 + side) < dens * 0.55
-        lay[m1, :3] = mix('g_ember', 'g_crown', 0.3); lay[m1, 3] = 1.0
-        m2 = noise_raw(h, w, 2, seed + 310 + side) < np.clip(dens * 1.3 - 0.6, 0, 1) * 0.7
-        lay[m2, :3] = col('g_warm'); lay[m2, 3] = 1.0
-        lay[..., 3] = cv2.GaussianBlur(lay[..., 3], (0, 0), 0.4) * A_all
+        lay[..., :3] = mix('g_ember', 'g_crown', 0.55); lay[..., 3] = np.clip(dens * 0.5, 0, 1)          # yumuşak ısınma
+        m1 = noise_raw(h, w, 1, seed + 300 + side) < dens * 0.6
+        lay[m1, :3] = mix('g_ember', 'g_crown', 0.35); lay[m1, 3] = np.maximum(lay[m1, 3], 0.75)
+        lay[..., 3] = cv2.GaussianBlur(lay[..., 3], (0, 0), 0.6) * A_all
         lits[side] = lay
     # rüzgâr parıltısı: hamle geçerken yaprakların açık yüzü (dünyaya bağlı sabit taneler; yalnız alfası değişir)
     gsh = np.zeros((h, w, 4), np.float32)
@@ -1245,7 +1252,7 @@ def fruit_sprite(i):
 LRES = 330.0                           # px / metre
 def _lantern(lit):
     k = LRES / 100.0                   # 1 birim = 1 cm
-    w, h = int(30 * k), int(66 * k)
+    w, h = int(30 * k), int(95 * k)
     s = Sheet(w, h)
     cx, by = w / 2, h - 2 * k          # taban alt kenarı
     def P(pts): return [(cx + x * k, by - y * k) for x, y in pts]
@@ -1288,14 +1295,14 @@ def _lantern(lit):
     A_r = mask_from(poly(ring), h, w) - mask_from(poly(inner), h, w)
     over(s.a, grain_paint(np.clip(A_r, 0, 1), 'g_brass', t=tone_auto(np.clip(A_r, 0, 1), r=1 * k), sh='g_brass_d', hi='cream', seed=446), 0, 0)
     # askı zinciri (taca girer)
-    for j in range(8):
+    for j in range(19):
         yc = gy1 + 15.5 + j * 2.6
         s.shape(ellipse(cx, by - yc * k, 0.55 * k, 1.25 * k), 'g_brass_dd', tone=None)
     a = s.a
     if not lit:
         a = dusk(a, 0.9)
         a = rim_light(a, 'g_rim', width=0.8 * k, dens=0.6, seed=451, dirx=0.8, diry=-1.0)
-    return rgba_img(a), (cx, by - (gy1 + 15.5 + 7 * 2.6 + 1.2) * k)   # çapa: zincirin üst ucu
+    return rgba_img(a), (cx, by - (gy1 + 15.5 + 18 * 2.6 + 1.2) * k)   # çapa: zincirin üst ucu
 
 def lantern_assets():
     def b():
@@ -1304,62 +1311,72 @@ def lantern_assets():
     imgs, meta = multi_cached(['off', 'on', 'sil'], 'g_lamp', b)
     return imgs, meta
 
-LAMP_BODY_Y = 1.84          # fener gövdesinin ortası (m)
-LAMP_TOP_Y = None           # çapadan hesaplanır
+LAMP_BODY_Y = 1.56          # fener gövdesinin ortası (m): uzun zincirle taca asılı (ilk yanışlar güvenli alanda)
 
 def _halo(r_px, seed=470):
-    """fenerin çevresinde sıcak tane halesi (ışınsız, yumuşak, düşük doygunluk)"""
+    """fenerin çevresinde sıcak ışıma: sürekli, yumuşak yoğunluk düşüşü (tane yalnız dokuyu verir, dışarıda tek başına nokta kalmaz).
+    Toplamalı karışımla kullanılır; doygunluk düşük. r_px = 0.33 m"""
     w = int(r_px * 2 + 6); h = w
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     d = np.hypot((xx - w / 2) / r_px, (yy - h / 2) / (r_px * 0.95))
-    out = np.zeros((h, w, 4), np.float32)
-    for c_, dens, sd in (('g_warm', np.clip(1 - d, 0, 1) ** 2.4 * 0.36, seed), ('g_ember', np.clip(1 - d * 1.6, 0, 1) ** 2.0 * 0.45, seed + 1),
-                         ('g_flame', np.clip(1 - d * 3.0, 0, 1) ** 1.6 * 0.5, seed + 2)):
-        m = noise_raw(h, w, sd % 4, sd) < dens
-        out[m, :3] = col(c_) * 0.55; out[m, 3] = 1.0
-    out[..., 3] = cv2.GaussianBlur(out[..., 3], (0, 0), 0.4)
+    soft = np.exp(-(d / 0.45) ** 2) * smooth(1.0, 0.7, d)
+    gr = (noise_raw(h, w, seed % 4, seed) < np.exp(-(d / 0.32) ** 2) * 0.85).astype(np.float32)
+    out = np.zeros((h, w, 4), np.float32); out[..., :3] = mix('g_warm', 'g_mist', 0.25) * 0.55
+    out[..., 3] = cv2.GaussianBlur(soft * (0.55 + 0.45 * gr), (0, 0), 0.6)
     return rgba_img(out)
 
 def _dot(r_px):
-    """uzak fener: küçük sıcak nokta + yumuşak tane halesi"""
+    """uzak fener: küçük, sönük sıcak nokta (çekirdek beyazı yok; sisle birlikte söner)"""
     w = int(r_px * 2 + 4); h = w
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     d = np.hypot(xx - w / 2, yy - h / 2) / r_px
-    out = np.zeros((h, w, 4), np.float32); out[..., :3] = col('g_warm') * 0.8
-    out[..., 3] = np.clip(1 - d, 0, 1) ** 1.5
-    core = d < 0.28
-    out[core, :3] = col('g_flame') * 0.85
+    out = np.zeros((h, w, 4), np.float32); out[..., :3] = mix('g_warm', 'g_mist', 0.35)
+    out[..., 3] = np.clip(1 - d, 0, 1) ** 1.6
     return rgba_img(out)
 
 def _pool(seed=480):
-    """yerde fener ışığı (üstten, daire): sıcak taneler, merkezde sık"""
-    R = 1.05; r = 110.0
+    """yerde fener ışığı (üstten, daire): çimen tonunun ısınması — ılık açık çimen rengi, merkezde az sayıda krem/hardal tane,
+    yumuşak düşüş (toz lekesi değil)"""
+    R = 0.95; r = 110.0
     n = int(2 * R * r + 6)
     yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
     d = np.hypot(xx - n / 2, yy - n / 2) / (R * r)
     out = np.zeros((n, n, 4), np.float32)
-    soft = np.exp(-(d / 0.55) ** 2) * smooth(1.0, 0.75, d)
-    out[..., :3] = mix('g_ember', 'g_grass', 0.35); out[..., 3] = soft * 0.32           # zemine sıcak tül
-    for c_, dens, sd in (('g_ember', np.exp(-(d / 0.42) ** 2) * 0.32 * smooth(1.0, 0.8, d), seed), ('g_warm', np.exp(-(d / 0.22) ** 2) * 0.3, seed + 1)):
+    soft = np.exp(-(d / 0.5) ** 2) * smooth(1.0, 0.7, d)
+    out[..., :3] = mix(mix('g_grass_l', 'g_ember', 0.32), 'g_grass', 0.25); out[..., 3] = soft * 0.42
+    for c_, dens, sd in (('g_ember', np.exp(-(d / 0.3) ** 2) * 0.10, seed), ('cream', np.exp(-(d / 0.18) ** 2) * 0.07, seed + 1)):
         m = noise_raw(n, n, sd % 4, sd) < dens
-        out[m, :3] = col(c_) * 0.82; out[m, 3] = 0.8
-    out[..., 3] = cv2.GaussianBlur(out[..., 3], (0, 0), 0.6)
+        out[m, :3] = mix(c_, 'g_grass_l', 0.3); out[m, 3] = np.maximum(out[m, 3], 0.5 * soft[m] + 0.2)
+    out[..., 3] = cv2.GaussianBlur(out[..., 3], (0, 0), 0.7)
     return rgba_img(out), r
 
 # ------------------------------------------------------------------ ön plan: koyu ot öbekleri ve çiçekler (alaca)
-def _tuft(w, h, n, seed, base='g_grass', sh='g_grass_dd', hi='g_grass_l'):
+def _tuft(w, h, n, seed, base='g_grass', sh='g_grass_dd', hi='g_grass_l', rim_d=0.25):
+    """ot öbeği (S-033): kavisli, sivrilen yapraklar; arkadakiler koyu petrol, öndekiler çimen yeşili; ton tabanda koyu (yoğun tane),
+    uçta açık (seyrek açık tane); taban zemine karışır (alfa düşüşü: düz kesik taban görünmez); sağ kenarda seyrek gül kenar ışığı"""
     rng = np.random.default_rng(seed)
     s = Sheet(w, h)
+    blades = []
     for i in range(n):
-        bx = w / 2 + (rng.random() - 0.5) * w * 0.35
-        lean = (rng.random() - 0.5) * w * 0.9
-        bh = h * (0.55 + 0.45 * rng.random()); bw = w * (0.05 + 0.04 * rng.random())
+        bx = w / 2 + (rng.random() - 0.5) * w * 0.42
+        lean = (rng.random() - 0.5) * w * 0.8
+        bh = h * (0.5 + 0.48 * rng.random()); bw = w * (0.035 + 0.035 * rng.random())
+        blades.append((rng.random(), bx, lean, bh, bw))
+    blades.sort(key=lambda b_: b_[0])                       # arkadan öne
+    for j, (dep, bx, lean, bh, bw) in enumerate(blades):
         tip = (bx + lean, h - bh)
-        pts = path([((bx - bw, h), (bx - bw * 0.6, h - bh * 0.5), (tip[0] - lean * 0.2, tip[1] + bh * 0.2), tip),
-                    (tip, (tip[0] - lean * 0.1, tip[1] + bh * 0.3), (bx + bw * 0.6, h - bh * 0.45), (bx + bw, h))])
-        s.shape(poly(pts), base if i % 3 else 'g_crown_d', tone=lambda A, x0, y0: 0.32 + 0.68 * tone_lin(A.shape[0], A.shape[1], (0, 0), (0, A.shape[0])) ** 0.8,
-                sh=sh, hi=hi, seed=seed + i, sh_rng=(0.3, 0.95), hi_rng=(0.8, 1.0), hi_amt=0.55)
-    a = rim_light(s.a, 'g_rim', width=2.0, dens=0.5, seed=seed + 40, dirx=1.0, diry=-0.4)
+        bend = lean * (0.25 + 0.2 * rng.random())
+        pts = path([((bx - bw, h + 2), (bx - bw * 0.8, h - bh * 0.45), (tip[0] - bend, tip[1] + bh * 0.25), tip),
+                    (tip, (tip[0] - bend * 0.8, tip[1] + bh * 0.32), (bx + bw * 0.7, h - bh * 0.42), (bx + bw, h + 2))])
+        front = dep > 0.45
+        def tf(A, x0, y0, bh=bh):
+            yy = (np.arange(A.shape[0], dtype=np.float32)[:, None] + y0)
+            return np.clip(0.22 + 0.7 * (h - yy) / bh, 0, 1) * np.ones_like(A)
+        s.shape(poly(pts), (base if front else 'g_grass_d'), tone=tf, sh=('g_grass_d' if front else sh), sh2=sh, hi=hi if front else None,
+                seed=seed + j, sh_rng=(0.3, 0.9), sh2_rng=(0.7, 1.0), hi_rng=(0.8, 1.0), hi_amt=0.35)
+    a = rim_light(s.a, 'g_rim', width=2.0 * w / 220.0, dens=rim_d, seed=seed + 40, dirx=1.0, diry=-0.4)
+    yy = np.arange(h, dtype=np.float32)[:, None]
+    a[..., 3] *= smooth(h - 1, h - 0.14 * h, yy) * np.ones((1, w), np.float32)
     return rgba_img(a)
 
 def _flower(r, seed, base='g_fl', sh='plum', center='mustard', stem_h=0.0):
@@ -1478,7 +1495,7 @@ def gust_q(X, Z, t):
     return (X * GUST_D[0] + Z * GUST_D[1] - GUST_V * (t - T0) + GUST_OFF) % GUST_L - GUST_L / 2
 GUST_OFF = 5403.164                      # bir cephe ~82.0'de yakın çimenden geçer
 def gust_prof_np(d):
-    return np.where(d > 0, np.exp(-(d / 0.7) ** 2), np.exp(-(d / 1.5) ** 2))
+    return np.where(d > 0, np.exp(-(d / 0.5) ** 2), np.exp(-(d / 1.0) ** 2))
 def gust_amp(t):
     """son saniyede rüzgâr diner (son 1 sn sakin)"""
     return 1.0 - 0.7 * smooth(90.4, 91.3, t)
@@ -1555,7 +1572,7 @@ class GShot(Shot):
         # uzak fener noktaları (sis içinde, ufka kadar)
         for X in TREE_LINES[:4]:
             side = -1 if X > XA else 1
-            for k in range(31, 70):
+            for k in range(31, 52):
                 z = 1.5 + TREE_DZ * k
                 objs.append(('dot', z, dict(x=X + side * 1.12, z=z, tl=lamp_t(z, X))))
         # yol kenarı çiçekleri (orta yol)
@@ -1564,18 +1581,25 @@ class GShot(Shot):
                 z = 1.3 + k * 1.5 + rng.random() * 0.6
                 objs.append(('flower', z, dict(x=XS + sgn * (0.86 + 0.12 * rng.random()), z=z, v=int(rng.integers(0, 2)), tb=bloom_t(z, rng.random()),
                                                 ph=rng.random() * 6.28)))
-        # ön plan: kapanış karesinin altında (Z -2.7..-1.6) iki yanda yoğun, ortada seyrek otlar ve çiçekli bitkiler
-        for i in range(64):
-            z = -1.62 - rng.random() * 1.1
-            zr = z + 3.75
+        # ön plan: kapanış karesinin alt bölümünde (Z -2.35..-1.55) iki yanda yoğun, ortada seyrek otlar ve çiçekli bitkiler.
+        # Kapanış geçişinin sonundaki kamerada (92.6) uçları y>=1375'te kalır: mana bandına girmez. Çekilişte alttan girip yükselirler.
+        ce = cam3(T1 + 0.9); XE, HE, DE = ce[0], ce[1], -ce[2]
+        def hmax(z): return HE - 1.47 * (z + DE)
+        for i in range(60):
+            z = -1.55 - rng.random() * 0.8
+            zr = z + DE
             side = -1 if i % 2 else 1
             fx = (0.45 + rng.random() * 0.6) if i % 6 else rng.random() * 0.4       # ekran yarı genişliği oranı
-            x = 0.5 + side * fx * 0.75 * zr
-            objs.append(('tuft', z, dict(x=x, z=z, v=i % 4, ph=rng.random() * 6.28, h=(0.3 + 0.3 * rng.random()) * (0.6 + 0.6 * fx))))
+            x = XE + side * fx * 0.75 * zr
+            hh = min((0.3 + 0.3 * rng.random()) * (0.6 + 0.6 * fx), hmax(z))
+            if hh < 0.1: continue
+            objs.append(('tuft', z, dict(x=x, z=z, v=i % 4, ph=rng.random() * 6.28, h=hh)))
         for i in range(8):
-            z = -1.75 - rng.random() * 0.9; side = -1 if i % 2 else 1
-            x = 0.5 + side * (0.45 + rng.random() * 0.5) * 0.75 * (z + 3.75)
-            objs.append(('fgflower', z, dict(x=x, z=z, v=i % 2, ph=rng.random() * 6.28, h=0.26 + 0.12 * rng.random())))
+            z = -1.75 - rng.random() * 0.6; side = -1 if i % 2 else 1
+            x = XE + side * (0.45 + rng.random() * 0.5) * 0.75 * (z + DE)
+            hh = min(0.26 + 0.12 * rng.random(), hmax(z) - 0.03)
+            if hh < 0.12: continue
+            objs.append(('fgflower', z, dict(x=x, z=z, v=i % 2, ph=rng.random() * 6.28, h=hh)))
 
         # yere yakın sis şeritleri: sıraların arasında ağır ağır kayar
         for i in range(10):
@@ -1590,6 +1614,29 @@ class GShot(Shot):
         objs.sort(key=lambda o: -o[1])
         self.objs = objs
         self.tufts = [Spr(cached(f'g_tuft{i}', lambda i=i: _tuft(220, 300, 9, 300 + i))) for i in range(4)]
+        # yakın plan ön planı (kamera önündeki alçak ot öbekleri ve çiçekler; alt köşelerde): çekiliş başlarken kamera yükselir
+        # gibi aşağıdan çıkar (cam_rig). Uçlar açılışta y>=1380: mana bandına girmez.
+        self.fgt = [Spr(cached(f'g_fgtuft{i}', lambda i=i: _tuft(420, 560, 18, 330 + i, base='g_grass', sh='g_grass_dd', hi='g_grass_l')))
+                    for i in range(3)]
+        self.fgf = [Spr(cached(f'g_fgflw{i}', lambda i=i: _flower(24, 95 + i, base='g_fl' if i == 0 else 'g_fl2', stem_h=150))) for i in range(2)]
+        c0 = cam3(T0); rr = np.random.default_rng(31)
+        rig = []
+        for i in range(16):
+            side = -1 if i % 2 else 1
+            zr0 = 0.52 + 0.26 * rr.random()
+            fx = (0.5 + 0.55 * rr.random()) if i % 5 else (0.1 + 0.3 * rr.random())
+            hm = c0[1] - 1.45 * zr0 - 0.02
+            hh = min(0.16 + 0.2 * rr.random(), hm)
+            if hh < 0.08: continue
+            rig.append(dict(kind='t', x=c0[0] + side * fx * 0.75 * zr0, z=c0[2] + zr0, h=hh, v=i % 3, ph=rr.random() * 6.28))
+        for i in range(5):
+            side = 1 if i % 2 else -1
+            zr0 = 0.58 + 0.16 * rr.random(); fx = 0.45 + 0.45 * rr.random()
+            hh = min(0.17 + 0.07 * rr.random(), c0[1] - 1.45 * zr0 - 0.04)
+            if hh < 0.08: continue
+            rig.append(dict(kind='f', x=c0[0] + side * fx * 0.75 * zr0, z=c0[2] + zr0, h=hh, v=i % 2, ph=rr.random() * 6.28))
+        rig.sort(key=lambda d: -d['z'])
+        self.rig = rig
 
         self.bush = []
         for i in range(3):
@@ -1617,9 +1664,18 @@ class GShot(Shot):
             xx = x + sp * (t - T0)
             spr.draw(canvas, mT(xx + spr.img.width / 2, y), 0.9)
         qblit(canvas, self.hills, mT(0, VPY - self.hills.img.height + 6), 1.0)
+        # adamın başının ekran konumu: başın arkasına ışık lekesi düşmesin (hale gibi okunur)
+        msx, msy, ms, _ = proj(0.0, 0.0, 0.0, c)
+        u_ = ms / FIG_U
+        self.head_xy = (msx + 8 * u_, msy - 316 * u_); self.head_r = 44 * u_
+        birds = self.bird_list(t, c)          # kuşlar derinlik sırasına göre (önlerindeki taçlar örter)
+        bi = 0
         for kind, zsort, d in self.objs:
+            while bi < len(birds) and birds[bi][0] > zsort:
+                self.draw_bird(canvas, birds[bi]); bi += 1
             getattr(self, 'd_' + kind)(canvas, t, c, d)
-        self.d_birds(canvas, t, c)
+        for b_ in birds[bi:]: self.draw_bird(canvas, b_)
+        self.d_rig(canvas, t)
         return canvas
 
     def d_tree(self, canvas, t, c, d):
@@ -1668,11 +1724,17 @@ class GShot(Shot):
             if on > 0 and Zr < 45:
                 TL = trans_light(Zr)
                 hx_, hy_ = lsx, lsy + ls * self.lamp_dy
-                hs = ls * 0.55 / 130.0 * flick(t, d['ph'] + 1.0)
-                self.halo.draw(canvas, mT(hx_, hy_) @ mS(max(hs, 0.02)), on * TL * 0.9, 'add')
+                hs = ls * 0.33 / 130.0 * flick(t, d['ph'] + 1.0)
+                hk = self.head_clear(hx_, hy_, ls * 0.33)
+                if hk > 0.01: self.halo.draw(canvas, mT(hx_, hy_) @ mS(max(hs, 0.02)), on * TL * 0.75 * hk, 'add')
+
+    def head_clear(self, x, y, R):
+        """başın çevresinde ışık lekesi olmasın: merkezi başa 1.5(R+r_baş)'tan yakın lekenin alfası sıfır, 2.1'de tam"""
+        hx_, hy_ = self.head_xy; rr = R + self.head_r
+        return float(smooth(1.5 * rr, 2.1 * rr, math.hypot(x - hx_, y - hy_)))
 
     def d_pool(self, canvas, t, c, d):
-        on = lamp_on(t, d['tl'] + 0.05)
+        on = clamp((t - d['tl']) / 0.45)            # fenerle aynı anda başlar, biraz daha yavaş yayılır
         if on <= 0: return
         Zr = d['z'] - c[2]
         if Zr < 0.5: return
@@ -1680,7 +1742,9 @@ class GShot(Shot):
         if sx < -2 * s or sx > W + 2 * s: return
         TL = trans_light(Zr) * trans(Zr) ** 0.5
         fol = c[1] / Zr
-        self.pool.draw(canvas, mT(sx, sy) @ mS(s / self.pool_r, s * fol / self.pool_r), on * TL * 0.9)
+        hk = self.head_clear(sx, sy, 0.6 * s)
+        if hk < 0.01: return
+        self.pool.draw(canvas, mT(sx, sy) @ mS(s / self.pool_r, s * fol / self.pool_r), on * TL * 0.9 * hk)
 
     def d_dot(self, canvas, t, c, d):
         on = lamp_on(t, d['tl'])
@@ -1688,8 +1752,8 @@ class GShot(Shot):
         Zr = d['z'] - c[2]
         sx, sy, s, _ = proj(d['x'], LAMP_BODY_Y, d['z'], c)
         if sx < -20 or sx > W + 20: return
-        r = max(1.2, s * 0.16)
-        self.dot.draw(canvas, mT(sx, sy) @ mS(r / 10.0), on * trans_light(Zr) * 0.95)
+        r = max(1.1, s * 0.12)
+        self.dot.draw(canvas, mT(sx, sy) @ mS(r / 10.0), on * math.exp(-max(0.0, Zr - 60.0) / 30.0) * 0.55)
 
     def d_sini(self, canvas, t, c, d):
         Zr = d['z'] - c[2]
@@ -1798,21 +1862,43 @@ class GShot(Shot):
         flip = 0.35 + 0.65 * abs(math.cos(2 * math.pi * (t / (d['fl'] * 0.8)) + d['ph'] * 3))
         self.petal[d['v']].draw(canvas, mT(sx, sy) @ mR(ang) @ mS(s * 0.03 / 20.0 * flip, s * 0.03 / 20.0), a)
 
-    def d_birds(self, canvas, t, c):
-        if t < T_BIRDS: return
+    def bird_list(self, t, c):
+        """kuş sürüsü: sağ yakın sıradaki tacın içinden havalanır (0.5 sn'de belirir), yolun üstünden sıralar arasında,
+        ufka paralel uzaklara uçar (göğe doğru değil; taçların arasından geçmez)"""
+        if t < T_BIRDS: return []
         u = t - T_BIRDS
+        out = []
         for i, (ox, oy, oz, ph, sp) in enumerate(self.flock):
-            # sağ öndeki ağaç sırasının üstünden sola ve uzağa (ufka paralel, göğe doğru değil)
-            X = 5.0 + ox - 8.2 * u * sp
-            Y = 2.95 + oy * 0.5 + 0.22 * u
-            Z = 3.6 + oz + 10.0 * u * sp
+            X = 2.55 + ox * 0.35 - 0.55 * u * sp
+            Y = 2.62 + oy * 0.45 + 0.42 * (1 - math.exp(-u / 0.5))
+            Z = 4.2 + oz * 0.8 + 8.5 * u * sp
             Zr = Z - c[2]
             if Zr < 0.5: continue
             sx, sy, s, _ = proj(X, Y, Z, c)
-            a = clamp(u / 0.2) * trans(Zr) ** 0.6
-            if a < 0.02: continue
+            a = smooth(0.0, 0.5, u) * trans(Zr) ** 0.6
+            if a < 0.02 or sx < -40 or sx > W + 40: continue
             flap = int((u * 6.5 + ph) % 2)
-            self.birds[flap].draw(canvas, mT(sx, sy) @ mS(s * 0.42 / 110.0), a)
+            out.append((Z, sx, sy, s, a, flap))
+        out.sort(key=lambda b_: -b_[0])
+        return out
+
+    def draw_bird(self, canvas, b_):
+        Z, sx, sy, s, a, flap = b_
+        self.birds[flap].draw(canvas, mT(sx, sy) @ mS(s * 0.42 / 110.0), a)
+
+    def d_rig(self, canvas, t):
+        """yakın plan ön planı (kamera önü): çekiliş başlarken kamera yükselir gibi aşağıdan çıkar"""
+        if t > T_PULL + 1.6: return
+        c = cam_rig(t)
+        for d in self.rig:
+            Zr = d['z'] - c[2]
+            if Zr < 0.2: continue
+            sx, sy, s, _ = proj(d['x'], 0.0, d['z'], c)
+            if sy - s * d['h'] > H + 4: continue
+            sp = self.fgt[d['v']] if d['kind'] == 't' else self.fgf[d['v']]
+            rot = 3.2 * math.sin(2 * math.pi * t / 2.7 - d['x'] * 0.8 + d['ph']) + 1.0 * math.sin(2 * math.pi * t / 1.4 + d['ph']) \
+                - 6.0 * gust(d['x'], d['z'], t)
+            sp.draw(canvas, mT(sx, sy) @ mR(rot) @ mS(s * d['h'] / sp.img.height), 1.0)
 
 def build():
     return GShot()
