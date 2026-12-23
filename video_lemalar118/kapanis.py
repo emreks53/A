@@ -12,8 +12,9 @@ GECIS_BAS, GECIS_SURE = 82.70, 0.70  # sahne 11'den fotoğrafa çapraz geçiş (
 KUNYE = [("Risale-i Nur", 84), ("Lem'alar", 66), ("On Dördüncü Lem'a", 58), ("118. Sayfa", 58)]
 KUNYE_BAS, KUNYE_ARA, KUNYE_SURE = 83.80, 0.62, 0.65
 SON = 87.40 if os.path.exists(FOTO_YOL) else SINIRLAR[-1][1]
-KUNYE_Y = 1150                       # ilk satırın taban çizgisi (fotoğrafa göre ayarlanır)
+KUNYE_Y = 420                        # ilk satırın taban çizgisi (fotoğrafın sakin üst bölümüne göre ayarlanır; güvenli alan 290–1250)
 KUNYE_DY = [0, 100, 176, 250]        # satır tabanları arası
+assert 290 + 60 <= KUNYE_Y and KUNYE_Y + KUNYE_DY[-1] <= 1250, 'künye YouTube arayüzünün kapattığı alana taşıyor'
 
 _foto = None
 def foto():
