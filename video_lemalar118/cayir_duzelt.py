@@ -1,7 +1,7 @@
 # cayir_duzelt.py — yerleşmiş çayırı bitkilerin gerçek maskeleriyle, ekrandaki yerlerinde ölçer; gerekirse yalnız o bitkiyi biraz kaydırır ya da başka dizilişe geçirir.
 # ölçüm : python3 cayir_duzelt.py [sahneler]            düzelt: python3 cayir_duzelt.py [sahneler] --yaz   → cayir_duzen.json (sahneler bunu okur; imza tutmazsa hata verir)
 # aranan kusurlar: teget (iki bitkinin çiçekleri birbirine değer), ortu (öndeki bitki arkadakinin başını keser), sap (çiçek başı başka bitkinin üstünden çıkıyormuş gibi durur),
-#                  ikiz (aynı diziliş, aynı yön, yan yana)
+#                  ikiz (aynı diziliş yan yana; 0. ve 3. diziliş neredeyse bakışımlıdır, aynalısı da ikiz sayılır), sik (tek çiçek bir öbeğin yapraklarının önüne sıkışmış)
 import sys, json, math, argparse, numpy as np, cv2
 from multiprocessing import get_context
 import bahce, dunya, sahneler as S
@@ -53,18 +53,21 @@ class Cayir:
         m, ox, oy = s.m[(D, i)]; return W / 2 + m * (x - W / 2) + ox, H / 2 + m * (y - H / 2) + oy, m
     def cift(s, p, q, V=None, ayrinti=False):
         """p ve q bitkileri arasındaki kusurların bedeli (2,5 sn süren tam bir değme = 1; büyük bitkide daha ağır)"""
-        bp, bq = s.B[p], s.B[q]; vp, vq = (V or {}).get(p, s.V[p]), (V or {}).get(q, s.V[q]); top = dict(teget=0.0, ortu=0.0, sap=0.0, ikiz=0.0); an = {}
+        bp, bq = s.B[p], s.B[q]; vp, vq = (V or {}).get(p, s.V[p]), (V or {}).get(q, s.V[q]); top = dict(teget=0.0, ortu=0.0, sap=0.0, ikiz=0.0, sik=0.0); an = {}
         for i, t in enumerate(s.T):
             if any(b['ta'] is not None and t < b['ta'] + 0.4 for b in (bp, bq)): continue
             X, Y, m = s.yer(bp['D'], vp[0], vp[1], i); X2, Y2, m2 = s.yer(bq['D'], vq[0], vq[1], i); g = 3.4 * (bp['s'] * bp['sc'] * m + bq['s'] * bq['sc'] * m2) / 2
             if abs(X - X2) > 2.6 * g or abs(Y - Y2) > 1.9 * g: continue
             ark, on = ((bp, vp, X, Y, m), (bq, vq, X2, Y2, m2)) if Y <= Y2 else ((bq, vq, X2, Y2, m2), (bp, vp, X, Y, m)); (ba, va, xa, ya, ma), (bo, vo, xo, yo, mo) = ark, on
             boy = min(ba['s'] * ba['sc'] * ma, bo['s'] * bo['sc'] * mo) / 30
-            if bp['tip'] == bq['tip'] == 'o' and (bp['tur'], vp[2], vp[3]) == (bq['tur'], vq[2], vq[3]):      # ikiz
+            if bp['tip'] == bq['tip'] == 'o' and (bp['tur'], vp[2]) == (bq['tur'], vq[2]):                     # ikiz
                 u = math.hypot(abs(xa - xo) / g, 1.5 * (yo - ya) / g); gor = min(1.0, max(0.0, min(xa, xo) + 0.5 * g) / (0.5 * g), max(0.0, W + 0.5 * g - max(xa, xo)) / (0.5 * g)) * (max(ya, yo) - 3 * boy * 30 < H)
-                if u < 2.5 and gor > 0: c = 0.75 * (2.5 - u) * gor * min(1.3, 0.4 + boy); top['ikiz'] += c; an.setdefault('ikiz', []).append((c, t, int(xo), int(yo)))
+                if u < 2.5 and gor > 0: c = 0.75 * (2.5 - u) * gor * min(1.3, 0.4 + boy) * (1.0 if vp[3] == vq[3] else 0.8 if vp[2] in (0, 3) else 0.25); top['ikiz'] += c; an.setdefault('ikiz', []).append((c, t, int(xo), int(yo)))
             Aa, Ea, Ua, xa0, ya0, _, na = resim(ba, va[2], va[3], ma); Ao, Eo, Uo, xo0, yo0, P, no_ = resim(bo, vo[2], vo[3], mo)
             xa0, ya0, xo0, yo0 = xa0 + int(round(xa)), ya0 + int(round(ya)), xo0 + int(round(xo)), yo0 + int(round(yo))
+            if (bo['tip'], ba['tip']) == ('t', 'o') and 0 < xo < W and yo0 < H:                # tek çiçek öndeki: öbeğin yapraklarını ne kadar kapatıyor
+                w = pencere(Aa, ya0, xa0, Ao, yo0, xo0); f = float((Aa[w[0]] & Ao[w[1]]).sum()) / max(1, int(Ao.sum())) if w is not None else 0.0
+                if f > 0.12: c = 0.8 * min(1.0, (f - 0.12) / 0.35) * min(1.3, 0.4 + boy); top['sik'] += c; an.setdefault('sik', []).append((c, t, int(xo), int(yo)))
             w = pencere(Ea, ya0, xa0, Uo, yo0 - P, xo0 - P)
             if w is None: continue
             sa, su, y0, x0 = w; e = Ea[sa].copy(); h, w_ = e.shape; yy0, xx0 = max(0, -y0), max(0, -x0); yy1, xx1 = min(h, H - y0), min(w_, W - x0)
@@ -120,7 +123,7 @@ class Cayir:
                 for z in (p, q):
                     b = s.B[z]; v = s.V[z]; K = s.komsu(z); eski = sum(s.cift(z, o) for o in K) + 0.8 * s.aralik(z, v, K); ix, iy, id_, ifl = b['ilk']
                     if b.get('k'): continue
-                    for kx in (0, .12, -.12, .25, -.25, .4, -.4, .6, -.6, .85, -.85, 1.1, -1.1, 1.4, -1.4):
+                    for kx in (0, .12, -.12, .25, -.25, .4, -.4, .6, -.6, .85, -.85, 1.1, -1.1, 1.4, -1.4) + ((1.8, -1.8, 2.3, -2.3, 2.8, -2.8, 3.4, -3.4, 4.2, -4.2, 5.0, -5.0) if b['tip'] == 't' else ()):
                         x = ix + kx * b['s'] * b['sc']
                         for d, fl in ([(id_, ifl)] + [(e, f) for f in (ifl, not ifl) for e in range(4) if (e, f) != (id_, ifl)] if b['tip'] == 'o' else [(0, False), (0, True)]):
                             y_ = (x, iy, d, fl)
