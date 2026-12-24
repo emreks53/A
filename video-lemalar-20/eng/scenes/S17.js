@@ -37,10 +37,10 @@ function init() {
   // künye satırlarını önceden çiz (mana yazısıyla aynı aile ve gölge)
   lines = KUNYE.map(k => {
     const c = C.createCanvas(W, 220), x = c.getContext('2d');
-    x.font = `${Math.round(k.px * CFG.olcek)}px CGI500`; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    x.font = `${Math.round(k.px * CFG.olcek)}px ${CFG.yazi || 'CGI500'}`; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
     // gölge ayrı, yazı tek kez (kenar tırtığı olmaz); gölgenin tonu göğe uysun diye koyu lacivert
     const DIS = 5000, G = CFG.golge || ['rgba(6,18,44,0.80)', 'rgba(6,16,38,0.90)'];
-    for (const [blur, col, oy] of [[24, G[0], 3], [4, G[1], 1], [0, null, 0]]) {
+    for (const [blur, col, oy] of [...(CFG.golgeKat ? [[CFG.golgeKat[0], G[0], 2]] : []), [24, G[0], 3], [4, G[1], 1], [0, null, 0]]) {
       x.shadowColor = col || 'transparent'; x.shadowBlur = blur; x.shadowOffsetY = oy; x.shadowOffsetX = col ? DIS : 0; x.fillStyle = col ? '#000000' : '#FFF8EB'; x.fillText(k.text, col ? W / 2 - DIS : W / 2, 140);
     }
     return { c, k };

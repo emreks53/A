@@ -43,7 +43,7 @@ function renderFrame(t, frameNo) {
     drawScene(fctx, s, t);
   }
   if (!flags.nomana) for (const m of MANALAR) { const a = C.manaAlpha(m, t); if (a > 0) C.drawMana(fctx, m.mana, a); }
-  C.grain(fctx, frameNo);
+  if (t < XFADE[1]) C.grain(fctx, frameNo);   // kapanış fotoğrafına gren dahil hiçbir işlem uygulanmaz (kullanıcı: görsel aynen kullanılsın)
   return full;
 }
 function savePng(t, file) {
