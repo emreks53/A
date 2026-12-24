@@ -77,16 +77,17 @@ def kos(isler, n):
 if __name__ == '__main__':
     son = A.son if A.son is not None else sure_toplam()
     N0, N1 = round(A.bas * FPS), round(son * FPS)
-    os.makedirs('parcalar', exist_ok=True)
-    isler = [(k, n, min(N1, n + A.parca), f'parcalar/p{k:02d}.mp4') for k, n in enumerate(range(N0, N1, A.parca))]
+    KL = 'parcalar' if (A.bas, A.olcek, A.crf, A.parca) == (0.0, 1.0, 17, 90) else f'parcalar/b{A.bas:g}_o{A.olcek:g}_c{A.crf}_p{A.parca}'      # önizleme ve kapanış, anlatımın parçalarının üstüne yazmaz
+    os.makedirs(KL, exist_ok=True)
+    isler = [(k, n, min(N1, n + A.parca), f'{KL}/p{k:02d}.mp4') for k, n in enumerate(range(N0, N1, A.parca))]
     import kapanis
     agir = lambda i: -{6: 3, 7: 2, 8: 2}.get(kapanis.sahne_no((i[1] + i[2]) / 2 / FPS), 1)      # uzun süren sahneler önce
     sec = {k for q in A.yalniz.split(',') for k in range(int(q.split('-')[0]), int(q.split('-')[-1]) + 1)} if A.yalniz else {i[0] for i in isler}
     yeni = [i for i in isler if i[0] in sec]; assert yeni and all(os.path.exists(i[3]) for i in isler if i[0] not in sec), 'eski parçalar eksik: tam render gerekir'
     t0 = time.time()
     kos(sorted(yeni, key=agir), A.isci); yollar = [i[3] for i in isler]
-    open('parcalar/liste.txt', 'w').write(''.join(f"file '{os.path.basename(y)}'\n" for y in yollar))
-    sp.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', 'parcalar/liste.txt',
+    open(f'{KL}/liste.txt', 'w').write(''.join(f"file '{os.path.basename(y)}'\n" for y in yollar))
+    sp.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{KL}/liste.txt',
             '-c', 'copy', A.cikti], check=True)
     kare = int(sp.run(['ffprobe', '-v', 'error', '-count_packets', '-select_streams', 'v', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', A.cikti], capture_output=True, text=True).stdout.strip().strip(','))
     assert kare == N1 - N0, ('kare eksik', kare, N1 - N0)
