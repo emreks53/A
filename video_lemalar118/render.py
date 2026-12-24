@@ -12,6 +12,7 @@ p.add_argument('--preset', default='slow')
 p.add_argument('--bas', type=float, default=0.0)
 p.add_argument('--son', type=float, default=None)
 p.add_argument('--isci', type=int, default=4)
+p.add_argument('--parca', type=int, default=90)      # kare: işçiler küçük parçaları sırayla alır (sahnelerin çizim süresi çok farklı)
 p.add_argument('--cikti', default='video_sessiz.mp4')
 A = p.parse_args()
 
@@ -47,21 +48,21 @@ def isci(arg):
         cv.restore()
         arr = surf.makeImageSnapshot().toarray(colorType=skia.kRGBA_8888_ColorType)
         ff.stdin.write(arr.tobytes())
-        if (n - n0) % 150 == 0:
-            print(f'  işçi {k}: kare {n} ({n - n0}/{n1 - n0}) {time.time() - t_bas:.0f} sn', flush=True)
-    ff.stdin.close(); ff.wait()
-    return yol
+    ff.stdin.close(); assert ff.wait() == 0, yol
+    print(f'  parça {k}: kare {n0}–{n1 - 1} {time.time() - t_bas:.0f} sn', flush=True)
+    return k, yol
 
 if __name__ == '__main__':
     son = A.son if A.son is not None else sure_toplam()
     N0, N1 = round(A.bas * FPS), round(son * FPS)
     os.makedirs('parcalar', exist_ok=True)
-    adim = (N1 - N0 + A.isci - 1) // A.isci
-    isler = [(k, N0 + k * adim, min(N1, N0 + (k + 1) * adim), f'parcalar/p{k}.mp4') for k in range(A.isci)]
-    isler = [i for i in isler if i[1] < i[2]]
+    isler = [(k, n, min(N1, n + A.parca), f'parcalar/p{k:02d}.mp4') for k, n in enumerate(range(N0, N1, A.parca))]
+    import kapanis
+    agir = lambda i: -{6: 3, 7: 2, 8: 2}.get(kapanis.sahne_no((i[1] + i[2]) / 2 / FPS), 1)      # uzun süren sahneler önce
     t0 = time.time()
-    with mp.get_context('fork').Pool(len(isler)) as havuz:
-        yollar = havuz.map(isci, isler)
+    with mp.get_context('fork').Pool(min(A.isci, len(isler))) as havuz:
+        yollar = [y for _, y in sorted(havuz.imap_unordered(isci, sorted(isler, key=agir)))]
+    assert len(yollar) == len(isler)
     open('parcalar/liste.txt', 'w').write(''.join(f"file '{os.path.basename(y)}'\n" for y in yollar))
     sp.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', 'parcalar/liste.txt',
             '-c', 'copy', A.cikti], check=True)
