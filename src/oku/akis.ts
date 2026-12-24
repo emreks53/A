@@ -514,25 +514,34 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     for (const [j, x] of ogeler.entries()) x.kok.setAttribute('aria-posinset', String(j + 1));
   }
 
+  /** Videonun akıştaki yeri. (Android telefonların çoğunda ekranın boyu kesirlidir: sıra × clientHeight, sıra
+      ilerledikçe kayardı.) */
+  const yeri = (i: number): number => ogeler[i].kok.offsetTop;
+
   /** Akışın sonu yoktur: sona yaklaşınca baştaki videolar sona taşınır (listenin yarısı, geri kaydırınca yine gelsin
       diye üstte kalır). Ekrandaki video DOM'da yerinden oynamaz, kesilmeden sürer. */
   function sonuUzat(): void {
     const k = aktif - Math.floor(ogeler.length / 2);
-    const boyu = akis.clientHeight;
-    if (!etkin || k < 1 || ogeler.length - aktif > 3 || Math.abs(akis.scrollTop - aktif * boyu) > 2) return;
+    if (k < 1 || ogeler.length - aktif > 3) return;
     ogeler.push(...ogeler.splice(0, k));
     akis.append(...ogeler.slice(-k).map((o) => o.kok));
     aktif -= k;
-    akis.scrollTop = aktif * boyu;
+    akis.scrollTop = yeri(aktif);
     siraYaz();
     hazirla(aktif); // (sıradaki video değişti: kapağı ve başı insin)
   }
-  // (kaydırma durulunca ve parmak ekranda değilken: süren kaydırmanın altından video çekilmesin)
+  // Kaydırma durulunca ve parmak ekranda değilken (süren kaydırmanın altından video çekilmesin). Kaydırma sürerken
+  // adresle başka videoya geçildiyse tarayıcı iki videonun arasında kalabilir: ekrandaki video yerine oturur.
   let parmakVar = false;
   let durulma = 0;
+  const duruldu = () => {
+    if (!etkin || parmakVar || yerineTutuluyor) return;
+    if (Math.abs(akis.scrollTop - yeri(aktif)) > 2) git(aktif);
+    else sonuUzat();
+  };
   const durulunca = () => {
     window.clearTimeout(durulma);
-    durulma = window.setTimeout(() => !parmakVar && !yerineTutuluyor && sonuUzat(), 250);
+    durulma = window.setTimeout(duruldu, 250);
   };
   akis.addEventListener('scroll', durulunca, { passive: true });
   for (const olay of ['touchstart', 'touchend', 'touchcancel'] as const) {
@@ -801,7 +810,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
 
   function git(i: number, yumusak = true): void {
     const hedef = Math.max(0, Math.min(ogeler.length - 1, i));
-    akis.scrollTo({ top: hedef * akis.clientHeight, behavior: yumusak && !azaltilmisHareket() ? 'smooth' : 'auto' });
+    akis.scrollTo({ top: yeri(hedef), behavior: yumusak && !azaltilmisHareket() ? 'smooth' : 'auto' });
   }
 
   function azaltilmisHareket(): boolean {
@@ -855,7 +864,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
     const dondu = boy > 0 && akis.clientWidth !== en;
     en = akis.clientWidth;
     boy = akis.clientHeight;
-    const yerineKoy = () => (akis.scrollTop = aktif * akis.clientHeight);
+    const yerineKoy = () => (akis.scrollTop = yeri(aktif));
     yerineKoy();
     if (!dondu || yerineTutuluyor) return;
     yerineTutuluyor = true;
@@ -960,9 +969,7 @@ export function akisBaslat(kok: HTMLElement, { adresDegisti, cik, ipucuGosterild
       }
       ilkGosterim = false;
       const hedef = i >= 0 ? i : aktif;
-      if (hedef !== aktif || Math.abs(akis.scrollTop - hedef * akis.clientHeight) > 2) {
-        akis.scrollTop = hedef * akis.clientHeight;
-      }
+      if (hedef !== aktif || Math.abs(akis.scrollTop - yeri(hedef)) > 2) akis.scrollTop = yeri(hedef);
       // Durdurulup çıkılan video yeniden açılınca oynar (donmuş kare kalmasın); kaldığı saniyeden sürer
       if (yeniAcildi || videoId) ogeler[hedef].elleDurdu = false;
       aktifYap(hedef);

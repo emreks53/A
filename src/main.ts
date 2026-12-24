@@ -30,6 +30,8 @@ let aktif: Sekme | null = null;
 let okuyaIcerdenGelindi = false;
 /** Oku'dan çıkınca dönülecek ekran */
 let okuOncesi: Exclude<Sekme, 'oku'> = 'ana';
+/** Oku'ya girilen kaydın sırası: Oku açıkken adresle başka videoya geçildiyse çıkış o kayıtları da atlar */
+let okuGirisi = 0;
 /** Açık sekmeye (Kenz, Güneş) ana ekrandan gelindi: ana ekrana dönmek geçmişte bir adım geri gitmektir. */
 let anadanGelindi = false;
 /** Kitaba uygulamanın içinden (Güneş rafından, Menba'dan) gelindi: kapatınca geçmişte bir adım geri gidilir. */
@@ -68,7 +70,7 @@ const azaltilmisHareket = window.matchMedia('(prefers-reduced-motion: reduce)');
 /** Oku tam ekrandır; çıkış sağa kaydırma, telefonun geri tuşu ya da Escape ile olur. */
 function okudanCik(): void {
   if (aktif !== 'oku') return;
-  if (okuyaIcerdenGelindi) history.back();
+  if (okuyaIcerdenGelindi) history.go(Math.min(-1, okuGirisi - (gecmisDurumu().sira ?? aktifSira) - 1));
   else yerineGec(rotaHash({ sekme: okuOncesi }));
 }
 
@@ -233,6 +235,7 @@ function show(r: Rota, icerden = false, yerine = false): void {
     // (okuyucudan, "Bu sayfanın videosu" ile gelindiyse çıkış kitaba döner; sağa kaydırırken altta kitap görünür)
     const nereden = onceki ?? (aktif === 'kitap' ? null : aktif);
     okuyaIcerdenGelindi = onceki !== undefined;
+    okuGirisi = sira;
     okuOncesi = nereden && nereden !== 'oku' ? nereden : 'ana';
     const odak = document.activeElement;
     okuOncesiOdak = odak instanceof HTMLElement && odak !== document.body && !kitapGorunumu.contains(odak) ? odak : okuOncesiOdak;

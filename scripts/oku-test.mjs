@@ -3225,7 +3225,8 @@ await adim('geniş ekranda Kenz: kitap düğmeleri ve kartlar sütunun kenarınd
 bolum('parmak', "Parmak hareketleri, iPhone'un oynatma izni");
 
 /** Gerçek dokunuşlar (CDP). firlat: hızlı çekip bırakma, hizlanan: yavaş başlayıp hızlanan parmak; olaylar telefondaki
- *  gibi zaman damgalı ve yanıt beklenmeden gider (tarayıcı bırakınca kaydırmayı sürdürür) */
+ *  gibi zaman damgalı ve yanıt beklenmeden gider (tarayıcı bırakınca kaydırmayı sürdürür). Parmağın yeri geçen gerçek
+ *  süreye göredir: bilgisayar yavaşlayınca saatler geri kalmaz (kalırsa tarayıcı bazen iki video birden atlar). */
 async function parmak(p) {
   const cdp = await p.context().newCDPSession(p);
   const gonder = (type, noktalar, timestamp) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: noktalar, ...(timestamp ? { timestamp } : {}) });
@@ -3246,15 +3247,16 @@ async function parmak(p) {
       if (birak) await gonder('touchEnd', []);
     },
     async firlat(x1, y1, x2, y2, { sure = 90, hizlanan = false } = {}) {
-      const t0 = Date.now() / 1000;
-      const isler = [gonder('touchStart', [{ x: x1, y: y1 }], t0)];
-      const adim = hizlanan ? 24 : 6;
-      for (let i = 1; i <= adim; i++) {
-        await p.waitForTimeout(sure / adim);
-        const yol = hizlanan ? (i / adim) ** 2 : i / adim;
-        isler.push(gonder('touchMove', [{ x: x1 + (x2 - x1) * yol, y: y1 + (y2 - y1) * yol }], t0 + (sure * i) / adim / 1000));
+      const bas = Date.now();
+      const isler = [gonder('touchStart', [{ x: x1, y: y1 }], bas / 1000)];
+      for (let gecen = 0; gecen < sure; ) {
+        await p.waitForTimeout(sure / (hizlanan ? 24 : 6));
+        const an = Date.now();
+        gecen = Math.min(sure, an - bas);
+        const yol = hizlanan ? (gecen / sure) ** 2 : gecen / sure;
+        isler.push(gonder('touchMove', [{ x: x1 + (x2 - x1) * yol, y: y1 + (y2 - y1) * yol }], an / 1000));
       }
-      isler.push(gonder('touchEnd', [], t0 + (sure + 4) / 1000));
+      isler.push(gonder('touchEnd', [], Date.now() / 1000));
       await Promise.all(isler);
     },
   };
@@ -3560,7 +3562,8 @@ await adim('iki parmakla büyütülmüş Kenz ve Menba tek parmakla her yöne ge
     await p2.waitForSelector('a.kart');
     await buyut(330);
     await gezilir('Kenz', 190, 330);
-    await p2.goto(baseGercek + '#/oku');
+    // (künyesi olmayan bir video: sayfası ekrana sığar, dikey hareket içeriğini kaydırmaz)
+    await p2.goto(baseGercek + `#/oku/${I}`);
     await p2.waitForFunction(() => visualViewport.scale < 1.01);
     await oynasin(p2, 0);
     await p2.locator('.reel[data-aktif] .reel__dugme--menba').tap();
@@ -3661,6 +3664,63 @@ await adim('akışın sonu yok: sonuna düşen videoda (Kenz kartından açılı
       await oynasin(p2, i);
       assert.equal(await p2.evaluate(() => location.hash), `#/oku/${sonra[i]}`);
     }
+  } finally {
+    await c2.close();
+  }
+});
+
+await adim('ekranın boyu kesirli telefonda da (Android: fiziksel boy / 2,625) akışın sonu gelmez, videolar tam yerine oturur', async () => {
+  const { c2, p2 } = await parmakSayfasi({ deviceScaleFactor: 2.625 });
+  try {
+    await p2.goto(baseGercek + '#/oku');
+    await p2.addStyleTag({ content: '#app { height: 663.42px !important }' });
+    await p2.waitForTimeout(300);
+    const kac = await p2.locator('.reel').count();
+    const gorulen = [];
+    for (let i = 0; i < kac + 4; i++) {
+      const once = await p2.evaluate(() => document.querySelector('.reel[data-aktif]').dataset.id);
+      gorulen.push(once);
+      await p2.keyboard.press('ArrowDown');
+      await p2.waitForFunction((x) => document.querySelector('.reel[data-aktif]')?.dataset.id !== x, once, { timeout: 5000 });
+      // (kaydırma otursun; sona yaklaşınca liste 250 ms sonra uzar)
+      await p2.waitForFunction(() => {
+        const [a, r] = [document.querySelector('.akis'), document.querySelector('.reel[data-aktif]')].map((x) => x.getBoundingClientRect().top);
+        const oturdu = Math.abs(a - r) < 1;
+        window.oturma = oturdu ? (window.oturma ?? performance.now()) : undefined;
+        return oturdu && performance.now() - window.oturma > 320;
+      });
+      await p2.evaluate(() => (window.oturma = undefined));
+    }
+    assert.equal(new Set(gorulen.slice(0, kac)).size, kac, 'her video bir kez');
+    assert.deepEqual(gorulen.slice(kac), gorulen.slice(0, 4), 'sonra baştan');
+  } finally {
+    await c2.close();
+  }
+});
+
+await adim('kaydırma sürerken adresle başka videoya geçilince akış iki videonun arasında kalmaz, adres ekrandaki videonundur; Oku yine tek çekişle kapanır', async () => {
+  const { c2, p2, el } = await parmakSayfasi();
+  try {
+    await p2.goto(baseGercek + '#/');
+    await p2.locator('.tab--oku').tap();
+    await oynasin(p2, 0);
+    for (const [ara, i] of [[20, 9], [60, 4], [120, 12]]) {
+      const id = await p2.locator('.reel').nth(i).getAttribute('data-id');
+      // (yarıya varmadan duran parmak kalkınca akış geri oturur: adres tam o sırada değişir)
+      await el.cek(200, 520, 205, 280, { birak: false });
+      await p2.waitForTimeout(120);
+      await el.gonder('touchEnd', []);
+      await p2.evaluate(([id, ara]) => setTimeout(() => (location.hash = `#/oku/${id}`), ara), [id, ara]);
+      await p2.waitForTimeout(1300 + ara);
+      const d = await p2.evaluate(() => {
+        const r = document.querySelector('.reel[data-aktif]');
+        return { adres: location.hash === `#/oku/${r.dataset.id}`, kayma: Math.round(r.getBoundingClientRect().top - document.querySelector('.akis').getBoundingClientRect().top) };
+      });
+      assert.deepEqual(d, { adres: true, kayma: 0 }, `${ara} ms`);
+    }
+    await el.firlat(60, 330, 330, 335);
+    await p2.waitForFunction(() => document.getElementById('app').dataset.sekme === 'ana');
+    assert.equal(new URL(p2.url()).hash, '#/');
   } finally {
     await c2.close();
   }
