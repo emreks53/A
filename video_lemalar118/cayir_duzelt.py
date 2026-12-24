@@ -6,6 +6,7 @@
 #   teget  iki bitkinin çiçekleri birbirine değer            ortu   öndeki bitki arkadakinin başını keser
 #   sap    tek çiçeğin sapını ve dibini öndeki bitkinin çiçeği örter: çiçek ondan çıkıyormuş gibi durur
 #   dip    tek çiçeğin dibi öndekinin çiçeğinin tepesine değer ayak   öbeğin ayağı öndekinin çiçeğinin ucuna oturur
+#   canak  öndekinin başı, ardındaki çiçeğin çanağına ya da goncasına değer (sümbülün ucunda karanfil bitmiş gibi)
 #   yaprak tek çiçeğin yaprağı ya da sapı başka bitkinin çiçeğine değer; iki tek çiçek birbirine yapışır
 #   ikili  iki tek çiçeğin yaprakları kesişir: tek bitki gibi okunur
 #   yigin  öndeki öbeğin çiçekleri arkadakinin dibini tam ortadan örter: iki öbek üst üste tek buket gibi durur
@@ -80,7 +81,7 @@ class Cayir:
         m, ox, oy = s.m[(D, i)]; return W / 2 + m * (x - W / 2) + ox, H / 2 + m * (y - H / 2) + oy, m
     def cift(s, p, q, V=None, ayrinti=False):
         """p ve q bitkileri arasındaki kusurların bedeli (2,5 sn süren tam bir değme = 1; büyük bitkide daha ağır)"""
-        bp, bq = s.B[p], s.B[q]; vp, vq = (V or {}).get(p, s.V[p]), (V or {}).get(q, s.V[q]); top = dict(teget=0.0, ortu=0.0, sap=0.0, dip=0.0, ayak=0.0, yaprak=0.0, ikili=0.0, yigin=0.0, esit=0.0, ikiz=0.0, sik=0.0); an = {}
+        bp, bq = s.B[p], s.B[q]; vp, vq = (V or {}).get(p, s.V[p]), (V or {}).get(q, s.V[q]); top = dict(teget=0.0, ortu=0.0, sap=0.0, dip=0.0, ayak=0.0, yaprak=0.0, ikili=0.0, yigin=0.0, esit=0.0, ikiz=0.0, sik=0.0, canak=0.0); an = {}
         if -1 in (vp[2], vq[2]): return (top, an) if ayrinti else 0.0
         for i, t in enumerate(s.T):
             if any(b['ta'] is not None and t < b['ta'] + 0.4 for b in (bp, bq)): continue
@@ -129,6 +130,12 @@ class Cayir:
                     g_ = M_[w[0]].copy(); g_[:max(0, -w[2])] = False; g_[max(0, H - w[2]):] = False; g_[:, :max(0, -w[3])] = False; g_[:, max(0, W - w[3]):] = False
                     if g_.any(): mn = min(mn, float(Uz[w[1]][g_].min()) / 10)
                 if mn < 3.5: c = 0.35 * min(1.0, (3.5 - mn) / 2.0) * min(1.3, 0.35 + boy); top['yaprak'] += c; an.setdefault('yaprak', []).append((c, t, int(xo), int(yo), round(mn, 1)))
+            HA = UHa[P:-P, P:-P] == 0; w = pencere(HA, ya0, xa0, UHo, yo0 - P, xo0 - P)         # çanaklar da başın parçasıdır: sümbülün ucu arkadaki karanfilin çanağına değerse çiçek onun tepesinde bitmiş gibi durur
+            if w is not None:
+                g_ = HA[w[0]] & ~np.pad(Ao, P)[w[1]]; g_[:max(0, -w[2])] = False; g_[max(0, H - w[2]):] = False; g_[:, :max(0, -w[3])] = False; g_[:, max(0, W - w[3]):] = False
+                if g_.any():
+                    u = np.where(g_, UHo[w[1]] / 10.0, 99.0); mn = float(u.min())
+                    if mn < 3.5: c = 0.5 * min(1.0, (3.5 - mn) / 2.0) * min(1.3, 0.35 + boy); top['canak'] += c; j = np.unravel_index(int(u.argmin()), u.shape); an.setdefault('canak', []).append((c, t, int(j[1] + w[3]), int(j[0] + w[2]), round(mn, 1)))
             w = pencere(Ea, ya0, xa0, Uo, yo0 - P, xo0 - P)
             if w is None: continue
             sa, su, y0, x0 = w; e = Ea[sa].copy(); h, w_ = e.shape; yy0, xx0 = max(0, -y0), max(0, -x0); yy1, xx1 = min(h, H - y0), min(w_, W - x0)
