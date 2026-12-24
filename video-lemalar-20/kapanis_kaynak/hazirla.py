@@ -24,6 +24,21 @@ w=cv2.GaussianBlur(w,(0,0),3); w[1020:1045,190:383]=0
 w2=cv2.resize(w,(W*2,H*2),interpolation=cv2.INTER_LINEAR)[...,None]; o=L2*(1-w2)+S2*w2
 o=o+0.35*(o-cv2.GaussianBlur(o,(0,0),1.4))                                                   # hafif keskinlik
 o=np.clip(o,0,255)/255
+# 2b) Kur'an kapağının madalyonu: üretilen hat bozuktu ("الكريم"in م'i eksik, çevrede uydurma işaretler). İçi temizlenir; doğru yazı 5. adımda konur
+BX0,BY0,BX1,BY1=1160,1930,1520,2350; rng=np.random.default_rng(7)
+R0=cv2.cvtColor(o[BY0:BY1,BX0:BX1].astype(np.float32),cv2.COLOR_RGB2LAB); l0=cv2.GaussianBlur(R0[...,0],(0,0),0.8)
+n,cc,st,_=cv2.connectedComponentsWithStats((l0>33).astype(np.uint8),connectivity=8); hal=cv2.dilate((cc==1+int(np.argmax(st[1:,4]))).astype(np.uint8),np.ones((3,3)))
+n,cc2,st2,_=cv2.connectedComponentsWithStats((1-hal).astype(np.uint8),connectivity=4); IC=(cc2==cc2[45,163]).astype(np.uint8); print('madalyon içi',int(IC.sum()),'px, kutu',st2[cc2[45,163]][:4])
+assert 60000<IC.sum()<110000, 'madalyon içi doğru bulunamadı'
+kir=cv2.dilate((((l0>29.5))&(IC>0)).astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(13,13))); tem=(cv2.erode(IC,np.ones((13,13)))>0)&(kir==0)
+yy,xx=np.mgrid[0:BY1-BY0,0:BX1-BX0]; u=(xx-168)/150.; v=(yy-209)/180.; B9=np.stack([np.ones_like(u),u,v,u*u,u*v,v*v],-1); zmn=np.zeros_like(R0)
+for k in range(3):
+    ok=tem.copy()
+    for _ in range(4): w9,*_x=np.linalg.lstsq(B9[ok],R0[...,k][ok],rcond=None); f9=B9@w9; e9=np.abs(R0[...,k]-f9); ok=tem&(e9<2.2*np.std((R0[...,k]-f9)[ok])+0.3)
+    zmn[...,k]=f9
+dk=cv2.GaussianBlur(rng.standard_normal(l0.shape).astype(np.float32),(0,0),1.1); dk*=np.std((R0[...,0]-zmn[...,0])[ok])/dk.std(); zmn[...,0]+=dk
+al=cv2.GaussianBlur(cv2.erode(IC,np.ones((5,5))).astype(np.float32),(0,0),1.4)[...,None]
+o[BY0:BY1,BX0:BX1]=o[BY0:BY1,BX0:BX1]*(1-al)+np.clip(cv2.cvtColor(zmn.astype(np.float32),cv2.COLOR_LAB2RGB),0,1)*al
 # 3) kapak renkleri: yalnız kapaklar, dokusu ve ışığı korunarak
 lab=cv2.cvtColor(o.astype(np.float32),cv2.COLOR_RGB2LAB); Lc,A,B=lab[...,0].copy(),lab[...,1].copy(),lab[...,2].copy(); C=np.hypot(A,B); h=np.degrees(np.arctan2(B,A))%360
 ss=lambda x,e0,e1:(lambda t:t*t*(3-2*t))(np.clip((x-e0)/(e1-e0),0,1))
@@ -53,5 +68,18 @@ for z in (Lc,A,B): f=cv2.GaussianBlur(z.astype(np.float32),(0,0),sigmaX=7,sigmaY
 g=np.interp(y,[0,250,420,505,545,575],[1.0,1.0,1.0,0.97,0.78,0.5]).astype(np.float32); kat=1-gok*g*(1-0.385)
 fy=lambda L:np.where(L>8,((L+16)/116)**3,L/903.3); Yl=fy(Lc)*kat; nL=np.where(Yl>0.008856,116*np.cbrt(Yl)-16,903.3*Yl); r=(nL+16)/(Lc+16)
 dz=gok; A=A*r*(1+0.3*dz*g); B=B*r*(1+0.52*dz*g)-3.5*dz*g; Lc=nL      # renk doygunluğu korunur (gri gök olmaz)
-out=cv2.cvtColor(np.dstack([Lc,A,B]).astype(np.float32),cv2.COLOR_LAB2RGB); out=(np.clip(out,0,1)*255+0.5).astype(np.uint8)
+out=np.clip(cv2.cvtColor(np.dstack([Lc,A,B]).astype(np.float32),cv2.COLOR_LAB2RGB),0,1)
+# 5) doğru yazı: القرآن / الكريم (kapak/hat_son.js → kuran_son.png), kapağın perspektifinde, aynı ışıkta kabartma (ışık sol üstten)
+T=cv2.imread('/home/user/W/kapak/kuran_son.png',cv2.IMREAD_UNCHANGED)[...,3].astype(np.float32)/255; ys,xs=np.where(T>0.04); T=T[ys.min():ys.max()+1,xs.min():xs.max()+1]; th,tw=T.shape
+YH,CX,CY=228.,1330.,2129.; Hc=cv2.getPerspectiveTransform(np.float32([[0,0],[788,0],[788,1130],[0,1130]]),np.float32(P)*2); pc=np.linalg.inv(Hc)@np.array([CX,CY,1.]); pc/=pc[2]; k=YH/th; S=4
+Mx=np.array([[S,0,-S*BX0],[0,S,-S*BY0],[0,0,1.]])@Hc@np.array([[k,0,pc[0]-k*tw/2],[0,k,pc[1]-k*th/2],[0,0,1.]])
+ys2=max(1,int(round(1/(k*S)))); Tb=cv2.GaussianBlur(T,(0,0),max(0.6,0.42/(k*S)))                                    # küçültmede kenar pürüzsüz kalsın
+m5=cv2.resize(cv2.warpPerspective(Tb,Mx,((BX1-BX0)*S,(BY1-BY0)*S),flags=cv2.INTER_LINEAR),(BX1-BX0,BY1-BY0),interpolation=cv2.INTER_AREA); m5=np.clip(m5,0,1)
+print('yazı madalyonun içinde mi:', bool((m5[cv2.erode(IC,np.ones((9,9)))==0]>0.05).sum()==0), '| yazı genişliği/yüksekliği', [int(np.ptp(q)) for q in np.where(m5>0.5)][::-1])
+kay=lambda z,dx,dy: cv2.warpAffine(z,np.float32([[1,0,dx],[0,1,dy]]),(z.shape[1],z.shape[0]))
+gl=cv2.GaussianBlur(kay(m5,2.2,3.0),(0,0),1.9)*0.66+cv2.GaussianBlur(kay(m5,0.6,0.9),(0,0),0.9)*0.25; q5=out[BY0:BY1,BX0:BX1]*(1-np.clip(gl,0,0.8)*(1-m5))[...,None]
+gb=cv2.GaussianBlur(m5,(0,0),1.3); gx=cv2.Sobel(gb,cv2.CV_32F,1,0,ksize=3); gy=cv2.Sobel(gb,cv2.CV_32F,0,1,ksize=3); e5=gx*0.6+gy*0.8; e5/=np.abs(e5).max()
+doku=cv2.GaussianBlur(rng.standard_normal(m5.shape).astype(np.float32),(0,0),1.0); doku/=doku.std(); ic5=cv2.GaussianBlur(m5,(0,0),3.2); dg=np.clip(0.872+0.17*e5+0.055*(ic5-0.6)+0.017*doku,0.55,0.985)      # pahlı kenar, hafif bombe, deri taneciği
+q5=q5*(1-m5[...,None])+(dg[...,None]*np.float32([0.955,0.977,1.0]))*m5[...,None]; yk5=cv2.GaussianBlur(cv2.dilate(m5,np.ones((7,7))),(0,0),1.5)[...,None]; q5=q5*(1-yk5)+cv2.GaussianBlur(q5.astype(np.float32),(0,0),0.62)*yk5   # fotoğrafın yumuşaklığına uyum
+out[BY0:BY1,BX0:BX1]=np.clip(q5,0,1); out=(np.clip(out,0,1)*255+0.5).astype(np.uint8)
 cv2.imwrite('/home/user/W/kapanis.png',cv2.cvtColor(out,cv2.COLOR_RGB2BGR)); cv2.imwrite(D+'maske.png',np.hstack([(mR*255).astype(np.uint8),(mK*255).astype(np.uint8),(gok*255).astype(np.uint8)])[::4,::4]); print(out.shape)
