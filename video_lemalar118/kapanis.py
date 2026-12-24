@@ -79,11 +79,11 @@ def ciz(cv, t, sahne, man):
     if foto() is None or t < GECIS_BAS:
         i = sahne_no(t)
         sh = sahne(i)
-        sh.ciz(cv, min(t, sh.t1 - 1e-6)); man.ciz(cv, t)
+        sh.ciz_ince(cv, min(t, sh.t1 - 1e-6)); man.ciz(cv, t)
         return
     a = smooth(klamp((t - GECIS_BAS) / GECIS_SURE, 0, 1))
     if a < 1:
         sh = sahne(len(SINIRLAR) - 1)
-        sh.ciz(cv, min(t, sh.t1 - 1e-6))
+        sh.ciz_ince(cv, min(t, sh.t1 - 1e-6))
     ciz_foto(cv, t, a)
     ciz_kunye(cv, t)

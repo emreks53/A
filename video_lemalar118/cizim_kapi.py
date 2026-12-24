@@ -5,7 +5,7 @@ import motor, bahce
 from dunya import *
 from bahce import *
 from bahce import _obek_yer
-from figur import (_kivrim, _kontur, KOL_SARKIK, DIRSEK, DUR_ON, DUR_ARKA, kol_dugumu, yer_golgesi, nefes_egri, kirpma, goz_kapagi)
+from figur import (_kivrim, _kontur, KOL_SARKIK, DIRSEK, DUR_ON, DUR_ARKA, DUR_Y, kol_dugumu, yer_golgesi, nefes_egri, kirpma, goz_kapagi)
 
 KX, G = 1700.0, 1000.0              # kapının ekseni ve eşiği (sahneler.py ile aynı)
 KLX, KLY = KX + 26.0, G - 156.0     # kilit göbeğinin merkezi: anahtarın ucu burada biter
@@ -231,7 +231,7 @@ def anahtarli(fig, x, y, sc, kirp_anlar=()):
         return bx + dx * np.cos(a) - dy * np.sin(a), by + dx * np.sin(a) + dy * np.cos(a)
     g = Dugum(x=x, y=y, sc=sc, ad='figur'); g.ekle(Dugum(ciz=yer_golgesi(8, 50)))
     g.ekle(kol_dugumu(fig.kol_arka, lambda t: -8 + egim(t), lambda t: -318 + nef(t), lambda t: -1.0, lambda t: -6.0))
-    g.ekle(Dugum(fig.ayak_arka, x=DUR_ARKA), Dugum(fig.ayak, x=DUR_ON), Orgu(fig.govde, buk, nx=8, ny=36))
+    g.ekle(Dugum(fig.ayak_arka, x=DUR_ARKA, y=DUR_Y), Dugum(fig.ayak, x=DUR_ON), Orgu(fig.govde, buk, nx=8, ny=36))
     def goz(cv, t, a):
         c = kirpma(t, kirp_anlar)
         if c > 0: cv.save(); cv.translate(4.0 + egim(t), -330.0 + nef(t)); cv.rotate(bas_(t)); cv.translate(-4.0 + 0.17 * egim(t), 330.0); goz_kapagi(cv, a, c, 0.0, fig.ten); cv.restore()
@@ -410,11 +410,10 @@ def bahce_yeri(sh, Y):
     ys = np.concatenate([np.linspace(930, 1000, 8), np.linspace(1010, 1345, 24)]); xs = np.linspace(150, 930, 4); sat = []
     for y in ys: D, _, ay, _ = Y.koy(540, y); sat.append((D, [Y.koy(x, y)[1] for x in xs], ay))
     tex = [skia.Point(float((x - sp.ox) * sp.res), float((y - sp.oy) * sp.res)) for y in ys for x in xs]; nx = len(xs) - 1
-    idx = [k for j in range(len(ys) - 1) for i in range(nx) for k in (lambda p, q: (p, p + 1, q, p + 1, q + 1, q))(j * (nx + 1) + i, (j + 1) * (nx + 1) + i)]; dol = [None]
+    idx = [k for j in range(len(ys) - 1) for i in range(nx) for k in (lambda p, q: (p, p + 1, q, p + 1, q + 1, q))(j * (nx + 1) + i, (j + 1) * (nx + 1) + i)]
     def f(cv, t, a):
-        if dol[0] is None: dol[0] = sp.img.makeShader(skia.TileMode.kClamp, skia.TileMode.kClamp, SAMP)
         pos = [skia.Point(*sh.ekran(D, ax, ay, t)) for D, X, ay in sat for ax in X]
-        cv.drawVertices(skia.Vertices(skia.Vertices.kTriangles_VertexMode, pos, tex, None, idx), skia.Paint(AntiAlias=True, Shader=dol[0]))
+        cv.drawVertices(skia.Vertices(skia.Vertices.kTriangles_VertexMode, pos, tex, None, idx), skia.Paint(AntiAlias=True, Shader=doku(sp, sp.res / max(1e-6, olcek(cv) * sh.matris(1000, t)[0]), skia.TileMode.kClamp)))
     return Dugum(ciz=f)
 
 # sıralar (arkadan öne): (ekran y, baş boyu, yolun ekseninden uzaklıklar, açılış adımı) — şaşırtmalı: her öbeğin başları önündeki iki öbeğin arasından görünür; ikide biri salavat gülü

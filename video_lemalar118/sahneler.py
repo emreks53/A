@@ -29,7 +29,7 @@ def authored(sahne, D, ex, ey, t):
     return W / 2 + (ex - W / 2 - ox) / s, H / 2 + (ey - H / 2 - oy) / s
 
 # ================================================================ ortak gök
-GOK_V = 48.0       # gök dokusunun rüzgârla yavaş kayması (px/sn): bulut kurdeleleriyle aynı hızda
+GOK_V = 54.0       # gök dokusunun rüzgârla yavaş kayması (px/sn): bulut kurdeleleriyle hemen hemen aynı hızda
 # bulut kurdeleleri: (x, y, L, kalınlık, hız[, açık]) — yerleri bulut_yerlestir.py ile seçilir (bulutlar.json)
 BULUT_VARSAYILAN = {
     'kapi': (2, [(-120, 300, 300, 17, 9), (90, 170, 240, 15, 7), (1110, 470, 270, 16, 10), (1530, 210, 220, 14, 8), (60, 470, 200, 13, 11), (570, 450, 210, 13, 10), (1560, 450, 230, 14, 9)]),
@@ -60,15 +60,18 @@ def gok_katmani(sh, t0, ad):
     kat = sh.katman(5000)
     bulut_dugumleri(kat, bulutlar, t0, seed=seed)
 
-def zemin_sp(ad, x0, x1, y0, y1, yol_ust=None, res=1.25, seed=3, yama=()):
-    """yama: [(x0, y0, x1, y1, dy)] yazar koordinatında; kutunun içi, dy kadar aşağıdaki komşu çayır dokusuyla yumuşak kenarlı kapatılır"""
+def zemin_sp(ad, x0, x1, y0, y1, yol_ust=None, res=1.25, seed=3, yama=(), dip=None):
+    """yama: [(x0, y0, x1, y1, dy)] yazar koordinatında; kutunun içi, dy kadar aşağıdaki komşu çayır dokusuyla yumuşak kenarlı kapatılır.
+    dip: çitin yere değdiği y; temas gölgesi orada çimene düşer, yol çitten ayrı bir şerit olarak iki altın çizgiyle uzanır"""
     def f(k):
         cimen_zemin(k, x0, y0, x1, y1)
         if yol_ust is not None:
             p = yol([(x0, yol_ust[0]), (x1, yol_ust[0]), (x1, yol_ust[1]), (x0, yol_ust[1])])
-            k.boya(p, 'toprak', mod='yatay', vurus_w=9, sapma=0.05, yogunluk=2.0, uzunluk=(4, 9), acik='#D8CBA4', koyu='#B9A87C', seyrek=0.1)
-            k.golgele(p, (0, yol_ust[0]), (0, yol_ust[0] + 24), [(70, 54, 30, 78), (70, 54, 30, 0)])      # duvar ve çit dibinde temas gölgesi
+            k.boya(p, 'toprak', mod='yatay', vurus_w=9, sapma=0.05, yogunluk=2.0, uzunluk=(4, 9), acik='#D8CBA4', koyu='#C3B48B', seyrek=0.1)
+            if dip is None: k.golgele(p, (0, yol_ust[0]), (0, yol_ust[0] + 24), [(70, 54, 30, 78), (70, 54, 30, 0)])      # duvar ve çit dibinde temas gölgesi
+            else: k.altin(yol([(x0, yol_ust[0]), (x1, yol_ust[0])], False), w=1.0)
             k.altin(yol([(x0, yol_ust[1]), (x1, yol_ust[1])], False), w=1.0)
+        if dip is not None: k.golgele(yol([(x0, dip), (x1, dip), (x1, dip + 17), (x0, dip + 17)]), (0, dip), (0, dip + 17), [(20, 52, 30, 150), (20, 52, 30, 62), (20, 52, 30, 0)], [0, 0.42, 1])
     def uret():
         sp = parca(f, x0, y0 - 2, x1, y1, res, (0, 0), seed, perdah=0.010)      # düşük perdah: geniş düzlüklerde dikey açık-koyu kuşak görünmez
         for (a0, b0, a1, b1, dy) in yama:
@@ -78,7 +81,7 @@ def zemin_sp(ad, x0, x1, y0, y1, yol_ust=None, res=1.25, seed=3, yama=()):
             hd = sp.arr[j0:j1, i0:i1, :3].astype(np.float32); ky = sp.arr[j0 + dj:j1 + dj, i0:i1, :3].astype(np.float32)
             sp.arr[j0:j1, i0:i1, :3] = np.clip(hd * (1 - m) + ky * m + 0.5, 0, 255).astype(np.uint8)
         return sp
-    return onbellek('zemin3_' + ad, uret)
+    return onbellek('zemin4_' + ad, uret)
 
 def sp_tarh_zemini(ad, x0, x1, y, alt=2700):
     """alçak beyaz kenar taşı (iki altın çizgi) ve önünde uçuk adaçayı zemin"""
@@ -174,7 +177,7 @@ SATIR = [(1424, 935, 30, 74), (1508, 885, 34, 84), (1602, 835, 38, 94), (1706, 7
 # kapı önündeki yabani çayır: (y, D, baş boyu, öbek arası) — başlar mana bandının altında kalır
 CAYIR_DERIN = [(1426, 930, 16, 138), (1480, 880, 20, 164), (1546, 815, 27, 204), (1672, 740, 36, 260), (1836, 655, 48, 336), (2050, 565, 64, 440)]      # yakın sıralar daha önde: kamera kayınca derinlik açılır
 CAYIR_KAPI = [(1384, 958, 16, 140), (1468, 912, 20, 166), (1572, 855, 26, 200), (1700, 785, 32, 246), (1852, 712, 39, 306), (2036, 645, 47, 370)]
-def kapi_cicekleri(sh, seed=8, tref=None, satirlar=None, ekran=None, tas=None):
+def kapi_cicekleri(sh, seed=28, tref=None, satirlar=None, ekran=None, tas=None):
     cayir(sh, tref if tref is not None else (sh.t0 + sh.t1) / 2, satirlar or CAYIR_KAPI, seed, ekran=satirlar is not None if ekran is None else ekran, tas=tas, kok=1.15)
 
 # ================================================================ SAHNE 1 (0 – 8.2)
@@ -266,7 +269,7 @@ def sahne2():
     for (ey, D, tur, s, ara, sira, sd, ch) in ((1470, 960, 'beyaz_gul', 24, 47, 2, 1, 22), (1606, 880, 'lale', 34, 66, 2, 2, 30), (1792, 790, 'karanfil', 46, 82, 2, 3, 40), (2012, 700, 'beyaz_gul', 58, 112, 1, 4, 0)):
         tarh(sh, 12.0, ey, D, tur, s, ara, sira, sd, cit_h=ch)
     on = sh.katman(760)
-    on.ekle(dal(860, -1, 'karanfil', 'beyaz_gul', 2, -62, 2000, faz=0.55))      # yolculukla soldan kadraja giren tek dal
+    on.ekle(dal(860, -1, 'karanfil', 'beyaz_gul', 2, -20, 2000, faz=0.55))      # yolculukla soldan kadraja giren tek dal
     olay(8.2, 'kesme', 'Ravza ve havuz')
     olay(9.4, 'guvercin', 'güvercinler bahçeden havalanır')
     olay(11.5, 'yolculuk', 'kamera minareye (dellâl)')
@@ -341,18 +344,22 @@ def sahne4():
     for i, (x, h) in enumerate([(148, 452), (authored(sh, 1300, 826, 0, 22.8)[0], 446), (authored(sh, 1300, 1006, 0, 22.8)[0], 402)]):
         sv.ekle(Dugum(sp_selvi(h, 62, i), x=x, y=982, rot=salin(1.7, 3.3, r.random())))
     ana = sh.katman(1000)
-    for i, x in enumerate(np.arange(-400, 2700, 150)):
-        xx = x + r.normal(0, 10); fz = r.random()
-        if -118 < xx - gx < 196: continue                        # çalı sırasındaki açıklık: yol buradan Ravza'ya sapar (sağdaki kıvrımı da açıkta kalır)
-        on_ = xx - X4(YOL_GUL4[0])                               # adamın önündeki çalılar goncadır; "sünnetidir" denince ondan Ravza'nın yoluna doğru açılır
-        if on_ < 60: ana.ekle(Dugum(sp_gul_cali(148, 104, (i % 4) + 10, n=5, s=25), x=xx, y=G + 2, rot=salin(2.0, 3.3, fz)))
-        else: acilan_cali(ana, xx, G + 2, 148, 104, (i % 4) + 10, YOL_GUL4[min(2, int((on_ - 60) / 150))], n=5, s=25, rot=salin(2.0, 3.3, fz))
+    # gül çalıları: boyları, gül sayıları ve gül dizilişleri değişir; dokuz çalılık dizide hiçbiri yanındakine benzemez, kimisi komşusuna yaslanır
+    # aralarındaki açıklık: yol buradan Ravza'ya sapar (sağdaki kıvrımı da açıkta kalır)
+    CALI4 = [(152, 104, 4, 22, 30), (126, 86, 2, 24, 31), (184, 120, 5, 25, 34), (144, 98, 3, 24, 30), (166, 112, 5, 22, 33), (126, 86, 2, 24, 35), (184, 120, 5, 25, 30), (152, 104, 4, 22, 32), (144, 98, 3, 24, 35)]; L4 = []
+    for yon, x, i in ((-1, gx - 46, 4), (1, gx + 124, 0)):
+        while -480 < x < 2780:
+            w, h, n_, s_, sd = CALI4[i % 9]; L4.append((x + yon * w / 2, w, h, n_, s_, sd)); x += yon * (w + (6, -10, 5, -7, 8)[i % 5]); i += yon
+    for xx, w, h, n_, s_, sd in sorted(L4):
+        fz = r.random(); on_ = xx - X4(YOL_GUL4[0])              # adamın önündeki çalılar goncadır; "sünnetidir" denince ondan Ravza'nın yoluna doğru açılır
+        if on_ < 60: ana.ekle(Dugum(sp_gul_cali(w, h, sd, n=n_, s=s_), x=xx, y=G + 2, rot=salin(2.0, 3.3, fz)))
+        else: acilan_cali(ana, xx, G + 2, w, h, sd, YOL_GUL4[min(2, int((on_ - 60) / 150))], n=n_, s=s_, rot=salin(2.0, 3.3, fz))
     zm = zemin_sp('yol4b', -700, 3000, G - 8, 2600, yol_ust=(G - 9, G + 44), res=1.25)
-    ana.ekle(Dugum(zm), Dugum(sp_yol_agzi('4', 80, 138, 34), x=gx, y=G - 10, sx=agiz_olcegi(sh, RV4['D'], lambda y: yol_ortasi(P4, 26, 92)(y)[1], gx, G - 10, 80)))
+    ana.ekle(Dugum(zm), Dugum(sp_yol_agzi('4', 80, 150, 36), x=gx, y=G - 10, sx=agiz_olcegi(sh, RV4['D'], lambda y: yol_ortasi(P4, 26, 92)(y)[1], gx, G - 10, 80)))
     ana.ekle(Dugum(sp_tarh_zemini('4_1344', -700, 2400, 1344, alt=2500)))      # mana bandının altında komşu sahnelerdeki aynı kenar taşı ve adaçayı zemin
     ot_serpme(sh, 1000, -700, 2400, G + 66, 1344 - 16, seed=6)
     sh.katman(1000).ekle(adam().yuruyen(X4, y=G + 18, adim=250, t0=T0, kirp_anlar=(19.6, 22.0)))
-    cayir(sh, 20.8, [(1446, 930, 17, 142), (1500, 880, 21, 168), (1574, 815, 28, 208), (1694, 740, 37, 264), (1852, 655, 49, 338), (2060, 565, 65, 442)], 21, turler=('lale', 'beyaz_gul', 'sumbul', 'karanfil'), tas=1344, kok=1.15)
+    cayir(sh, 20.8, [(1446, 930, 17, 142), (1500, 880, 21, 168), (1574, 815, 28, 208), (1694, 740, 37, 264), (1852, 655, 49, 338), (2060, 565, 65, 442)], 6, turler=('lale', 'beyaz_gul', 'sumbul', 'karanfil'), tas=1344, kok=1.15)
     olay(18.6, 'kesme', 'güllü yolda yürüyüş: kamera adamla kayar, uzakta Ravza')
     olay(20.5, 'gul', '"sünnetidir": adamın önündeki yol 3 adımda güllenir')
     return sh
@@ -369,7 +376,7 @@ GUL5 = [  # (t, x, s, sap) — güller çitin önünde; başları Ravza'nın tab
     (26.6, 556, 50, 0.84),
     (29.1, 640, 47, 0.70), (30.6, 724, 50, 0.92),              # "Evet" ve "rahmettir"
     (34.47, 922, 48, 0.90), (35.2, 1006, 50, 0.72),            # yolculukta, kadrajın içinde açılır (ikincisi "salavat"ta)
-    (22.9, 1098, 48, 0.88), (22.9, 474, 45, 0.70),
+    (22.9, 1098, 48, 0.88),      # adamla ilk gül arası boştur: 6. sahnenin salavat gülü orada açılacak
 ]
 GUL6 = [(26.6, 568, 42, 1.17), (29.1, 635, 45, 0.86), (22.9, 701, 39, 1.24)]      # yakın planda iri güller, adamdan Ravza'ya doğru dizilir
 GUL6_YENI = (41.9, 492, 50, 0.82)                                      # "salavatı kendine": en irisi, tam önünde açılır
@@ -426,15 +433,17 @@ def dunya5(sh, t0, guller, gok, rv, selviler, bloklar, agiz=YOL5, kenar=1284, mx
     for dx, h, sd in selviler: uz.ekle(Dugum(sp_selvi(h, 52, sd), x=X + dx, y=884, rot=salin(1.5, 3.6, 0.4 + dx * 0.0004)))
     ana = sh.katman(1000)
     for i, (a, b) in enumerate(bloklar): ana.ekle(Dugum(sp_cit(int(b - a), 64, i % 5 + 4), x=a, y=G + 4))
-    zm = zemin_sp('cimen5', -800, 3300, G - 6, 2700, None, res=1.4)
+    zm = zemin_sp('cimen5y', -800, 3300, G - 6, 2700, (G + 14, G + 46), res=1.4, dip=G - 6)      # çitin önünden 1. ve 4. sahnedeki gibi bir yürüyüş yolu geçer: Ravza'nın yolu ona kavuşur
     ana.ekle(Dugum(zm))
-    ana.ekle(Dugum(sp_yol_agzi('5', 84, 104, 42, True), x=YOL5, y=G - 8, sx=agiz_olcegi(sh, RV5['D'], lambda y: 2 * float(np.interp(y - 880, [-2, 40, 70, 110, 150], [24, 28.5, 36.5, 52, 60])), YOL5, G - 8, 84, 86.0)))      # yol çimende fırça uçlarıyla dağılarak biter, ucunu ot kümeleri örter
-    for dx, dy, s_, sd in ((-55, 23, 15, 1), (-41, 33, 12, 3), (-19, 39, 13, 0), (6, 41, 11, 2), (30, 38, 14, 4), (47, 31, 12, 1), (57, 21, 16, 2)): ana.ekle(Dugum(sp_ot(s_, sd, renkler=OT_SOLUK), x=YOL5 + dx, y=G + dy, rot=salin(2.4, 2.1, sd * 0.3)))
+    ana.ekle(Dugum(sp_yol_agzi('5', 84, 128, 46, True, us=3.4), x=YOL5, y=G - 8, sx=agiz_olcegi(sh, RV5['D'], lambda y: 2 * float(np.interp(y - 880, [-2, 40, 70, 110, 150], [24, 28.5, 36.5, 52, 60])), YOL5, G - 8, 84, 86.0)))
     ana.ekle(Dugum(sp_tarh_zemini(f'5_{kenar}', -800, 2700, kenar)))      # mana bandının altında alçak kenar taşı ve uçuk adaçayı bahçe zemini
-    ot_serpme(sh, 1000, -300, 1700, G + 40, kenar - 16, seed=7)
+    ot_serpme(sh, 1000, -300, 1700, G + 60, kenar - 16, seed=7)
     gk = sh.katman(990)                  # güller (çitin önünde, bandın üstünde)
     for j, (t, x, s, *sap) in enumerate(guller):                       # sapların boyu değişir: güller tek hizada dizilmez
         gul_acilisi(gk, t if t > t0 else -1.0, x, G - 6, s=s, seed=j + 3, sap=sap[0] if sap else (1.08, 0.86, 1.22, 0.96, 1.16, 0.90)[j % 6])
+    r = np.random.default_rng(31)          # çitin ve güllerin dibinde ot kümeleri: ikisi de çimenden çıkar, düz bir çizgiye oturmaz
+    for x in sorted([x_ + q for _, x_, *_ in guller for q in (-7, 9)] + [x_ for x_ in np.arange(-500, 1600, 46) + r.uniform(-15, 15, 46) if all(abs(x_ - g[1]) > 24 for g in guller)]):
+        if not (agiz - 72 < x < agiz + 72): gk.ekle(Dugum(sp_ot(int(r.integers(9, 13)), int(r.integers(0, 6))), x=x, y=G + r.uniform(-3, 2), rot=salin(r.uniform(2.2, 3.0), r.uniform(1.6, 2.4), r.random())))
     sh.katman(1000).ekle(adam().diz_cokmus(mx, y=G + 6, sc=1.3, cek=cekis(TESBIH5, 0.30), anlar=TESBIH5, kirp_anlar=KIRP5))
 
 def sahne5():
@@ -443,7 +452,7 @@ def sahne5():
     rv = onbellek('ravza_uzak068c', lambda: parca(lambda k: ravza(k, 0, 0, 0.68, True, seed=12), -226, -500, 204, 4, 2.0, (0, 0), 12))
     dunya5(sh, T0, GUL5, 'd5', (RV5['x'], rv), [(-241, 330, 1), (246, 350, 2)],
            [(-520, -312), (-330, -102), (-120, 102), (84, 276), (258, 432), (414, KAPI5[0]), (KAPI5[1], 1228), (1210, 1418), (1400, 1620)], mx=MX5 - 30)      # kapı 829'da (yolun ucu); çit adamın ve güllerin arkasında iki sahnede de kesintisiz: öbekler omuz omuza. Adam, eli ile sol selvi arasında gök kalacak kadar geride
-    cayir(sh, 28.3, [(1426, 925, 17, 130), (1470, 890, 21, 152), (1530, 845, 26, 182), (1602, 790, 33, 224), (1716, 725, 42, 280), (1862, 650, 54, 356), (2046, 570, 68, 450)], 27, turler=('lale', 'karanfil', 'sumbul'), tas=1284, kok=1.15)
+    cayir(sh, 28.3, [(1426, 925, 17, 130), (1470, 890, 21, 152), (1530, 845, 26, 182), (1602, 790, 33, 224), (1716, 725, 42, 280), (1862, 650, 54, 356), (2046, 570, 68, 450)], 21, turler=('lale', 'karanfil', 'sumbul'), tas=1284, kok=1.15)
     olay(22.9, 'kesme', 'diz çökmüş adam, tesbih; uzakta Ravza')
     olay(26.0, 'ikincil', 'tesbih tanesi çekilir (döngü)', ana=False)
     olay(26.6, 'gul', 'ilk gül')
@@ -459,7 +468,7 @@ def sahne6():
     sh = Sahne(T0, T1, kam6, 'diz_yakin')
     dunya5(sh, T0, GUL6 + [GUL6_YENI], 'd6', (612.0, sp_ravza_yakin()), [(196, 300, 2)],
            [(-520, -312), (-330, -102), (-120, 102), (84, 276), (258, 432), (414, 906), (888, 1110), (1092, 1310)], kenar=1190)      # yol 5. sahnedeki açıklığa iner: ağzı kadrajın hemen sağında kalır
-    cayir(sh, 42.0, [(1470, 930, 25, 190), (1566, 855, 33, 240), (1700, 765, 44, 312), (1900, 680, 58, 404)], 23, turler=('lale', 'sumbul', 'karanfil'), tas=1190, kok=1.15)
+    cayir(sh, 42.0, [(1470, 930, 25, 190), (1566, 855, 33, 240), (1700, 765, 44, 312), (1900, 680, 58, 404)], 6, turler=('lale', 'sumbul', 'karanfil'), tas=1190, kok=1.15)
     olay(39.6, 'kesme', 'adama yakın plan; önünde Ravza')
     olay(41.3, 'ikincil', 'tesbih tanesi çekilir (döngü)', ana=False)
     olay(41.9, 'gul', 'önünde iri bir gül açar')
@@ -471,11 +480,12 @@ def sahne7():
     def kam(t):
         # kesmeden sona tek bir geri çekiliş: önce ağır (saniyede ~%2), 46,4'ten sonra hızlanır; kenardaki kimse kadrajdan çıkıp yeniden girmez
         u = yolculuk_u(t, 46.4, 54.9, 1.6, 3.6)
-        z = lerp(1.0, 0.70, u) * (1 + 0.050 - 0.050 * yumusak_dur(t - T0, 1.2, 2.6) / 2.5)
+        z = lerp(0.88, 0.70, u) * (1 + 0.050 - 0.050 * yumusak_dur(t - T0, 1.2, 2.6) / 2.5)
         return 629 + 8 * (t - 53.9), 900, z
     sh = Sahne(T0, T1, kam, 'ummet')
     gok_katmani(sh, T0, 'd7')
     r = np.random.default_rng(15)
+    sh.katman(1900).ekle(Dugum(uzak_bant('7', -1900, 3100, 936, 1100, seed=9)))      # ufukta soluk bir tepe çizgisi (4–6. sahnelerdeki gibi)
     pl = sh.katman(1300)
     for i, x in enumerate([-900, -620, -360, 1590, 1800, 2040]):      # sağdaki ilk hurma sahne bitene kadar kadraj dışında (kenarda yalnız yaprak ucu kalıyordu)
         pl.ekle(Dugum(sp_hurma(int(r.uniform(330, 390)), i % 3), x=x, y=962, rot=salin(2.2, 3.7, r.random())))
@@ -500,8 +510,9 @@ def sahne7():
     # Arkadaki sıralar Ravza'nın iki yanından başlar, mana bandının iki yanından iner (bandın ortası boş kalır), önde bütün genişliğe yayılır.
     # Ölçüler sahnenin son kadrajında verilir: (ekranda dip y, D, ekrandaki boy, adım, kayma, sol iç sınır, sağ iç sınır)
     TR = 53.9; BOY = 306.0; n = 0; sh.saf = []             # saf: denetim için (D, x, y, ölçek, yön)
-    KANAT7 = [(1016, 1000, 46, 47, 0.0, 226, 800), (1036, 985, 52, 50, 0.5, 206, 744), (1068, 965, 62, 62, 0.0, 186, 812), (1114, 945, 76, 76, 0.5, 156, 918),
+    KANAT7 = [(1016, 1000, 46, 47, 0.0, 226, 800), (1036, 985, 52, 50, 0.5, 227, 744), (1068, 965, 62, 62, 0.0, 186, 812), (1114, 945, 76, 76, 0.5, 156, 918),
               (1178, 925, 92, 92, 0.0, 126, 950), (1264, 905, 112, 112, 0.5, 100, 976), (1370, 880, 134, 134, 0.0, 78, 1000)]
+    rs = np.random.default_rng(61)                            # zikrederken hafif salınış: dizler yerinde, herkes kendi ritminde
     giyen = []                                               # yerleşenler: (x, y, kıyafet). Aynı kaftan üç buçuk adam boyu içinde yinelenmez, yakın tonlar yan yana gelmez
     def kiyafet(ex, ey, boy):
         c = r.uniform(0, 0.3, len(KIYAFET))
@@ -514,9 +525,10 @@ def sahne7():
         s_ = sh.matris(D, TR)[0]; ex += r.normal(0, boy * 0.03) * (0.3 if boy >= 150 else 1.0); x, y = authored(sh, D, ex, ey + r.normal(0, 1.6), TR); sc = boy / BOY / s_ * r.uniform(0.97, 1.03)
         n += 1; f = adam()
         if not ana_adam: v = kiyafet(ex, ey, boy); giyen.append((ex, ey, v)); f = diger(v, not sol)
-        if uzak: kat.ekle(f.diz_cokmus(x, y=y, sc=sc, flip=not sol, nefes_faz=r.random(), uzak=True)); return
+        sal = salin(0.7 if uzak else 0.85, rs.uniform(3.4, 4.8), rs.random())
+        if uzak: g = f.diz_cokmus(x, y=y, sc=sc, flip=not sol, nefes_faz=r.random(), uzak=True); g.rot = sal; kat.ekle(g); return
         an = [float(T0 + r.uniform(-1.0, 0.1) + 1.12 * q + r.uniform(-0.1, 0.1)) for q in range(9)]                         # herkes kendi ritminde çeker
-        kat.ekle(f.diz_cokmus(x, y=y, sc=sc, flip=not sol, cek=cekis(an, 0.30), anlar=an, nefes_faz=r.random(), izgara=(8, 24, 10, 10))); sh.saf.append((D, x, y, sc, 1 if not sol else -1))
+        g = f.diz_cokmus(x, y=y, sc=sc, flip=not sol, cek=cekis(an, 0.30), anlar=an, nefes_faz=r.random(), izgara=(8, 24, 10, 10)); g.rot = sal; kat.ekle(g); sh.saf.append((D, x, y, sc, 1 if not sol else -1))
     def selvi_dibi(D, ex, ey, boy):                           # selvinin dibinde kimse oturmaz (gövde bir sarığın tepesinden yükseliyormuş gibi okunur)
         x = authored(sh, D, ex, ey, TR)[0]
         return ey < 1090 and any(abs(sh.ekran(D, x, 0, t)[0] - sh.ekran(1080, q, 0, t)[0]) < 0.46 * boy / BOY * 164 * sh.matris(D, t)[0] / sh.matris(D, TR)[0] + 9 for q in SELVI7 for t in (T0, 48.0, 51.0, TR))
@@ -567,7 +579,7 @@ F8 = dict(
     ravza=[(-900, 880), (-420, 838), (0, 806), (330, 776), (560, 768), (800, 778), (1130, 812), (1520, 846), (2000, 890)],
     on=[(-900, 900), (-420, 884), (-60, 890), (240, 948), (560, 992), (880, 962), (1180, 902), (1500, 880), (2000, 900)],
     kiyi=[(-1100, 1100), (-500, 1080), (-120, 1108), (260, 1082), (560, 1096), (900, 1076), (1260, 1106), (1700, 1080), (2200, 1100)],
-    yakin=[(-1100, 1540), (-420, 1575), (60, 1622), (520, 1672), (980, 1636), (1420, 1583), (2150, 1535)])
+    yakin=[(-1100, 1425), (-420, 1460), (60, 1507), (520, 1557), (980, 1521), (1420, 1468), (2150, 1420)])
 YOL8 = [(X8, 776), (X8 + 10, 806), (X8 + 66, 846), (X8 + 88, 888), (X8 + 26, 938), (X8 - 34, 990), (X8 - 20, 1060)]
 ADIM8 = [55.8, 56.3, 56.8, 57.3, 57.8, 58.3]; ADIM8B = [61.5, 61.9, 62.3, 62.7, 63.1]; ADIM8C = [63.9, 64.3, 64.7]
 def sahne8():
@@ -578,7 +590,7 @@ def sahne8():
     sh = Sahne(T0, T1, kam, 'diyarlar'); gok_katmani(sh, T0, 'd8'); X0, X1 = -900, 2000; F = {q: egri(p) for q, p in F8.items()}
     sh.katman(4600).ekle(Dugum(onbellek('s8_dag2', lambda: parca(lambda k: arazi(k, F['dag'], X0, X1, 830, '#A9BBD6', '#98ACCB', '#BCCBE1', kenar=0.8), X0, 440, X1, 830, 1.4, (0, 0), 3))))
     # --- tepeler ve köyler
-    KOY = {'uzak': (0.30, 11, [(-640, -560), (-250, -120), (30, 100), (330, 420), (850, 920), (1170, 1310), (1560, 1650)]),
+    KOY = {'uzak': (0.30, 11, [(-640, -560), (-250, -120), (30, 100), (296, 386), (850, 920), (1170, 1310), (1560, 1650)]),
            'ravza': (0.48, 31, [(-560, -430), (-330, -180), (-70, 60), (150, 290), (850, 990), (1080, 1240), (1330, 1480)]),
            'on': (0.72, 51, [(-620, -440), (-260, -20), (120, 260), (850, 1010), (1130, 1360), (1480, 1660)]),
            'yakin': (1.0, 71, [(-760, -480), (-270, 70), (840, 1030), (1150, 1500), (1660, 1880)])}
@@ -599,8 +611,8 @@ def sahne8():
     def c_yakin(k): arazi(k, F['yakin'], -1100, 2150, 2820, '#4F8A56', 'cimen_koyu', '#6A9F63', 13); koyler(k, 'yakin')
     kat = {}
     for ad, D, f, y0, alt, a, b, res in (('uzak', 3200, c_uzak, 560, 910, X0, X1, 1.8), ('ravza', 2000, c_ravza, 470, 1170, X0, X1, 2.0), ('on', 1400, c_on, 740, 1340, X0, X1, 2.0),
-                                         ('gol', 1000, c_gol, 1060, 1840, -1100, 2200, 1.2), ('yakin', 800, c_yakin, 1370, 2820, -1100, 2150, 1.4)):
-        sh.katman(D).ekle(Dugum(onbellek({'gol': 's8c_gol2'}.get(ad, 's8c_' + ad), lambda f=f: parca(f, a, y0, b, alt, res, (0, 0), 4, perdah=0.008)))); kat[ad] = sh.katman(D)
+                                         ('gol', 1000, c_gol, 1060, 1840, -1100, 2200, 1.2), ('yakin', 800, c_yakin, 1250, 2820, -1100, 2150, 1.4)):
+        sh.katman(D).ekle(Dugum(onbellek({'gol': 's8c_gol2', 'yakin': 's8c_yakin2', 'uzak': 's8c_uzak2'}.get(ad, 's8c_' + ad), lambda f=f: parca(f, a, y0, b, alt, res, (0, 0), 4, perdah=0.008)))); kat[ad] = sh.katman(D)
     # --- suyun parıltıları (yavaş, düşük kontrastlı)
     r = np.random.default_rng(17); dalgalar = [(r.uniform(-900, 2000), r.uniform(1126, 1666), r.uniform(46, 130), r.uniform(5, 11), r.random()) for _ in range(104)]
     def dalga_ciz(cv, t, a):
@@ -640,16 +652,18 @@ def sahne8():
     kat['ravza'].ekle(GulTarlasi(tarlalar('ravza', [(36, 25, 110, 190, 22), (77, 32, 130, 230, 26), (127, 39, 150, 260, 30), (186, 44, 170, 280, 34)], 8.4, 68, ravza_uygun), '#6FAA7C', 0.10, goz=24))
     kat['on'].ekle(GulTarlasi(tarlalar('on', [(50, 40, 160, 270, 30), (112, 44, 190, 310, 36)], 13.0, 72, son=1, yer=on_yer), '#579463', 0.0, goz=32))
     # --- yakın kıyı: baştan beri açık lale, karanfil ve sümbül öbekleri; ikinci dalgada aralarında gül öbekleri yükselir
-    SAT = [(112, 21, 172), (196, 26, 200), (298, 32, 236), (424, 38, 278), (580, 45, 326)]
+    SAT = [(112, 21, 172), (196, 26, 200), (298, 32, 236), (424, 38, 278), (572, 45, 326)]
     yer = [(j, x, float(F['yakin'](x)) + dy) for j, x, dy in serpistir([(dy, a) for dy, _, a in SAT], -980, 2060, q)]; yer.sort(key=lambda g: g[2])
     gulmu = [t_ == 'g' for t_ in tur_sec([(x, y) for _, x, y in yer], ('g', 'c'), q, 1.6)]
-    tr = iter(tur_sec([(x, y) for (_, x, y), g in zip(yer, gulmu) if not g], ('lale', 'sumbul', 'karanfil'), q)); sh.guller = []
+    tr = iter(tur_sec([(x, y) for (_, x, y), g in zip(yer, gulmu) if not g], ('lale', 'sumbul', 'karanfil'), q)); sh.guller = []; basizi(sh).kok = 1.15
     for (j, x, y), g in zip(yer, gulmu):
-        s = SAT[j][1]; d, sd, cv = int(q.integers(0, 4)), int(q.integers(0, 3)), bool(q.random() < 0.5); tur = 'gul' if g else next(tr); x, d, cv, _ = basizi(sh).obek_yeri(800, [tur], x, y, s, d, sd, 1.0, cv)
+        s = SAT[j][1]; d, sd, cv = int(q.integers(0, 4)), int(q.integers(0, 3)), bool(q.random() < 0.5); tur = 'gul' if g else next(tr); en = basizi(sh).obek_yeri(800, [tur] + [v for v in ('lale', 'sumbul', 'karanfil') if not g and v != tur], x, y, s, d, sd, 1.0, cv, birak=1.2)
+        if en is None: continue
+        x, d, cv, tur = en
         if not g: kat['yakin'].ekle(egilen(sp_obek(tur, s, d, sd), x, y, ruzgar(x, q, 2.4), flip=cv)); continue
         n = min(4, int(abs(x - X8) / 235)); gul_obegi(kat['yakin'], ADIM8B[n] + q.uniform(0, 0.10), x, y, s, d, sd, q, flip=cv); sh.guller.append((800, x, y, s, ADIM8B[n]))
     for ad, D in (('uzak', 3200), ('ravza', 2000), ('on', 1400)): sh.guller += [(D, x, y, s, t) for x, y, s, t in N[ad]]
-    cayir(sh, 65.0, [(1846, 660, 46, 330), (1990, 555, 62, 440)], 3, turler=('lale', 'gul', 'sumbul', 'karanfil'), acilan=lambda ex: ADIM8C[min(2, int(abs(ex - 540) / 230))], kok=1.15)      # geri çekilişle kadraja giren en yakın sıralar; gülleri son dalgada açılır
+    cayir(sh, 65.0, [(1850, 660, 46, 330), (1996, 555, 62, 440)], 41, turler=('lale', 'gul', 'sumbul', 'karanfil'), agirlik=(1, 2, 1, 1), acilan=lambda ex: ADIM8C[min(2, int(abs(ex - 540) / 230))], kok=1.15)      # geri çekilişle kadraja giren en yakın sıralar; gülleri son dalgada açılır
     olay(54.27, 'kesme', 'diyar diyar tepeler, köyler ve göl')
     olay(55.8, 'gul', 'gül tarlaları Ravza\'dan dışa doğru açılır, 6 adım')
     olay(57.2, 'yolculuk', 'geri çekiliş: diyarlar genişler', ana=False)
@@ -674,7 +688,7 @@ def sahne9():
     sh = Sahne(T0, T1, kam, 'hazine_vinc')
     kapi_dunyasi(sh, T0, ic_ravza=True, bulut='k9', ic_ravza_yer=(720, 928), kenar=1346); kilitli_kapi(sh)
     guvercin_suru(sh.katman(1600), GUV9['t0'], GUV9['t1'], GUV9['yol'], n=3, sc=GUV9['sc'], seed=GUV9['seed'], flip=GUV9.get('flip', False), ara=GUV9.get('ara', 0.18))
-    kapi_cicekleri(sh, seed=5, satirlar=CAYIR_DERIN, tref=68.0, tas=1346)
+    kapi_cicekleri(sh, seed=30, satirlar=CAYIR_DERIN, tref=68.0, tas=1346)
     olay(65.9, 'kesme', 'hazine kapısı')
     olay(70.7, 'yolculuk', 'kamera duvarın üstüne yükselir, içeride Yeşil Kubbe')
     olay(GUV9['t0'], 'guvercin', 'güvercinler')

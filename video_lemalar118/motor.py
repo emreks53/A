@@ -1,11 +1,14 @@
 # motor.py — 2.5B çok katmanlı kamera, sahne ağacı, kolaylaştırma eğrileri
-import math, numpy as np, skia
+import math, numpy as np, skia, cv2
 from stil import Katman, resim
 
 W, H, FPS = 1080, 1920, 30
 F = 1000.0  # odak; ana düzlem derinliği
 
 SAMP = skia.SamplingOptions(skia.FilterMode.kLinear, skia.MipmapMode.kLinear)
+SAMP1 = skia.SamplingOptions(skia.FilterMode.kLinear)
+ORNEK = 2       # tam boyda sahne bu kadar kat büyük çizilir, alan ortalamasıyla küçültülür (ciz_ince)
+TUVAL = [1.0]   # çizilen tuvalin kök ölçeği (kameranınki hariç): atlasını kendi seçen öğeler okur
 
 # ses_veri.py için: sahne kurulurken açılan her gül ve uçan her kuş buraya yazılır (ses, çizilen harekete bu kayıttan bağlanır)
 SES_KAYIT = []
@@ -27,6 +30,25 @@ class Sprite:
     def w(self): return self.arr.shape[1] / self.res
     @property
     def h(self): return self.arr.shape[0] / self.res
+
+def doku(sp, kucultme, doseme=skia.TileMode.kDecal):
+    """örgülerin dokusu: Skia'nın CPU çiziminde drawVertices küçültme seviyesi seçmez, hep en büyük resimden okur (küçük çizilen eteğin kıvrımları
+    kesik kesik çıkar, kareden kareye kıpırdaşır). Burada resmin yarı yarıya küçülen kopyaları tutulur; kucultme (res / ekran ölçeği) hangi ikisinin
+    arasına düşüyorsa ikisi karıştırılır. drawImage'ın yaptığının aynısıdır."""
+    P = sp.__dict__.setdefault('_doku', {}).get(doseme)
+    if P is None:
+        a = sp.arr.astype(np.float32); a[..., :3] *= a[..., 3:4] / 255; h0, w0 = a.shape[:2]; P = sp._doku[doseme] = [sp.img.makeShader(doseme, doseme, SAMP1)]
+        while len(P) < 5 and min(a.shape[:2]) > 6:
+            a = cv2.resize(a, ((a.shape[1] + 1) // 2, (a.shape[0] + 1) // 2), interpolation=cv2.INTER_AREA); q = np.clip(np.rint(a), 0, 255).astype(np.uint8); q[..., :3] = np.minimum(q[..., :3], q[..., 3:4])
+            im = skia.Image.fromarray(np.ascontiguousarray(q), colorType=skia.kRGBA_8888_ColorType, alphaType=skia.kPremul_AlphaType)
+            m = skia.Matrix(); m.setScale(w0 / a.shape[1], h0 / a.shape[0]); P.append(im.makeShader(doseme, doseme, SAMP1, m))
+    L = min(max(0.0, math.log2(max(kucultme, 1e-6))), len(P) - 1.0)
+    if TUVAL[0] < 0.9: return P[int(L + 0.5)]      # küçük önizleme: karışım yerine en yakın seviye (hız)
+    k = int(L); u = L - k
+    return P[k] if u < 0.01 else P[k + 1] if u > 0.99 else skia.Shaders.Lerp(u, P[k], P[k + 1])
+def olcek(cv):
+    """tuvalin o andaki ölçeği"""
+    m = cv.getTotalMatrix(); return math.sqrt(abs(m.getScaleX() * m.getScaleY() - m.getSkewX() * m.getSkewY()))
 
 def parca(fn, x0, y0, x1, y1, res=2.0, pivot=(0, 0), seed=1, kagit=0.035, perdah=0.025):
     """authored kutuda (x0,y0)-(x1,y1) fn(k) ile çizer, Sprite döner"""
@@ -148,12 +170,11 @@ class Orgu(Dugum):
         self.X, self.Y = np.meshgrid(np.linspace(sp.ox, sp.ox + sp.w, nx + 1), np.linspace(sp.oy, sp.oy + sp.h, ny + 1))
         self.tex = [skia.Point(float((x - sp.ox) * sp.res), float((y - sp.oy) * sp.res)) for x, y in zip(self.X.ravel(), self.Y.ravel())]
         self.idx = [k for j in range(ny) for i in range(nx) for k in (lambda p, q: (p, p + 1, q, p + 1, q + 1, q))(j * (nx + 1) + i, (j + 1) * (nx + 1) + i)]
-        self.golgeleyici = None; self.ciz_fn = self._ciz
+        self.ciz_fn = self._ciz
     def _ciz(self, cv, t, a):
-        if self.golgeleyici is None: self.golgeleyici = self.osp.img.makeShader(skia.TileMode.kDecal, skia.TileMode.kDecal, SAMP)
         X2, Y2 = self.bukme(self.X, self.Y, t); px, py = self.osp.pivot
         pos = [skia.Point(float(u - px), float(v - py)) for u, v in zip(np.ravel(X2), np.ravel(Y2))]
-        p = skia.Paint(AntiAlias=True, Shader=self.golgeleyici)
+        p = skia.Paint(AntiAlias=True, Shader=doku(self.osp, self.osp.res / max(1e-6, olcek(cv))))
         if a < 0.999: p.setAlphaf(a)
         cv.drawVertices(skia.Vertices(skia.Vertices.kTriangles_VertexMode, pos, self.tex, None, self.idx), p)
 
@@ -162,6 +183,7 @@ def rampa(a, b, y):
     u = np.clip((y - a) / (b - a), 0, 1); return u * u * (3 - 2 * u)
 
 # ---------------------------------------------------------------- sahne ve kamera
+_yuzey = {}
 class Sahne:
     """katmanlar: [(D, Dugum)] arkadan öne. D=None: sabit (kameradan bağımsız).
     kamera(t) -> (cx, cy, z): ana düzlemde (D=1000) ekran merkezine gelen nokta ve ana düzlem yakınlaşması."""
@@ -184,7 +206,15 @@ class Sahne:
         s, ox, oy = self.matris(D, t)
         return W / 2 + s * (x - W / 2) + ox, H / 2 + s * (y - H / 2) + oy
 
+    def ciz_ince(self, cv, t):
+        """sahneyi iki kat büyük çizip küçültür: kamera ilerlerken ince çizgiler kırpışmaz, doku net kalır. Yazılar bunun üstüne doğrudan tam boyda çizilir."""
+        if ORNEK == 1 or olcek(cv) < 0.999: return self.ciz(cv, t)
+        if not _yuzey: b = np.zeros((H * ORNEK, W * ORNEK, 4), np.uint8); _yuzey.update(b=b, s=skia.Surface(b, colorType=skia.kRGBA_8888_ColorType))
+        c = _yuzey['s'].getCanvas(); c.clear(skia.Color(0, 0, 0)); c.save(); c.scale(ORNEK, ORNEK); self.ciz(c, t); c.restore()
+        cv.drawImage(skia.Image.fromarray(cv2.resize(_yuzey['b'], (W, H), interpolation=cv2.INTER_AREA), colorType=skia.kRGBA_8888_ColorType), 0, 0)
+
     def ciz(self, cv, t):
+        TUVAL[0] = olcek(cv)
         for D, d in self.katmanlar:
             s, ox, oy = self.matris(D, t)
             cv.save()

@@ -175,7 +175,7 @@ def kol_bukuk(k, renk, ten='ten'):
     _kontur(k, p, ton(C(renk), -0.3), w=CIZ, a=230)
 
 # ---------------------------------------------------------------- ayakkabı (pivot taban ortası)
-DUR_ON, DUR_ARKA = 29.0, -13.0      # duruşta iki ayak: öndekinin kalkık burnu eteğin önünde görünür, arkadaki yarım ayak geride (tek çubuk gibi okunmaz)
+DUR_ON, DUR_ARKA, DUR_Y = 29.0, 4.0, -4.0      # duruşta iki ayak: öndekinin kalkık burnu eteğin önünde; uzaktaki yarım ayak geride ve bir tık yukarıda, çoğu öndekinin ardında (tek çubuk gibi okunmaz)
 def ayakkabi(k, renk='ayakkabi'):
     p = yumusak_yol([(-17, -1), (-18, -10), (-12, -14.5), (8, -14), (22, -9), (30, -9.5), (33, -11.5), (29, -3), (20, 0)], True, 0.35)
     k.boya(p, renk, mod='yatay', vurus_w=1.8, sapma=0.07, yogunluk=1.5, uzunluk=(3, 5), isik=(-18, 30))
@@ -360,7 +360,7 @@ class Figur:
             self.kol_arka = parca(lambda k: kol_sarkik(k, arka_renk, 'ten_golge'), -20, -340, 40, -140, res, (6, -318), seed + 2)
             self.kol_bukuk = parca(lambda k: kol_bukuk(k, kol_renk, ten), -20, -340, 88, -215, res, (6, -318), seed + 3)
             self.ayak = parca(lambda k: ayakkabi(k), -22, -18, 36, 2, res, (0, 0), seed + 4)
-            self.ayak_arka = parca(lambda k: ayakkabi(k, ton(C('ayakkabi'), -0.2)), -22, -18, 36, 2, res, (0, 0), seed + 5)
+            self.ayak_arka = parca(lambda k: ayakkabi(k, ton(C('ayakkabi'), -0.28)), -22, -18, 36, 2, res, (0, 0), seed + 5)
         if diz:
             self.diz = parca(lambda k: govde_diz(k, renk, kusak, br), -72, -306, 114, 2, res, (0, 0), seed + 6)
             self.kol_diz = parca(lambda k: kol_diz(k, kol_renk, ten), -16, -218, 76, -104, res, (8, -196), seed + 7)
@@ -385,7 +385,7 @@ class Figur:
                 u = (q - 0.6) / 0.4; x = -0.3 * adim + smooth(u) * 0.6 * adim; yk = -13 * math.sin(math.pi * u) ** 0.9 * (1 - 0.25 * u)
                 r, pv = lerp(32, -14, smooth(min(1, u * 1.15))), (lerp(20, -14, smooth(u)), -1)
             b = oran(t); r *= b; c, s_ = math.cos(math.radians(r)), math.sin(math.radians(r))
-            return lerp(DUR_ON if kayma == 0 else DUR_ARKA, x, b) + pv[0] - (c * pv[0] - s_ * pv[1]), yk * b + pv[1] - (s_ * pv[0] + c * pv[1]), r
+            return lerp(DUR_ON if kayma == 0 else DUR_ARKA, x, b) + pv[0] - (c * pv[0] - s_ * pv[1]), lerp(0.0 if kayma == 0 else DUR_Y, yk, b) + pv[1] - (s_ * pv[0] + c * pv[1]), r
         def boy(t):                                                  # basışta en alçak, bacak geçerken en yüksek; durunca nefes
             b = oran(t)
             return -7.0 * b * (0.5 - 0.5 * math.cos(4 * math.pi * (faz(t) - 0.045))) - 2.6 * nefes_egri(t, 0.1) * (1 - b)
@@ -456,7 +456,7 @@ class Figur:
 
     def ayakta_tesbihli(self, x, y=0.0, sc=1.0, flip=False, cek=None, t0=-1e9, t1=1e9, nefes_faz=0.0, anlar=(), kirp_anlar=()):
         g = Dugum(x=x, y=y, sc=sc, flip=flip, t0=t0, t1=t1); g.ekle(Dugum(ciz=yer_golgesi(8, 50)))
-        g.ekle(Dugum(self.kol_arka, x=-8, y=-318, rot=4), Dugum(self.ayak_arka, x=DUR_ARKA, y=0), Dugum(self.ayak, x=DUR_ON, y=0))
+        g.ekle(Dugum(self.kol_arka, x=-8, y=-318, rot=4), Dugum(self.ayak_arka, x=DUR_ARKA, y=DUR_Y), Dugum(self.ayak, x=DUR_ON, y=0))
         bolge = lambda X, Y: rampa(24, 42, X) * rampa(-214, -232, Y) * np.where(Y > -290, 1.0, rampa(-308, -290, Y))
         return self._tesbihli(g, self.govde, self.kol_bukuk, -330.0, -287.0, (20.0, -226.0), TESBIH_BUKUK, 50, cek, nefes_faz, anlar, kirp_anlar,
                               (6, -318), 6.0, 0.0, (12, 44, 16, 18), bolge, False)

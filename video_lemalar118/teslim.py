@@ -22,6 +22,7 @@ w, h = Image.open(K.FOTO_YOL).size
 assert w * 16 == h * 9 and w >= 1215, f'fotoğraf {w}×{h}: 9:16 ve en az 1215×2160 olmalı (kapanis_hazirla.py)'
 assert abs(K.SON - SON) < 1e-9, K.SON
 v, _ = olc('anlatim_1080.mp4'); assert int(v['video']['nb_read_frames']) == N1, v['video']['nb_read_frames']
+sn = float(olc('ses_miks.wav')[1]['duration']); assert abs(sn - SON) < 0.05, f'ses_miks.wav {sn:.2f} sn: kapanış görseli gelince zaman_yaz.py, ses_veri.py ve ses.py yeniden çalıştırılmalı ({SON} sn)'
 
 os.makedirs(A.klasor, exist_ok=True)
 kap, sessiz = os.path.join(A.klasor, 'kapanis_1080.mp4'), os.path.join(A.klasor, 'video_sessiz.mp4')
@@ -44,6 +45,7 @@ kos('kare sayısı', int(g['nb_read_frames']) == N1 + N2, g['nb_read_frames'])
 kos('görüntü', g['codec_name'] == 'h264' and g['pix_fmt'] == 'yuv420p', f"{g['codec_name']} {g['pix_fmt']} {g.get('color_space')}")
 kos('ses', a['codec_name'] == 'aac' and a['sample_rate'] == '48000' and a['channels'] == 2, f"{a['codec_name']} {a['sample_rate']} {a['channels']} kanal")
 kos('süre', abs(float(f['duration']) - SON) < 0.06, f['duration'])
+kos('ses süresi', abs(float(a['duration']) - SON) < 0.06, a['duration'])
 kos('başlangıç', abs(float(g['start_time'])) < 0.001 and abs(float(a['start_time'])) < 0.03, f"{g['start_time']} / {a['start_time']}")
 bas = open(A.cikti, 'rb').read(200000); kos('faststart', b'moov' in bas, 'moov başta' if b'moov' in bas else 'moov sonda')
 boz = sp.run(['ffmpeg', '-v', 'error', '-i', A.cikti, '-f', 'null', '-'], capture_output=True, text=True).stderr.strip()
