@@ -10,7 +10,7 @@ def plan():
     U = uzak('yagmur', ANI); K = karsi('yagmur', ANI); N = irmak('yagmur', U + K); B = beri('yagmur', ANI, kaya_=False)
     for k in K + N:         # karşı kıyıyı kaydır: ağaç gövdesi takkeye değmesin
         if not isinstance(k, tuple): k.ox += KY_; k.warp = (lambda w0: (lambda t: (lambda f: (lambda X, Y: f(X - KY_, Y)))(w0(t))))(k.warp) if k.warp else None
-    KY = kat('p04_kaya', lambda tv: kaya(tv, 326, 1222, 420, 124, P, 21), (60, 1060, 600, 1290), 1.9, 21, par=1.0)
+    KY = kat('p04_kaya', lambda tv: kaya(tv, 326, 1222, 420, 124, P, 21), (60, 1060, 600, 1290), 1.9, 21, par=1.0); KY.oy -= 4.5      # kayanın üstü cübbenin altına girer (arada zemin görünmez)
     ON = kat('p04_ot', lambda tv: on_ot(tv, 1895, P, 15, (150, 300), yog=.8, v=(.08, .48)), (-420, 1540, 1600, 1950), 1.5, 15, par=1.25, warp=govde_warp((0, 1895), 300, 13, .7, 1.2, ANI))
     def ayak_ot(tv):     # ayağın bastığı yer: temas gölgesi + önünden çıkan kuru otlar ve yapraklar
         r = np.random.default_rng(4); tv.dab('leke', [668, 610, 716], [1222, 1226, 1224], [250, 170, 120], [26, 22, 15], 0, renk=ramp(np.array([.02]), P['guz']), al=.62)

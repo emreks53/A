@@ -78,3 +78,19 @@ def cerceve(ik, ani=(), yaprak=.8, ot=True, dx=0):
         for ad, y0, par, B, yg, v, sd, g, f, h in (('on_ot1', 1965, 1.2, (110, 230), .8, (.12, .55), 5, 11, .4, 1.3), ('on_ot2', 2050, 1.32, (150, 300), .6, (.05, .38), 8, 14, 1.9, 1.15)):
             k = kat(a(ad), lambda tv, y0=y0, sd=sd, B=B, yg=yg, v=v: on_ot(tv, y0, P, sd, B, yog=yg, v=v), (-420, 1640, 1600, y0 + 45), 1.4, sd, par=par); k.oy += y - 1965; k.warp = govde_warp((0, y0 + y - 1965), B[1], g, f, h, ani); L.append(k)
     return L
+
+KUS_GELIS = [(2.35, (1230, 250), (742, 408), 1.15, -1), (2.7, (1260, 330), (812, 433), 1.15)]      # (an, başlangıç, konduğu yer, süre, bakış) — SES saniyesi; p01 ve p01b aynı listeyi kullanır (süreklilik)
+def kusluk(ik, ani, KS):
+    """Gençlik ağacının tacına konan iki kızılgerdan: ayakları önlerindeki çiçeklerin içinde kalır, taçla birlikte salınırlar."""
+    from parca import kus_gelis
+    P = IKLIM[ik]; w = agac_warp((AGAC[0], AGAC[1]), 430, 3.8, .8, .5, ani); G = KUS_GELIS
+    def cicek(tv):      # kuşların önündeki çiçek kümeleri
+        tac(tv, [(G[0][2][0] - 3, G[0][2][1] + 13, 27, 12, .3), (G[1][2][0] + 2, G[1][2][1] + 13, 27, 12, .3)], P['cicek'], 14, 'cicekkume', 1.25, 93, isik=.74, golge=.42, genel=.0, alt=.20, jit=.02)
+        r = np.random.default_rng(5)
+        for _, _, (x, y), *_ in G: n = 9; X = x + np.linspace(-20, 20, n) + r.normal(0, 1.5, n); Y = y + 4.5 + r.uniform(-1.5, 3, n); v = r.uniform(.70, .92, n); tv.dab('cicekkume', X, Y, r.uniform(10, 14, n), None, r.uniform(0, 6, n), c0=ramp(v - .14, P['cicek']), c1=ramp(v + .12, P['cicek']))
+    CK = kat(f'a_{ik}_kusluk', cicek, (690, 385, 865, 470), 2.4, 3, par=.60, warp=w)
+    def kuslar(t):
+        out = kus_gelis(KS, t, G, .60, .62); f = w(t)
+        for (o, _), (t0, _, (x, y), d, *_) in zip(out, G): e = ease((t - t0) / d); dx, dy = f(np.array([float(x)]), np.array([float(y)])); o.d['dx'] += float(np.ravel(dx)[0]) * e; o.d['dy'] += float(np.ravel(dy)[0]) * e
+        return out
+    return [('parcacik', kuslar), CK]

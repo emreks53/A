@@ -9,7 +9,7 @@ from motor import FW, FH
 OFFSET = 0.5                     # video t = ses t + 0.5
 ZAMAN = json.load(open(os.path.join(W, 'zaman_cizelgesi.json')))   # [{plan, t0, t1}] SES saniyesi; son öğe 'kapanis'
 
-GECIS = 0.8   # son plandan kapanış fotoğrafına çapraz geçiş (zaman/mekân atlaması)
+GECIS = 0.6   # son plandan (kitapsız) bahçeye çapraz geçiş; kitaplar bunun bitiminde belirir (kapanis.KITAP_BAS)
 _YUK = {}
 def yukle(i):
     """Planı istendiğinde yükler; bellekte en çok iki plan tutar."""

@@ -20,12 +20,17 @@ def plan():
         d = dict(F.anahtar(t, [(74.75, PZ['tut']), (75.75, PZ['kaldir'])]) if t < 80 else F.anahtar(t, [(82.0, PZ['kaldir']), (83.4, PZ['tut'])])); d['nefes'] = nefes(t); d['bas'] = d.get('bas', 0) + 2 * math.sin(t * .8) - 5 * ease((t - 76.0) / 1.0); return d
     r = np.random.default_rng(12); CK = []
     for j, (xa, xb) in enumerate([(300, 440), (520, 640), (700, 900)]):
-        for i in range(9): CK.append((r.uniform(xa, xb), r.uniform(966, 990), r.uniform(22, 35), CICEK_T[j] + .035 * i, ['#FFFDF6', '#F9C9DA', '#FFE9A8', '#DCCBF5'][r.integers(4)], int(r.integers(99))))
+        for i in range(9): CK.append((r.uniform(xa, xb), r.uniform(974, 996), r.uniform(22, 34), CICEK_T[j] + .035 * i, ['#FFFDF6', '#F9C9DA', '#FFE9A8', '#DCCBF5'][r.integers(4)], int(r.integers(99))))      # y: sapın çimene girdiği yer
+    CK.sort(key=lambda c: c[1])
     def cicekler(t):
         out = []
-        for x, y, b, t0, c, i in CK:
+        for x, y, b, t0, c, i in CK:          # sap dipten uzar, baş sapın ucunda açar
             u = (t - t0) / .26
-            if u > 0: s = max(.02, overshoot(u, 1.6)); q = 2.2 * math.sin(t * 2.1 + x * .05); out += [(Yer(Par('yapraktek', i, '#2E6E3A', '#7DBB55'), x - b * .3, y + b * .42, b * .9 * s, 60, 1, .4, 1, .80), t), (Yer(Par('cicek', i, hx(c) * .74, c), x + q * .3, y, b * s, q, 1, .86, 1, .80), t), (Yer(Par('leke', i, '#B5781E', '#F3C24B'), x + q * .3, y, b * .24 * s, 0, 1, .8, 1, .80), t)]
+            if u <= 0: continue
+            h = b * (.86 + .30 * ((i * 37) % 10) / 10); us = ease_out(min(1, u / .8), 2); e_ = (((i * 53) % 21) - 10) * .55 + 2.2 * math.sin(t * 2.1 + x * .05); s = max(.02, overshoot(max(0, u - .25) / .75, 1.6)) if u > .25 else 0; a_ = math.radians(e_); L_ = h * us; hx_, hy_ = x + math.sin(a_) * L_, y - math.cos(a_) * L_
+            out += [(Yer(Par('leke', i % 4, '#1F4F2A', '#3E7D38'), x, y + 1, b * .62, 0, 1, .22, .40 * us, .80), t), (Yer(Par('yassi', i % 6, '#2F6B35', '#6FAE4C'), (x + hx_) / 2, (y + hy_) / 2, L_ * 1.12, e_ - 90, 1, .115, 1, .80), t)]
+            for yn in (-1, 1): out.append((Yer(Par('yapraktek', i % 7, '#2E6E3A', '#86C35A'), x + yn * b * .17, y - b * .15 * us, b * .52 * us, -90 + yn * 48, 1, .42, 1, .80), t))
+            if s > 0: out += [(Yer(Par('cicek', i, hx(c) * .74, c), hx_, hy_, b * s, e_, 1, .86, 1, .80), t), (Yer(Par('leke', i, '#B5781E', '#F3C24B'), hx_, hy_, b * .24 * s, 0, 1, .8, 1, .80), t)]
         return out
     par_ = lambda t: 1.0
     ms = lambda t: meyve_ornek(P, 'gunes', t, ANI, ton=lambda t: (par_(t), par_(t), par_(t)))

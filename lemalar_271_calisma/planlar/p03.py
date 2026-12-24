@@ -209,8 +209,10 @@ def cali_kume(seed, g, h):
     r = np.random.default_rng(seed); n = 8; return [((i / (n - 1) - .5) * g * .78 + r.normal(0, g * .03), -h * (.30 + .36 * math.sin(math.pi * (i + .5) / n) * r.uniform(.7, 1.1)), g * r.uniform(.14, .20), h * r.uniform(.27, .36), r.uniform(-1, 1)) for i in range(n)]
 CALI = [(21, 210, 150, '#FFF7F2', '#F3C3D3'), (22, 170, 120, '#FCE9A2', '#EFC453'), (23, 240, 135, '#F9CEDC', '#E08FB0')]
 def cali_yesil(tv, sd, g, h):
-    r = np.random.default_rng(sd); tv.dab('leke', -g * .12, 0, g * 1.12, h * .30, 0, renk=ramp(np.array([.04]), PG['cayir']), al=.6); tac(tv, cali_kume(sd, g, h), PG['yaprak'], h * .17, 'yaprak', 1.0, sd)
-    n = 40; X = r.normal(0, g * .26, n); Y = np.abs(r.normal(0, 3, n)) + 1; s = np.argsort(Y); v = r.uniform(.3, .7, n); B = r.uniform(16, 34, n); tv.dab('ot', X[s], Y[s], B, B * .8, 0, c0=ramp(v - .2, PG['cayir']), c1=ramp(v + .2, PG['cayir']), piv=(.5, .97))
+    r = np.random.default_rng(sd); q = np.random.default_rng(sd + 900); tv.dab('leke', -g * .06, -h * .02, g * 1.06, h * .22, 0, renk=ramp(np.array([.04]), PG['cayir']), al=.62)
+    E = [((i / 7 - .5) * g * .84 + q.normal(0, g * .015), -h * q.uniform(.19, .24), g * q.uniform(.10, .13), h * q.uniform(.15, .19), -2) for i in range(8)]; tac(tv, E, [(k, c) for k, c in zip((0, .45, .70, .90, 1), [ramp(np.array([k]), PG['yaprak'])[0] for k in (0, .16, .32, .48, .60)])], h * .15, 'yaprak', 1.5, sd + 901)      # etek: bütün taban boyunca yere oturan koyu öbekler
+    tac(tv, cali_kume(sd, g, h), PG['yaprak'], h * .17, 'yaprak', 1.0, sd)
+    n = 74; X = np.concatenate([r.uniform(-g * .50, g * .50, 46), r.normal(0, g * .26, n - 46)]); Y = np.abs(r.normal(0, 3, n)) + 1; s = np.argsort(Y); v = r.uniform(.3, .7, n); B = r.uniform(16, 34, n); tv.dab('ot', X[s], Y[s], B, B * .8, 0, c0=ramp(v - .2, PG['cayir']), c1=ramp(v + .2, PG['cayir']), piv=(.5, .97))
 def cali_cicek(tv, sd, g, h, acik, koyu, par):
     """Çalının üstüne açan çiçekler (aynı yüzey noktaları); par: 0/1 iki dalga."""
     r = np.random.default_rng(sd + 500 + par); K = cali_kume(sd, g, h); D = tac_dab(K, h * .17, 1.0, sd); x, y, v = (np.concatenate([d[k] for d in D[-6:]]) for k in 'xyv'); q = (v > .34) & (y < -h * .10); x, y, v = x[q], y[q], v[q]; m = min(len(x), 95); i = r.permutation(len(x))[:m]; i = i[np.argsort(v[i])]; x, y, v = x[i], y[i], v[i]
@@ -407,4 +409,4 @@ def plan():
 
 OLAYLAR = [(18.0, 'kesme: güneşli, çiçekli kısa yol'), (20.7, 'çalılar üç adımda çiçeklenir (20.7/21.1/21.5)'), (22.3, 'ılık esinti: otlar dalgalanır, yapraklar kıvrılır'), (23.5, 'yolculuk: çiçekli bölümden gri yola'), (25.8, 'yağmur ve birikintilerde halkalar')]
 SES_OLAYLARI = [(20.7, 'filiz', -11.9, 0.5), (22.3, 'ruzgar_esinti', -8.1, 2.4), (22.4, 'yaprak_hisirti', -11.4, 1.8), (23.5, 'gecis', -11.6, 2.8)]
-SES_ORTAM = [(25.8, 27.3, 'yagmur_ortam', -9.5, 1.0)]
+SES_ORTAM = [(17.9, 26.6, 'ruzgar_esinti', -13.0, 0.35, {'gir': 0.25, 'cik': 1.2}), (17.9, 26.0, 'yaprak_hisirti', -15.5, 0.3, {'gir': 0.35, 'cik': 1.2}), (25.8, 27.3, 'yagmur_ortam', -9.5, 1.0)]

@@ -449,6 +449,8 @@ def _ton(sh, renkler, esikler, d=0.03):
     return renk_rampa(np.clip(sh, 0, 1), rk, st)
 
 # ============================================================================ parça
+KUCAK = np.array([(18., -24.), (24., -50.), (30., -76.), (41., -75.), (47., -66.), (55., -58.), (66., -51.), (80., -46.), (94., -43.), (92., -30.), (60., -24.)])      # yerel: karın–uyluk arası kumaş
+
 class Parca:
     def __init__(self, ad, ebeveyn, pivot, ciz, poligonlar, tip='dondur', eklem=None, doku=0.045, marj=7.0):
         self.ad, self.ebeveyn, self.pivot, self.ciz, self.poligonlar = ad, ebeveyn, np.array(pivot, float), ciz, poligonlar
@@ -546,6 +548,8 @@ class Figur:
                 P.append(Parca(f'kivrim_{ad}', 'etek_yakin', K, (lambda tv, ad=ad: self._ciz_etek_kivrim(tv, ad)), [bacak_poly],
                                tip='kivrim', doku=0.0, marj=4))
         else:
+            if v == 'yan_oturan':          # karınla uyluk arasında gerilen cübbe kumaşı: orada arkadaki zemin görünmez (bacağın ve gövdenin altında kalır)
+                P.append(Parca('kucak', 'kok', K, self._ciz_kucak, [KUCAK], tip='sabit', marj=6))
             P.append(Parca('bacaklar', 'kok', K, self._ciz_bacaklar, [bacak_poly] + self._ayak_poligonlari(), tip='sabit', marj=10))
         P.append(Parca('govde', 'beden', K, self._ciz_govde, [govde_poly, self._boyun_poly()], marj=10))
         P.append(Parca('bas', 'govde', N, self._ciz_bas, [self.bas_T(TAKKE), self.bas_T(SAKAL_I), self.bas_T(YUZ)], marj=10))
@@ -850,6 +854,13 @@ class Figur:
         self._kivrimlar(tv, m, self.g['kivrim'])
         self._etek_ucu(tv, m)
         _sirt(tv, robe * smooth(0.02, 0.2, m), 0.13)
+
+    def _ciz_kucak(self, tv):
+        """Oturan figürde karından uyluğa inen kumaş dolgusu (gölgede; ön kenarı hafifçe sarkık)."""
+        m = tv.maske_poly(self.W(KUCAK), titreme=0.25, seed=905); xl, yl = self.L(*tv.XY()); R = RENK
+        t = np.clip(0.36 + 0.26 * smooth(36, 84, xl) + 0.10 * smooth(-46, -72, yl), 0, 1)
+        self._boya(tv, m, renk_rampa(t, [R['cubbe_kk'], R['cubbe_k'], R['cubbe']], [0.0, 0.3, 0.72]), self.aci_w(math.radians(34)), 4.4, seed=44, sirt=0.0)
+        self._kivrimlar(tv, m, [[(46, -58), (58, -50), (82, -43)]], guc=.8)
 
     def _ciz_etek(self, tv, ad):
         G = self._G()

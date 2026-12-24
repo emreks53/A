@@ -63,6 +63,7 @@ def on_cicek(tv, y, P, seed=0, aralik=None, yog=1.0, olc=1.0, sac=0, v=(.05, .42
     yes = lambda a: ramp(np.array([a]), P['cayir'])
     for x, h, y, ci, tip in sorted(F, key=lambda q: q[2]):
         h = h * (.82 if tip == 2 else 1); e = r.uniform(-46, 46) * olc; bk = r.uniform(-20, 20) * olc; Q = [(x, y + 20), (x - e * .14 + bk, y - h * .36), (x + e * .30 + bk * .7, y - h * .72), (x + e, y - h)]; dal(tv, Q, 2.6 * olc ** .5, 1.6 * olc ** .5, SAP, int(x) % 997); S = egri(Q, 40)
+        rd = np.random.default_rng(seed * 7919 + int(x)); nd = 7; vd = rd.uniform(.26, .70, nd); xd = x + rd.normal(0, 9 * olc, nd); od = np.argsort(vd); tv.dab('ot', xd[od], y + 21 + rd.uniform(0, 9, nd) * olc, rd.uniform(54, 100, nd) * olc, rd.uniform(38, 66, nd) * olc, rd.normal(0, .10, nd), c0=ramp(vd[od] - .20, P['cayir']), c1=ramp(vd[od] + .19, P['cayir']), piv=(.5, .97))      # sapın dibi ot tutamının içinde
         for k in range(int(r.integers(1, 3))):      # sapa bağlı bir-iki yaprak
             i = int(r.uniform(.22, .70) * 39); sg = 1 if (k + int(x)) % 2 else -1; l = r.uniform(44, 78) * olc; tv.dab('yapraktek', S[i, 0], S[i, 1], l, r.uniform(13, 20) * olc, (-.72 if sg > 0 else -2.42) + r.normal(0, .16), c0=yes(.18), c1=yes(.62), piv=(.07, .5))
         c = hx(R[ci]); b = r.uniform(58, 100) * olc; ex, ey = S[-1]; T = S[-1] - S[-6]; te = math.atan2(T[1], T[0]) + r.normal(0, .22)

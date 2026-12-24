@@ -66,7 +66,7 @@ def plan():
         if j > 2: meyve_yaprak(tv, 0, 0, 40, P, 70 + j)
     MS = [kat(f'p08_meyve{j}', lambda tv, j=j: meyve_boya(tv, j), (-44, -54, 54, 44), 2.4, 9 + j, kagit=0) for j in range(6)]; MY = meyve_yerleri(33, 6); GR = np.argsort(MY[:, 0] * .3 + MY[:, 1]); TG = [70.56, 70.94, 71.32]
     def meyveler(t):
-        out = []; wf = w(.4, 8)(t); X = AX + MY[:, 0] * AS; Y = AY + MY[:, 1] * AS; dx, dy = wf(X, Y)
+        out = []; wf = w(.4, 8)(t); g_ = buyu(t); X = AX + MY[:, 0] * AS * OE(g_); Y = AY + MY[:, 1] * AS * OB(g_); dx, dy = wf(X, Y)          # taç büyürken meyve de onunla taşınır
         for n, i in enumerate(GR):
             t0 = TG[n % 3] + .012 * (n // 3) * 2; u = (t - t0) / .30
             if u <= 0: continue

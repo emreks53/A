@@ -429,7 +429,7 @@ def birikinti_ciz(tv, L, P, seed=3):
 
 # ================================================================ MEYVE AĞACI (yerel: kök (0,0), boy ~470, taç eni ~420)
 M_GOVDE = [(0, 8), (-5, -50), (4, -100), (0, -150), (8, -220), (4, -290)]
-M_DAL = [([(-2, -92), (-22, -140), (-70, -196), (-118, -238)], 11, 3), ([(4, -96), (26, -146), (74, -200), (124, -246)], 11, 3), ([(-2, -140), (-24, -210), (-48, -290)], 9, 3), ([(4, -140), (36, -216), (56, -300)], 9, 3)]
+M_DAL = [([(3, -56), (0, -90), (-15, -126), (-44, -168), (-82, -206), (-120, -240)], 10.5, 3), ([(0, -58), (3, -90), (20, -130), (52, -172), (89, -212), (126, -248)], 10.2, 3), ([(2, -106), (-2, -142), (-13, -182), (-27, -226), (-41, -264), (-49, -292)], 8.6, 3), ([(1, -106), (4, -142), (18, -185), (34, -230), (49, -272), (57, -302)], 8.4, 3)]
 M_KUME = [(-96, -268, 78, 60, -1), (98, -276, 80, 60, -1), (0, -330, 110, 80, -1), (-128, -222, 62, 44, 0), (134, -230, 62, 44, 0), (-62, -372, 78, 58, 0), (66, -376, 80, 58, .1), (2, -420, 74, 50, .1), (-52, -252, 76, 50, 1), (56, -262, 78, 50, 1.1), (0, -318, 80, 54, 1.2), (-104, -316, 58, 42, .8), (112, -322, 58, 42, .8)]
 MEYVE_R = [(0, '#7E1F16'), (.35, '#B9331C'), (.62, '#E0562A'), (.85, '#F58A3E'), (1, '#FFD08A')]
 def meyve_yerleri(n=30, seed=4):
@@ -463,7 +463,7 @@ def meyve_agaci(tv, X, Y, s, P, seed=60, boy=22, meyve=30, parca='hepsi', yog=1.
     if parca in ('hepsi', 'govde'):
         x_, y_ = tv.XY(); M = np.broadcast_to(1 - ss(y_ + 2 * np.sin(x_ / 6.) - (Y + 5 * s), -1.5, 1.5), (tv.H, tv.W)).astype(np.float32)
         dal(tv, f(M_GOVDE), 17 * s, 4 * s, r, seed + 9, kok=.7, us=.7, maske=M, karart=kg)
-        for i, (Q, a, b) in enumerate(M_DAL): dal(tv, f(Q), a * s, b * s * .7, r, seed + i, us=.7, bas=.4, karart=kg, erit=.18)
+        for i, (Q, a, b) in enumerate(M_DAL): dal(tv, f(Q), a * s, b * s * .7, r, seed + i, us=.7, bas=.82, karart=kg, erit=.135)
         for k, (a, b, c) in enumerate([(-1, 31, 6.5), (1, 33, 6.5)]): dal(tv, f([(a * 5, -52), (a * (5 + (b - 5) * .22), -26), (a * (5 + (b - 5) * .55), -8), (a * b, 7)]), c * s, 2.4 * s, r, seed + 20 + k, maske=M, erit=.6, karart=lambda x, y: .86 + 0 * x)
     if parca in ('hepsi', 'on'): tac(tv, [k for k in K if k[4] >= 0], P['yaprak'], boy * s, 'yaprak', yog, seed + 1)
     if parca in ('hepsi', 'on') and meyve:
@@ -489,8 +489,11 @@ def kulube(tv, X, Y, s, P, seed=70, golge=True):
         t = (r_ + .5) / 7; a = C[0] * (1 - t) + C[1] * t; b = C[3] * (1 - t) + C[2] * t; n = 15; u = (np.arange(n) + .5 + .5 * (r_ % 2)) / n; xx = a[0] + (b[0] - a[0]) * u; yy = a[1] + (b[1] - a[1]) * u; v = np.clip(.60 + .12 * u + rng.uniform(-.12, .12, n), 0, 1); tv.dab('yassi', xx, yy + 2 * s, 12 * s, 13 * s, .62, c0=ramp(v - .28, KR), c1=ramp(v + .16, KR), maske=M)
     tv.doldur(tv.poli(C2), ramp(np.array([.55]), AH)[0]); tv.doldur(tv.poli(q((62, -164), (70, -150), (146, -98), (150, -106))), ramp(np.array([.30]), AH)[0]); tv.dab('kuru', X + 104 * s, Y - 160 * s, 90 * s, 5 * s, .02, renk=ramp(np.array([.95]), KR))
     tv.doldur(tv.poli(q((48, 3), (48, -88), (98, -88), (98, 3))), ramp(np.array([.78]), AH)[0]); M = tv.poli(q((52, 3), (52, -83), (94, -83), (94, 3))); tv.doldur(M, ramp(np.array([.10]), AH)[0]); n = 40; tv.dab('yassi', X + rng.uniform(56, 90, n) * s, Y - rng.uniform(0, 82, n) * s, 44 * s, 8 * s, math.pi / 2, renk=ramp(rng.uniform(.12, .30, n), AH), kil=.12, maske=M); [tv.dab('yassi', X + 73 * s, Y - h_ * s, 42 * s, 5 * s, 0, renk=ramp(np.array([.42]), AH), maske=M) for h_ in (18, 66)]; tv.dab('tas', X + 72 * s, Y + 7 * s, 58 * s, 13 * s, 0, c0=ramp(np.array([.30]), P['tas']), c1=ramp(np.array([.86]), P['tas'])); tv.dab('leke', X + 87 * s, Y - 40 * s, 4.4 * s, None, 0, renk='#D8B26A')
-    for a, b, c, e, v in ((10, -68, 38, -40, .16), (160, -70, 194, -42, .22)):
-        tv.doldur(tv.poli(q((a - 4, b - 4), (c + 4, b - 4), (c + 4, e + 4), (a - 4, e + 4))), ramp(np.array([.82]), AH)[0]); W_ = tv.poli(q((a, b), (c, b), (c, e), (a, e))); tv.doldur(W_, hx('#33424E')); tv.dab('yassi', X + (a + c) / 2 * s, Y + (b * .7 + e * .3) * s, 30 * s, 9 * s, -.5, renk='#8FB3C6', al=.5, maske=W_); tv.dab('yassi', X + (a + c) / 2 * s, Y + (b + e) / 2 * s, 28 * s, 2.4 * s, math.pi / 2, renk=ramp(np.array([.75]), AH)); tv.dab('yassi', X + (a + c) / 2 * s, Y + (b + e) / 2 * s, 30 * s, 2.4 * s, 0, renk=ramp(np.array([.75]), AH))
+    for a, b, c, e, v in ((10, -68, 38, -40, .16), (160, -70, 194, -42, .22)):      # iki kanatlı pencere: yalnız tek dikey kayıt (yatay kayıt yok), altında denizlik
+        KT = lambda x0, y0, x1, y1, t_: tv.doldur(tv.poli(q((x0, y0), (x1, y0), (x1, y1), (x0, y1))), ramp(np.array([t_]), AH)[0]); m_ = (a + c) / 2
+        KT(a - 4, b - 4, c + 4, e + 4, .82); W_ = tv.poli(q((a, b), (c, b), (c, e), (a, e))); tv.doldur(W_, hx('#33424E'))
+        for x0_, x1_ in ((a, m_), (m_, c)): Wk = tv.poli(q((x0_, b), (x1_, b), (x1_, e), (x0_, e))); tv.dab('yassi', X + (x0_ * .45 + x1_ * .55) * s, Y + (b * .62 + e * .38) * s, 17 * s, 5.5 * s, -.95, renk='#8FB3C6', al=.42, maske=Wk); tv.dab('yassi', X + (x0_ + x1_) / 2 * s, Y + (e - 2) * s, 15 * s, 4 * s, 0, renk='#1E2A34', al=.5, maske=Wk)
+        KT(a, b, c, b + 1.6, .30); KT(m_ - 1.5, b, m_ + 1.5, e, .80); KT(m_ + .8, b, m_ + 1.5, e, .55); KT(a - 6.5, e + 3.6, c + 6.5, e + 7.4, .92); KT(a - 6.5, e + 7.4, c + 6.5, e + 9.0, .22)
 
 def cit(tv, X0, X1, Y, s, P, seed=80):
     """Ahşap bahçe çiti: kazıklar + iki yatay lata."""
