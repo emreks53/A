@@ -571,7 +571,7 @@ class Tarh:
             if not any(-4 * b * m < ex < W + 4 * b * m and ey - 4.5 * b * m < H for m, (ex, ey) in ((sh.matris(Dq, z)[0], sh.ekran(Dq, x, y, z)) for z in zs)): continue
             if Dq != kD: kat, kD = sh.katman(Dq), Dq
             if tip == 'o': sh.obekler.append((Dq, x, y, b))
-            if tip != 'c': bitki_yaz(sh, tip=tip, D=Dq, tur=tur, s=b, sd=sd, sc=sc, ta=None, x=x, y=y, d=d, flip=ayna, k=True)
+            if tip != 'c': q = bitki_yaz(sh, tip=tip, D=Dq, tur=tur, s=b, sd=sd, sc=sc, ta=None, x=x, y=y, d=d, flip=ayna, k=True); x, y, d, ayna = q['x'], q['y'], q['d'], q['flip']
             kat.ekle(egilen({'o': lambda: sp_obek_k(tur, b, d, sd), 't': lambda: sp_tek_k(tur, b, sd), 'c': lambda: sp_ot_k(b, sd)}[tip](), x, y, ruz, sc=sc, flip=ayna))
 # son kadrajın alt kenarı: kapının iki yanında karşılıklı öbekler, ortası sakin (ekran x, dip y, D, baş boyu, tür, biçim, tohum, ayna)
 SON_TARH = [(58, 1792, 986, 37, 'lale', 0, 0, 0), (300, 1786, 986, 37, 'beyaz_gul', 3, 1, 0), (540, 1794, 986, 35, 'karanfil', 2, 0, 0), (782, 1787, 986, 37, 'beyaz_gul', 3, 2, 1), (1024, 1792, 986, 37, 'lale', 0, 1, 1),

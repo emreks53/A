@@ -1,6 +1,6 @@
 # cayir_duzelt.py — yerleşmiş çayırı bitkilerin gerçek maskeleriyle, ekrandaki yerlerinde ölçer; gerekirse yalnız o bitkiyi biraz kaydırır ya da başka dizilişe geçirir.
 # ölçüm : python3 cayir_duzelt.py [sahneler]            düzelt: python3 cayir_duzelt.py [sahneler] --yaz   → cayir_duzen.json (sahneler bunu okur; imza tutmazsa hata verir)
-# aranan kusurlar: teget (iki bitkinin çiçekleri birbirine değer), ortu (öndeki bitki arkadakinin başını keser), sap (çiçek başı başka bitkinin üstünden çıkıyormuş gibi durur),
+# aranan kusurlar: teget (iki bitkinin çiçekleri birbirine değer), ortu (öndeki bitki arkadakinin başını keser), sap (tek çiçeğin sapını ve dibini öndeki bitkinin çiçeği örter: çiçek ondan çıkıyormuş gibi durur),
 #                  ikiz (aynı diziliş yan yana; 0. ve 3. diziliş neredeyse bakışımlıdır, aynalısı da ikiz sayılır), sik (tek çiçek bir öbeğin yapraklarının önüne sıkışmış)
 import sys, json, math, argparse, numpy as np, cv2
 from multiprocessing import get_context
@@ -44,9 +44,10 @@ def pencere(a, ay, ax, b, by, bx):
     if y0 >= y1 or x0 >= x1: return None
     return (slice(y0 - ay, y1 - ay), slice(x0 - ax, x1 - ax)), (slice(y0 - by, y1 - by), slice(x0 - bx, x1 - bx)), y0, x0
 
+ADIM = 0.5                                                                             # yoklama aralığı (sn): paralaks iki bitkiyi yarım saniyede birbirine değdirebilir
 class Cayir:
     def __init__(s, no):
-        s.no, s.sh = no, S.SAHNELER[no - 1](); s.B = s.sh.bitki; T = min(s.sh.t1, 82.8); s.T = np.linspace(s.sh.t0 + 0.02, T - 0.04, max(4, int(round((T - s.sh.t0) / 1.3)))); s.m = {}
+        s.no, s.sh = no, S.SAHNELER[no - 1](); s.B = s.sh.bitki; T = min(s.sh.t1, 82.8); s.T = np.linspace(s.sh.t0 + 0.02, T - 0.04, max(4, int(round((T - s.sh.t0) / ADIM)))); s.m = {}; s.tas = getattr(s.sh, 'cayir_tas', None)
         s.V = [(b['x'], b['y'], b['d'], b['flip']) for b in s.B]
     def yer(s, D, x, y, i):
         if (D, i) not in s.m: s.m[(D, i)] = s.sh.matris(D, s.T[i])
@@ -84,8 +85,8 @@ class Cayir:
             if ba['tip'] == 't':                                                               # tek çiçeğin sapı ve yaprakları öndekinin ardında, başı görünür
                 sp_ = (Aa > 0) & (Ea == 0); w = pencere(sp_, ya0, xa0, Ao, yo0, xo0)
                 if w is not None:
-                    f = float((sp_[w[0]] & Ao[w[1]]).sum()) / max(1, sp_.sum()); fb = float(gizli.sum()) / max(1, (Ea > 0).sum())
-                    if f > 0.45 and fb < 0.6 and 0 < xa < W and ya0 < H: c = min(1.0, (f - 0.45) / 0.3) * min(1.3, 0.4 + boy); top['sap'] += c; an.setdefault('sap', []).append((c, t, int(xa), int(ya)))
+                    q = sp_[w[0]] & Ao[w[1]]; cc = Eo[w[1]] > 0; f = float((q & cc).sum() + 0.4 * (q & ~cc).sum()) / max(1, sp_.sum()); fb = float(gizli.sum()) / max(1, (Ea > 0).sum())
+                    if f > 0.10 and fb < 0.6 and 0 < xa < W and ya0 < H: c = min(1.0, (f - 0.10) / 0.25) * min(1.3, 0.2 + boy); top['sap'] += c; an.setdefault('sap', []).append((c, t, int(xa), int(ya)))
         n = 2.5 / (s.T[1] - s.T[0]); top = {k: v / n for k, v in top.items()}; return (top, an) if ayrinti else sum(top.values())
     def komsu(s, p, x=None):
         """p'ye bir an olsun yakın duran bitkiler"""
@@ -96,6 +97,10 @@ class Cayir:
                 X, Y, m = s.yer(s.B[p]['D'], s.V[p][0], s.V[p][1], i); X2, Y2, m2 = s.yer(s.B[q]['D'], s.V[q][0], s.V[q][1], i); g = 3.4 * (s.B[p]['s'] * m + s.B[q]['s'] * m2) / 2
                 if abs(X - X2) < 3.3 * g and abs(Y - Y2) < 2.4 * g and -g < X < W + g: L.append(q); break
         return L
+    def zeminde(s, p, x, y):
+        """aşağı ya da yukarı kayan bitkinin dibi çayırda kalır: kenar taşının en az 16 px önünde (taş yoksa yukarı kaymaz)"""
+        if s.tas is None: return y >= s.B[p]['ilk'][1]
+        return all(s.yer(s.B[p]['D'], x, y, i)[1] - s.yer(1000, 540, s.tas + 15, i)[1] >= 16 for i in range(0, len(s.T), 3))
     def aralik(s, p, v, K):
         """iki bitki aynı kökten çıkmış gibi durmaz: dipleri arasındaki en küçük uzaklık (yerleştirmedeki kural)"""
         c = 0.0; b = s.B[p]; g = (1.7 if b['tip'] == 'o' else 0.95) * b['s'] * b['sc']; h = (3.9 if b['tip'] == 'o' else 2.3) * b['s'] * b['sc']
@@ -123,12 +128,16 @@ class Cayir:
                 for z in (p, q):
                     b = s.B[z]; v = s.V[z]; K = s.komsu(z); eski = sum(s.cift(z, o) for o in K) + 0.8 * s.aralik(z, v, K); ix, iy, id_, ifl = b['ilk']
                     if b.get('k'): continue
-                    for kx in (0, .12, -.12, .25, -.25, .4, -.4, .6, -.6, .85, -.85, 1.1, -1.1, 1.4, -1.4) + ((1.8, -1.8, 2.3, -2.3, 2.8, -2.8, 3.4, -3.4, 4.2, -4.2, 5.0, -5.0) if b['tip'] == 't' else ()):
-                        x = ix + kx * b['s'] * b['sc']
+                    yer_ = [(kx, 0.0) for kx in (0, .12, -.12, .25, -.25, .4, -.4, .6, -.6, .85, -.85, 1.1, -1.1, 1.4, -1.4) + ((1.8, -1.8, 2.3, -2.3, 2.8, -2.8, 3.4, -3.4, 4.2, -4.2, 5.0, -5.0) if b['tip'] == 't' else ())]
+                    if b['tip'] == 't': yer_ += [(kx, ky) for ky in (.4, -.4, .8, -.8, 1.1, -1.1) for kx in (0, .4, -.4, .8, -.8, 1.3, -1.3)]
+                    elif s.tas is not None: yer_ += [(kx, ky) for ky in (.18, -.18, .36, -.36) for kx in (0, .25, -.25)]
+                    for kx, ky in sorted(yer_, key=lambda q: math.hypot(*q)):
+                        x, y = ix + kx * b['s'] * b['sc'], iy + ky * b['s'] * b['sc']
+                        if ky and not s.zeminde(z, x, y): continue
                         for d, fl in ([(id_, ifl)] + [(e, f) for f in (ifl, not ifl) for e in range(4) if (e, f) != (id_, ifl)] if b['tip'] == 'o' else [(0, False), (0, True)]):
-                            y_ = (x, iy, d, fl)
+                            y_ = (x, y, d, fl)
                             if y_ == v: continue
-                            c = 0.8 * s.aralik(z, y_, K) + 0.10 * abs(kx) + (0.02 if (d, fl) != (id_, ifl) else 0.0)
+                            c = 0.8 * s.aralik(z, y_, K) + 0.10 * math.hypot(kx, ky) + (0.02 if (d, fl) != (id_, ifl) else 0.0)
                             if en is not None and c - eski >= en[0]: continue
                             for o in K:
                                 c += s.cift(z, o, {z: y_})
@@ -147,7 +156,7 @@ def is_(a):
     for q in L[:14]: p_, q_ = c.B[q[1]], c.B[q[2]]; out.append(f"   {q[0]:.2f} {p_['tur']}{p_['s']}#{q[1]} – {q_['tur']}{q_['s']}#{q[2]} " + ' '.join(f'{k}={v:.2f}' for k, v in q[3].items() if v > 0.02) + f'  @ {q[4]}')
     return c.sh.ad, c.yaz(), '\n'.join(out)
 if __name__ == '__main__':
-    A = argparse.ArgumentParser(); A.add_argument('sahneler', nargs='?', default='1,4,5,6,8,9,10,11'); A.add_argument('--yaz', action='store_true'); A = A.parse_args(); N = [int(q) for q in A.sahneler.split(',')]
+    A = argparse.ArgumentParser(); A.add_argument('sahneler', nargs='?', default='1,4,5,6,8,9,10,11'); A.add_argument('--yaz', action='store_true'); A.add_argument('--adim', type=float, default=ADIM); A = A.parse_args(); ADIM = A.adim; N = [int(q) for q in A.sahneler.split(',')]
     D = json.load(open('cayir_duzen.json', encoding='utf-8')) if A.yaz and __import__('os').path.exists('cayir_duzen.json') else {}
     with get_context('fork').Pool(3) as h:
         for ad, y, r in h.imap(is_, [(n, A.yaz) for n in N], chunksize=1):

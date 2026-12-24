@@ -292,6 +292,7 @@ def cayir(sh, tref, satirlar, seed, turler=('lale', 'beyaz_gul', 'karanfil'), ag
                 hepsi.append((ey + ky, D + dD * ky, tx, y + ky / m, s_, turler[int(r.integers(len(turler)))], 't' if tek and r.random() < 0.42 else 'c'))
             x += a_ * r.uniform(0.84, 1.18)
         once = sira
+    sh.cayir_tas = tas
     if tas is not None:
         zs = np.linspace(sh.t0, sh.t1, 9); alt = [sh.ekran(1000, 540, tas + 15, t)[1] for t in zs]
         for i, (ey, D, x, y, *son_) in enumerate(hepsi):
