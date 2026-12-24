@@ -57,3 +57,15 @@ Kamera: her planda sürekli itiş/çekiş ve yavaş yanal süzülme (paralaks); 
 Ses: müzik yok. Efektler çizimin kendi zamanlarından okunur (ses_veri.py → ses_veri.json): kanat, su, kumaş, yaprak, ahşap. Besmele, "Kur'an'da" ve mana girişlerinde yeni efekt başlamaz.
 Ölçüm (bitmiş anlatım bölümü, 0–82,9 sn; parantezde 2. vites hedefi): kamera %95 hareketli (en az 70), yerel alan medyanı %4,17 (4–10), durgun %0 (en çok 5), dakikada 25,7 olay (25–30), kelime manası pencerelerinde yeni olay yok. Ses: −14,0 LUFS, tepe −1,6 dBTP, efektler okuyuştan 28 LU kısık.
 Mana bandı (y≈1075–1345): her kompozisyonda orta-koyu çimen, su ya da halı; çiçekli bahçe bandın altında, alçak kenar taşından sonra başlar.
+
+## Kapanış görseli gelince (yapılacaklar, sırayla)
+
+Kurulum (yeni bir makinede): `ffmpeg`, Python 3 ve `pip install skia-python==144.1 numpy scipy opencv-python-headless pillow`. `onbellek/`, `parcalar/`, `*.mp4` ve `*.wav` depoda yoktur; betikler yeniden kurar.
+
+1. Anlatım dosyası yoksa: `python3 render.py --son 82.9 --cikti anlatim_1080.mp4` (0–82,9 sn, 2487 kare; dört çekirdekte ~15 dk). Yalnız bir bölümü yenilemek için `--yalniz 13-15` (parça k = 3k…3k+3. saniyeler).
+2. Görseli denetle: gerçek fotoğraf gibi mi; insan, el, filigran, rahle/stand yok; Kur'an en üstte ve üstünde bir şey yok; açık cilt bize dönük; "القرآن الكريم" ve kitap adları harfi harfine doğru.
+3. Kapak tonları hedeften uzaksa `kapak_renk.py` (ciltler #D68661, Kur'an #144173); yazılar bozuk ya da boşsa `kapak_yazi.py` (`hat_kuran_tek.png` / `hat_kuran_iki.png`, sırtlar altın yaldız).
+4. `python3 kapanis_hazirla.py GÖRSEL` → `kapanis_foto.png` (9:16, en az 1215×2160). Künyenin yeri: `kapanis.py` içindeki `KUNYE_Y`, görselin en sakin bölümüne.
+5. `python3 zaman_yaz.py && python3 ses_veri.py && python3 ses.py` → 87,5 saniyelik `ses_miks.wav`.
+6. `python3 teslim.py` → `Lem'alar_118_9x16.mp4` (kapanış, birleştirme, ses, teknik denetim).
+7. Skill'in son kontrolü (dokuz madde), teslim, katalogda S-222'nin dairesi.
