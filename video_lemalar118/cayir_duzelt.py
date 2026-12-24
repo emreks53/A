@@ -1,9 +1,19 @@
 # cayir_duzelt.py — yerleşmiş çayırı bitkilerin gerçek maskeleriyle, ekrandaki yerlerinde ölçer; gerekirse yalnız o bitkiyi biraz kaydırır ya da başka dizilişe geçirir.
-# ölçüm : python3 cayir_duzelt.py [sahneler]            düzelt: python3 cayir_duzelt.py [sahneler] --yaz   → cayir_duzen.json (sahneler bunu okur; imza tutmazsa hata verir)
-# aranan kusurlar: teget (iki bitkinin çiçekleri birbirine değer), ortu (öndeki bitki arkadakinin başını keser), sap (tek çiçeğin sapını ve dibini öndeki bitkinin çiçeği örter: çiçek ondan çıkıyormuş gibi durur), dip (tek çiçeğin dibi öndekinin çiçeğinin tepesine değer),
-# ot kümeleri: bir çiçeğin başına değen ya da tek çiçeğin sapının ardına düşen küme yana kayar, temiz yer yoksa dikilmez (düzende 'sahne/ot').
-#                  ikili (iki tek çiçeğin yaprakları kesişir: tek bitki gibi okunur), yigin (öndeki öbeğin çiçekleri arkadakinin dibini tam ortadan örter: iki öbek üst üste tek buket gibi durur),
-#                  esit (aynı türden iki tek çiçek aynı hizada yan yana), ikiz (aynı diziliş yan yana; 0. ve 3. diziliş neredeyse bakışımlıdır, aynalısı da ikiz sayılır), sik (tek çiçek bir öbeğin yapraklarının önüne sıkışmış)
+# ölçüm : python3 cayir_duzelt.py [sahneler] [--adim 0.2]
+# düzelt: python3 cayir_duzelt.py [sahneler] --yaz [--ot-bastan]   → cayir_duzen.json (sahneler bunu okur; imza tutmazsa hata verir)
+#         --ot-bastan: ot kümelerinin yeri eski düzelmeler atılıp ilk yerlerinden yeniden aranır (çiçekler yer değiştirdiyse gerekir)
+# aranan kusurlar
+#   teget  iki bitkinin çiçekleri birbirine değer            ortu   öndeki bitki arkadakinin başını keser
+#   sap    tek çiçeğin sapını ve dibini öndeki bitkinin çiçeği örter: çiçek ondan çıkıyormuş gibi durur
+#   dip    tek çiçeğin dibi öndekinin çiçeğinin tepesine değer ayak   öbeğin ayağı öndekinin çiçeğinin ucuna oturur
+#   yaprak tek çiçeğin yaprağı ya da sapı başka bitkinin çiçeğine değer; iki tek çiçek birbirine yapışır
+#   ikili  iki tek çiçeğin yaprakları kesişir: tek bitki gibi okunur
+#   yigin  öndeki öbeğin çiçekleri arkadakinin dibini tam ortadan örter: iki öbek üst üste tek buket gibi durur
+#   esit   aynı türden iki tek çiçek yan yana ya da çapraz komşu
+#   ikiz   aynı diziliş yan yana; 0. ve 3. diziliş neredeyse bakışımlıdır, aynalısı da ikiz sayılır
+#   sik    tek çiçek bir öbeğin yapraklarının önüne sıkışmış
+# ot kümeleri: çiçeğin yalnız başına değil, sapına, yaprağına ve yeşil ucuna da bakılır; bitkinin sapları arasından görünen, yaprağına değen ya da tam ayağının altına düşen
+# küme temiz çimene kayar (dx, dy); kümeler birbirine değmez, sokulmaz ve sıraya dizilmez; temiz yer yoksa küme dikilmez (düzende 'sahne/ot').
 import sys, json, math, argparse, numpy as np, cv2
 from multiprocessing import get_context
 import bahce, dunya, sahneler as S
@@ -31,7 +41,7 @@ def temel(b, d):
     return _TEMEL[k]
 _RES = {}
 def resim(b, d, flip, m):
-    """bitkinin m ölçeğinde (ekran px / yazar birimi) maskeleri: (alfa, etiketli çiçek, çiçeğe uzaklık, sol, üst) — dibi (0, 0)"""
+    """bitkinin m ölçeğinde (ekran px / yazar birimi) maskeleri: (alfa, etiketli çiçek, çiçeğe uzaklık, sol, üst, kenar payı, taç başına piksel, başa uzaklık, bitkinin bütününe uzaklık, dış zarf) — dibi (0, 0); uzaklıklar 0,1 px adımlı"""
     m = math.exp(round(math.log(m * b['sc']) / 0.012) * 0.012); k = (b['tur'], b['s'], b['sd'], d, flip, m, b['tip'], bool(b.get('k')))
     if k not in _RES:
         A, E, res, ox, oy = temel(b, d); q = m / res; h, w = max(2, int(round(A.shape[0] * q))), max(2, int(round(A.shape[1] * q)))
@@ -229,6 +239,16 @@ class Cayir:
             if c > en[0]: en = (c, round(float(t), 2), int(X), int(Y))
             if top > sinir: break
         return (top, en) if ayr else top
+    def ot_yolu(s, o, x, y):
+        """ot kümesinin sahne boyunca ekrandaki yeri ve ölçeği: (an, [X, Y, ölçek])"""
+        return np.array([s.yer(o['D'], x, y, i) for i in range(len(s.T))])
+    def ot_sokulur(s, o, x, y, K, ax, ay):
+        """ikisi de görünürken başka bir kümeye ax × ay küme boyundan yakın düşüyor mu (derinlikleri farklıdır: kamera yürürken birbirlerine kayarlar)"""
+        A = s.ot_yolu(o, x, y); b = o['s'] * o['sc']; g = lambda B, r: (B[:, 0] > -r * B[:, 2]) & (B[:, 0] < W + r * B[:, 2]) & (B[:, 1] < H + r * B[:, 2]); ga = g(A, 1.6 * b)
+        for p in K:
+            c = p['s'] * p['sc']; B = s.ot_yolu(p, p['x'], p['y']); gb = ga & g(B, 1.6 * c); r = (b * A[:, 2] + c * B[:, 2]) / 2
+            if (gb & (np.hypot((A[:, 0] - B[:, 0]) / (ax * r), (A[:, 1] - B[:, 1]) / (ay * r)) < 1)).any(): return True
+        return False
     def yakin(s, o, i, X, Y, m):
         L = []
         for p, b in enumerate(s.B):
@@ -259,15 +279,19 @@ def ot_duzelt(C_, yaz, esik=0.12):
         simdi[k] = 0.0 if o0['yok'] else bed(L, o0['x'] - o0['ilk'], o0['y'] - o0['ilk_y'])
         if simdi[k] >= esik: say[0] += 1; out.append((simdi[k], k, [c.ot_bedel(o, o['x'], ayr=True)[1] for c, o in L]))
         if yaz and simdi[k] >= 0.05: [o.update(yok=True) for _, o in L]                         # yeri değişecekler önce kaldırılır, kalanlara göre yerleşir
+    for k, L in sorted(G.items(), key=lambda q: q[1][0][1]['s']):                                # birbirine değen iki kümeden küçüğü yer değiştirir
+        if not L[0][1]['yok'] and any(c.ot_sokulur(o, o['x'], o['y'], [p for p in c.sh.otlar if p is not o and not p['yok']], 2.1, 1.15) for c, o in L):
+            say[0] += 1; out.append((9.9, k, [(0, 'kümeye değer')]))
+            if yaz: [o.update(yok=True) for _, o in L]
     for k, L in sorted(G.items(), key=lambda q: -q[1][0][1]['s']):
         o0 = L[0][1]; kx, ky = o0['x'] - o0['ilk'], o0['y'] - o0['ilk_y']; b_ = o0['s'] * o0['sc']
         q = dict(yok=True) if o0['yok'] else dict(dx=round(kx, 2), **({'dy': round(ky, 2)} if ky else {})) if kx or ky else None
         if yaz and o0['yok']:
-            q = dict(yok=True); komsu = [p for p in L[0][0].sh.otlar if p is not o0 and not p['yok']]
+            q = dict(yok=True); komsu = [[p for p in c.sh.otlar if p is not o and not p['yok']] for c, o in L]
             for ax, ay in ((6.0, 2.6), (3.6, 1.8)):                                             # iki küme birbirine yakın durmaz, sıraya dizilmez
                 for u, v in OT_YER:
                     dx, dy = u * b_, v * b_; x_, y_ = o0['ilk'] + dx, o0['ilk_y'] + dy
-                    if any(math.hypot((x_ - p['x']) / (ax * o0['s']), (y_ - p['y']) / (ay * o0['s'])) < 1 for p in komsu): continue
+                    if any(c.ot_sokulur(o, x_, y_, K, ax, ay) for (c, o), K in zip(L, komsu)): continue
                     if v and not all(c.ot_zeminde(o, x_, y_) for c, o in L): continue
                     if bed(L, dx, dy, 0.05) < 0.05:
                         q = dict(dx=round(dx, 2), **({'dy': round(dy, 2)} if v else {})) if u or v else None
