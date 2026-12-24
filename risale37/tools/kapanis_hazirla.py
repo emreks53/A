@@ -1,7 +1,11 @@
 # Kapanış fotoğrafı hazırlığı: yalnız Sözler cildinin tonu #D68661'e yaklaşır; gökte dereceli ND süzgeci gibi yumuşak koyulaşma (künye okunsun).
-import numpy as np, cv2, sys
+# Önce Kur'an madalyonundaki bozuk hat düzeltilir (tools/madalyon.py).
+import numpy as np, cv2, sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from madalyon import isle
 src, out = sys.argv[1], sys.argv[2]
 im = cv2.imread(src, cv2.IMREAD_COLOR).astype(np.float32) / 255.0
+im, _b = isle(im); im = im.astype(np.float32)
 h, w = im.shape[:2]
 lab = cv2.cvtColor(im, cv2.COLOR_BGR2LAB); L, a, b = [lab[..., i] for i in range(3)]
 # cilt maskesi: kitabın dörtgeni x turuncu-kırmızı renk (el ve kum dışarıda), yumuşak kenar
