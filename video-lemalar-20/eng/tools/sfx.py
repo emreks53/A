@@ -121,15 +121,26 @@ def s_lap(dur=6.0):
     n = int(dur * SR); t = np.arange(n) / SR; m = 0.45 + 0.55 * lp(np.abs(noise(n)), 1.6); m = m / (np.max(m) + 1e-9)
     y = bp(noise(n), 320, 1700) * m * (0.7 + 0.3 * np.sin(2 * np.pi * t / 3.1) ** 2) * env(n, 0.12, 0.16, 1)
     return pan(norm(lp(y, 2600)) * 0.3, 0.1)
+def s_sahil(dur=5.7):
+    """kapanış: sakin koyun kıyı sesi + zeytin yapraklarında hafif esinti (ezgisiz, çok kısık)"""
+    n = int(dur * SR); t = np.arange(n) / SR; f = 2 * np.pi * t / 3.3
+    kabar = lambda ph: 0.40 + 0.60 * np.clip(np.sin(f - ph), 0, 1) ** 1.5                       # ~3,3 sn'de bir yumuşakça kabaran dalga
+    kopuk = lambda ph: np.clip(np.sin(f - ph - 0.5), 0, 1) ** 3                                   # çekilirken ince köpük
+    L = bp(noise(n), 150, 1400) * kabar(0.7) + bp(noise(n), 1500, 4200) * kopuk(0.7) * 0.42; R = bp(noise(n), 150, 1400) * kabar(0.95) + bp(noise(n), 1500, 4200) * kopuk(0.95) * 0.42
+    y = np.zeros(n)
+    for _ in range(int(dur * 16)):
+        k = int(rng.uniform(0.02, 0.07) * SR); st = int(rng.uniform(0, 1) * (n - k)); y[st:st + k] += bp(noise(k), 1800, rng.uniform(3800, 5600)) * np.hanning(k) * rng.uniform(0.1, 0.6)
+    x = np.stack([L + y * 0.30, R + y * 0.18], 1); x = lp(x.T, 5200).T * env(n, 0.24, 0.20, 1.4)[:, None]
+    return x / (np.max(np.abs(x)) + 1e-9) * 0.3
 def s_paper(dur=0.4): return s_cloth(dur)
 
 GEN = {'whoosh': s_whoosh, 'sand': s_sand, 'wing': s_wing, 'cloth': s_cloth, 'water': s_water, 'drop': s_drop,
-       'leaves': s_leaves, 'steps': s_steps, 'seeds': s_seeds, 'air': s_air, 'lap': s_lap, 'wind': s_wind, 'grow': s_grow, 'pop': s_pop, 'stone': s_stone, 'paper': s_paper}
-GAIN = {'leaves': 0.7, 'steps': 0.55, 'seeds': 0.6, 'air': 0.55, 'lap': 0.4, 'whoosh': 0.58, 'sand': 0.8, 'wing': 0.7, 'cloth': 0.6, 'water': 0.7, 'drop': 0.6, 'wind': 0.8, 'grow': 0.7, 'pop': 0.5, 'stone': 0.8, 'paper': 0.5, 'fire': 0.6}
+       'leaves': s_leaves, 'steps': s_steps, 'seeds': s_seeds, 'air': s_air, 'lap': s_lap, 'sahil': s_sahil, 'wind': s_wind, 'grow': s_grow, 'pop': s_pop, 'stone': s_stone, 'paper': s_paper}
+GAIN = {'leaves': 0.7, 'steps': 0.55, 'seeds': 0.6, 'air': 0.55, 'lap': 0.4, 'sahil': 0.86, 'whoosh': 0.58, 'sand': 0.8, 'wing': 0.7, 'cloth': 0.6, 'water': 0.7, 'drop': 0.6, 'wind': 0.8, 'grow': 0.7, 'pop': 0.5, 'stone': 0.8, 'paper': 0.5, 'fire': 0.6}
 
 OVR = {('S07', 'riders', 0): ('wind', {'dur': 2.0}), ('S08', 'petal', 0): ('paper', {}), ('S10', 'star', 0): ('air', {}), ('S12', 'dry', 0): ('leaves', {'dur': 1.3}),
        ('S13', 'flowerBend', 0): ('paper', {}), ('S14', 'caravan', 0): ('steps', {}), ('S14', 'bushDry', 0): ('leaves', {'dur': 1.2}), ('S15', 'walk', 0): ('steps', {}), ('S15', 'sow', 0): ('seeds', {})}
-BEDS = [(44.6, 'lap', {'dur': 10.0}), (54.95, 'lap', {'dur': 5.6}), (108.3, 'lap', {'dur': 5.0})]   # vaha gölü, havuz, dere
+BEDS = [(44.6, 'lap', {'dur': 10.0}), (54.95, 'lap', {'dur': 5.6}), (108.3, 'lap', {'dur': 5.0}), (112.25, 'sahil', {'dur': 5.75})]   # vaha gölü, havuz, dere, kapanıştaki koy
 
 def main():
     ev = json.load(open(sys.argv[1])); seen = {}

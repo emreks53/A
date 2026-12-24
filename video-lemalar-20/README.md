@@ -13,9 +13,9 @@ Betikler dosyaları `/home/user/W` altında bekler.
 1. Bu klasörün içeriğini `/home/user/W` altına kopyala; ses kaydını `/home/user/W/ses.mp3` olarak indir.
 2. `cd /home/user/W/eng && npm i` · `pip install --break-system-packages numpy scipy soundfile opencv-python-headless`
 3. `tools/mix.sh` (ses, ~30 sn) · `tools/parca.sh` (anlatım parçaları, 4 koşut, ~7 dk; tek sahne: `tools/parca.sh S09`)
-4. Kapanış görseli: `/home/user/W/kapanis.png` (en az 1080×1920). 9:16 değilse kendiliğinden ortadan kırpılır. İstenirse
-   `kapanis_cfg.json`: `{"kunyeY":640,"crop":{"x":120,"y":0,"w":1200},"fx":0.5,"fy":0.5,"vignette":0.3}`
-   (hepsi isteğe bağlı; crop görselin kendi pikselleriyle, yükseklik 9:16'dan hesaplanır; fx/fy yakınlaşmanın odağı)
+4. Kapanış görseli Drive'da: "kapanis_040_Lemalar_sakin-koy.png" → `/home/user/W/kapanis_kaynak/asil.png`. `python3 -I sr.py asil.png sr2x.png` (yerel büyütme;
+   `model/x2.pth` = huggingface.co/ai-forever/Real-ESRGAN RealESRGAN_x2.pth) ve `python3 hazirla.py` → `/home/user/W/kapanis.png`
+   (harf onarımı, kapak renkleri, gök). Künyenin yeri: `kapanis_cfg.json`.
 5. `tools/final.sh` → `/home/user/W/Lemalar_20_9x16.mp4` (kapanış görseli yoksa bilerek çalışmaz)
-6. Denetim: `tools/kontrol.sh VIDEO` (biçim, lint, ses, dinamiklik, 40 mananın eşzamanı) · `node tools/bant.js` (okunaklılık)
+6. Denetim: `tools/kontrol.sh VIDEO` (biçim, lint, ses, dinamiklik, 40 mananın eşzamanı, beklenmeyen kesme, tek karelik çakma) · `node tools/bant.js` (okunaklılık)
    · `NODE_PATH=node_modules node tools/kesit.js OUT.png 640 3 "t:x:y:w:h" …` (kare kesitleri)

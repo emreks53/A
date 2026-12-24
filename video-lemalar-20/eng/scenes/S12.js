@@ -544,7 +544,7 @@ function foreGround(ctx, cam, t, lt) {
 function groundCol(d, dc, t) { const k = ss((0.5 - d) / 0.62); return tone(mix('#C4906C', '#4A2B30', k), Math.max(0.1, dc), 0.42, t); }
 // bir ön sıranın çevresindeki kum kabarıkları: sıra yere otursun, zemin düz levha gibi durmasın
 function rowMounds(ctx, cam, t, lt, row) {
-  const d = row.df - 0.1, dc = d + cam.c; if (dc < 0.2 || row.df > 0 || row.df < -4) return; const s = 1 / dc, hc = hcAt(d), off = X0 + (row.st ? 0 : PX / 2), col = groundCol(d, dc, t), hi = mix(col, tone('#E0A87C', dc, 0.42, t), row.df < -3 ? 0.1 : 0.26), lo = mix(col, '#4A2E34', row.df < -3 ? 0.05 : 0.1);
+  const d = row.df - 0.1, dc = d + cam.c; if (dc < 0.2 || row.df > 0 || row.df < -4) return; const s = 1 / dc, hc = hcAt(d), off = X0 + (row.st ? 0 : PX / 2), col = groundCol(d, dc, t), yk = C.ss((dc - 0.5) / 0.6) /* kameraya çok yakınken (kareden kareye ~200 px kayarken) belirmez, uzaklaştıkça belirginleşir: altta kırpışma olmaz */, hi = mix(col, tone('#E0A87C', dc, 0.42, t), (row.df < -3 ? 0.1 : 0.26) * yk), lo = mix(col, '#4A2E34', (row.df < -3 ? 0.05 : 0.1) * yk); if (yk <= 0.01) return;
   const its = []; for (let i = -6; i <= 6; i++) { const r1 = hash(i * 3.1 + row.df), r2 = hash(i * 5.7 + row.df * 2); its.push({ x: off + i * PX + (r1 - 0.5) * 260, h: 46 + 50 * r2, w: 300 + 160 * r1, a: 0.8 + 0.7 * r2, rs: 0.5 }); }
   const x0 = cam.xc + (-30 - V.x) * dc, x1 = cam.xc + (1110 - V.x) * dc;
   ctx.save(); ctx.translate(V.x - cam.xc * s, V.y); ctx.scale(s, s);

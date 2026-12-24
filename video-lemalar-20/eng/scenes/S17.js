@@ -6,13 +6,13 @@ const C = require('../core');
 const { W, H } = C;
 const IMG = process.env.KAPANIS_TEST || '/home/user/W/kapanis.png';   // KAPANIS_TEST yalnız kod denemesi içindir; tools/final.sh hep gerçek görseli kullanır
 const KUNYE = [
-  { text: 'Risale-i Nur', px: 92, t: 113.70 },
-  { text: "Lem'alar", px: 70, t: 114.15 },
-  { text: "Üçüncü Lem'a", px: 70, t: 114.60 },
-  { text: '20. Sayfa', px: 70, t: 115.05 },
+  { text: 'Risale-i Nur', px: 92, t: 113.95 },
+  { text: "Lem'alar", px: 70, t: 114.38 },
+  { text: "Üçüncü Lem'a", px: 70, t: 114.81 },
+  { text: '20. Sayfa', px: 70, t: 115.24 },
 ];
 // Görsele göre ayarlanır: künyenin dikey konumu ve kırpma
-const CFG = { kunyeY: 640, crop: null };
+const CFG = { kunyeY: 640, kunyeX: 540, olcek: 1, aralik: 1.25, crop: null };
 let ready = false, lines = null, photo = null;
 
 function init() {
@@ -37,9 +37,11 @@ function init() {
   // künye satırlarını önceden çiz (mana yazısıyla aynı aile ve gölge)
   lines = KUNYE.map(k => {
     const c = C.createCanvas(W, 220), x = c.getContext('2d');
-    x.font = `${k.px}px CGI500`; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-    for (const [blur, col, oy] of [[22, 'rgba(14,10,8,0.72)', 3], [3, 'rgba(14,10,8,0.85)', 1], [0, null, 0]]) {
-      x.shadowColor = col || 'transparent'; x.shadowBlur = blur; x.shadowOffsetY = oy; x.fillStyle = '#FFF8EB'; x.fillText(k.text, W / 2, 140);
+    x.font = `${Math.round(k.px * CFG.olcek)}px CGI500`; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    // gölge ayrı, yazı tek kez (kenar tırtığı olmaz); gölgenin tonu göğe uysun diye koyu lacivert
+    const DIS = 5000, G = CFG.golge || ['rgba(6,18,44,0.80)', 'rgba(6,16,38,0.90)'];
+    for (const [blur, col, oy] of [[24, G[0], 3], [4, G[1], 1], [0, null, 0]]) {
+      x.shadowColor = col || 'transparent'; x.shadowBlur = blur; x.shadowOffsetY = oy; x.shadowOffsetX = col ? DIS : 0; x.fillStyle = col ? '#000000' : '#FFF8EB'; x.fillText(k.text, col ? W / 2 - DIS : W / 2, 140);
     }
     return { c, k };
   });
@@ -47,7 +49,7 @@ function init() {
 function draw(ctx, t, lt) {
   if (!ready) { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#3A2A22'); g.addColorStop(1, '#1C1512'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#7a6a5a'; ctx.font = '40px sans-serif'; ctx.fillText('KAPANIŞ GÖRSELİ BEKLENİYOR', 230, 300); }
   else {
-    const u = C.clamp((t - 112.6) / 5.4); const z = 1.0 + 0.045 * C.easeInOut(u);
+    const u = C.clamp((t - 112.6) / 5.4); const z = 1.0 + (CFG.yakin || 0.045) * C.easeInOut(u);
     const cr = { x: 0, y: 0, w: photo.width, h: photo.height };
     // 9:16 kırpımı ekrana sığdır, merkezden yakınlaş
     const sw = cr.w / z, sh = cr.h / z, sx = cr.x + (cr.w - sw) * (CFG.fx != null ? CFG.fx : 0.5), sy = cr.y + (cr.h - sh) * (CFG.fy != null ? CFG.fy : 0.5);
@@ -59,8 +61,8 @@ function draw(ctx, t, lt) {
   let y = CFG.kunyeY;
   for (const { c, k } of lines) {
     const a = C.ss((t - k.t) / 0.7);
-    if (a > 0) { ctx.save(); ctx.globalAlpha = a; ctx.drawImage(c, 0, y - 140 + (1 - a) * 14); ctx.restore(); }
-    y += k.px * 1.25 + (k === lines[0].k ? 14 : 0);
+    if (a > 0) { ctx.save(); ctx.globalAlpha = a; ctx.drawImage(c, CFG.kunyeX - W / 2, y - 140 + (1 - a) * 8); ctx.restore(); }
+    y += k.px * CFG.olcek * CFG.aralik + (k === lines[0].k ? (CFG.bosluk != null ? CFG.bosluk : 14) : 0);
   }
 }
 module.exports = { init, draw, events: [] };

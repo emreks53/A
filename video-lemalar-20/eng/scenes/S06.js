@@ -158,7 +158,7 @@ function draw(ctx, t, lt) {
   const fk = C.ss(C.prog(t, EV.fog, 0.3)) * (1 - C.ss(C.prog(t, 30.35, 0.75)));              // önündeki ince tülün yoğunluğu
   const ff = C.lerp(1130, -260, 1 - Math.pow(1 - C.prog(t, EV.fog, 1.5), 1.45)) - 240 * C.prog(t, 30.5, 1.0);
   // opak, alçak bir sis yığını: saydamlaşarak değil, çökerek ve sola akarak biter
-  const sink = 1 - C.easeIn(C.prog(t, 30.2, 1.0));
+  const sink = 1 - C.ss(C.prog(t, 30.15, 1.17));   // sonda yavaşlayarak yere yayılır (birden yok olmaz)
   if (t >= EV.fog && sink > 0.01) G.haboob(ctx, { xf: ff, base: cam.toScreen(0, 1016, 0.9)[1] + 30, H: 290 * sink, t: lt * 0.8, scale: 0.46, sx: 1.5, tailK: 1.7, rows: FOG_ROWS, hazeCol: '#C9D0D8', hazeA: 0.5, ground: '#CBD1D8', fadeBase: 70 });
   // ---- ODAK: sırt + yolcu ----
   cam.layer(ctx, 1.0, () => {

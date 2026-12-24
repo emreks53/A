@@ -200,14 +200,17 @@ function manaImage(text) {
   // MANA_Y alt satırın taban çizgisi; üç satırlı blok, iki satırlı bloğun ortasına ortalanır (bant içinde kalsın)
   const baseY = 400 + (lines.length >= 3 ? lh * 0.5 : 0);
   const passes = [[20, 'rgba(16,12,22,0.68)', 3], [3, 'rgba(16,12,22,0.85)', 1], [0, null, 0]];
+  // gölge geçişlerinde yazının kendisi tuvalin dışına çizilir (yalnız gölgesi düşer); yazı en sonda TEK kez basılır:
+  // üst üste basılan yazının yumuşak kenarı doyup tırtıklı görünüyordu
+  const DIS = 5000;
   for (const [blur, sc, oy] of passes) {
-    ctx.shadowColor = sc || 'transparent'; ctx.shadowBlur = blur; ctx.shadowOffsetY = oy;
-    ctx.fillStyle = '#FFF8EB';
+    ctx.shadowColor = sc || 'transparent'; ctx.shadowBlur = blur; ctx.shadowOffsetY = oy; ctx.shadowOffsetX = sc ? DIS : 0;
+    ctx.fillStyle = sc ? '#000000' : '#FFF8EB';
     lines.forEach((ws, li) => {
       const y = baseY - (lines.length - 1 - li) * lh;
       const tw = ws.reduce((s, w) => s + ctx.measureText(w).width, 0) + space * (ws.length - 1);
       let x = W / 2 - tw / 2;
-      for (const w of ws) { const up = ALLAH_RX.test(w) ? rise : 0; /* yalnız lafız, satırdaki öbür kelimelerin hizasından yukarıda */ ctx.fillText(w, x, y - up); x += ctx.measureText(w).width + space; }
+      for (const w of ws) { const up = ALLAH_RX.test(w) ? rise : 0; /* yalnız lafız, satırdaki öbür kelimelerin hizasından yukarıda */ ctx.fillText(w, sc ? x - DIS : x, y - up); x += ctx.measureText(w).width + space; }
     });
   }
   const r = { c, oy: MANA_Y - 400 };

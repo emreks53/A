@@ -467,6 +467,18 @@ function meadowFront(ctx, t, lt, fc, cam, yS, R, cm, base, ridge) {
   plants(ctx, t, lt, cam, 1.7, 1400, yS, MF.mid, R);
   plants(ctx, t, lt, cam, 2.1, 1920, 1920, MF.near, R);
 }
+// Bitki, yeşilin cephesi ona ulaşınca KENDİ süresinde büyür (~0,4 sn). Büyüme cephenin o anki hızına bağlanmaz:
+// cephe sonda çok hızlandığı için çiçekler tek karede tam boy çıkıyordu.
+const ARR = new Map();
+function arriveT(key, p, yRef, x, y) {
+  let v = ARR.get(key); if (v != null) return v; v = 42.5;
+  for (let tt = 41.5; tt < 42.5; tt += 1 / 60) {
+    const cm = camAt(tt - T0), fc = frontCam(tt), base = FCRP(tt, cm, fc), ridge = sx => fc.ya + (base(fc.x + (sx - 540) / fc.z) - 980) * fc.z, R = regionOf(cm, ridge); if (!R) continue;
+    const S = Z.near(null, { x: fc.x, z: fc.z }, p, yRef, yRef === 1400 ? 1400 + 34 * ss3((tt - 41.0) / 1.6) : yRef).toS(x, y);
+    if (regionK(R, S[0], Math.min(S[1], 1800)) > 8) { v = tt; break; }
+  }
+  ARR.set(key, v); return v;
+}
 let PCAM = null;
 function plants(ctx, t, lt, cam, p, yRef, yScr, list, R) {
   if (!PCAM) { const f = frontCam(PT); PCAM = { x: f.x, z: f.z }; }
@@ -474,7 +486,7 @@ function plants(ctx, t, lt, cam, p, yRef, yScr, list, R) {
   Z.near(ctx, cam, p, yRef, yScr, q => {
     for (const [ty, sx, sy, s0, sd, a, b] of list) {
       const x = q0.toW(sx), y = yRef + (sy - (yRef === 1400 ? 1434 : yRef)) / q0.zz, S = q.toS(x, y);
-      const g = R.full && t > 42.95 ? 1 : C.clamp(regionK(R, S[0], Math.min(S[1], 1800)) / 260 - 0.05); if (g <= 0) continue;
+      const g = C.clamp((t - arriveT(p + '|' + sd + '|' + sx, p, yRef, x, y) - 0.07 * C.hash(sd * 1.7 + p)) / (0.36 + 0.12 * C.hash(sd * 2.9 + p))); if (g <= 0) continue;
       const s = s0 * C.easeBack(g) / q0.zz, tt = lt + sd * 0.43;
       if (ty === 'tuft') Z.tuft(ctx, { x, y, s, t: tt, light: L, seed: sd + 60, n: 12, h: 84, spread: 56, col: '#1F7F40', colLit: '#5DBB62', sway: 1.6, shadow: false });
       else if (ty === 'leafy') Z.leafy(ctx, { x, y, s, h: b, n: Math.round(b / 27), ang: a, t: tt, light: L, seed: sd, col: '#1C7A3E', colLit: '#46AE5D', stem: '#4E9E58', bud: '#F0859E', lw: 50, sway: 1.6 });

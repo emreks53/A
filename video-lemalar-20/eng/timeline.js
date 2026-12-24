@@ -16,10 +16,11 @@ const SCENES = [
   { id: 'S13', t0: 84.40, t1: 91.00, file: 'scenes/S13.js' },
   { id: 'S14', t0: 91.00, t1: 102.60, file: 'scenes/S14.js' },
   { id: 'S15', t0: 102.60, t1: 108.25, file: 'scenes/S15.js' },
-  { id: 'S16', t0: 108.25, t1: 113.40, file: 'scenes/S16.js' },   // 112.60'tan sonra kapanışla çapraz geçiş
-  { id: 'S17', t0: 112.60, t1: 118.00, file: 'scenes/S17.js' },   // kapanış fotoğrafı + künye
+  { id: 'S16', t0: 108.25, t1: 113.70, file: 'scenes/S16.js' },   // 112.95'ten sonra kapanışla çapraz geçiş
+  { id: 'S17', t0: 112.95, t1: 118.00, file: 'scenes/S17.js' },   // kapanış fotoğrafı + künye
 ];
 const AUDIO_LEN = 112.536;
 const END = 118.0;
-const XFADE = [112.60, 113.40]; // S16 -> S17 çapraz geçiş (zaman atlaması)
+const XFADE = [112.95, 113.70]; // S16 -> S17 çapraz geçiş (zaman atlaması)
+if (Math.abs(SCENES[SCENES.length - 1].t0 - XFADE[0]) > 1e-6 || Math.abs(SCENES[SCENES.length - 2].t1 - XFADE[1]) > 1e-6) throw new Error('XFADE, S16.t1 ve S17.t0 ile aynı olmalı (yoksa kapanış bir an tam görünür)');
 module.exports = { SCENES, AUDIO_LEN, END, XFADE };

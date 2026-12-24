@@ -582,7 +582,7 @@ function haboob(ctx, o) {
     const R = q0 === 1 ? R0 : Object.assign({}, R0, { dx: R0.dx * q0, r: R0.r * q0, v: R0.v * (0.4 + 0.6 * q0) });
     const fx = (0.55 + 0.45 * R.h) * q0, [tp, te] = HB_TAIL[Math.min(3, ri + (o.rows ? 1 : 0))].map(v => v * q0 * (o.tailK || 1)), ht = H * R.h;
     const und = x => 1 + R.un * (0.65 * Math.sin(x * 0.0058 / q0 + ri * 2.3 + 0.6) + 0.35 * Math.sin(x * 0.0131 / q0 + ri * 1.1));
-    const P = HB_FRONT.map(([x, v]) => [x * fx, v]); for (let x = 520 * fx + 190 * q0; x < tp; x += 190 * q0) P.push([x, 0.99]);
+    const P = HB_FRONT.map(([x, v]) => [x * fx, v]); for (let x = 520 * fx + 190 * q0; x < tp - 95 * q0; x += 190 * q0) P.push([x, 0.99]);   // kuyruk başına (tp) çok yakın nokta eklenmez: catmull orada geri kıvrılıp lobu tek kare dışarı fırlatıyordu
     for (const [u, v] of [[0, 1], [0.3, 0.9], [0.55, 0.66], [0.78, 0.36], [0.93, 0.12], [1, 0]]) P.push([lerp(tp, te, u), v]);
     const E = catmull(P.map(([x, v]) => [xf + R.dx + x, base - ht * v * lerp(1, und(x), C.ss((v - 0.4) / 0.45))]), 8);
     const S = [0]; for (let i = 1; i < E.length; i++) S.push(S[i - 1] + Math.hypot(E[i][0] - E[i - 1][0], E[i][1] - E[i - 1][1]));

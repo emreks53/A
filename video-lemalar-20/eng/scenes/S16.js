@@ -12,14 +12,14 @@
 //   "pat" diye giriyordu) → rz>0.3'ten itibaren çizilir, önbellekten büyük çizilecek yakın ağaç vektör olarak çizilir (bulanıklaşmaz);
 //   ağaç gövdelerinden çivi gibi çıkan konma dalı kaldırıldı (perch:false); ovadaki kum tepelerinin gövdesi ovayla aynı tonda olduğu
 //   için yalnız gölge hilalleri görünüyordu → gövde açık tonla okunur, dibi ovaya karışır; savrulan yapraklar sabit kaynak ağaçlardan.
-// 112.6–113.4 render kapanış fotoğrafına çapraz geçer.
+// 112.95–113.7 render kapanış fotoğrafına çapraz geçer.
 // Katmanlar (p): gök 0 · bulut 0.06 · uzak sırt 0.1 · tepeler 0.2 / 0.36 · VADİ (perspektif düzlem: hat, yol, dere, ağaçlar,
 //   yolcu, düzlükteki kum tepeleri) 0.85 · gölgedeki çayır yüzü 1.2 (mana yazısının zemini) · ışıklı çayır 1.5 · gölgeli yamaç 1.8 · S-135 çiçek öbekleri 2.1
 'use strict';
 const G = require('./lib_G6');
 const { C, K, F, Z } = G;
 
-const T0 = 108.25, DUR = 5.15;
+const T0 = 108.25, DUR = 5.45;
 const L = -1;
 const SKY = [[0, '#86B7DA'], [0.2, '#A9CCE4'], [0.33, '#DCE2E4'], [0.43, '#F5E8D6'], [0.52, '#F8E2C2']];
 const HZ = '#F6E2C6', HZF = '#EFE4DC';

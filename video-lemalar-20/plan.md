@@ -21,8 +21,8 @@ uzasa kısadır; bekâ isteyen kalp ondan zerre kadar zevk alır, ayrılığın 
 | S13 | 84.40–91.00 | mazi ve müstakbel firakla doludur | Süflî sevginin geçmişi de geleceği de ayrılık | Yol boyunca terk edilmiş çadırlar, solmuş laleler | bükülme 86.35 · geçmiş 87.35 · gelecek 89.75 | aşağı seviyedeki · gelecek · ayrılıkla |
 | S14 | 91.00–102.60 | fâni ömrünüzü bâki, meyvedar yapmak | Kısa ömür bereketli olabilir | Kuru çalı → meyve veren ağaç | kervan 93.3 · kuruma 95.7 · kayma 97.05 · büyüme 99.4 · meyve 100.6 · kuşlar 101.8 | sonlu · kalıcı |
 | S15 | 102.60–108.25 | Bâki-i Hakiki'nin yoluna sarf ediniz | Ömrü O'nun yolunda harcamak | Yol boyunca tohum eken yolcu | yürüyüş 103.2 · serpme 103.75 · filizler 106.6 | gereğidir · gerçekten sonsuz olan Allah'ın |
-| S16 | 108.25–113.40 | bekanın cilvesine mazhar olur | O'na yönelen kalıcılıktan pay alır | Ekilen yol ufka uzanan meyveli bir hat olmuştur | (yalnız döngüler) | sonsuz olan Allah'a · yönelmiş · kalıcılığın · yansımasına · sahip |
-| S17 | 112.60–118.00 | — | Kapanış | Okuma köşesi fotoğrafı + künye | — | — |
+| S16 | 108.25–113.70 | bekanın cilvesine mazhar olur | O'na yönelen kalıcılıktan pay alır | Ekilen yol ufka uzanan meyveli bir hat olmuştur | (yalnız döngüler) | sonsuz olan Allah'a · yönelmiş · kalıcılığın · yansımasına · sahip |
+| S17 | 112.95–118.00 | — | Kapanış | Kullanıcının seçtiği fotoğraf (deniz koyu, zeytin ve çam; elde Lem'alar ve Kur'an-ı Kerim) + künye | — | — |
 
 **Edep:** 17.29–21.49 ve 105.33–110.0 aralıklarında ışık/gök/simge olayı yok; Allah'ın isimleri okunurken görsel insanda, toprakta ve bitkide kalır. Göğüsteki sıcaklık yalnız insanın kalbinin halidir.
 **Âhiret tasviri yok** (mahşer, cennet, cehennem, kabir gösterilmiyor); S16 dünya manzarasıdır. **Mecazlar:** "pencere-i visal" pencereyle, fincan ve iğne deliği pasajın kendi temsiliyle gösterildi.
