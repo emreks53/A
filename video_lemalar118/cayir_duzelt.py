@@ -1,7 +1,9 @@
 # cayir_duzelt.py — yerleşmiş çayırı bitkilerin gerçek maskeleriyle, ekrandaki yerlerinde ölçer; gerekirse yalnız o bitkiyi biraz kaydırır ya da başka dizilişe geçirir.
 # ölçüm : python3 cayir_duzelt.py [sahneler]            düzelt: python3 cayir_duzelt.py [sahneler] --yaz   → cayir_duzen.json (sahneler bunu okur; imza tutmazsa hata verir)
-# aranan kusurlar: teget (iki bitkinin çiçekleri birbirine değer), ortu (öndeki bitki arkadakinin başını keser), sap (tek çiçeğin sapını ve dibini öndeki bitkinin çiçeği örter: çiçek ondan çıkıyormuş gibi durur),
-#                  ikiz (aynı diziliş yan yana; 0. ve 3. diziliş neredeyse bakışımlıdır, aynalısı da ikiz sayılır), sik (tek çiçek bir öbeğin yapraklarının önüne sıkışmış)
+# aranan kusurlar: teget (iki bitkinin çiçekleri birbirine değer), ortu (öndeki bitki arkadakinin başını keser), sap (tek çiçeğin sapını ve dibini öndeki bitkinin çiçeği örter: çiçek ondan çıkıyormuş gibi durur), dip (tek çiçeğin dibi öndekinin çiçeğinin tepesine değer),
+# ot kümeleri: bir çiçeğin başına değen ya da tek çiçeğin sapının ardına düşen küme yana kayar, temiz yer yoksa dikilmez (düzende 'sahne/ot').
+#                  ikili (iki tek çiçeğin yaprakları kesişir: tek bitki gibi okunur), yigin (öndeki öbeğin çiçekleri arkadakinin dibini tam ortadan örter: iki öbek üst üste tek buket gibi durur),
+#                  esit (aynı türden iki tek çiçek aynı hizada yan yana), ikiz (aynı diziliş yan yana; 0. ve 3. diziliş neredeyse bakışımlıdır, aynalısı da ikiz sayılır), sik (tek çiçek bir öbeğin yapraklarının önüne sıkışmış)
 import sys, json, math, argparse, numpy as np, cv2
 from multiprocessing import get_context
 import bahce, dunya, sahneler as S
@@ -38,6 +40,16 @@ def resim(b, d, flip, m):
         A2, E2 = np.ascontiguousarray(A2), np.ascontiguousarray(E2); P = 16; U = cv2.distanceTransform(np.pad(E2 == 0, P, constant_values=True).astype(np.uint8), cv2.DIST_L2, 3)
         _RES[k] = (A2, E2, U, int(round(x0)), int(round(oy * m)), P, np.bincount(E2.ravel(), minlength=9).astype(float))
     return _RES[k]
+def ot_resim(o, m):
+    """ot kümesinin m ölçeğindeki maskesi: (alfa, sol, üst)"""
+    m = round(m * o['sc'], 2); k = ('ot', o['s'], o['sd'], m, bool(o.get('flip')), bool(o.get('k')))
+    if k not in _RES:
+        if o.get('k'): import cizim_kapi as K; sp = K.sp_ot_k(o['s'], o['sd'])
+        else: sp = dunya.sp_ot(o['s'], o['sd'])
+        A = (sp.arr[..., 3] > 90).astype(np.uint8) * 255; q = m / sp.res; h, w = max(2, int(round(A.shape[0] * q))), max(2, int(round(A.shape[1] * q))); A = cv2.resize(A, (w, h), interpolation=cv2.INTER_AREA) > 100; x0 = (sp.ox - sp.pivot[0]) * m
+        if o.get('flip'): A = np.ascontiguousarray(A[:, ::-1]); x0 = -(x0 + w)
+        _RES[k] = (A, int(round(x0)), int(round((sp.oy - sp.pivot[1]) * m)))
+    return _RES[k]
 def pencere(a, ay, ax, b, by, bx):
     """iki dizinin ortak dikdörtgeni"""
     y0, y1, x0, x1 = max(ay, by), min(ay + a.shape[0], by + b.shape[0]), max(ax, bx), min(ax + a.shape[1], bx + b.shape[1])
@@ -48,13 +60,14 @@ ADIM = 0.5                                                                      
 class Cayir:
     def __init__(s, no):
         s.no, s.sh = no, S.SAHNELER[no - 1](); s.B = s.sh.bitki; T = min(s.sh.t1, 82.8); s.T = np.linspace(s.sh.t0 + 0.02, T - 0.04, max(4, int(round((T - s.sh.t0) / ADIM)))); s.m = {}; s.tas = getattr(s.sh, 'cayir_tas', None)
-        s.V = [(b['x'], b['y'], b['d'], b['flip']) for b in s.B]
+        s.V = [(b['x'], b['y'], -1 if b.get('yok') else b['d'], b['flip']) for b in s.B]        # diziliş −1: dikilmez
     def yer(s, D, x, y, i):
         if (D, i) not in s.m: s.m[(D, i)] = s.sh.matris(D, s.T[i])
         m, ox, oy = s.m[(D, i)]; return W / 2 + m * (x - W / 2) + ox, H / 2 + m * (y - H / 2) + oy, m
     def cift(s, p, q, V=None, ayrinti=False):
         """p ve q bitkileri arasındaki kusurların bedeli (2,5 sn süren tam bir değme = 1; büyük bitkide daha ağır)"""
-        bp, bq = s.B[p], s.B[q]; vp, vq = (V or {}).get(p, s.V[p]), (V or {}).get(q, s.V[q]); top = dict(teget=0.0, ortu=0.0, sap=0.0, ikiz=0.0, sik=0.0); an = {}
+        bp, bq = s.B[p], s.B[q]; vp, vq = (V or {}).get(p, s.V[p]), (V or {}).get(q, s.V[q]); top = dict(teget=0.0, ortu=0.0, sap=0.0, dip=0.0, ikili=0.0, yigin=0.0, esit=0.0, ikiz=0.0, sik=0.0); an = {}
+        if -1 in (vp[2], vq[2]): return (top, an) if ayrinti else 0.0
         for i, t in enumerate(s.T):
             if any(b['ta'] is not None and t < b['ta'] + 0.4 for b in (bp, bq)): continue
             X, Y, m = s.yer(bp['D'], vp[0], vp[1], i); X2, Y2, m2 = s.yer(bq['D'], vq[0], vq[1], i); g = 3.4 * (bp['s'] * bp['sc'] * m + bq['s'] * bq['sc'] * m2) / 2
@@ -66,9 +79,26 @@ class Cayir:
                 if u < 2.5 and gor > 0: c = 0.75 * (2.5 - u) * gor * min(1.3, 0.4 + boy) * (1.0 if vp[3] == vq[3] else 0.8 if vp[2] in (0, 3) else 0.25); top['ikiz'] += c; an.setdefault('ikiz', []).append((c, t, int(xo), int(yo)))
             Aa, Ea, Ua, xa0, ya0, _, na = resim(ba, va[2], va[3], ma); Ao, Eo, Uo, xo0, yo0, P, no_ = resim(bo, vo[2], vo[3], mo)
             xa0, ya0, xo0, yo0 = xa0 + int(round(xa)), ya0 + int(round(ya)), xo0 + int(round(xo)), yo0 + int(round(yo))
+            if bo['tip'] == ba['tip'] == 't' and ba['tur'] == bo['tur'] and 0 < xo < W and 0 < xa < W and yo < H + 10:      # aynı türden iki tek çiçek aynı hizada yan yana: kopya gibi durur
+                r_ = (ba['s'] * ba['sc'] * ma + bo['s'] * bo['sc'] * mo) / 2; u, v_ = abs(xa - xo) / (2.9 * r_), abs(ya - yo) / (0.75 * r_)
+                if u < 1 and v_ < 1: c = 0.45 * min(1.0, 2.2 * (1 - u)) * min(1.0, 2.0 * (1 - v_)) * min(1.3, 0.55 + boy); top['esit'] += c; an.setdefault('esit', []).append((c, t, int(xo), int(yo)))
+            if bo['tip'] == ba['tip'] == 'o' and 0 < xa < W and yo0 < H and ya < H:            # iki öbek üst üste: öndekinin çiçekleri arkadakinin dibini ortadan örter
+                r_ = ba['s'] * ba['sc'] * ma; hiza = 1 - abs(xa - xo) / (1.15 * r_)
+                if hiza > 0:
+                    y0, y1, x0, x1 = (int(round(v)) for v in (ya - 0.95 * r_, ya + 0.05 * r_, xa - 0.6 * r_, xa + 0.6 * r_)); w = pencere(Aa, ya0, xa0, Eo, yo0, xo0)
+                    if w is not None:
+                        k_ = np.zeros_like(Aa, bool); k_[max(0, y0 - ya0):max(0, y1 - ya0), max(0, x0 - xa0):max(0, x1 - xa0)] = True; k_ &= Aa > 0; f = float((k_[w[0]] & (Eo[w[1]] > 0)).sum()) / max(1, int(k_.sum()))
+                        if f > 0.15: c = 0.7 * min(1.0, 1.8 * hiza) * min(1.0, (f - 0.15) / 0.35) * min(1.2, 0.5 + boy); top['yigin'] += c; an.setdefault('yigin', []).append((c, t, int(xa), int(ya), round(f, 2)))
+            if bo['tip'] == ba['tip'] == 't' and -20 < xo < W + 20 and yo0 < H:                # iki tek çiçek: yapraklar kesişince tek bitki gibi okunur
+                w = pencere(Aa, ya0, xa0, Ao, yo0, xo0); f = float((Aa[w[0]] & Ao[w[1]]).sum()) / max(1, min(int(Ao.sum()), int(Aa.sum()))) if w is not None else 0.0
+                if f > 0.012: c = min(1.0, 0.35 + f / 0.10) * min(1.3, 0.4 + boy); top['ikili'] += c; an.setdefault('ikili', []).append((c, t, int(xo), int(yo)))
             if (bo['tip'], ba['tip']) == ('t', 'o') and 0 < xo < W and yo0 < H:                # tek çiçek öndeki: öbeğin yapraklarını ne kadar kapatıyor
                 w = pencere(Aa, ya0, xa0, Ao, yo0, xo0); f = float((Aa[w[0]] & Ao[w[1]]).sum()) / max(1, int(Ao.sum())) if w is not None else 0.0
                 if f > 0.12: c = 0.8 * min(1.0, (f - 0.12) / 0.35) * min(1.3, 0.4 + boy); top['sik'] += c; an.setdefault('sik', []).append((c, t, int(xo), int(yo)))
+            if ba['tip'] == 't' and 0 < xa < W and ya < H:                                     # tek çiçeğin dibi öndekinin çiçeğine değiyor: onun tepesinde bitmiş gibi durur
+                r_ = ba['s'] * ba['sc'] * ma; y0, y1, x0, x1 = (int(round(v)) for v in (ya - 0.45 * r_ - yo0 + P, ya + 0.12 * r_ - yo0 + P, xa - 0.30 * r_ - xo0 + P, xa + 0.30 * r_ - xo0 + P)); U_ = Uo[max(0, y0):max(0, y1) + 1, max(0, x0):max(0, x1) + 1]
+                mn, sin = float(U_.min()) if U_.size else 99.0, 5.0 + 7.0 * boy
+                if mn < sin: c = min(1.0, (sin - mn) / (sin - 2.0)) * min(1.3, 0.35 + boy); top['dip'] += c; an.setdefault('dip', []).append((c, t, int(xa), int(ya), round(mn, 1)))
             w = pencere(Ea, ya0, xa0, Uo, yo0 - P, xo0 - P)
             if w is None: continue
             sa, su, y0, x0 = w; e = Ea[sa].copy(); h, w_ = e.shape; yy0, xx0 = max(0, -y0), max(0, -x0); yy1, xx1 = min(h, H - y0), min(w_, W - x0)
@@ -92,7 +122,7 @@ class Cayir:
         """p'ye bir an olsun yakın duran bitkiler"""
         L = []
         for q in range(len(s.B)):
-            if q == p: continue
+            if q == p or s.V[q][2] == -1: continue
             for i in range(len(s.T)):
                 X, Y, m = s.yer(s.B[p]['D'], s.V[p][0], s.V[p][1], i); X2, Y2, m2 = s.yer(s.B[q]['D'], s.V[q][0], s.V[q][1], i); g = 3.4 * (s.B[p]['s'] * m + s.B[q]['s'] * m2) / 2
                 if abs(X - X2) < 3.3 * g and abs(Y - Y2) < 2.4 * g and -g < X < W + g: L.append(q); break
@@ -129,7 +159,7 @@ class Cayir:
                     b = s.B[z]; v = s.V[z]; K = s.komsu(z); eski = sum(s.cift(z, o) for o in K) + 0.8 * s.aralik(z, v, K); ix, iy, id_, ifl = b['ilk']
                     if b.get('k'): continue
                     yer_ = [(kx, 0.0) for kx in (0, .12, -.12, .25, -.25, .4, -.4, .6, -.6, .85, -.85, 1.1, -1.1, 1.4, -1.4) + ((1.8, -1.8, 2.3, -2.3, 2.8, -2.8, 3.4, -3.4, 4.2, -4.2, 5.0, -5.0) if b['tip'] == 't' else ())]
-                    if b['tip'] == 't': yer_ += [(kx, ky) for ky in (.4, -.4, .8, -.8, 1.1, -1.1) for kx in (0, .4, -.4, .8, -.8, 1.3, -1.3)]
+                    if b['tip'] == 't': yer_ += [(kx, ky) for ky in (.4, -.4, .8, -.8, 1.2, -1.2, 1.6, -1.6) for kx in (0, .4, -.4, .8, -.8, 1.3, -1.3, 1.9, -1.9, 2.6, -2.6)]
                     elif s.tas is not None: yer_ += [(kx, ky) for ky in (.18, -.18, .36, -.36) for kx in (0, .25, -.25)]
                     for kx, ky in sorted(yer_, key=lambda q: math.hypot(*q)):
                         x, y = ix + kx * b['s'] * b['sc'], iy + ky * b['s'] * b['sc']
@@ -147,19 +177,85 @@ class Cayir:
                 if en is not None and en[0] < -0.04: s.V[en[1]] = en[2]; n += 1
             print(f'  S{s.no} tur {a + 1}: {len(L)} çift, {n} değişiklik', flush=True)
             if not n: break
+        for c0, p, q, top, yer in s.rapor(0.15):                                                # temiz yeri kalmayan küçük tek çiçek dikilmez
+            if s.cift(p, q) < 0.15: continue
+            Z = [(sum(s.cift(z, o) for o in s.komsu(z)), z) for z in (p, q) if s.B[z]['tip'] == 't' and s.B[z]['s'] <= 20 and not s.B[z].get('k')]
+            if Z: z = max(Z)[1]; print(f"  S{s.no} dikilmez: {s.B[z]['imza']} @ {yer}", flush=True); s.V[z] = (*s.B[z]['ilk'][:2], -1, False)
+    def ot_bedel(s, o, x, ayr=False):
+        """x'e dikilen ot kümesinin çiçek başlarına değdiği ya da tek çiçeğin sapına yapıştığı süre (sn, ağırlıklı)"""
+        top = 0.0; en = (0,)
+        for i, t in enumerate(s.T):
+            X, Y, m = s.yer(o['D'], x, o['y'], i); A, x0, y0 = ot_resim(o, m); h, w_ = A.shape; x0, y0 = x0 + int(round(X)), y0 + int(round(Y))
+            if X < -20 or X > W + 20 or y0 > H: continue
+            c = 0.0
+            for p in s.yakin(o, i, X, Y, m):
+                b, v = s.B[p], s.V[p]
+                if b['ta'] is not None and t < b['ta'] + 0.4: continue
+                X2, Y2, m2 = s.yer(b['D'], v[0], v[1], i); Ap, Ep, Up, xp, yp, P, _ = resim(b, v[2], v[3], m2); xp, yp = xp + int(round(X2)), yp + int(round(Y2)); w = pencere(A, y0, x0, Up, yp - P, xp - P)
+                if w is not None and A[w[0]].any():
+                    mn = float(Up[w[1]][A[w[0]]].min()); boy = min(1.0, 0.45 + b['s'] * b['sc'] * m2 / 60)
+                    if mn < 4.5: c = max(c, min(1.0, (4.5 - mn) / 3.0) * boy)
+                if b['tip'] == 't':
+                    w = pencere(A, y0, x0, Ap, yp, xp)
+                    if w is not None: f = float((A[w[0]] & Ap[w[1]]).sum()) / max(1, int(A.sum())); c = max(c, min(1.0, f / 0.25)) if f > 0.06 else c
+                    r_ = b['s'] * b['sc'] * m2; ust = y0 - Y2                                   # dibin hemen altında: kök gibi durur
+                    if abs(X - X2) < 0.5 * r_ + 0.3 * w_ and -0.6 * h < ust < 0.14 * r_ + 1: c = max(c, 0.6)
+            top += c
+            if c > en[0]: en = (c, round(float(t), 2), int(X), int(Y))
+        top *= s.T[1] - s.T[0]; return (top, en) if ayr else top
+    def yakin(s, o, i, X, Y, m):
+        L = []
+        for p, b in enumerate(s.B):
+            if s.V[p][2] == -1: continue
+            X2, Y2, m2 = s.yer(b['D'], s.V[p][0], s.V[p][1], i); g = 2.6 * b['s'] * b['sc'] * m2 + 1.4 * o['s'] * m + 6
+            if abs(X - X2) < g and -1.2 * o['s'] * m - 6 < Y - Y2 + 4.6 * b['s'] * b['sc'] * m2 and Y - Y2 < 1.6 * o['s'] * m + 6: L.append(p)
+        return L
+    def otlar(s, esik=0.12):
+        """[(ot, eski bedel, seçilen kayma ya da None)] — yalnız sorunlu kümeler"""
+        O = getattr(s.sh, 'otlar', []); L = []
+        for o in O:
+            c0, en = s.ot_bedel(o, o['x'], True) if not o['yok'] else (0.0, (0,))
+            L.append((o, c0, en))
+        return L
     def yaz(s):
-        return {str(i): dict(imza=b['imza'], dx=round(v[0] - b['ilk'][0], 2), dy=round(v[1] - b['ilk'][1], 2), d=int(v[2]), flip=bool(v[3])) for i, (b, v) in enumerate(zip(s.B, s.V)) if v != b['ilk']}
+        return {str(i): dict(imza=b['imza'], dx=round(v[0] - b['ilk'][0], 2), dy=round(v[1] - b['ilk'][1], 2), d=max(0, int(v[2])), flip=bool(v[3]), **(dict(yok=True) if v[2] == -1 else {})) for i, (b, v) in enumerate(zip(s.B, s.V)) if v != b['ilk']}
+def ot_duzelt(C_, yaz, esik=0.12):
+    """aynı ot kümesi birkaç sahnede olabilir (10. ve 11. sahnenin tarhı): hepsinde temiz olan en küçük kayma seçilir"""
+    G = {}; out = []; D = {c.sh.ad: {} for c in C_}
+    for c in C_:
+        for o in getattr(c.sh, 'otlar', []): G.setdefault(f"{o['s']}_{o['ilk']:.1f}_{o['y']:.1f}", []).append((c, o))
+    say = [0, 0, 0]
+    for k, L in G.items():
+        o0 = L[0][1]; kay0 = o0['x'] - o0['ilk']; bed = lambda dx: sum(c.ot_bedel(o, o['ilk'] + dx) for c, o in L); simdi = 0.0 if o0['yok'] else bed(kay0); q = dict(yok=True) if o0['yok'] else dict(dx=round(kay0, 2)) if kay0 else None
+        if simdi >= esik: say[0] += 1; out.append((simdi, k, [c.ot_bedel(o, o['x'], True)[1] for c, o in L]))
+        if yaz and (o0['yok'] or kay0 or simdi >= esik):
+            q = dict(yok=True)
+            for u in (0, .7, -.7, 1.1, -1.1, 1.5, -1.5, 2.0, -2.0, 2.6, -2.6, 3.3, -3.3, 4.0, -4.0, 5.0, -5.0):
+                dx = u * o0['s'] * o0['sc']; x_ = o0['ilk'] + dx
+                if any(abs(x_ - p['x']) < 1.7 * o0['s'] and abs(o0['y'] - p['y']) < 1.4 * o0['s'] for c, _ in L[:1] for p in c.sh.otlar if p is not o0 and not p['yok']): continue
+                if bed(dx) < 0.05: q = dict(dx=round(dx, 2)) if u else None; o0['x'] = x_; break
+            say[2 if q and q.get('yok') else 1] += 1
+        if q:
+            for c, _ in L: D[c.sh.ad][k] = q
+    return D, out, say
 def is_(a):
     no, yaz = a; c = Cayir(no); out = [f'S{no}: {len(c.B)} bitki']
     if yaz: c.duzelt()
     L = c.rapor(); out[0] += f' | {len(L)} çift, bedel {sum(q[0] for q in L):.2f}'
     for q in L[:14]: p_, q_ = c.B[q[1]], c.B[q[2]]; out.append(f"   {q[0]:.2f} {p_['tur']}{p_['s']}#{q[1]} – {q_['tur']}{q_['s']}#{q[2]} " + ' '.join(f'{k}={v:.2f}' for k, v in q[3].items() if v > 0.02) + f'  @ {q[4]}')
-    return c.sh.ad, c.yaz(), '\n'.join(out)
+    if no in (10, 11): return {c.sh.ad: c.yaz()}, '\n'.join(out)
+    O, l, say = ot_duzelt([c], yaz); ot_yazi(no, c.sh.otlar, l, say, out); return {c.sh.ad: c.yaz(), c.sh.ad + '/ot': O[c.sh.ad]}, '\n'.join(out)
+def ot_yazi(no, O, l, say, out):
+    out.append(f'   ot S{no}: {len(O)} küme, {say[0]} sorunlu, {say[1]} kaydı, {say[2]} kaldırıldı' + ' | '.join([''] + [f'{q[0]:.1f} sn {q[1]} @ {max(q[2])[1:]}' for q in sorted(l, key=lambda q: -q[0])[:6]]))
+def tarh_(yaz):
+    """10. ve 11. sahnenin ortak tarhındaki otlar"""
+    C_ = [Cayir(10), Cayir(11)]; D, l, say = ot_duzelt(C_, yaz); out = []; ot_yazi('10+11', C_[1].sh.otlar, l, say, out); return {k + '/ot': v for k, v in D.items()}, out[0]
+def kos(a): return tarh_(a[1]) if a[0] == 'tarh' else is_(a)
 if __name__ == '__main__':
     A = argparse.ArgumentParser(); A.add_argument('sahneler', nargs='?', default='1,4,5,6,8,9,10,11'); A.add_argument('--yaz', action='store_true'); A.add_argument('--adim', type=float, default=ADIM); A = A.parse_args(); ADIM = A.adim; N = [int(q) for q in A.sahneler.split(',')]
     D = json.load(open('cayir_duzen.json', encoding='utf-8')) if A.yaz and __import__('os').path.exists('cayir_duzen.json') else {}
     with get_context('fork').Pool(3) as h:
-        for ad, y, r in h.imap(is_, [(n, A.yaz) for n in N], chunksize=1):
+        for y, r in h.imap(kos, [(n, A.yaz) for n in N] + ([('tarh', A.yaz)] if {10, 11} & set(N) else []), chunksize=1):
             print(r, flush=True)
-            if A.yaz: D[ad] = y
+            if A.yaz: D.update(y)
     if A.yaz: json.dump({k: v for k, v in D.items() if v}, open('cayir_duzen.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=0); print('yazıldı', {k: len(v) for k, v in D.items()})

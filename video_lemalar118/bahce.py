@@ -258,10 +258,16 @@ def basizi(sh):
 # yalnız o bitkiyi biraz kaydırarak ya da başka dizilişe geçirerek giderir. Sonuç cayir_duzen.json'dadır: {sahne: {sıra: {imza, dx, dy, d, flip}}}
 _DZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cayir_duzen.json'); DUZEN = json.load(open(_DZ, encoding='utf-8')) if os.path.exists(_DZ) else {}
 def bitki_yaz(sh, **b):
-    """yerleşen bitkiyi sahnenin listesine yazar, varsa son düzeltmesini uygular; döner: bitkinin son hali"""
-    L = sh.__dict__.setdefault('bitki', []); q = DUZEN.get(sh.ad, {}).get(str(len(L))); b['imza'] = f"{b['tur']}_{b['s']}_{b['x']:.0f}_{b['y']:.0f}"; b['ilk'] = (b['x'], b['y'], b['d'], b['flip'])
+    """yerleşen bitkiyi sahnenin listesine yazar, varsa son düzeltmesini uygular (temiz yeri kalmayan küçük tek çiçek 'yok': dikilmez); döner: bitkinin son hali"""
+    L = sh.__dict__.setdefault('bitki', []); q = DUZEN.get(sh.ad, {}).get(str(len(L))); b['imza'] = f"{b['tur']}_{b['s']}_{b['x']:.0f}_{b['y']:.0f}"; b['ilk'] = (b['x'], b['y'], b['d'], b['flip']); b['yok'] = bool(q and q.get('yok'))
     if q: assert q['imza'] == b['imza'], f"çayır düzeni eski: {sh.ad} {len(L)} {q['imza']} / {b['imza']}"; b.update(x=b['x'] + q['dx'], y=b['y'] + q['dy'], d=q['d'], flip=q['flip'])
     L.append(b); return b
+
+def ot_yaz(sh, **o):
+    """yerleşen ot kümesini sahnenin listesine yazar; bir çiçeğin başının ya da sapının ardına düşüyorsa düzendeki kaymasını uygular (temiz yeri yoksa 'yok': dikilmez)"""
+    q = DUZEN.get(sh.ad + '/ot', {}).get(f"{o['s']}_{o['x']:.1f}_{o['y']:.1f}"); o['ilk'] = o['x']; o['yok'] = bool(q and q.get('yok'))
+    if q and not o['yok']: o['x'] += q['dx']
+    sh.__dict__.setdefault('otlar', []).append(o); return o
 
 def cayir(sh, tref, satirlar, seed, turler=('lale', 'beyaz_gul', 'karanfil'), agirlik=None, oynak=0.24, tek=True, yasak=None, ekran=True, xlim=None, tas=None, acilan=None, kok=0.0):
     """öbekli çayır. satirlar: [(ekran_y, D, baş boyu, öbek arası)] (tref anındaki kadrajda; ekran=False: D düzleminin kendi ölçüsünde).
@@ -301,6 +307,9 @@ def cayir(sh, tref, satirlar, seed, turler=('lale', 'beyaz_gul', 'karanfil'), ag
     sh.obekler = getattr(sh, 'obekler', []); iz = basizi(sh); iz.kok = kok
     dikilen = []; zs_ = np.linspace(sh.t0, sh.t1, 7)
     def dik(x, y, fn): dikilen.append((float(np.mean([sh.ekran(Dq, x, y, t)[1] for t in zs_])), len(dikilen), Dq, fn))
+    def ot(x, y, s, sd, sc, rg):
+        o = ot_yaz(sh, D=Dq, s=s, sd=sd, sc=sc, x=x, y=y)
+        if not o['yok']: n_ = Dugum(sp_ot(s, sd), x=o['x'], y=y, sc=sc, rot=rg); dik(o['x'], y, lambda kat, n_=n_: kat.ekle(n_))
     for ey, D, x, y, s, tur, tip in sorted(hepsi, key=lambda q: q[0]):
         if yasak is not None and yasak(D, x, y, s): continue
         Dq = round(D / 6) * 6.0; uygun = lambda x_: yasak is None or not yasak(D, x_, y, s)
@@ -308,7 +317,7 @@ def cayir(sh, tref, satirlar, seed, turler=('lale', 'beyaz_gul', 'karanfil'), ag
         if tip == 'o':
             d = int(r.integers(0, len(OBEK))); ac = tur == 'gul' and acilan is not None; rg = None if ac else ruzgar(x, r, 3.0); sc = 1.0 if ac else r.uniform(0.88, 1.08); cv = bool(r.random() < 0.5)
             en = iz.obek_yeri(Dq, [tur] + [q for q in turler if q != tur and not ac and (q != 'gul' or acilan is None)], x, y, s, d, sd, sc, cv, uygun=uygun, birak=1.2 if kok else None)
-            if en is None: n_ = Dugum(sp_ot(max(6, int(round(s * 0.62))), sd), x=x, y=y, rot=ruzgar(x, r, 2.8)); dik(x, y, lambda kat, n_=n_: kat.ekle(n_)); continue      # komşularına karışmadan sığmıyor: yerine ot
+            if en is None: ot(x, y, max(6, int(round(s * 0.62))), sd, 1.0, ruzgar(x, r, 2.8)); continue      # komşularına karışmadan sığmıyor: yerine ot
             x, d, cv, tur = en; ta = acilan(sh.ekran(D, x, y, tref)[0]) if ac else None; rg = rg or ruzgar(x, r, 2.4)
             b = bitki_yaz(sh, tip='o', D=Dq, tur=tur, s=s, sd=sd, sc=sc, ta=ta, x=x, y=y, d=d, flip=cv); x, y, d, cv = b['x'], b['y'], b['d'], b['flip']; sh.obekler.append((Dq, x, y, s))
             if ac: dik(x, y, lambda kat, a=(ta, x, y, s, d, sd, None, cv, 1.0, rg): gul_obegi(kat, *a)); sh.guller = getattr(sh, 'guller', []) + [(Dq, x, y, s, ta)]
@@ -321,10 +330,10 @@ def cayir(sh, tref, satirlar, seed, turler=('lale', 'beyaz_gul', 'karanfil'), ag
                 if en is None or kalan < en[0] - 0.05 * s: en = (kalan, x_, q, sp, B, G)
                 if en[0] <= 0.05 * s: break
             kalan, x_, tur, sp, B, G = en
-            if kalan > 0.35 * s: n_ = Dugum(sp_ot(max(6, int(round(s * 0.62))), sd), x=x, y=y, sc=sc, rot=rg); dik(x, y, lambda kat, n_=n_: kat.ekle(n_)); continue      # hiçbir komşu yer temiz değil: yerine ot
+            if kalan > 0.35 * s: ot(x, y, max(6, int(round(s * 0.62))), sd, sc, rg); continue      # hiçbir komşu yer temiz değil: yerine ot
             x = x_; iz.dik(Dq, tur, x, y, B, G); b = bitki_yaz(sh, tip='t', D=Dq, tur=tur, s=s1, sd=sd, sc=sc, ta=None, x=x, y=y, d=0, flip=False); x, y = b['x'], b['y']
-            n_ = Dugum(sp, x=x, y=y, sc=sc, rot=rg, flip=b['flip']); dik(x, y, lambda kat, n_=n_: kat.ekle(n_))
-        else: n_ = Dugum(sp_ot(max(6, int(round(s * 0.62))), int(r.integers(0, 6))), x=x, y=y, sc=r.uniform(0.85, 1.2), rot=ruzgar(x, r, 2.8)); dik(x, y, lambda kat, n_=n_: kat.ekle(n_))
+            if not b['yok']: n_ = Dugum(sp, x=x, y=y, sc=sc, rot=rg, flip=b['flip']); dik(x, y, lambda kat, n_=n_: kat.ekle(n_))
+        else: ot(x, y, max(6, int(round(s * 0.62))), int(r.integers(0, 6)), r.uniform(0.85, 1.2), ruzgar(x, r, 2.8))
     kat, kD = None, None
     for _, _, D, fn in sorted(dikilen, key=lambda q: q[:2]):
         if kat is None or D != kD: kat, kD = sh.katman(D), D
