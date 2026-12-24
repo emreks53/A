@@ -100,7 +100,7 @@ def build():
             events += [(t, k, g, code) for t, k, g in getattr(m, 'SFX', [])]
         except Exception as e:
             print('SFX okunamadı', code, e)
-    events += [(CLOSE_T0 + 0.05, 'whoosh_soft', 0.35, 'kapanış'), (CLOSE_T0 + 1.0, 'paper', 0.4, 'kapanış')]
+    events += [(CLOSE_T0 + 0.05, 'whoosh_soft', 0.35, 'kapanış'), (CLOSE_T0 + 1.6, 'wind', 0.3, 'kapanış')]
     # skill: efekt sayısı olay sayısını geçmez. Kademeli grupların ara adımları sessiz kalır (aynı tür 0,55 sn'den yakınsa),
     # aynı ana binen iki efektten kısığı ve çok kısık olanlar atılır.
     kept = []
@@ -126,9 +126,9 @@ def build():
             w = np.clip((tt - t0 + r / 2) / r, 0, 1) * np.clip(((t1 if code != 'G' else CLOSE_T0 + 1.2) + r / 2 - tt) / r, 0, 1)
             w = w * w * (3 - 2 * w); i0, i1 = int(max(0, t0 - r) * SR), min(N, int((t1 + r + 2) * SR))
             ch[i0:i1] += (hp(lp(nz[i0:i1], fc), 90) * w[i0:i1] * slow[i0:i1]) * 0.05 * lv
-        i0 = int((CLOSE_T0 - 0.2) * SR)                 # kapanış: iç mekân, camda yağmur (çok kısık)
-        w = np.clip((tt[i0:] - CLOSE_T0) / 1.2, 0, 1) * np.clip((TOTAL - tt[i0:]) / 1.0, 0, 1)
-        ch[i0:] += bp(noise(N - i0), 700, 4200) * _am(N - i0, 5, 0.3) * w * 0.022
+        i0 = int((CLOSE_T0 - 0.2) * SR)                 # kapanış: açık hava, kumların üstünde çok kısık esinti
+        w = np.clip((tt[i0:] - CLOSE_T0) / 1.2, 0, 1) * np.clip((TOTAL - tt[i0:]) / 1.4, 0, 1)
+        ch[i0:] += hp(lp(noise(N - i0), 850), 110) * _am(N - i0, 0.7, 0.35) * w * 0.055
     json.dump([(t, k, g, c) for t, k, g, c in events], open(os.path.join(D, 'audio', 'sfx_events.json'), 'w'), ensure_ascii=False, indent=0)
     return L, R, events
 

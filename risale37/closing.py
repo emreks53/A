@@ -6,7 +6,7 @@ from timeline import CLOSE_T0, TOTAL
 D = os.path.dirname(os.path.abspath(__file__))
 KUNYE = ['Risale-i Nur', 'Sözler', 'Yirmi Dördüncü Söz', '386. Sayfa']
 KUNYE_T = [CLOSE_T0 + 0.9, CLOSE_T0 + 1.35, CLOSE_T0 + 1.8, CLOSE_T0 + 2.25]
-KUNYE_CY = float(os.environ.get('KUNYE_CY', 1230))   # fotoğrafın sakin bölgesine göre ayarlanır
+KUNYE_CY = float(os.environ.get('KUNYE_CY', 478))    # fotoğrafın sakin bölgesi: gökyüzü (ilk satır güvenli alanın hemen altında)
 XFADE = 0.7
 ZOOM = (1.0, 1.045)
 
