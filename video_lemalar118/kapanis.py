@@ -1,5 +1,5 @@
 # kapanis.py — tek zaman kaynağından sahne seçimi, kapanış fotoğrafı ve künye.
-import os, math, numpy as np
+import os, json, math, numpy as np
 from motor import W, H, smooth, smoother, klamp
 
 FPS = 30
@@ -13,7 +13,7 @@ KUNYE = [("Risale-i Nur", 84), ("Lem'alar", 66), ("On Dördüncü Lem'a", 58), (
 KUNYE_BAS, KUNYE_ARA, KUNYE_SURE = 84.00, 0.60, 0.65
 SON_TAM = 87.50                      # videonun süresi: okuyuştan sonra 5,9 sn; künyenin son satırı oturduktan sonra 1,05 sn durur
 SON = SON_TAM if os.path.exists(FOTO_YOL) else SINIRLAR[-1][1]
-KUNYE_Y = 420                        # ilk satırın taban çizgisi (fotoğrafın sakin üst bölümüne göre ayarlanır; güvenli alan 290–1250)
+KUNYE_Y = json.load(open('kunye.json'))['y'] if os.path.exists('kunye.json') else 420      # ilk satırın taban çizgisi: kunye_yeri.py fotoğrafın en sakin ve okunaklı yerini bulup yazar (güvenli alan 290–1250)
 KUNYE_DY = [0, 100, 176, 250]        # satır tabanları arası
 assert 290 + 60 <= KUNYE_Y and KUNYE_Y + KUNYE_DY[-1] <= 1250, 'künye YouTube arayüzünün kapattığı alana taşıyor'
 

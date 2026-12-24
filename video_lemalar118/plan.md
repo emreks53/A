@@ -65,7 +65,7 @@ Kurulum (yeni bir makinede): `ffmpeg`, Python 3 ve `pip install skia-python==144
 1. Anlatım dosyası yoksa: `python3 render.py --son 82.9 --cikti anlatim_1080.mp4` (0–82,9 sn, 2487 kare; dört çekirdekte ~15 dk). Yalnız bir bölümü yenilemek için `--yalniz 13-15` (parça k = 3k…3k+3. saniyeler).
 2. Görseli denetle: gerçek fotoğraf gibi mi; insan, el, filigran, rahle/stand yok; Kur'an en üstte ve üstünde bir şey yok; açık cilt bize dönük; "القرآن الكريم" ve kitap adları harfi harfine doğru.
 3. Kapak tonları hedeften uzaksa `kapak_renk.py` (ciltler #D68661, Kur'an #144173); yazılar bozuk ya da boşsa `kapak_yazi.py` (`hat_kuran_tek.png` / `hat_kuran_iki.png`, sırtlar altın yaldız).
-4. `python3 kapanis_hazirla.py GÖRSEL` → `kapanis_foto.png` (9:16, en az 1215×2160). Künyenin yeri: `kapanis.py` içindeki `KUNYE_Y`, görselin en sakin bölümüne.
+4. `python3 kapanis_hazirla.py GÖRSEL` → `kapanis_foto.png` (9:16, en az 1215×2160). Künyenin yeri: `python3 kunye_yeri.py --yaz --koyult oto` en sakin ve okunaklı yeri bulur (`kunye.json`); gök fazla parlaksa üst bölümü yumuşakça koyultur. Sonuca gözle bak.
 5. `python3 zaman_yaz.py && python3 ses_veri.py && python3 ses.py` → 87,5 saniyelik `ses_miks.wav`.
 6. `python3 teslim.py` → `Lem'alar_118_9x16.mp4` (kapanış, birleştirme, ses, teknik denetim).
 7. Skill'in son kontrolü (dokuz madde), teslim, katalogda S-222'nin dairesi.
