@@ -573,7 +573,7 @@ class Tarh:
             if tip == 'o': sh.obekler.append((Dq, x, y, b))
             if tip != 'c': q = bitki_yaz(sh, tip=tip, D=Dq, tur=tur, s=b, sd=sd, sc=sc, ta=None, x=x, y=y, d=d, flip=ayna, k=True); x, y, d, ayna = q['x'], q['y'], q['d'], q['flip']
             else:
-                q = ot_yaz(sh, D=Dq, s=b, sd=sd, sc=sc, x=x, y=y, flip=ayna, k=True); x = q['x']
+                q = ot_yaz(sh, D=Dq, s=b, sd=sd, sc=sc, x=x, y=y, flip=ayna, k=True); x, y = q['x'], q['y']
                 if q['yok']: continue
             kat.ekle(egilen({'o': lambda: sp_obek_k(tur, b, d, sd), 't': lambda: sp_tek_k(tur, b, sd), 'c': lambda: sp_ot_k(b, sd)}[tip](), x, y, ruz, sc=sc, flip=ayna))
 # son kadrajın alt kenarı: kapının iki yanında karşılıklı öbekler, ortası sakin (ekran x, dip y, D, baş boyu, tür, biçim, tohum, ayna)

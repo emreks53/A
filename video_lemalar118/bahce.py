@@ -265,8 +265,8 @@ def bitki_yaz(sh, **b):
 
 def ot_yaz(sh, **o):
     """yerleşen ot kümesini sahnenin listesine yazar; bir çiçeğin başının ya da sapının ardına düşüyorsa düzendeki kaymasını uygular (temiz yeri yoksa 'yok': dikilmez)"""
-    q = DUZEN.get(sh.ad + '/ot', {}).get(f"{o['s']}_{o['x']:.1f}_{o['y']:.1f}"); o['ilk'] = o['x']; o['yok'] = bool(q and q.get('yok'))
-    if q and not o['yok']: o['x'] += q['dx']
+    q = DUZEN.get(sh.ad + '/ot', {}).get(f"{o['s']}_{o['x']:.1f}_{o['y']:.1f}"); o['ilk'], o['ilk_y'] = o['x'], o['y']; o['yok'] = bool(q and q.get('yok'))
+    if q and not o['yok']: o['x'] += q['dx']; o['y'] += q.get('dy', 0.0)
     sh.__dict__.setdefault('otlar', []).append(o); return o
 
 def cayir(sh, tref, satirlar, seed, turler=('lale', 'beyaz_gul', 'karanfil'), agirlik=None, oynak=0.24, tek=True, yasak=None, ekran=True, xlim=None, tas=None, acilan=None, kok=0.0):
@@ -309,7 +309,7 @@ def cayir(sh, tref, satirlar, seed, turler=('lale', 'beyaz_gul', 'karanfil'), ag
     def dik(x, y, fn): dikilen.append((float(np.mean([sh.ekran(Dq, x, y, t)[1] for t in zs_])), len(dikilen), Dq, fn))
     def ot(x, y, s, sd, sc, rg):
         o = ot_yaz(sh, D=Dq, s=s, sd=sd, sc=sc, x=x, y=y)
-        if not o['yok']: n_ = Dugum(sp_ot(s, sd), x=o['x'], y=y, sc=sc, rot=rg); dik(o['x'], y, lambda kat, n_=n_: kat.ekle(n_))
+        if not o['yok']: n_ = Dugum(sp_ot(s, sd), x=o['x'], y=o['y'], sc=sc, rot=rg); dik(o['x'], o['y'], lambda kat, n_=n_: kat.ekle(n_))
     for ey, D, x, y, s, tur, tip in sorted(hepsi, key=lambda q: q[0]):
         if yasak is not None and yasak(D, x, y, s): continue
         Dq = round(D / 6) * 6.0; uygun = lambda x_: yasak is None or not yasak(D, x_, y, s)
