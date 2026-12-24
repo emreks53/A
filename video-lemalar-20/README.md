@@ -15,8 +15,8 @@ Betikler dosyaları `/home/user/W` altında bekler.
 3. `tools/mix.sh` (ses, ~30 sn) · `tools/parca.sh` (anlatım parçaları, 4 koşut, ~7 dk; tek sahne: `tools/parca.sh S09`)
 4. Kapanış görseli Drive'da: "kapanis_040_Lemalar_sakin-koy.png" → `/home/user/W/kapanis_kaynak/asil.png`. `python3 -I sr.py asil.png sr2x.png` (yerel büyütme;
    `model/x2.pth` = huggingface.co/ai-forever/Real-ESRGAN RealESRGAN_x2.pth) ve `python3 hazirla.py` → `/home/user/W/kapanis.png`
-   (harf onarımı, kapak renkleri, gök; görseldeki üretilmiş Kur'an hattı bozuktu: madalyonun içi temizlenip `kapak/kuran_son.png` konur,
-   o da `kapak/hat_son.js` ile Amiri'den üretilir). Künyenin yeri: `kapanis_cfg.json`.
+   (harf onarımı, kapak renkleri, gök; iki sürüm var. İlk teslim görseldeki özgün sülüs hattı taşır, hat doğrudur: `HAT=asil python3 hazirla.py`.
+   İkinci teslimde madalyona daha okunaklı Amiri yazısı kondu: `kapak/kuran_son.png`, `kapak/hat_son.js` ile üretilir). Künyenin yeri: `kapanis_cfg.json`.
 5. `tools/final.sh` → `/home/user/W/Lemalar_20_9x16.mp4` (kapanış görseli yoksa bilerek çalışmaz)
 6. Denetim: `tools/kontrol.sh VIDEO` (biçim, lint, ses, dinamiklik, 40 mananın eşzamanı, beklenmeyen kesme, tek karelik çakma) · `node tools/bant.js` (okunaklılık)
    · `NODE_PATH=node_modules node tools/kesit.js OUT.png 640 3 "t:x:y:w:h" …` (kare kesitleri)
