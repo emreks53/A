@@ -27,7 +27,8 @@ _fonts = {}
 def font(sz):
     if sz not in _fonts: _fonts[sz] = ImageFont.truetype(os.path.join(D, 'fonts', 'CG-600-italic.ttf'), sz)
     return _fonts[sz]
-SIZES, GAPS = [88, 68, 68, 60], [0, 94, 78, 76]
+SIZES, GAPS = [88, 68, 68, 64], [0, 94, 78, 77]
+OZ = ['lnum']                                         # rakamlar satır boyunda (386 bir bakışta okunsun)
 RENK, GOLGE = np.array([255, 252, 244], np.float32), np.array([14, 34, 66], np.float32)
 # Gök açık renkli; okunaklılık yalnız yazının kendi yumuşak gölgesiyle sağlanır, fotoğrafa dokunulmaz: (genişletme px, bulanıklık, yoğunluk)
 GOLGE_KAT = [(0, 2.2, 0.80), (2, 6.0, 0.35), (5, 20.0, 0.50)]
@@ -38,7 +39,7 @@ def _kunye_layers():
     L = []; y = KUNYE_Y0; PAY = 90
     for txt, sz, g in zip(KUNYE, SIZES, GAPS):
         y += g; f = font(sz); img = Image.new('L', (W, sz + 2 * PAY), 0)
-        ImageDraw.Draw(img).text(((W - f.getlength(txt)) / 2, PAY + sz * 0.72), txt, font=f, fill=255, anchor='ls')
+        ImageDraw.Draw(img).text(((W - f.getlength(txt, features=OZ)) / 2, PAY + sz * 0.72), txt, font=f, fill=255, anchor='ls', features=OZ)
         a = np.asarray(img, np.float32) / 255; ac = np.ones_like(a)
         for dil, sg, op in GOLGE_KAT:
             m = cv2.dilate(a, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * dil + 1, 2 * dil + 1))) if dil else a
@@ -66,6 +67,7 @@ def frame(t):
         a = min(1.0, max(0.0, (t - t0) / 0.6)); a = a * a * (3 - 2 * a)
         if a <= 0: continue
         y0, y1 = max(0, top), min(H, top + txt.shape[0]); sl = slice(y0 - top, y1 - top)
-        g_, ta = (gol[sl] * a)[..., None], (txt[sl] * a)[..., None]
-        rgb[y0:y1] = (rgb[y0:y1] * (1 - g_) + GOLGE * g_) * (1 - ta) + RENK * ta
+        g_, ta = gol[sl][..., None], txt[sl][..., None]
+        tam = (rgb[y0:y1] * (1 - g_) + GOLGE * g_) * (1 - ta) + RENK * ta                    # satır bitmiş hâliyle tek katman: belirirken harfler grileşmez
+        rgb[y0:y1] = rgb[y0:y1] * (1 - a) + tam * a
     return np.clip(rgb + 0.5, 0, 255).astype(np.uint8)
