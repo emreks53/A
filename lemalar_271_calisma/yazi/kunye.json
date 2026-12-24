@@ -3,38 +3,38 @@
   {
    "dosya": "yazi/kunye_1.png",
    "metin": "Risale-i Nur",
-   "boy_px": 96,
+   "boy_px": 90,
    "png_w": 1080,
-   "png_h": 145,
-   "merkez_y": 79.4,
-   "taban_y": 104
+   "png_h": 137,
+   "merkez_y": 74.94,
+   "taban_y": 98
   },
   {
    "dosya": "yazi/kunye_2.png",
    "metin": "Lem'alar",
-   "boy_px": 68,
+   "boy_px": 62,
    "png_w": 1080,
-   "png_h": 122,
-   "merkez_y": 64.57,
-   "taban_y": 82
+   "png_h": 115,
+   "merkez_y": 60.11,
+   "taban_y": 76
   },
   {
    "dosya": "yazi/kunye_3.png",
    "metin": "Yirmi Altıncı Lem'a",
-   "boy_px": 68,
+   "boy_px": 62,
    "png_w": 1080,
-   "png_h": 122,
-   "merkez_y": 64.57,
-   "taban_y": 82
+   "png_h": 115,
+   "merkez_y": 61.11,
+   "taban_y": 77
   },
   {
    "dosya": "yazi/kunye_4.png",
    "metin": "271. Sayfa",
-   "boy_px": 68,
+   "boy_px": 62,
    "png_w": 1080,
-   "png_h": 139,
-   "merkez_y": 66.57,
-   "taban_y": 84
+   "png_h": 130,
+   "merkez_y": 62.11,
+   "taban_y": 78
   }
  ],
  "aciklama": "merkez_y: satırın optik merkezinin PNG içindeki y'si (taban çizgisinden (x+H)/4 em yukarıda). Ekrana koyarken PNG'nin üstü = y_merkez - merkez_y. Yatayda PNG 1080 genişlikte, mürekkep ortalı.",
@@ -62,5 +62,6 @@
   "satir_suresi": 0.6,
   "satir_arasi": 0.35,
   "yukselme_px": 8.0
- }
+ },
+ "not_boy": "özgün (değiştirilmemiş) fotoğraf için: 90/62/62/62 px, gölge .88/.82"
 }

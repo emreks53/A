@@ -9,7 +9,7 @@ from motor import FW, FH
 OFFSET = 0.5                     # video t = ses t + 0.5
 ZAMAN = json.load(open(os.path.join(W, 'zaman_cizelgesi.json')))   # [{plan, t0, t1}] SES saniyesi; son öğe 'kapanis'
 
-GECIS = 0.6   # son plandan (kitapsız) bahçeye çapraz geçiş; kitaplar bunun bitiminde belirir (kapanis.KITAP_BAS)
+GECIS = 0.94   # son plandan kapanış fotoğrafına: düz sis tonu üzerinden (kapanis.gecis)
 _YUK = {}
 def yukle(i):
     """Planı istendiğinde yükler; bellekte en çok iki plan tutar."""
@@ -24,7 +24,7 @@ def yukle(i):
 def kare_uret(t, yazi_bas):
     n = len(ZAMAN); i = next((k for k, z in enumerate(ZAMAN) if z['t0'] <= t < z['t1']), 0 if t < ZAMAN[0]['t0'] else n - 1); z = ZAMAN[i]
     if z['plan'] == 'kapanis' and t < z['t0'] + GECIS:
-        u = (t - z['t0']) / GECIS; u = u * u * (3 - 2 * u); f = yukle(i - 1).ciz(t) * (1 - u) + yukle(i).ciz(t) * u
+        import kapanis; f = kapanis.gecis(lambda: yukle(i - 1).ciz(t), lambda: yukle(i).ciz(t), t - z['t0'])
     else: f = yukle(i).ciz(t)
     return yazi_bas(f, t) if yazi_bas else f
 
