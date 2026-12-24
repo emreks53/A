@@ -215,6 +215,17 @@ def sahne1():
     return sh
 
 # ================================================================ SAHNE 2 (8.2 – 14.85) Ravza ve havuz
+def akan_su(ad, x0, y0, x1, y1, t0, sure, kenar, hiz=(5.0, 14.0)):
+    """rüzgârla çok yavaş akan su: altta örtücü boya, üstte seyrek vuruşlar; ikisi ayrı hızda kayar. kenar: suyun kıyısı (yol)"""
+    kat = []
+    for i, (v, a) in enumerate(zip(hiz, (dict(), dict(dolgu=False, yog=0.8, alfa=(0.30, 0.58))))):
+        xa = x0 - v * sure - 4; kat.append((v, onbellek(f'su1_{ad}_{i}', lambda xa=xa, a=a, i=i: parca(lambda k: su_boya(k, yol([(xa, y0), (x1, y0), (x1, y1), (xa, y1)]), **a), xa, y0, x1, y1, 1.25, (0, 0), 9 + i, perdah=0.007))))
+    def ciz(cv, t, a):
+        p = skia.Paint(AntiAlias=True, Alphaf=a); cv.save(); cv.clipPath(kenar, skia.ClipOp.kIntersect, True)
+        for v, sp in kat: cv.save(); cv.translate(sp.ox + v * (t - t0), sp.oy); cv.scale(1 / sp.res, 1 / sp.res); cv.drawImage(sp.img, 0, 0, SAMP, p); cv.restore()
+        cv.restore()
+    return Dugum(ciz=ciz)
+
 def sahne2():
     T0, T1 = 8.2, 14.85
     def kam(t):
@@ -251,7 +262,7 @@ def sahne2():
         bahce_zemini(k, -700, 1391, 1800, 2500)
         k.golgele(yol([(-700, 1391), (1800, 1391), (1800, 1412), (-700, 1412)]), (0, 1391), (0, 1412), [(70, 84, 50, 90), (70, 84, 50, 0)])
     hz = onbellek('r2_havuz7', lambda: parca(hv, -700, G - 4, 1800, 2500, 1.25, (0, 0), 9, perdah=0.006))
-    sh.katman(1000).ekle(Dugum(hz))
+    sh.katman(1000).ekle(Dugum(hz), akan_su('havuz', -460, G + 48, 1360, 1356, T0, T1 - T0, yol([(-460, G + 48.4), (1360, G + 48.4), (1360, 1355.6), (-460, 1355.6)])))
     # havuzda dalga çizgileri (düşük karşıtlık, yavaş)
     r = np.random.default_rng(11)
     dalgalar = [(r.uniform(-500, 1600), r.uniform(1070, 1345), r.uniform(40, 110), r.uniform(4, 9), r.random()) for _ in range(46)]
@@ -535,10 +546,10 @@ def sahne7():
     for ey, D, boy, adim, kay, ics, icd in KANAT7:
         kat = sh.katman(D)
         for sol in (True, False):
-            ex = (ics if sol else icd) + (-1 if sol else 1) * kay * adim
+            ex = (ics if sol else icd) + (-1 if sol else 1) * kay * adim; sira = 0
             while -150 < ex < 1270:
-                if not selvi_dibi(D, ex, ey, boy): kisi(kat, D, ex, ey, boy, sol, boy < 100)
-                ex += (-1 if sol else 1) * adim
+                if not selvi_dibi(D, ex, ey, boy): kisi(kat, D, ex - (15 if (D, sol, sira) == (965, True, 2) else 0), ey, boy, sol, boy < 100)      # 15: sahnenin ağır başlangıcında kenarda yalnız etek ucu görünmesin
+                ex += (-1 if sol else 1) * adim; sira += 1
     # ön sıralar: şaşırtmalı örgü, ortada güllerin yolu açık. Sonraki her sırada baş, önündeki iki adamın arasındaki boşluğun tam ortasına düşer
     KOL_ON, KOL_ARKA, BAS_X = 108.0, 56.0, 3.0               # diz çökmüş figür: dizin öne, eteğin arkaya uzanışı; başın ekseni (birim ölçekte)
     ONS7 = [(1500, 850, 152), (1630, 815, 172), (1782, 775, 196), (2018, 730, 228)]; ilk = [172 + 166 * i for i in range(5)]; ex_ = {}
@@ -603,16 +614,18 @@ def sahne8():
         kivrimli_yol(k, YOL8, 13, 62)
         ravza(k, X8, 777, 0.36, True, seed=31, hilal=1.6)
     def c_on(k): arazi(k, F['on'], X0, X1, 1340, '#579463', '#4C8857', '#6FA877'); koyler(k, 'on')
-    def c_gol(k):
-        xs = np.linspace(-1100, 2200, 240); ust = [(float(x), float(F['kiyi'](x))) for x in xs]; p = yol([(-1100, 1840)] + ust + [(2200, 1840)])
-        su_boya(k, p)
+    def kiyi():
+        ust = [(float(x), float(F['kiyi'](x))) for x in np.linspace(-1100, 2200, 240)]; return ust, yol([(-1100, 1840)] + ust + [(2200, 1840)])
+    def c_gol(k):                                                                                               # suyun üstündeki ışık ve kıyı çizgisi; suyun kendisi altında akar (akan_su)
+        ust, p = kiyi()
         k.golgele(p, (0, 1076), (0, 1220), [(150, 196, 206, 92), (150, 196, 206, 0)])                       # uzak kıyıda su daha açık
         k.cizgi(yol([(x, y + 3) for x, y in ust], False), (222, 236, 234, 130), w=2.6)
     def c_yakin(k): arazi(k, F['yakin'], -1100, 2150, 2820, '#4F8A56', 'cimen_koyu', '#6A9F63', 13); koyler(k, 'yakin')
     kat = {}
     for ad, D, f, y0, alt, a, b, res in (('uzak', 3200, c_uzak, 560, 910, X0, X1, 1.8), ('ravza', 2000, c_ravza, 470, 1170, X0, X1, 2.0), ('on', 1400, c_on, 740, 1340, X0, X1, 2.0),
                                          ('gol', 1000, c_gol, 1060, 1840, -1100, 2200, 1.2), ('yakin', 800, c_yakin, 1250, 2820, -1100, 2150, 1.4)):
-        sh.katman(D).ekle(Dugum(onbellek({'gol': 's8c_gol2', 'yakin': 's8c_yakin2', 'uzak': 's8c_uzak2'}.get(ad, 's8c_' + ad), lambda f=f: parca(f, a, y0, b, alt, res, (0, 0), 4, perdah=0.008)))); kat[ad] = sh.katman(D)
+        if ad == 'gol': sh.katman(D).ekle(akan_su('gol', -320, 1060, 1800, 1840, T0, T1 - T0, kiyi()[1], (6.0, 17.0)))
+        sh.katman(D).ekle(Dugum(onbellek({'gol': 's8c_gol3', 'yakin': 's8c_yakin2', 'uzak': 's8c_uzak2'}.get(ad, 's8c_' + ad), lambda f=f: parca(f, a, y0, b, alt, res, (0, 0), 4, perdah=0.008)))); kat[ad] = sh.katman(D)
     # --- suyun parıltıları (yavaş, düşük kontrastlı)
     r = np.random.default_rng(17); dalgalar = [(r.uniform(-900, 2000), r.uniform(1126, 1666), r.uniform(46, 130), r.uniform(5, 11), r.random()) for _ in range(104)]
     def dalga_ciz(cv, t, a):

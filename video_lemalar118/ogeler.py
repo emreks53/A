@@ -472,10 +472,11 @@ def ravza(k, cx, by, olcek=1.0, minare_sol=True, seed=0, hilal=1.0):
     kubbe(k, cx, by - 105 * s - 9 * s - 84 * s - 56 * s, W * 0.37, 250 * s, seed=seed + 3)
 
 # ---------------------------------------------------------------- zeminler
-def duz_boya(k, p, renk, koyu, acik, w=(10, 20), L=(110, 280), guc=1.1, dalga=0.05, yog=2.8, alfa=(0.38, 0.72)):
+def duz_boya(k, p, renk, koyu, acik, w=(10, 20), L=(110, 280), guc=1.1, dalga=0.05, yog=2.8, alfa=(0.38, 0.72), dolgu=True):
     """geniş düzlük (çimen, su): uzun, yakın tonlu, küt başlı yatay vuruşlar. En koyu ve en açıklar önce atılır, üstlerine binen orta tonlar
     onları böler: mana bandında çizik ya da leke gibi tek başına duran vuruş kalmaz"""
-    r = k.rng; b, K_, A_ = C(renk), C(koyu), C(acik); s_ = p.computeTightBounds(); x0, y0, x1, y1 = s_.left(), s_.top(), s_.right(), s_.bottom(); k.doldur(p, renk); izler = []
+    r = k.rng; b, K_, A_ = C(renk), C(koyu), C(acik); s_ = p.computeTightBounds(); x0, y0, x1, y1 = s_.left(), s_.top(), s_.right(), s_.bottom(); izler = []
+    if dolgu: k.doldur(p, renk)
     for _ in range(int((x1 - x0) * (y1 - y0) / ((sum(w) / 2) * (sum(L) / 2)) * yog)):
         cx, cy = r.uniform(x0 - 70, x1 + 70), r.uniform(y0 - 6, y1 + 6); g = 0.14 * math.sin(cy * 0.021 + 1.4 * math.sin(cx * 0.0031)) + 0.08 * math.sin(cx * 0.0057 - cy * 0.013)
         s = float(np.clip(g + r.normal(0, 0.36), -0.85, 0.85)) * guc
@@ -485,7 +486,7 @@ def duz_boya(k, p, renk, koyu, acik, w=(10, 20), L=(110, 280), guc=1.1, dalga=0.
     for _, cx, cy, Lh, wh, a, s, al, eg, ic, yn in sorted(izler): firca_izi(k, cx, cy, Lh, wh, a, karis(b, A_ if s > 0 else K_, abs(s)), al, eg=eg, incel=ic, yon=yn)
     k.c.restore()
 def cimen_zemin(k, x0, y0, x1, y1, renk='cimen', seed=0): duz_boya(k, yol([(x0, y0), (x1, y0), (x1, y1), (x0, y1)]), renk, '#437F4F', '#5E9C64')
-def su_boya(k, p): duz_boya(k, p, 'su', '#37748A', '#5897AB', w=(9, 17), L=(90, 230), guc=1.15, dalga=0.035)
+def su_boya(k, p, **a): duz_boya(k, p, 'su', '#37748A', '#5897AB', w=(9, 17), L=(90, 230), guc=1.15, dalga=0.035, **a)
 
 BAHCE_ZEMIN = ('#D3DAB2', '#E7ECCD', '#BCC79A')      # tarh zemini: orta, açık, koyu (bütün sahnelerde aynı)
 def bahce_zemini(k, x0, y0, x1, y1, renk=BAHCE_ZEMIN[0]):
