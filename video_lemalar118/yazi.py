@@ -3,7 +3,8 @@ import os, json, math, numpy as np, skia
 from motor import Sprite, smooth, klamp, W, H
 
 KLAS = os.path.dirname(os.path.abspath(__file__))
-TF = skia.Typeface.MakeFromFile(os.path.join(KLAS, 'fonts', 'CormorantGaramond-600Italic.ttf'))
+_TIP = os.path.join(KLAS, 'fonts', 'CormorantGaramond-600Italic.ttf'); assert os.path.exists(_TIP), f'yazı tipi yok: {_TIP}'      # dosya olmazsa Skia sessizce başka bir yazı tipine düşer
+TF = skia.Typeface.MakeFromFile(_TIP); assert TF is not None and 'Cormorant' in TF.getFamilyName(), 'yazı tipi açılamadı'
 FILDISI = (248, 241, 224)
 BOY = 80
 Y_ORTA = 1210          # mana bloğunun alt satır orta hizası (karenin %63'ü)
