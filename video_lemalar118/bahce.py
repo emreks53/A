@@ -1,5 +1,5 @@
 # bahce.py — ön plan bitkileri: öbekli çayır, tarhlar, gül tepeleri ve kıvrımlı yollar
-import math, numpy as np, skia
+import os, json, math, numpy as np, skia
 from dunya import *
 from ogeler import _egri, _sap
 
@@ -27,6 +27,13 @@ OBEK = [
     [(0.30, -2.86), (-0.80, -2.14), (1.12, -1.70)],
     [(0.00, -3.28), (-1.06, -2.70), (1.10, -2.76), (-1.66, -1.58), (1.70, -1.66), (0.12, -1.96)],
 ]
+# sümbülün başı uzun bir başaktır (~1,45 s): aynı dizilişler onda biraz daha açık durur, başaklar birbirine kaynaşmaz
+OBEK_SUMBUL = [
+    [(0.05, -3.30), (-1.04, -2.58), (1.12, -2.68), (-1.70, -1.12), (1.76, -1.22)],
+    [(-0.34, -3.24), (0.90, -2.68), (-1.26, -1.90), (1.60, -1.20)],
+    [(0.30, -2.98), (-0.86, -2.16), (1.24, -1.62)],
+    [(0.00, -3.52), (-1.10, -2.84), (1.14, -2.90), (-1.82, -1.36), (1.86, -1.44), (0.06, -1.84)],
+]
 GONCA = {'gul': ('#D9607F', '#B23457', '#F0A3B4', (122, 24, 46, 220)), 'beyaz_gul': ('#F3D3D6', '#DE9AA3', '#FFFFFF', (160, 80, 92, 210)), 'lale': ('kirmizi', '#A9352D', '#DB6355', (110, 24, 24, 220))}
 GONCA_YER = {1: (1.62, -2.30), 2: (-1.52, -1.32)}      # öbek dizilişi → yan daldaki goncanın dibi (s katı)
 def _gonca(k, x, y, s, a, tur='lale'):
@@ -37,10 +44,10 @@ def _gonca(k, x, y, s, a, tur='lale'):
     k.cizgi(p, kn, w=max(0.5, s * 0.05))
     for sg in (-1, 1): yaprak(k, x, y, s * 0.62, a - math.pi / 2 + sg * 0.62, s * 0.26, bukum=0.3)
 
-def _obek_yer(tur, s, d, seed):
-    """başların merkezi, sap yolları ve başların eğimi (gövde ile başlar ayrı çizildiğinde de aynı yerde)"""
+def _obek_yer(tur, s, d, seed, ciz=True):
+    """başların merkezi, sap yolları ve başların eğimi (gövde ile başlar ayrı çizildiğinde de aynı yerde). ciz=False: yerleştirmenin ilk turunda bütün türler için ortak diziliş"""
     r = np.random.default_rng((seed, 77, d)); en = 0.90 if tur == 'lale' else (1.04 if tur == 'karanfil' else 1.0); out = []
-    for hx, hy in OBEK[d]:
+    for hx, hy in (OBEK_SUMBUL if ciz and tur == 'sumbul' else OBEK)[d]:
         hx, hy = hx * en * s + r.normal(0, 0.03 * s), hy * s + r.normal(0, 0.04 * s); kx = hx * 0.16
         out.append((hx, hy, 0.8 * math.atan2(hx - kx - hx * 0.10, -(hy - hy * 0.62)), _egri((kx, 0), (kx + hx * 0.10, hy * 0.62), (hx, hy), 12)))
     return out
@@ -95,13 +102,13 @@ def sumbul(k, x, y, s, egim=0.0, seed=0, sapli=True, sap=1.0):
 CICEKLER['sumbul'] = sumbul
 
 def sp_obek(tur, s, d, seed, res=1.8, bas=True):
-    return onbellek(f"obek4_{tur}_{s}_{d}_{seed}{'' if bas else '_g'}", lambda: parca(lambda k: obek_ciz(k, tur, s, d, seed, bas), -3.2 * s, -4.7 * s, 3.2 * s, 0.45 * s, res, (0, 0), seed + 60, perdah=0.012))
+    return onbellek(f"obek{6 if tur == 'sumbul' else 4}_{tur}_{s}_{d}_{seed}{'' if bas else '_g'}", lambda: parca(lambda k: obek_ciz(k, tur, s, d, seed, bas), -3.2 * s, -4.7 * s, 3.2 * s, 0.45 * s, res, (0, 0), seed + 60, perdah=0.012))
 def sp_gulbas(s, seed, res=2.0):
     return onbellek(f'gulbas3_{s}_{seed}', lambda: parca(lambda k: gul_basi(k, 0, 0, s, seed, 'gul'), -0.8 * s, -0.8 * s, 0.8 * s, 0.8 * s, res, (0, 0), seed + 61, perdah=0.0))
 
-def gul_obegi(kat, t0, x, y, s, d, seed, r, flip=False, hiz=1.0):
+def gul_obegi(kat, t0, x, y, s, d, seed, r, flip=False, hiz=1.0, ac=None):
     """salavat gülü öbeği: gövde dipten yükselir, başlar ortadan yanlara sırayla açılır; sonra bütün öbek rüzgârla salınır. t0 < 0: baştan açık. hiz: uzaktaki küçük öbek daha çabuk açılır"""
-    ac = ruzgar(x, r, 2.4)
+    ac = ac or ruzgar(x, r, 2.4)
     if t0 < 0: kat.ekle(egilen(sp_obek('gul', s, d, seed), x, y, ac, flip=flip)); return
     ses_kayit(tur='gul', kat=kat, t=t0 + 0.12 / hiz, x=x, y=y - 2 * s, s=2 * s)
     boy = lambda t: 0.0 if t <= t0 else tasip_otur((t - t0) * hiz / 0.34, 1.0)
@@ -186,7 +193,7 @@ class BasIzi:
     YARI = {'gul': 0.74, 'beyaz_gul': 0.70, 'karanfil': 0.62, 'lale': 0.55, 'sumbul': 0.55}
     def __init__(self, sh): self.sh, self.T, self.m, self.k, self.kok, self.o = sh, np.linspace(sh.t0, sh.t1, 13), {}, {}, 0.0, []
     def basi(self, tur, s, d, sd, sc=1.0, flip=False):            # öbek: başların dibe göre yeri
-        B = [((-hx if flip else hx) * sc, hy * sc, self.YARI[tur] * s * sc) for hx, hy, _, _ in _obek_yer(tur, s, d, sd)]
+        B = [((-hx if flip else hx) * sc, hy * sc, self.YARI[tur] * s * sc) for hx, hy, _, _ in _obek_yer(tur, s, d, sd, ciz=False)]
         if tur in GONCA and d in GONCA_YER:                       # yan daldaki gonca da bir baştır: komşu çiçeğin üstüne düşmez
             gx, gy = GONCA_YER[d]; gx += 0.10 * np.sign(gx); B.append(((-gx if flip else gx) * s * sc, (gy - 0.26) * s * sc, 0.30 * s * sc))
         return B
@@ -247,6 +254,15 @@ def basizi(sh):
     if not hasattr(sh, 'basizi'): sh.basizi = BasIzi(sh)
     return sh.basizi
 
+# son düzeltme: cayir_duzelt.py yerleşmiş çayırı gerçek maskelerle ölçer; birbirine değen başları, ikiz öbekleri, sapı başka bitkinin ardında kalan çiçekleri
+# yalnız o bitkiyi biraz kaydırarak ya da başka dizilişe geçirerek giderir. Sonuç cayir_duzen.json'dadır: {sahne: {sıra: {imza, dx, dy, d, flip}}}
+_DZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cayir_duzen.json'); DUZEN = json.load(open(_DZ, encoding='utf-8')) if os.path.exists(_DZ) else {}
+def bitki_yaz(sh, **b):
+    """yerleşen bitkiyi sahnenin listesine yazar, varsa son düzeltmesini uygular; döner: bitkinin son hali"""
+    L = sh.__dict__.setdefault('bitki', []); q = DUZEN.get(sh.ad, {}).get(str(len(L))); b['imza'] = f"{b['tur']}_{b['s']}_{b['x']:.0f}_{b['y']:.0f}"; b['ilk'] = (b['x'], b['y'], b['d'], b['flip'])
+    if q: assert q['imza'] == b['imza'], f"çayır düzeni eski: {sh.ad} {len(L)} {q['imza']} / {b['imza']}"; b.update(x=b['x'] + q['dx'], y=b['y'] + q['dy'], d=q['d'], flip=q['flip'])
+    L.append(b); return b
+
 def cayir(sh, tref, satirlar, seed, turler=('lale', 'beyaz_gul', 'karanfil'), agirlik=None, oynak=0.24, tek=True, yasak=None, ekran=True, xlim=None, tas=None, acilan=None, kok=0.0):
     """öbekli çayır. satirlar: [(ekran_y, D, baş boyu, öbek arası)] (tref anındaki kadrajda; ekran=False: D düzleminin kendi ölçüsünde).
     Şaşırtmalı: bir öbek, önceki sıranın öbek eksenine 0,30·aralıktan yakın durmaz; aynı tür yan yana ya da arka arkaya gelmez.
@@ -282,19 +298,20 @@ def cayir(sh, tref, satirlar, seed, turler=('lale', 'beyaz_gul', 'karanfil'), ag
             fark = [sh.ekran(D, x, y, t)[1] - c for t, c in zip(zs, alt) if -90 < sh.ekran(D, x, y, t)[0] < W + 90]
             if fark and min(fark) < 16: k_ = 16 - min(fark) + r.uniform(0, 9); hepsi[i] = (ey + k_, D, x, y + k_ / sh.matris(D, tref)[0], *son_)
     sh.obekler = getattr(sh, 'obekler', []); iz = basizi(sh); iz.kok = kok
-    kat, kD = None, None
+    dikilen = []; zs_ = np.linspace(sh.t0, sh.t1, 7)
+    def dik(x, y, fn): dikilen.append((float(np.mean([sh.ekran(Dq, x, y, t)[1] for t in zs_])), len(dikilen), Dq, fn))
     for ey, D, x, y, s, tur, tip in sorted(hepsi, key=lambda q: q[0]):
         if yasak is not None and yasak(D, x, y, s): continue
         Dq = round(D / 6) * 6.0; uygun = lambda x_: yasak is None or not yasak(D, x_, y, s)
-        if kat is None or Dq != kD: kat, kD = sh.katman(Dq), Dq
         sd = int(r.integers(0, 3))
         if tip == 'o':
             d = int(r.integers(0, len(OBEK))); ac = tur == 'gul' and acilan is not None; rg = None if ac else ruzgar(x, r, 3.0); sc = 1.0 if ac else r.uniform(0.88, 1.08); cv = bool(r.random() < 0.5)
             en = iz.obek_yeri(Dq, [tur] + [q for q in turler if q != tur and not ac and (q != 'gul' or acilan is None)], x, y, s, d, sd, sc, cv, uygun=uygun, birak=1.2 if kok else None)
-            if en is None: kat.ekle(Dugum(sp_ot(max(6, int(round(s * 0.62))), sd), x=x, y=y, rot=ruzgar(x, r, 2.8))); continue      # komşularına karışmadan sığmıyor: yerine ot
-            x, d, cv, tur = en; sh.obekler.append((Dq, x, y, s))
-            if ac: ta = acilan(sh.ekran(D, x, y, tref)[0]); gul_obegi(kat, ta, x, y, s, d, sd, r, flip=cv); sh.guller = getattr(sh, 'guller', []) + [(Dq, x, y, s, ta)]
-            else: kat.ekle(egilen(sp_obek(tur, s, d, sd), x, y, rg, sc=sc, flip=cv))
+            if en is None: n_ = Dugum(sp_ot(max(6, int(round(s * 0.62))), sd), x=x, y=y, rot=ruzgar(x, r, 2.8)); dik(x, y, lambda kat, n_=n_: kat.ekle(n_)); continue      # komşularına karışmadan sığmıyor: yerine ot
+            x, d, cv, tur = en; ta = acilan(sh.ekran(D, x, y, tref)[0]) if ac else None; rg = rg or ruzgar(x, r, 2.4)
+            b = bitki_yaz(sh, tip='o', D=Dq, tur=tur, s=s, sd=sd, sc=sc, ta=ta, x=x, y=y, d=d, flip=cv); x, y, d, cv = b['x'], b['y'], b['d'], b['flip']; sh.obekler.append((Dq, x, y, s))
+            if ac: dik(x, y, lambda kat, a=(ta, x, y, s, d, sd, None, cv, 1.0, rg): gul_obegi(kat, *a)); sh.guller = getattr(sh, 'guller', []) + [(Dq, x, y, s, ta)]
+            else: n_ = egilen(sp_obek(tur, s, d, sd), x, y, rg, sc=sc, flip=cv); dik(x, y, lambda kat, n_=n_: kat.ekle(n_))
         elif tip == 't':
             s1 = max(8, int(round(s * 0.86))); sc = r.uniform(0.9, 1.08); rg = ruzgar(x, r, 2.7); en = None
             for q in [tur] + [q for q in turler if q != tur and (q != 'gul' or acilan is None)]:
@@ -303,9 +320,14 @@ def cayir(sh, tref, satirlar, seed, turler=('lale', 'beyaz_gul', 'karanfil'), ag
                 if en is None or kalan < en[0] - 0.05 * s: en = (kalan, x_, q, sp, B, G)
                 if en[0] <= 0.05 * s: break
             kalan, x_, tur, sp, B, G = en
-            if kalan > 0.35 * s: kat.ekle(Dugum(sp_ot(max(6, int(round(s * 0.62))), sd), x=x, y=y, sc=sc, rot=rg)); continue      # hiçbir komşu yer temiz değil: yerine ot
-            x = x_; iz.dik(Dq, tur, x, y, B, G); kat.ekle(Dugum(sp, x=x, y=y, sc=sc, rot=rg))
-        else: kat.ekle(Dugum(sp_ot(max(6, int(round(s * 0.62))), int(r.integers(0, 6))), x=x, y=y, sc=r.uniform(0.85, 1.2), rot=ruzgar(x, r, 2.8)))
+            if kalan > 0.35 * s: n_ = Dugum(sp_ot(max(6, int(round(s * 0.62))), sd), x=x, y=y, sc=sc, rot=rg); dik(x, y, lambda kat, n_=n_: kat.ekle(n_)); continue      # hiçbir komşu yer temiz değil: yerine ot
+            x = x_; iz.dik(Dq, tur, x, y, B, G); b = bitki_yaz(sh, tip='t', D=Dq, tur=tur, s=s1, sd=sd, sc=sc, ta=None, x=x, y=y, d=0, flip=False); x, y = b['x'], b['y']
+            n_ = Dugum(sp, x=x, y=y, sc=sc, rot=rg, flip=b['flip']); dik(x, y, lambda kat, n_=n_: kat.ekle(n_))
+        else: n_ = Dugum(sp_ot(max(6, int(round(s * 0.62))), int(r.integers(0, 6))), x=x, y=y, sc=r.uniform(0.85, 1.2), rot=ruzgar(x, r, 2.8)); dik(x, y, lambda kat, n_=n_: kat.ekle(n_))
+    kat, kD = None, None
+    for _, _, D, fn in sorted(dikilen, key=lambda q: q[:2]):
+        if kat is None or D != kD: kat, kD = sh.katman(D), D
+        fn(kat)
 
 # ---------------------------------------------------------------- tarh: tek türden sık çiçek kuşağı, önünde alçak budanmış çit
 def sp_sap_alti(s, h):
@@ -351,22 +373,23 @@ def agiz_olcegi(sh, D, gen, ax, y_on, ust, cok=1e9):
     """yol ağzının yatay ölçeği: üst kenarı, uzaktaki yolun o andaki genişliğiyle (en çok `cok`) birebir eşleşir; ek yerinde basamak kalmaz"""
     return lambda t: min(cok, gen(authored_(sh, D, *sh.ekran(1000, ax, y_on, t), t)[1]) * sh.matris(D, t)[0] / sh.matris(1000, t)[0]) / ust
 
-def sp_yol_agzi(ad, ust, alt, boy, kavusur=False, us=2.2, seed=5, res=2.4):
+def sp_yol_agzi(ad, ust, alt, boy, kavusur=False, us=2.2, seed=5, res=2.4, pay=0):
     """yolun ana düzlemdeki ucu; pivot üst kenarın ortası. Üstte genişliği `ust`, aşağı doğru açılarak `alt` olur; alt kenarı ve iki ucu yumuşakça erir: yatay yola karışır.
-    kavusur: altın kenar çizgileri açılan ağzı sonuna dek izler, yatay yolun üst çizgisine kavuşur; değilse ağzın içine girmeden incelip söner"""
+    kavusur: altın kenar çizgileri açılan ağzı sonuna dek izler, yatay yolun üst çizgisine kavuşur; değilse ağzın içine girmeden incelip söner.
+    pay: üst kenarın bu kadar üstünden başlayıp uzaktaki yolun üstünde belirir; iki boya arasında düz bir ek çizgisi görünmez"""
     def f(k):
         u = np.linspace(0, 1, 17); yan = [(ust / 2 + (alt - ust) / 2 * v ** us, 0.5 * boy * v) for v in u]
-        sag = yan + [(alt / 2, boy)]; k.boya(yol(sag + [(-x, y) for x, y in sag[::-1]]), 'toprak', mod='yatay', vurus_w=5, sapma=0.05, yogunluk=2.0, uzunluk=(3, 7), acik='#D8CBA4', koyu='#C6B78E', seyrek=0.08)
+        sag = ([(ust / 2 - 2.0, -pay), (ust / 2 - 2.0, 0)] if pay else []) + yan + [(alt / 2, boy)]; k.boya(yol(sag + [(-x, y) for x, y in sag[::-1]]), 'toprak', mod='yatay', vurus_w=5, sapma=0.05, yogunluk=2.0, uzunluk=(3, 7), acik='#D8CBA4', koyu='#C6B78E', seyrek=0.08)
         L = yan if kavusur else yan[:12]; n = len(L) - 1
         for sg in (1, -1):
             for i in range(n): k.altin(yol([(sg * x, y) for x, y in L[i:i + 2]], False), w=1.0 if kavusur else 1.0 * (1 - i / n) ** 0.7)
     def uret():
-        sp = parca(f, -alt / 2 - 4, -1, alt / 2 + 4, boy + 4, res, (0, 0), seed)
-        y = np.arange(sp.arr.shape[0]) / res - 1; x = np.abs(np.arange(sp.arr.shape[1]) / res - alt / 2 - 4)
+        sp = parca(f, -alt / 2 - 4, -1 - pay, alt / 2 + 4, boy + 4, res, (0, 0), seed)
+        y = np.arange(sp.arr.shape[0]) / res - 1 - pay; x = np.abs(np.arange(sp.arr.shape[1]) / res - alt / 2 - 4)
         uc = 1 - rampa(alt / 2 - 0.42 * (alt - ust) / 2, alt / 2, x)[None, :] * rampa(0.40 * boy, 0.54 * boy, y)[:, None]      # açılan iki uç yolun içinde yana doğru erir
-        m = (1 - rampa(0.55 * boy, boy, y)[:, None]) * uc; sp.arr[..., 3] = (sp.arr[..., 3] * m + 0.5).astype(np.uint8)
+        m = (1 - rampa(0.55 * boy, boy, y)[:, None]) * uc * (rampa(-pay, 0, y)[:, None] if pay else 1.0); sp.arr[..., 3] = (sp.arr[..., 3] * m + 0.5).astype(np.uint8)
         return sp
-    return onbellek('yolagzi5_' + ad, uret)
+    return onbellek('yolagzi5_' + ad + (f'_{pay}' if pay else ''), uret)
 
 # ---------------------------------------------------------------- arazi: kavisli tepeler, köyler ve gül tarlaları
 def egri(P, n=900):

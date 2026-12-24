@@ -525,8 +525,11 @@ class Tarh:
     def koy(s, D, x, y, b, tur, d, sd, ayna, sc=1.0, H=None):
         s.B = [np.vstack([q, h]) for q, h in zip(s.B, H or s.baslar(D, x, y, b, tur, d, sd, ayna, sc))]; s.yer.append((D, x, y, b * sc, tur)); s.oge.append((D, 'o', x, y, b, tur, d, sd, ayna, sc))
     def elle(s, t, liste):
-        """tek tek yerleştirilen öbekler: (ekran x, dip y, D, baş boyu, tür, biçim, tohum, ayna) — t anının kadrajında"""
-        for ex, ey, D, b, tur, d, sd, ayna in liste: x, y = authored_(s.sh, D, ex, ey, t); s.koy(float(D), x, s.dip(D, x, y), int(round(b / s.olc(D, t))), tur, d, sd, bool(ayna))
+        """tek tek yerleştirilen öbekler: (ekran x, dip y, D, baş boyu, tür, biçim, tohum, ayna[, (çizilen biçim, ayna, kayma)]) — t anının kadrajında.
+        çizilen biçim: öbek öbür çiçeklerin yerini ilk biçimiyle belirler, ama bu (daha dar) biçimle çizilir: başları komşularının başlarına değmez"""
+        for ex, ey, D, b, tur, d, sd, ayna, *dc in liste:
+            x, y = authored_(s.sh, D, ex, ey, t); s.koy(float(D), x, s.dip(D, x, y), int(round(b / s.olc(D, t))), tur, d, sd, bool(ayna))
+            if dc: q = s.oge[-1]; s.oge[-1] = (*q[:2], q[2] + dc[0][2] / s.olc(D, t), *q[3:6], dc[0][0], q[7], bool(dc[0][1]), *q[9:])
     def serp(s, t, satirlar, aday=50, kat=(1.0, 0.9, 0.8, 0.72)):
         """satirlar (arkadan öne): [(ekran y, D, baş boyu, öbek arası)] t anının kadrajında; aradaki derinlikler bunlardan ölçülür. Öbekler sıra gibi değil, birbirinden eşit uzakta serpilir:
         rastgele yerler denenir, aralık yavaş yavaş daraltılır. Tür, o türden en yakın öbeğe en uzak olandır"""
@@ -568,10 +571,11 @@ class Tarh:
             if not any(-4 * b * m < ex < W + 4 * b * m and ey - 4.5 * b * m < H for m, (ex, ey) in ((sh.matris(Dq, z)[0], sh.ekran(Dq, x, y, z)) for z in zs)): continue
             if Dq != kD: kat, kD = sh.katman(Dq), Dq
             if tip == 'o': sh.obekler.append((Dq, x, y, b))
+            if tip != 'c': bitki_yaz(sh, tip=tip, D=Dq, tur=tur, s=b, sd=sd, sc=sc, ta=None, x=x, y=y, d=d, flip=ayna, k=True)
             kat.ekle(egilen({'o': lambda: sp_obek_k(tur, b, d, sd), 't': lambda: sp_tek_k(tur, b, sd), 'c': lambda: sp_ot_k(b, sd)}[tip](), x, y, ruz, sc=sc, flip=ayna))
 # son kadrajın alt kenarı: kapının iki yanında karşılıklı öbekler, ortası sakin (ekran x, dip y, D, baş boyu, tür, biçim, tohum, ayna)
 SON_TARH = [(58, 1792, 986, 37, 'lale', 0, 0, 0), (300, 1786, 986, 37, 'beyaz_gul', 3, 1, 0), (540, 1794, 986, 35, 'karanfil', 2, 0, 0), (782, 1787, 986, 37, 'beyaz_gul', 3, 2, 1), (1024, 1792, 986, 37, 'lale', 0, 1, 1),
-            (178, 1898, 971, 46, 'karanfil', 0, 1, 0), (420, 1902, 971, 45, 'lale', 1, 0, 1), (662, 1902, 971, 45, 'lale', 1, 2, 0), (904, 1898, 971, 46, 'karanfil', 0, 2, 1),
+            (178, 1898, 971, 46, 'karanfil', 0, 1, 0, (2, 1, 15)), (420, 1902, 971, 45, 'lale', 1, 0, 1), (662, 1902, 971, 45, 'lale', 1, 2, 0), (904, 1898, 971, 46, 'karanfil', 0, 2, 1, (2, 0, -15)),
             (8, 2030, 956, 57, 'beyaz_gul', 0, 0, 0), (1074, 2030, 956, 57, 'beyaz_gul', 0, 2, 1)]
 # başlangıç kadrajında arkadan öne: (ekran y, D, baş boyu, öbek arası)
 TARH_SATIR = [(1432, 986, 21, 140), (1478, 972, 26, 170), (1545, 955, 32, 205), (1640, 935, 40, 250), (1775, 912, 50, 310), (1955, 886, 62, 385)]

@@ -446,7 +446,7 @@ def dunya5(sh, t0, guller, gok, rv, selviler, bloklar, agiz=YOL5, kenar=1284, mx
     for i, (a, b) in enumerate(bloklar): ana.ekle(Dugum(sp_cit(int(b - a), 64, i % 5 + 4), x=a, y=G + 4))
     zm = zemin_sp('cimen5y', -800, 3300, G - 6, 2700, (G + 14, G + 46), res=1.4, dip=G - 6)      # çitin önünden 1. ve 4. sahnedeki gibi bir yürüyüş yolu geçer: Ravza'nın yolu ona kavuşur
     ana.ekle(Dugum(zm))
-    ana.ekle(Dugum(sp_yol_agzi('5', 84, 128, 46, True, us=3.4), x=YOL5, y=G - 8, sx=agiz_olcegi(sh, RV5['D'], lambda y: 2 * float(np.interp(y - 880, [-2, 40, 70, 110, 150], [24, 28.5, 36.5, 52, 60])), YOL5, G - 8, 84, 86.0)))
+    ana.ekle(Dugum(sp_yol_agzi('5', 84, 128, 46, True, us=3.4, pay=16), x=YOL5, y=G - 8, sx=agiz_olcegi(sh, RV5['D'], lambda y: 2 * float(np.interp(y - 880, [-2, 40, 70, 110, 150], [24, 28.5, 36.5, 52, 60])), YOL5, G - 8, 84, 86.0)))
     ana.ekle(Dugum(sp_tarh_zemini(f'5_{kenar}', -800, 2700, kenar)))      # mana bandının altında alçak kenar taşı ve uçuk adaçayı bahçe zemini
     ot_serpme(sh, 1000, -300, 1700, G + 60, kenar - 16, seed=7)
     gk = sh.katman(990)                  # güller (çitin önünde, bandın üstünde)
@@ -496,7 +496,7 @@ def sahne7():
     sh = Sahne(T0, T1, kam, 'ummet')
     gok_katmani(sh, T0, 'd7')
     r = np.random.default_rng(15)
-    sh.katman(1900).ekle(Dugum(uzak_bant('7', -1900, 3100, 936, 1100, seed=9)))      # ufukta soluk bir tepe çizgisi (4–6. sahnelerdeki gibi)
+    sh.katman(1900).ekle(Dugum(uzak_bant('7b', -1900, 3100, 918, 1100, seed=9)))      # ufukta soluk bir tepe çizgisi (4–6. sahnelerdeki gibi)
     pl = sh.katman(1300)
     for i, x in enumerate([-900, -620, -360, 1590, 1800, 2040]):      # sağdaki ilk hurma sahne bitene kadar kadraj dışında (kenarda yalnız yaprak ucu kalıyordu)
         pl.ekle(Dugum(sp_hurma(int(r.uniform(330, 390)), i % 3), x=x, y=962, rot=salin(2.2, 3.7, r.random())))
@@ -668,13 +668,15 @@ def sahne8():
     SAT = [(112, 21, 172), (196, 26, 200), (298, 32, 236), (424, 38, 278), (572, 45, 326)]
     yer = [(j, x, float(F['yakin'](x)) + dy) for j, x, dy in serpistir([(dy, a) for dy, _, a in SAT], -980, 2060, q)]; yer.sort(key=lambda g: g[2])
     gulmu = [t_ == 'g' for t_ in tur_sec([(x, y) for _, x, y in yer], ('g', 'c'), q, 1.6)]
-    tr = iter(tur_sec([(x, y) for (_, x, y), g in zip(yer, gulmu) if not g], ('lale', 'sumbul', 'karanfil'), q)); sh.guller = []; basizi(sh).kok = 1.15
+    tr = iter(tur_sec([(x, y) for (_, x, y), g in zip(yer, gulmu) if not g], ('lale', 'sumbul', 'karanfil'), q)); sh.guller = []; basizi(sh).kok = 1.15; dikilen = []
     for (j, x, y), g in zip(yer, gulmu):
         s = SAT[j][1]; d, sd, cv = int(q.integers(0, 4)), int(q.integers(0, 3)), bool(q.random() < 0.5); tur = 'gul' if g else next(tr); en = basizi(sh).obek_yeri(800, [tur] + [v for v in ('lale', 'sumbul', 'karanfil') if not g and v != tur], x, y, s, d, sd, 1.0, cv, birak=1.2)
         if en is None: continue
-        x, d, cv, tur = en
-        if not g: kat['yakin'].ekle(egilen(sp_obek(tur, s, d, sd), x, y, ruzgar(x, q, 2.4), flip=cv)); continue
-        n = min(4, int(abs(x - X8) / 235)); gul_obegi(kat['yakin'], ADIM8B[n] + q.uniform(0, 0.10), x, y, s, d, sd, q, flip=cv); sh.guller.append((800, x, y, s, ADIM8B[n]))
+        x, d, cv, tur = en; n = min(4, int(abs(x - X8) / 235)); ta = ADIM8B[n] + q.uniform(0, 0.10) if g else None
+        b = bitki_yaz(sh, tip='o', D=800.0, tur=tur, s=s, sd=sd, sc=1.0, ta=ta, x=x, y=y, d=d, flip=cv); rg = ruzgar(x, q, 2.4); x, y, d, cv = b['x'], b['y'], b['d'], b['flip']
+        if not g: dikilen.append((y, lambda a=(sp_obek(tur, s, d, sd), x, y, rg, 1.0, cv): kat['yakin'].ekle(egilen(*a)))); continue
+        dikilen.append((y, lambda a=(ta, x, y, s, d, sd, None, cv, 1.0, rg): gul_obegi(kat['yakin'], *a))); sh.guller.append((800, x, y, s, ADIM8B[n]))
+    for _, fn in sorted(dikilen, key=lambda q: q[0]): fn()
     for ad, D in (('uzak', 3200), ('ravza', 2000), ('on', 1400)): sh.guller += [(D, x, y, s, t) for x, y, s, t in N[ad]]
     cayir(sh, 65.0, [(1850, 660, 46, 330), (1996, 555, 62, 440)], 41, turler=('lale', 'gul', 'sumbul', 'karanfil'), agirlik=(1, 2, 1, 1), acilan=lambda ex: ADIM8C[min(2, int(abs(ex - 540) / 230))], kok=1.15)      # geri çekilişle kadraja giren en yakın sıralar; gülleri son dalgada açılır
     olay(54.27, 'kesme', 'diyar diyar tepeler, köyler ve göl')
