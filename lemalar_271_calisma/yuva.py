@@ -5,8 +5,8 @@
 #   python3 yuva.py hazirla 1 KLIP.mp4 [bas]  → klibi yuvaya hazırlar (yalnız kareye sığdırma + kırpma, 30 fps, BT.709); bas: klibin başlangıç sn'si
 #   python3 yuva.py gorsel 1 GORSEL.png [yakınlaşma cx cy] → klip yerine kullanıcının hazır görseli (değiştirilmeden; yalnız yavaş yakınlaşma)
 #   python3 yuva.py metin                     → her yuvanın metin katmanı: yz/metin_N.mov (saydam, kayıpsız) — arka plansız
-#   python3 yuva.py render [p08]              → yalnız yuvalı planların parçaları (p08, p11) parca_yz/ altına; öbür parçalara dokunmaz
-#   python3 yuva.py birlestir                 → bütün parçalar → video_sessiz_yz.mp4
+#   python3 yuva.py render [p08,p11]          → yazılı ve yuvalı planların parçaları parca_yz/ altına (kayıpsız); parca/ altındaki özgünlere dokunmaz
+#   python3 yuva.py birlestir                 → bütün parçalar → video_sessiz_yz.mp4   (YUVA_ARA=1 … render p11 ve birlestir --ara: klip gelmeden iç denetim)
 #   python3 yuva.py ses                       → ses_miks_yz.m4a (yuvada görünmeyen çizimlerin sesleri çıkarılmış)
 #   python3 yuva.py cikti AD.mp4              → görüntü + ses
 # Kurallar: klip değiştirilmez — renk, hız, keskinlik, gren, ara kare yok. Çizimler silinmez: planlar ve parca/ olduğu gibi durur.
@@ -24,7 +24,8 @@ YUVA = [
     dict(no=1, t0=63.50, t1=63.95, t2=68.05, t3=68.50, once='p07', sonra='p08', cumle='ibadete ve hayrata ve ticaret-i uhreviyeye sarf edilse;'),
     dict(no=2, t0=90.30, t1=90.75, t2=94.85, t3=95.30, once='p10', sonra='p11', cumle='Taşkınlıklarıyla, saadet-i ebediyesini ve hayat-ı uhreviyesini zedeler,'),
 ]
-PLANLAR = ('p08', 'p11')                       # yuvaların düştüğü planlar (yalnız bunlar yeniden render edilir)
+PLANLAR = ('p01', 'p01b', 'p05', 'p06', 'p07', 'p08', 'p09', 'p10', 'p11', 'kapanis')      # yeniden üretilenler: yuvalar p08 ve p11'de; ötekilerde yalnız yazı yenilendi (yumuşak kontur). p02, p03, p04, p12 yazısız: özgün parça
+ARA = bool(os.environ.get('YUVA_ARA'))         # iç denetim: klibi gelmemiş yuvada çizim durur
 IND = {z['plan']: i for i, z in enumerate(ZAMAN)}
 kare = lambda t: int(round((t + OFFSET) * FPS))
 yum = lambda q: (lambda q: q * q * (3 - 2 * q))(min(1.0, max(0.0, q)))
@@ -75,6 +76,7 @@ def klip(yv, t):
 def zemin(t):
     """Yazısız kare: yuvada klip, sınırlarda yumuşak geçiş, gerisinde çizimin kendisi."""
     for yv in YUVA:
+        if ARA and not os.path.exists(os.path.join(YZ, f"klip_{yv['no']}.json")): continue
         i = IND[yv['sonra']]; bas = ZAMAN[i]['t0']
         if bas - 1e-6 <= t < yv['t0'] - 1e-6: return yukle(IND[yv['once']]).ciz(t)          # önceki çizim klip gelene kadar sürer
         if yv['t0'] - 1e-6 <= t < yv['t3'] - 1e-6:
@@ -126,7 +128,7 @@ def kodla(L, cik, crf='18', gop='60'):
 
 def birlestir(crf='18', ara=False):
     """ara=True: klibi henüz gelmemiş yuvada çizim durur (yalnız iç denetim; teslim edilmez) → video_sessiz_ara.mp4"""
-    import render_tam as RT; S = RT.sinirlar(); yer = lambda p, j: next((y for y in [os.path.join(PYZ, f'tam_{p}_{j}.mp4')] if p in PLANLAR and (os.path.exists(y) or not ara)), os.path.join(W, 'parca', f'tam_{p}_{j}.mp4'))
+    import render_tam as RT; S = RT.sinirlar(); yer = lambda p, j: os.path.join(PYZ if p in PLANLAR else os.path.join(W, 'parca'), f'tam_{p}_{j}.mp4')
     L = [yer(z['plan'], p[1]) for z in ZAMAN for p in RT.parcalar(z['plan'], *S[z['plan']])]; ek = [d for d in L if not os.path.exists(d)]
     if ek: sys.exit('EKSİK PARÇA: ' + ', '.join(ek))
     # Parçalar AYRI AYRI çözülür (concat süzgeci). concat demuxer kullanma: parçaların kodlama ayarı farklıysa (kayıpsız + CRF) görüntü bozulur.

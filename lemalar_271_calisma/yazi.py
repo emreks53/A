@@ -28,9 +28,12 @@ MERKEZ_Y = 1207                          # tek satırın optik ortası (kuyrukla
 MAKS_GEN = 700                           # mürekkep genişliği sınırı
 SATIR_ARA = 1.14                         # iki satırda taban çizgileri arası (em)
 ALLAH_YUKARI = 0.165                     # Allah lafzı yükseltmesi (em)
-GOLGE = ((2.5, 0.80), (16.0, 0.70))      # (Gauss sigması px, siyah örtücülük): sıkı + geniş — parlak zeminde 4 seçenek
-                                         # karşılaştırıldı; CSS yarıçap yorumu (sigma/2) gök mavisinde zayıf kaldı
-KUNYE = [("Risale-i Nur", 96), ("Lem'alar", 68), ("Yirmi Altıncı Lem'a", 68), ("271. Sayfa", 68)]
+# Yazı işçiliği (kullanıcı kararı, 2026-12-26: "yazılardaki harflerin etrafındaki siyah ince hat çok siyah olunca, çok iyi durmuyor"):
+# siyah hat yok; harfi saran kontur sıcak kahve-füme, yarı saydam ve yumuşak kenarlı; okunaklılığı harfin dibindeki sıkı gölge taşır. Dolgu, yazı tipi, boy ve yer değişmez.
+KOYU = np.array([0x2B, 0x21, 0x18], np.float32) / 255.0      # kontur ve gölgenin ortak tonu
+KONTUR = (0.025, 0.55, 1.0)              # kalınlık (em: 78 px yazıda ~2 px), örtücülük, kenar yumuşaklığı (Gauss sigması px)
+GOLGE = ((5.0, 0.85), (13.0, 0.40))      # (Gauss sigması px, örtücülük): sıkı + hafif geniş; konturlu harfin gölgesi
+KUNYE = [("Risale-i Nur", 90), ("Lem'alar", 62), ("Yirmi Altıncı Lem'a", 62), ("271. Sayfa", 62)]
 KUNYE_ARALIK = (114, 86, 86)             # önerilen satır merkezleri arası (px)
 KUNYE_VARSAYILAN_ILK = 905               # önerilen ilk satır merkezi (güvenli alanın alt-ortası)
 
@@ -183,15 +186,18 @@ def indir(tuval2):
     return cv2.resize(tuval2, (tuval2.shape[1] // SS, tuval2.shape[0] // SS), interpolation=cv2.INTER_AREA)
 
 
-def golgele(g):
-    """g: 1x kapsama (H,W) → (önçarpımlı rgb, alfa). Yazı, iki siyah gölgenin üstünde."""
-    s = np.zeros_like(g)
+def isle(g2, boy):
+    """g2: 2x kapsama (H2,W2), boy: punto px → (önçarpımlı rgb, alfa) 1x. Alttan üste: geniş gölge, sıkı gölge, kontur, fildişi dolgu.
+    Kontur harfin DIŞINA çizilir; dolgu harfi inceltmez."""
+    d = cv2.distanceTransform((g2 < 0.5).astype(np.uint8), cv2.DIST_L2, 5)
+    k2 = np.clip(KONTUR[0] * boy * SS - d + 0.5, 0, 1).astype(np.float32)
+    k2 = np.maximum(cv2.GaussianBlur(k2, (0, 0), KONTUR[2] * SS), g2)
+    g, k = indir(g2), indir(k2)
+    ac = 1 - k * KONTUR[1]                                    # koyu katmanların geçirgenliği
     for r, op in GOLGE:
-        b = cv2.GaussianBlur(g, (0, 0), r) * op
-        s = 1 - (1 - s) * (1 - b)
-    A = g + s * (1 - g)
-    P = FILDISI[None, None, :] * g[..., None]
-    return P, A
+        ac = ac * (1 - cv2.GaussianBlur(k, (0, 0), r) * op)
+    D = (1 - ac) * (1 - g)
+    return FILDISI[None, None, :] * g[..., None] + KOYU[None, None, :] * D[..., None], g + D
 
 
 def png_yaz(yol, P, A):
@@ -408,8 +414,7 @@ def uret(kalinlik=KALINLIK, boy=BOY):
             yerlestir(tuval, *R[f'n{i}_{j}u'][:2], taban - SATIR_ARA * boy)
             yerlestir(tuval, *R[f'n{i}_{j}a'][:2], taban)
             satirlar = [u, a]; genler = [gu, ga]
-        g = indir(tuval)
-        P, A = golgele(g)
+        P, A = isle(tuval, boy)
         png_yaz(os.path.join(YZ, f'mana_{i + 1:02d}.png'), P, A)
         rapor.append((i + 1, satirlar, [round(x) for x in genler]))
     for r in rapor:
@@ -421,8 +426,7 @@ def uret(kalinlik=KALINLIK, boy=BOY):
         a2, t2, _ = R[f'k{i}']
         tuval = np.zeros((600 * SS, FW * SS), np.float32)
         yerlestir(tuval, a2, t2, 300)
-        g = indir(tuval)
-        P, A = golgele(g)
+        P, A = isle(tuval, b)
         r = np.where(A.max(axis=1) > 0.5 / 255)[0]
         y0, y1 = int(r[0]), int(r[-1]) + 1
         mrk = 300 - c_em * b - y0                             # optik merkez, png içinde
@@ -448,7 +452,8 @@ def uret(kalinlik=KALINLIK, boy=BOY):
 
     # ---- zaman
     Z = zaman_kur(K)
-    json.dump(Z, open(ZAMAN, 'w'), ensure_ascii=False, indent=1)
+    if os.path.exists(ZAMAN): Z = json.load(open(ZAMAN))      # var olan çizelge korunur: 13. ve 16. mananın bitişi sahne sonuna göre elle kısaltıldı
+    else: json.dump(Z, open(ZAMAN, 'w'), ensure_ascii=False, indent=1)
 
     # ---- glif görseli
     gl = []
