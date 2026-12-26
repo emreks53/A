@@ -29,9 +29,9 @@ def font(sz):
     return _fonts[sz]
 SIZES, GAPS = [88, 68, 68, 64], [0, 94, 78, 77]
 OZ = ['lnum']                                         # rakamlar satır boyunda (386 bir bakışta okunsun)
-RENK, GOLGE = np.array([255, 252, 244], np.float32), np.array([14, 34, 66], np.float32)
+RENK, GOLGE = np.array([255, 252, 244], np.float32), np.array([22, 40, 68], np.float32)
 # Gök açık renkli; okunaklılık yalnız yazının kendi yumuşak gölgesiyle sağlanır, fotoğrafa dokunulmaz: (genişletme px, bulanıklık, yoğunluk)
-GOLGE_KAT = [(0, 2.2, 0.80), (2, 6.0, 0.35), (5, 20.0, 0.50)]
+GOLGE_KAT = [(0, 3.2, 0.80), (2, 7.0, 0.42), (5, 20.0, 0.48)]          # kenarı dağınık: harfin çevresinde ince koyu hat görünmez
 _K = None
 def _kunye_layers():
     global _K

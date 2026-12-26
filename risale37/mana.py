@@ -1,4 +1,4 @@
-# Kelime manası altyazısı: kutusuz, çizgisiz, iki katmanlı yumuşak gölge; Allah lafzı/isimleri yukarıda
+# Kelime manası altyazısı: kutusuz, çizgisiz, konturu olmayan fildişi yazı + dibinde yumuşak füme gölge; Allah lafzı/isimleri yukarıda
 import json, os, numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont
 from lib import W, H
@@ -11,6 +11,15 @@ RAISE = 0.165          # em
 _font = ImageFont.truetype(FONT, SIZE)
 MANALAR = json.load(open(os.path.join(D, 'manalar.json'), encoding='utf-8'))
 IVORY = (251, 243, 228)
+# Yazının çevresi. Kullanıcı: "harflerin etrafındaki siyah ince hat çok siyah olunca, çok iyi durmuyor". Kontur yok, siyah yok:
+# okunaklılığı harfin dibindeki dağınık füme gölge taşır. 26 mananın karesinde ölçüldü: kenar koyulaşması eskisinden az, yazı/kenar karşıtlığı en az 7,4.
+KOYU = np.array([32, 31, 28], np.float32)
+GOLGE_KAT = [(5.0, 0.75), (14.0, 0.35)]                      # (bulanıklık px, yoğunluk)
+
+def koyu_katman(a):
+    ac = np.ones_like(a)
+    for sg, op in GOLGE_KAT: ac *= 1 - np.clip(cv2.GaussianBlur(a, (0, 0), sg) * op, 0, 1)
+    return 1 - ac
 
 def _lines(text):
     words = text.split()
@@ -29,7 +38,7 @@ def text_layer(m):
     if key in _cache: return _cache[key]
     up = m.get('yukari')
     lines = _lines(m['mana'])
-    pad = 60
+    pad = 60                                                 # gölge payı
     lh = int(SIZE * 1.08)
     img = Image.new('L', (W, lh * len(lines) + 2 * pad), 0)
     d = ImageDraw.Draw(img)
@@ -47,9 +56,7 @@ def text_layer(m):
     # alt satır yerinde kalır, yukarı büyür: alt satırın ortası Y_BASE
     bottom_center = pad + (len(lines) - 1) * lh + SIZE * 0.62
     top = int(round(Y_BASE - bottom_center))
-    tight = cv2.GaussianBlur(a, (0, 0), 2.4) * 0.80
-    wide = cv2.GaussianBlur(a, (0, 0), 17) * 0.68
-    _cache[key] = (a, tight, wide, top)
+    _cache[key] = (a, koyu_katman(a), top)
     return _cache[key]
 
 def alpha_at(m, t):
@@ -65,16 +72,13 @@ def overlay(rgb, t):
     for m in MANALAR:
         a = alpha_at(m, t)
         if a <= 0: continue
-        txt, tight, wide, top = text_layer(m)
+        txt, koyu, top = text_layer(m)
         h = txt.shape[0]
         y0, y1 = max(0, top), min(H, top + h)
         sl = slice(y0 - top, y1 - top)
-        reg = rgb[y0:y1].astype(np.float32)
-        sh = np.clip(1 - (1 - wide[sl] * a) * (1 - tight[sl] * a), 0, 1)[..., None]
-        reg = reg * (1 - sh) + np.array([8, 10, 22], np.float32) * sh
-        ta = (txt[sl] * a)[..., None]
-        reg = reg * (1 - ta) + np.array(IVORY, np.float32) * ta
-        rgb[y0:y1] = np.clip(reg, 0, 255).astype(np.uint8)
+        reg = rgb[y0:y1].astype(np.float32); sh, ta = koyu[sl][..., None], txt[sl][..., None]
+        tam = (reg * (1 - sh) + KOYU * sh) * (1 - ta) + np.array(IVORY, np.float32) * ta      # bitmiş yazı tek katman olarak belirir ve çekilir
+        rgb[y0:y1] = np.clip(reg * (1 - a) + tam * a, 0, 255).astype(np.uint8)
     return rgb
 
 def active(t):

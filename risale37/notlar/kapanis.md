@@ -10,7 +10,7 @@ Fotoğraf: kullanıcının attığı kapanış görseli (çöl, gündüz, elde t
 - 5,5 saniyede %4'lük çok yavaş yakınlaşma,
 - anlatımın son sahnesinden 0,7 sn geçiş.
 
-Künye ayrı katmandır, gökyüzünde durur. Gök açık renkli olduğu için okunaklılık yazının kendi yumuşak lacivert gölgesiyle sağlanır (yazı/çevre karşıtlığı en az 3,2).
+Künye ayrı katmandır, gökyüzünde durur. Gök açık renkli olduğu için okunaklılık yazının kendi yumuşak lacivert gölgesiyle sağlanır; gölgenin kenarı dağınıktır, harfin çevresinde ince koyu hat görünmez (yazı/kenar karşıtlığı en az 3,7).
 
 Yeniden üretmek için: `python3 final.py` (yalnız kapanış parçası render edilir, sonra ses ile birleşir).
 
