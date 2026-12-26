@@ -13,7 +13,7 @@ Betikler dosyaları `/home/user/W` altında bekler.
 2. `cd /home/user/W/eng && npm i` · `pip install --break-system-packages numpy scipy soundfile opencv-python-headless`
 3. `tools/mix.sh` (ses, ~30 sn) · `tools/parca.sh` (anlatım parçaları, 4 koşut, ~7 dk; tek sahne: `tools/parca.sh S09`)
 4. Kapanış görseli Drive'da: "kapanis_040_Lemalar_sakin-koy.png" → `/home/user/W/kapanis.png`. **Görsel aynen kullanılır** (kullanıcı kuralı): renk, hat, rötuş,
-   gren yok; yalnız ekrana ölçeklenir ve %3 yavaş yakınlaşır. Künye ayrı katmandır; yeri, boyu ve gölgesi: `kapanis_cfg.json`.
+   gren yok; yalnız ekrana ölçeklenir ve %3 yavaş yakınlaşır. Künye ayrı katmandır; yeri ve boyu: `kapanis_cfg.json`. Kelime manaları ile künyenin konturu ve gölgesi ortaktır (`eng/core.js` → `YAZI`): siyah çizgi yok, yumuşak kenarlı kahve-füme gölge.
 5. `tools/final.sh` → `/home/user/W/Lemalar_20_9x16.mp4` (kapanış görseli yoksa bilerek çalışmaz)
 6. Denetim: `tools/kontrol.sh VIDEO` (biçim, lint, ses, dinamiklik, 40 mananın eşzamanı, beklenmeyen kesme, tek karelik çakma) · `node tools/bant.js` (okunaklılık)
    · `NODE_PATH=node_modules node tools/kesit.js OUT.png 640 3 "t:x:y:w:h" …` (kare kesitleri)

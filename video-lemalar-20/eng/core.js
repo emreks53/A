@@ -190,6 +190,17 @@ const MANA_BREAKS = {
   'düşmanlarla birlikte geniş çöl bir fincan kadar dardır': ['düşmanlarla birlikte', 'geniş çöl bir fincan', 'kadar dardır'],
   'dostlarla birlikte iğne deliği bir meydan kadar geniştir': ['dostlarla birlikte', 'iğne deliği bir meydan', 'kadar geniştir'],
 };
+// Yazı işçiliği (kullanıcı, 26 Aralık: "harflerin etrafındaki siyah ince hat çok siyah olunca iyi durmuyor"): siyah çizgi yok.
+// Kenarı yumuşak, yarı saydam kahve-füme kontur harfe karışır; okunaklılığı harfin dibindeki sıkı gölge taşır; geniş gölge çok hafiftir.
+// Gölge ve kontur geçişlerinde yazının kendisi tuvalin dışına çizilir (yalnız gölgesi düşer); dolgu en sonda TEK kez basılır (kenar tırtığı olmaz).
+const YAZI = { ton: '43,33,24', kontur: 0.42, konturEn: 0.032, konturBul: 7, siki: 0.85, sikiBul: 8, genis: 0.40, genisBul: 18, dolgu: '#FFF8EB' };
+function yaziBas(ctx, px, ciz, Y = YAZI) {
+  const DIS = 5000, g = (bul, a, oy, f) => { ctx.shadowColor = `rgba(${Y.ton},${a})`; ctx.shadowBlur = bul; ctx.shadowOffsetX = DIS; ctx.shadowOffsetY = oy; ctx.fillStyle = ctx.strokeStyle = '#000000'; ciz(-DIS, f); };
+  const dol = (w, x, y) => ctx.fillText(w, x, y), hat = (w, x, y) => ctx.strokeText(w, x, y);
+  ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.lineWidth = 2 * px * Y.konturEn;
+  g(Y.genisBul, Y.genis, 2, dol); g(Y.sikiBul, Y.siki, 1, dol); g(Y.konturBul, Y.kontur, 0, hat);
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetX = ctx.shadowOffsetY = 0; ctx.fillStyle = Y.dolgu; ciz(0, dol); ctx.restore();
+}
 const _manaCache = new Map();
 function manaImage(text) {
   if (_manaCache.has(text)) return _manaCache.get(text);
@@ -199,20 +210,12 @@ function manaImage(text) {
   const lh = MANA_PX * 1.12, space = ctx.measureText(' ').width, rise = MANA_PX * 0.165;
   // MANA_Y alt satırın taban çizgisi; üç satırlı blok, iki satırlı bloğun ortasına ortalanır (bant içinde kalsın)
   const baseY = 400 + (lines.length >= 3 ? lh * 0.5 : 0);
-  const passes = [[20, 'rgba(16,12,22,0.68)', 3], [3, 'rgba(16,12,22,0.85)', 1], [0, null, 0]];
-  // gölge geçişlerinde yazının kendisi tuvalin dışına çizilir (yalnız gölgesi düşer); yazı en sonda TEK kez basılır:
-  // üst üste basılan yazının yumuşak kenarı doyup tırtıklı görünüyordu
-  const DIS = 5000;
-  for (const [blur, sc, oy] of passes) {
-    ctx.shadowColor = sc || 'transparent'; ctx.shadowBlur = blur; ctx.shadowOffsetY = oy; ctx.shadowOffsetX = sc ? DIS : 0;
-    ctx.fillStyle = sc ? '#000000' : '#FFF8EB';
-    lines.forEach((ws, li) => {
-      const y = baseY - (lines.length - 1 - li) * lh;
-      const tw = ws.reduce((s, w) => s + ctx.measureText(w).width, 0) + space * (ws.length - 1);
-      let x = W / 2 - tw / 2;
-      for (const w of ws) { const up = ALLAH_RX.test(w) ? rise : 0; /* yalnız lafız, satırdaki öbür kelimelerin hizasından yukarıda */ ctx.fillText(w, sc ? x - DIS : x, y - up); x += ctx.measureText(w).width + space; }
-    });
-  }
+  yaziBas(ctx, MANA_PX, (dx, bas) => lines.forEach((ws, li) => {
+    const y = baseY - (lines.length - 1 - li) * lh;
+    const tw = ws.reduce((s, w) => s + ctx.measureText(w).width, 0) + space * (ws.length - 1);
+    let x = W / 2 - tw / 2;
+    for (const w of ws) { const up = ALLAH_RX.test(w) ? rise : 0; /* yalnız lafız, satırdaki öbür kelimelerin hizasından yukarıda */ bas(w, x + dx, y - up); x += ctx.measureText(w).width + space; }
+  }));
   const r = { c, oy: MANA_Y - 400 };
   _manaCache.set(text, r); return r;
 }
@@ -237,4 +240,4 @@ function grain(ctx, frame, amp = 2.2) {
   const pat = ctx.createPattern(_grain[frame % 4], 'repeat'); ctx.fillStyle = pat; ctx.fillRect(0, 0, W, H); ctx.restore();
 }
 
-module.exports = { W, H, FPS, createCanvas, Path2D, hex, toHex, mix, rgba, shade, clamp, lerp, ss, easeInOut, easeOut, easeIn, easeBack, camEase, keys, prog, hash, rnd, vnoise, fbm, Cam, sky, sunDisc, stripCloud, ridgeFn, fillProfile, fillProfileGrad, fogBand, duneRow, stars, bird, drawMana, manaAlpha, manaLayout, grain, MANA_Y };
+module.exports = { YAZI, yaziBas, _manaTemizle: () => _manaCache.clear(), W, H, FPS, createCanvas, Path2D, hex, toHex, mix, rgba, shade, clamp, lerp, ss, easeInOut, easeOut, easeIn, easeBack, camEase, keys, prog, hash, rnd, vnoise, fbm, Cam, sky, sunDisc, stripCloud, ridgeFn, fillProfile, fillProfileGrad, fogBand, duneRow, stars, bird, drawMana, manaAlpha, manaLayout, grain, MANA_Y };
