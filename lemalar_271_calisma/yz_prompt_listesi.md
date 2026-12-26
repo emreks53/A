@@ -54,3 +54,20 @@ Must not include: no people or human-like figures of any kind (no silhouettes, h
 ```
 
 Görsel bir temsildir; Risale'ye göre cennetin güzelliği tarif ve tavsif edilemez (İşârâtü'l-İ'caz / Bakara 25 / s. 234).
+
+## Durum (2026-12-26)
+1. aralık: kullanıcının ChatGPT görseli yerleşti (meyve yüklü dallar, taş kenarlı berrak ark). 2. aralık bekleniyor; klip yerine görsel üretilecekse:
+
+```
+Vertical 9:16 photorealistic image — a real photograph shot on location with a high-resolution full-frame camera, not an illustration, painting or 3D render.
+
+Scene: A view across a deep, flooded valley. This side is a bare, rain-soaked bank; the far side is high, green and untouched.
+Foreground: An old stone footpath that once led across, now broken off at the water's edge; wet stones and torn earth, every chip and grain sharp.
+Main subject: High on the far side, centered in the upper half of the frame, stately multi-storied garden mansions and small palaces with rows of tall windows, balconies and wide eaves, standing on broad terraces bordered by roses, orchards and vineyards; clear streams run through the gardens at their feet. They are intact, bright and flawless: no decay, no fallen leaves, no dust.
+Middle ground: Just below the middle of the frame, a wide muddy brown flood fills the valley floor and cuts this side off from the gardens. Its surface is smooth, dark and low in contrast, without white foam. It stays far below the gardens and never touches them.
+Background: Behind the mansions, more garden terraces recede layer after layer, crisp even at the farthest distance.
+Light and atmosphere: This side lies in soft grey shade; the far heights are bright in clean, luminous light that seems to come from everywhere at once, soft shadows, no visible sun; natural color that is neither oversaturated nor overexposed; crystal-clear air, so even the farthest details stay crisp.
+Camera and composition: full-frame body, 35mm lens at f/11, eye level from the near bank, focus stacking; the broken path in the lower third, the flood across the middle, the mansions in the upper half.
+Image quality: ultra-high-resolution photograph with true 4K-level clarity, tack-sharp from the nearest foreground detail to the farthest background; every fine texture crisp (wet stone, masonry, leaves, water ripples); natural sharpness without over-sharpened edges; no blur, no bokeh, no soft focus, no noise.
+Must not include: no people or human-like figures of any kind (no silhouettes, hands, shadows or reflections of people, no statues), no winged figures, no halos, no text, letters, calligraphy, signs, logos or watermark, no animals or insects, no fantasy, CGI or painterly look, no gazebos or open garden pavilions, no bridges or boats, no floating islands, no clouds around the gardens.
+```
