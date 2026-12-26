@@ -190,10 +190,11 @@ const MANA_BREAKS = {
   'düşmanlarla birlikte geniş çöl bir fincan kadar dardır': ['düşmanlarla birlikte', 'geniş çöl bir fincan', 'kadar dardır'],
   'dostlarla birlikte iğne deliği bir meydan kadar geniştir': ['dostlarla birlikte', 'iğne deliği bir meydan', 'kadar geniştir'],
 };
-// Yazı işçiliği (kullanıcı, 26 Aralık: "harflerin etrafındaki siyah ince hat çok siyah olunca iyi durmuyor"): siyah çizgi yok.
-// Kenarı yumuşak, yarı saydam kahve-füme kontur harfe karışır; okunaklılığı harfin dibindeki sıkı gölge taşır; geniş gölge çok hafiftir.
+// Yazı işçiliği (kullanıcı, 26 Aralık: "harflerin etrafındaki siyah ince hat çok siyah olunca iyi durmuyor"): harfe yapışık çizgi yok, yalnız yumuşak gölge.
+// Gölge her zeminde zeminin KENDİ koyusudur: siyah düşük opaklıkla bindirilince zemin kendi tonunda koyulaşır (Z·(1−a)). Sabit kahve ton (#2B2118)
+// yeşilde kahve hâle, açık gökte gri leke bırakıyordu (kör karşılaştırmada üç hakemin üçü de gördü).
 // Gölge ve kontur geçişlerinde yazının kendisi tuvalin dışına çizilir (yalnız gölgesi düşer); dolgu en sonda TEK kez basılır (kenar tırtığı olmaz).
-const YAZI = { ton: '43,33,24', kontur: 0.42, konturEn: 0.032, konturBul: 7, siki: 0.85, sikiBul: 8, genis: 0.40, genisBul: 18, dolgu: '#FFF8EB' };
+const YAZI = { ton: '0,0,0', kontur: 0.336, konturEn: 0.032, konturBul: 7, siki: 0.68, sikiBul: 8, genis: 0.32, genisBul: 18, dolgu: '#FFF8EB' };
 function yaziBas(ctx, px, ciz, Y = YAZI) {
   const DIS = 5000, g = (bul, a, oy, f) => { ctx.shadowColor = `rgba(${Y.ton},${a})`; ctx.shadowBlur = bul; ctx.shadowOffsetX = DIS; ctx.shadowOffsetY = oy; ctx.fillStyle = ctx.strokeStyle = '#000000'; ciz(-DIS, f); };
   const dol = (w, x, y) => ctx.fillText(w, x, y), hat = (w, x, y) => ctx.strokeText(w, x, y);
