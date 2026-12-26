@@ -5,36 +5,36 @@
    "metin": "Risale-i Nur",
    "boy_px": 90,
    "png_w": 1080,
-   "png_h": 130,
-   "merkez_y": 71.94,
-   "taban_y": 95
+   "png_h": 125,
+   "merkez_y": 67.94,
+   "taban_y": 91
   },
   {
    "dosya": "yazi/kunye_2.png",
    "metin": "Lem'alar",
    "boy_px": 62,
    "png_w": 1080,
-   "png_h": 107,
-   "merkez_y": 57.11,
-   "taban_y": 73
+   "png_h": 102,
+   "merkez_y": 53.11,
+   "taban_y": 69
   },
   {
    "dosya": "yazi/kunye_3.png",
    "metin": "Yirmi Altıncı Lem'a",
    "boy_px": 62,
    "png_w": 1080,
-   "png_h": 106,
-   "merkez_y": 57.11,
-   "taban_y": 73
+   "png_h": 103,
+   "merkez_y": 54.11,
+   "taban_y": 70
   },
   {
    "dosya": "yazi/kunye_4.png",
    "metin": "271. Sayfa",
    "boy_px": 62,
    "png_w": 1080,
-   "png_h": 123,
-   "merkez_y": 59.11,
-   "taban_y": 75
+   "png_h": 118,
+   "merkez_y": 55.11,
+   "taban_y": 71
   }
  ],
  "aciklama": "merkez_y: satırın optik merkezinin PNG içindeki y'si (taban çizgisinden (x+H)/4 em yukarıda). Ekrana koyarken PNG'nin üstü = y_merkez - merkez_y. Yatayda PNG 1080 genişlikte, mürekkep ortalı.",

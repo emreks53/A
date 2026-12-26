@@ -10,7 +10,7 @@
 #
 # Tipografi: Cormorant Garamond italik (latin + latin-ext alt kümeleri unicode-range ile tek aile),
 # Chromium'da (Playwright) 2x çözünürlükte basılır, kapsama maskesi 1x'e kutu ortalamasıyla indirilir;
-# iki katmanlı yumuşak gölge (bulanıklık = Gauss sigması, px) numpy'de kurulur.
+# yumuşak gölge (bulanıklık = Gauss sigması, px) numpy'de kurulur.
 import os, sys, json, math, base64, subprocess, tempfile, shutil
 import numpy as np, cv2
 
@@ -29,10 +29,10 @@ MAKS_GEN = 700                           # mürekkep genişliği sınırı
 SATIR_ARA = 1.14                         # iki satırda taban çizgileri arası (em)
 ALLAH_YUKARI = 0.165                     # Allah lafzı yükseltmesi (em)
 # Yazı işçiliği (kullanıcı kararı, 2026-12-26: "yazılardaki harflerin etrafındaki siyah ince hat çok siyah olunca, çok iyi durmuyor"):
-# siyah hat yok; harfi saran kontur sıcak kahve-füme, yarı saydam ve yumuşak kenarlı; okunaklılığı harfin dibindeki sıkı gölge taşır. Dolgu, yazı tipi, boy ve yer değişmez.
-KOYU = np.array([0x2B, 0x21, 0x18], np.float32) / 255.0      # kontur ve gölgenin ortak tonu
-KONTUR = (0.025, 0.55, 1.0)              # kalınlık (em: 78 px yazıda ~2 px), örtücülük, kenar yumuşaklığı (Gauss sigması px)
-GOLGE = ((5.0, 0.85), (13.0, 0.40))      # (Gauss sigması px, örtücülük): sıkı + hafif geniş; konturlu harfin gölgesi
+# KONTUR YOK. Okunaklılığı yalnız yumuşak gölge taşır; tonu sahnelerin ortak koyusu (koyu yeşil-gri), kenarı seçilmez. Dolgu, yazı tipi, boy ve yer değişmez.
+KOYU = np.array([0x1A, 0x26, 0x21], np.float32) / 255.0      # gölge tonu: yeşil, turkuaz, kahve, mavi ve gri zeminde denendi; hiçbirinde renkli hâle yapmıyor
+GOLGE = ((6.0, 0.72), (6.0, 0.72), (14.0, 0.40))             # (Gauss sigması px, örtücülük): dipte iki kat + hafif geniş
+GOLGE_DY = 1.0                           # gölge 1 px aşağıda
 KUNYE = [("Risale-i Nur", 90), ("Lem'alar", 62), ("Yirmi Altıncı Lem'a", 62), ("271. Sayfa", 62)]
 KUNYE_ARALIK = (114, 86, 86)             # önerilen satır merkezleri arası (px)
 KUNYE_VARSAYILAN_ILK = 905               # önerilen ilk satır merkezi (güvenli alanın alt-ortası)
@@ -186,16 +186,13 @@ def indir(tuval2):
     return cv2.resize(tuval2, (tuval2.shape[1] // SS, tuval2.shape[0] // SS), interpolation=cv2.INTER_AREA)
 
 
-def isle(g2, boy):
-    """g2: 2x kapsama (H2,W2), boy: punto px → (önçarpımlı rgb, alfa) 1x. Alttan üste: geniş gölge, sıkı gölge, kontur, fildişi dolgu.
-    Kontur harfin DIŞINA çizilir; dolgu harfi inceltmez."""
-    d = cv2.distanceTransform((g2 < 0.5).astype(np.uint8), cv2.DIST_L2, 5)
-    k2 = np.clip(KONTUR[0] * boy * SS - d + 0.5, 0, 1).astype(np.float32)
-    k2 = np.maximum(cv2.GaussianBlur(k2, (0, 0), KONTUR[2] * SS), g2)
-    g, k = indir(g2), indir(k2)
-    ac = 1 - k * KONTUR[1]                                    # koyu katmanların geçirgenliği
+def isle(g2):
+    """g2: 2x kapsama (H2,W2) → (önçarpımlı rgb, alfa) 1x. Altta yumuşak gölge, üstte fildişi dolgu."""
+    g = indir(g2)
+    s = cv2.warpAffine(g, np.float32([[1, 0, 0], [0, 1, GOLGE_DY]]), (g.shape[1], g.shape[0]), flags=cv2.INTER_LINEAR)
+    ac = np.ones_like(g)                                      # gölgenin geçirgenliği
     for r, op in GOLGE:
-        ac = ac * (1 - cv2.GaussianBlur(k, (0, 0), r) * op)
+        ac = ac * (1 - cv2.GaussianBlur(s, (0, 0), r) * op)
     D = (1 - ac) * (1 - g)
     return FILDISI[None, None, :] * g[..., None] + KOYU[None, None, :] * D[..., None], g + D
 
@@ -414,7 +411,7 @@ def uret(kalinlik=KALINLIK, boy=BOY):
             yerlestir(tuval, *R[f'n{i}_{j}u'][:2], taban - SATIR_ARA * boy)
             yerlestir(tuval, *R[f'n{i}_{j}a'][:2], taban)
             satirlar = [u, a]; genler = [gu, ga]
-        P, A = isle(tuval, boy)
+        P, A = isle(tuval)
         png_yaz(os.path.join(YZ, f'mana_{i + 1:02d}.png'), P, A)
         rapor.append((i + 1, satirlar, [round(x) for x in genler]))
     for r in rapor:
@@ -426,7 +423,7 @@ def uret(kalinlik=KALINLIK, boy=BOY):
         a2, t2, _ = R[f'k{i}']
         tuval = np.zeros((600 * SS, FW * SS), np.float32)
         yerlestir(tuval, a2, t2, 300)
-        P, A = isle(tuval, b)
+        P, A = isle(tuval)
         r = np.where(A.max(axis=1) > 0.5 / 255)[0]
         y0, y1 = int(r[0]), int(r[-1]) + 1
         mrk = 300 - c_em * b - y0                             # optik merkez, png içinde
